@@ -619,13 +619,14 @@ def test_scenario_7_hotel_cap_split_fairmont_singapore() -> None:
     assert any("FNC_EXCEEDS_STAY_NIGHTS" in w for w in exceed_eval.warnings)
 
 
-@pytest.mark.skipif(
-    not REAL_CARD_BANK_SQLITE.is_file(),
-    reason="Local private structured_cards_bank.sqlite3 not present in CI",
-)
 def test_real_card_bank_sqlite_loads_and_feeds_opt2_pooling(tmp_path: Path) -> None:
     seed_database(SEEDS_DIR, tmp_path / "tripwise.sqlite")
     base_kb = load_kb(tmp_path / "tripwise.sqlite")
+
+    if not REAL_CARD_BANK_SQLITE.is_file():
+        with pytest.raises(CardBankUnavailableError):
+            load_card_bank_overlay(base_kb, sqlite_path=REAL_CARD_BANK_SQLITE)
+        return
 
     overlay = load_card_bank_overlay(base_kb, sqlite_path=REAL_CARD_BANK_SQLITE)
     assert overlay.edges_added >= 200
