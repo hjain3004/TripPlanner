@@ -14,6 +14,12 @@ from core.awards.contracts import (
     PartnerAwardChart,
     ProgramOperationalRules,
 )
+from core.awards.deal_finder import (
+    DealFinderRequest,
+    DealFinderResult,
+    RankedPointDeal,
+    find_best_point_deals,
+)
 from core.awards.distance_charts import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
@@ -21,6 +27,18 @@ from core.awards.distance_charts import (
     REFERENCE_PARTNER_CHARTS,
     great_circle_distance_miles,
     lookup_partner_award_band,
+)
+from core.awards.global_charts import (
+    GLOBAL_AIRPORTS,
+    GLOBAL_BUY_POINTS_OFFERS,
+    GLOBAL_OPERATIONAL_RULES,
+    GLOBAL_PARTNER_CHARTS,
+    HOTEL_AWARD_REFERENCE_CHARTS,
+    REGION_GATEWAYS,
+    HotelAwardReferenceProfile,
+    build_award_verification_url,
+    expand_location_gateways,
+    global_great_circle_distance_miles,
 )
 from core.awards.roadmap import build_award_booking_roadmap, reverse_engineer_award_claim
 
@@ -31,16 +49,30 @@ __all__ = [
     "AwardRoadmapStep",
     "BuyPointsEvaluation",
     "BuyPointsOffer",
+    "DealFinderRequest",
+    "DealFinderResult",
     "DEFAULT_BUY_POINTS_OFFERS",
     "DEFAULT_OPERATIONAL_RULES",
     "DistanceAwardBand",
+    "GLOBAL_AIRPORTS",
+    "GLOBAL_BUY_POINTS_OFFERS",
+    "GLOBAL_OPERATIONAL_RULES",
+    "GLOBAL_PARTNER_CHARTS",
+    "HOTEL_AWARD_REFERENCE_CHARTS",
+    "HotelAwardReferenceProfile",
     "MatchedAwardMechanism",
     "PartnerAwardChart",
     "ProgramOperationalRules",
+    "RankedPointDeal",
     "REFERENCE_AIRPORTS",
     "REFERENCE_PARTNER_CHARTS",
+    "REGION_GATEWAYS",
     "build_award_booking_roadmap",
+    "build_award_verification_url",
     "evaluate_buy_points_path",
+    "expand_location_gateways",
+    "find_best_point_deals",
+    "global_great_circle_distance_miles",
     "great_circle_distance_miles",
     "lookup_partner_award_band",
     "reverse_engineer_award_claim",

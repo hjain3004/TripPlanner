@@ -11,6 +11,40 @@ from core.awards.contracts import BuyPointsOffer
 BASIS_POINTS = 10_000
 FX_RATE_MICRO = 1_000_000
 
+_ZERO_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
+    {
+        "BIF",
+        "CLP",
+        "DJF",
+        "GNF",
+        "ISK",
+        "JPY",
+        "KMF",
+        "KRW",
+        "PYG",
+        "RWF",
+        "UGX",
+        "VND",
+        "VUV",
+        "XAF",
+        "XOF",
+        "XPF",
+    }
+)
+_THREE_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
+    {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
+)
+
+
+def minor_units_per_major(currency: str) -> int:
+    """Return minor units per major currency unit per ISO 4217 (1, 100, or 1000)."""
+    norm = currency.strip().upper()
+    if norm in _ZERO_DECIMAL_CURRENCIES:
+        return 1
+    if norm in _THREE_DECIMAL_CURRENCIES:
+        return 1000
+    return 100
+
 
 class BuyPointsEvaluation(BaseModel):
     """Result of evaluating direct or bridged buy-points funding for an award."""
@@ -48,7 +82,9 @@ def _convert_minor(
         raise ValueError(f"Missing FX rate for {src}->{dst}")
     if rate < 0:
         raise ValueError(f"Negative FX rate for {src}->{dst}: {rate}")
-    return (amount_minor * rate) // FX_RATE_MICRO
+    src_minor = minor_units_per_major(src)
+    dst_minor = minor_units_per_major(dst)
+    return (amount_minor * rate * dst_minor) // (FX_RATE_MICRO * src_minor)
 
 
 def _round_up_increment(value: int, increment: int) -> int:
@@ -164,9 +200,7 @@ def _evaluate_single_offer(
     savings = cash_fare_minor - outlay
 
     bridge_desc = (
-        f"bridge {' -> '.join(chain)}"
-        if len(chain) > 1
-        else f"direct into {offer.program_id}"
+        f"bridge {' -> '.join(chain)}" if len(chain) > 1 else f"direct into {offer.program_id}"
     )
     notes = [
         f"Buy {base_pts:,} {offer.program_id} points (+{bonus_pts:,} bonus = {total_pts:,} total) "
