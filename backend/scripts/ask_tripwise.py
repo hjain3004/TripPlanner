@@ -135,13 +135,24 @@ def main(argv: list[str] | None = None) -> int:
         for deal in deals[:5]:
             if not isinstance(deal, dict):
                 continue
+            rp = deal.get("reality_profile")
+            badge = (
+                f" [{rp.get('difficulty_rating')} | T-{rp.get('calendar_open_days')}d]"
+                if isinstance(rp, dict)
+                else ""
+            )
             print(
                 f"  #{deal.get('rank')} {deal.get('origin')}->{deal.get('destination')} "
-                f"({deal.get('program_id')}, {deal.get('miles_required')} mi): "
+                f"({deal.get('program_id')}, {deal.get('miles_required')} mi{badge}): "
                 f"{deal.get('verification_url')}"
             )
             for idx, dstep in enumerate(deal.get("steps", []), start=1):
                 print(f"     {idx}. {dstep}")
+            for gotcha in deal.get("gotchas", []):
+                if isinstance(gotcha, str) and gotcha.startswith(
+                    ("FAMILY_SEAT_SCARCITY", "2026_TRAP", "DEAD_ROUTE")
+                ):
+                    print(f"     ! {gotcha}")
 
     if res.provenance_warnings:
         print("\nProvenance & Verification Warnings:")

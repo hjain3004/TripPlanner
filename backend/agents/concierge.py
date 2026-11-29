@@ -385,6 +385,8 @@ def execute_find_deals_for_origins(
     include_buy_points: bool = True,
     max_results: int = 8,
     user_home_country: str | None = None,
+    travelers: int = 1,
+    child_travelers_2_to_11: int = 0,
 ) -> DealFinderResult:
     """Run ``find_best_point_deals`` across one or more origin regions/IATAs and merge ranks."""
     unique_origins: list[str] = []
@@ -424,6 +426,8 @@ def execute_find_deals_for_origins(
                 include_buy_points=include_buy_points,
                 max_source_points_budget=max_source_points_budget,
                 user_home_country=country,
+                travelers=travelers,
+                child_travelers_2_to_11=child_travelers_2_to_11,
             ),
             kb,
         )
@@ -448,6 +452,8 @@ def execute_find_deals_for_origins(
                 include_buy_points=include_buy_points,
                 max_source_points_budget=max_source_points_budget,
                 user_home_country=orig_country,
+                travelers=travelers,
+                child_travelers_2_to_11=child_travelers_2_to_11,
             ),
             kb,
         )
@@ -537,6 +543,8 @@ class ConciergeIntent(BaseModel):
     nightly_points: int | None = Field(default=None, gt=0)
     resort_fee_per_night_minor: int = Field(default=0, ge=0)
     currency: str = "USD"
+    travelers: int = Field(default=1, ge=1, le=9)
+    child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
     notes: list[str] = Field(default_factory=list)
 
 
@@ -709,6 +717,8 @@ def _detect_airports_and_regions(question: str) -> tuple[str | None, list[str], 
     if len(found) >= 2:
         return found[0], [], found[-1]
     if len(found) == 1:
+        if re.search(rf"\bto\s+{re.escape(found[0].lower())}\b", question.lower()):
+            return None, [], found[0]
         return found[0], [], None
     return None, [], None
 
@@ -749,6 +759,30 @@ def _extract_card_balances(question: str) -> dict[str, int]:
         if slug:
             balances[slug] = int(dec)
     return balances
+
+
+def _extract_family_travelers(question: str) -> tuple[int, int]:
+    """Parse traveler counts such as 'family of 4 with 2 kids' or '2 adults and 2 children'."""
+    lower = question.lower()
+    kids = 0
+    kids_m = re.search(r"\b([0-8])\s*(?:kids?|children|child)\b", lower)
+    if kids_m:
+        kids = int(kids_m.group(1))
+    fam_m = re.search(r"\bfamily\s+of\s+([1-9])\b", lower)
+    if fam_m:
+        total = max(int(fam_m.group(1)), kids)
+        return min(9, total), min(kids, min(9, total))
+    adults_m = re.search(r"\b([1-9])\s*(?:adults?)\b", lower)
+    if adults_m:
+        total = min(9, int(adults_m.group(1)) + kids)
+        return total, min(kids, total)
+    pax_m = re.search(r"\b([1-9])\s*(?:travelers?|travellers?|people|passengers?|seats?)\b", lower)
+    if pax_m:
+        total = max(int(pax_m.group(1)), kids)
+        return min(9, total), min(kids, min(9, total))
+    if kids > 0:
+        return min(9, max(2, kids + 1)), kids
+    return 1, 0
 
 
 def _detect_cards(question: str, wallet_cards: Sequence[str]) -> list[str]:
@@ -858,6 +892,7 @@ def _deterministic_parse_intent(
 
     origin, alt_origins, dest = _detect_airports_and_regions(question)
     miles = _extract_miles(question)
+    travelers_cnt, kids_cnt = _extract_family_travelers(question)
     travel_dt = _extract_travel_date(question, ref_today)
     booking_program_id, carrier = _detect_program_and_carrier(question)
     age_match = re.search(r"\b([0-9]{1,3})\s*(?:days?|d)\s*(?:old|account|age)?\b", lower)
@@ -970,6 +1005,7 @@ def _deterministic_parse_intent(
             )
             or len(extracted_balances) >= 2
             or bool(alt_origins)
+            or travelers_cnt >= 3
         )
     )
 
@@ -990,6 +1026,8 @@ def _deterministic_parse_intent(
             card_names=cards,
             user_home_country=home_country,
             currency=detected_ccy,
+            travelers=travelers_cnt,
+            child_travelers_2_to_11=kids_cnt,
         )
 
     src_prog: str | None = cards[0] if cards else None
@@ -1236,6 +1274,8 @@ def execute_concierge_intent(
             home_currency=ccy,
             cash_benchmark_minor=intent.cash_fare_minor,
             user_home_country=intent.user_home_country,
+            travelers=intent.travelers,
+            child_travelers_2_to_11=intent.child_travelers_2_to_11,
         )
         for deal in deal_res.deals:
             warnings.update(deal.provenance_warnings)
@@ -1381,14 +1421,24 @@ def _deterministic_render_summary(
             return "\n".join(lines)
         for deal in deals[:5]:
             path_str = " -> ".join(deal["funding_path"])
+            rp = deal.get("reality_profile")
+            badge = (
+                f" | Reality [{rp['difficulty_rating']}] T-{rp['calendar_open_days']}d "
+                f"({rp['exact_drop_time']}) Family4={rp['family_of_4_business_feasible']}"
+                if isinstance(rp, dict)
+                else ""
+            )
             lines.append(
                 f"{deal['rank']}. {deal['origin']}->{deal['destination']} via "
                 f"`{deal['program_id']}` ({deal['miles_required']:,} mi, `{deal['funding_mode']}` "
                 f"via `{path_str}`): effective cost {deal['true_effective_cost_minor']} "
-                f"{deal['currency']} minor | Verify: {deal['verification_url']}"
+                f"{deal['currency']} minor{badge} | Verify: {deal['verification_url']}"
             )
             if deal.get("steps"):
                 lines.append(f"   - {deal['steps'][0]}")
+            for g in deal.get("gotchas", []):
+                if g.startswith(("FAMILY_SEAT_SCARCITY", "2026_TRAP", "DEAD_ROUTE")):
+                    lines.append(f"   - Warning: {g}")
         return "\n".join(lines)
 
     if intent_kind == "award_roadmap":
