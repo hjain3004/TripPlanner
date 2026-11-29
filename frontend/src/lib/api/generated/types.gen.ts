@@ -413,7 +413,7 @@ export type AdvisorAskResponse = {
     /**
      * Intent Kind
      */
-    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage';
+    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage' | 'find_deals';
     /**
      * Card Bank Active
      */
@@ -432,6 +432,95 @@ export type AdvisorAskResponse = {
      * Groundedness Ok
      */
     groundedness_ok: boolean;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings: Array<string>;
+};
+
+/**
+ * AdvisorDealsRequest
+ *
+ * Request payload for unified global award & buy-points deal discovery.
+ */
+export type AdvisorDealsRequest = {
+    /**
+     * Origin Or Region
+     */
+    origin_or_region: string;
+    /**
+     * Destination Or Region
+     */
+    destination_or_region: string;
+    /**
+     * Cabin
+     */
+    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Wallet Balances
+     */
+    wallet_balances?: {
+        [key: string]: number;
+    };
+    /**
+     * Baseline Valuations Micro
+     */
+    baseline_valuations_micro?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Home Currency
+     */
+    home_currency?: string;
+    /**
+     * Cash Benchmark Minor
+     */
+    cash_benchmark_minor?: number | null;
+    /**
+     * Max Source Points Budget
+     */
+    max_source_points_budget?: number | null;
+    /**
+     * Include Buy Points
+     */
+    include_buy_points?: boolean;
+    /**
+     * Max Results
+     */
+    max_results?: number;
+    /**
+     * Use Live Benchmarks
+     */
+    use_live_benchmarks?: boolean;
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+    /**
+     * User Home Country
+     */
+    user_home_country?: string | null;
+};
+
+/**
+ * AdvisorDealsResponse
+ *
+ * Ranked global point deals with verification deep links and benchmark provenance.
+ */
+export type AdvisorDealsResponse = {
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    deal_result: DealFinderResult;
+    /**
+     * Live Benchmarks Used
+     */
+    live_benchmarks_used: boolean;
     /**
      * Provenance Warnings
      */
@@ -1636,6 +1725,46 @@ export type DailyWeather = {
      * Wind Speed Max Kmh
      */
     wind_speed_max_kmh?: number | null;
+};
+
+/**
+ * DealFinderResult
+ *
+ * Top ranked global point deals and diagnostics for the user's wallet & route.
+ */
+export type DealFinderResult = {
+    /**
+     * Origin Input
+     */
+    origin_input: string;
+    /**
+     * Destination Input
+     */
+    destination_input: string;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Home Currency
+     */
+    home_currency: string;
+    /**
+     * Candidate Pairs Evaluated
+     */
+    candidate_pairs_evaluated: number;
+    /**
+     * Deals
+     */
+    deals: Array<RankedPointDeal>;
+    /**
+     * Notes
+     */
+    notes?: Array<string>;
 };
 
 /**
@@ -4885,6 +5014,120 @@ export type QuotePriceScope = {
      * Rooms
      */
     rooms?: number | null;
+};
+
+/**
+ * RankedPointDeal
+ *
+ * Ranked actionable award funding route replacing 25-tab manual searches.
+ */
+export type RankedPointDeal = {
+    /**
+     * Rank
+     */
+    rank: number;
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Distance Miles
+     */
+    distance_miles: number;
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Program Name
+     */
+    program_name: string;
+    /**
+     * Operating Carriers
+     */
+    operating_carriers: Array<string>;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Miles Required
+     */
+    miles_required: number;
+    /**
+     * Funding Mode
+     */
+    funding_mode: 'EXISTING_BALANCE' | 'DIRECT_TRANSFER' | 'TWO_HOP_BRIDGE' | 'POOLED_TRANSFER' | 'BUY_POINTS';
+    /**
+     * Funding Path
+     */
+    funding_path: Array<string>;
+    /**
+     * Source Points Used
+     */
+    source_points_used: {
+        [key: string]: number;
+    };
+    /**
+     * Total Source Points Used
+     */
+    total_source_points_used: number;
+    /**
+     * Active Bonus Bp
+     */
+    active_bonus_bp: number;
+    /**
+     * Points Opportunity Cost Minor
+     */
+    points_opportunity_cost_minor: number;
+    /**
+     * Buy Points Cash Minor
+     */
+    buy_points_cash_minor: number;
+    /**
+     * Taxes Yq Minor
+     */
+    taxes_yq_minor: number;
+    /**
+     * True Effective Cost Minor
+     */
+    true_effective_cost_minor: number;
+    /**
+     * Cash Benchmark Minor
+     */
+    cash_benchmark_minor?: number | null;
+    /**
+     * Net Savings Vs Cash Minor
+     */
+    net_savings_vs_cash_minor?: number | null;
+    /**
+     * Effective Yield Micro Per Pt
+     */
+    effective_yield_micro_per_pt?: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Verification Url
+     */
+    verification_url: string;
+    /**
+     * Steps
+     */
+    steps: Array<string>;
+    /**
+     * Gotchas
+     */
+    gotchas: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings: Array<string>;
 };
 
 /**
@@ -8546,6 +8789,31 @@ export type PostAdvisorAskAdvisorAskPostResponses = {
 };
 
 export type PostAdvisorAskAdvisorAskPostResponse = PostAdvisorAskAdvisorAskPostResponses[keyof PostAdvisorAskAdvisorAskPostResponses];
+
+export type PostAdvisorDealsAdvisorDealsPostData = {
+    body: AdvisorDealsRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/deals';
+};
+
+export type PostAdvisorDealsAdvisorDealsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostAdvisorDealsAdvisorDealsPostError = PostAdvisorDealsAdvisorDealsPostErrors[keyof PostAdvisorDealsAdvisorDealsPostErrors];
+
+export type PostAdvisorDealsAdvisorDealsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdvisorDealsResponse;
+};
+
+export type PostAdvisorDealsAdvisorDealsPostResponse = PostAdvisorDealsAdvisorDealsPostResponses[keyof PostAdvisorDealsAdvisorDealsPostResponses];
 
 export type PostPooledTransfersOptTransfersPooledPostData = {
     body: PooledTransferRequest;

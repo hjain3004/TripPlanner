@@ -27,9 +27,13 @@ from agents.llm import LLMCallError, LLMClient, complete_with_repair
 from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
-    REFERENCE_AIRPORTS,
+    GLOBAL_AIRPORTS,
     REFERENCE_PARTNER_CHARTS,
+    DealFinderRequest,
+    DealFinderResult,
+    RankedPointDeal,
     build_award_booking_roadmap,
+    find_best_point_deals,
     reverse_engineer_award_claim,
 )
 from core.awards.contracts import CabinClass
@@ -56,6 +60,7 @@ ConciergeIntentKind = Literal[
     "award_roadmap",
     "reverse_engineer",
     "hotel_arbitrage",
+    "find_deals",
 ]
 
 _REF_PROV_DATE = date(2026, 11, 28)
@@ -355,6 +360,134 @@ def default_card_hurdle_micro(card_id: str, currency: str) -> int:
     return 600_000 if ccy == "INR" else 10_000
 
 
+def default_baseline_valuations_micro(
+    wallet_balances: Mapping[str, int],
+    currency: str,
+) -> dict[str, int]:
+    """Build deterministic baseline per-point hurdle valuations for each held currency."""
+    ccy = currency.strip().upper()
+    return {cid: default_card_hurdle_micro(cid, ccy) for cid in wallet_balances}
+
+
+def execute_find_deals_for_origins(
+    *,
+    origins: Sequence[str],
+    destination: str,
+    cabin: CabinClass,
+    travel_date: date,
+    booking_date: date,
+    kb: KnowledgeBase,
+    wallet_balances: Mapping[str, int],
+    baseline_valuations_micro: Mapping[str, int] | None = None,
+    home_currency: str = "USD",
+    cash_benchmark_minor: int | None = None,
+    max_source_points_budget: int | None = None,
+    include_buy_points: bool = True,
+    max_results: int = 8,
+    user_home_country: str | None = None,
+) -> DealFinderResult:
+    """Run ``find_best_point_deals`` across one or more origin regions/IATAs and merge ranks."""
+    unique_origins: list[str] = []
+    for orig in origins:
+        cleaned = orig.strip()
+        if cleaned and cleaned.upper() not in {o.upper() for o in unique_origins}:
+            unique_origins.append(cleaned)
+    if not unique_origins:
+        unique_origins = ["USA"]
+
+    norm_ccy = home_currency.strip().upper() or "USD"
+    resolved_wallet = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in wallet_balances.items()
+        if v >= 0
+    }
+    baselines = (
+        dict(baseline_valuations_micro)
+        if baseline_valuations_micro is not None
+        else default_baseline_valuations_micro(resolved_wallet, norm_ccy)
+    )
+    country = (user_home_country or ("IN" if norm_ccy == "INR" else "US")).strip().upper()
+
+    if len(unique_origins) == 1:
+        return find_best_point_deals(
+            DealFinderRequest(
+                origin_or_region=unique_origins[0],
+                destination_or_region=destination,
+                cabin=cabin,
+                travel_date=travel_date,
+                booking_date=booking_date,
+                wallet_balances=resolved_wallet,
+                baseline_valuations_micro=baselines,
+                home_currency=norm_ccy,
+                cash_benchmark_minor=cash_benchmark_minor,
+                max_results=max_results,
+                include_buy_points=include_buy_points,
+                max_source_points_budget=max_source_points_budget,
+                user_home_country=country,
+            ),
+            kb,
+        )
+
+    combined_deals: list[RankedPointDeal] = []
+    total_pairs = 0
+    notes: list[str] = []
+    for orig in unique_origins:
+        orig_country = "IN" if orig.strip().upper() in {"INDIA", "DEL", "BOM", "BLR"} else country
+        sub = find_best_point_deals(
+            DealFinderRequest(
+                origin_or_region=orig,
+                destination_or_region=destination,
+                cabin=cabin,
+                travel_date=travel_date,
+                booking_date=booking_date,
+                wallet_balances=resolved_wallet,
+                baseline_valuations_micro=baselines,
+                home_currency=norm_ccy,
+                cash_benchmark_minor=cash_benchmark_minor,
+                max_results=max_results,
+                include_buy_points=include_buy_points,
+                max_source_points_budget=max_source_points_budget,
+                user_home_country=orig_country,
+            ),
+            kb,
+        )
+        total_pairs += sub.candidate_pairs_evaluated
+        combined_deals.extend(sub.deals)
+        notes.extend(sub.notes)
+
+    combined_deals.sort(
+        key=lambda d: (
+            d.true_effective_cost_minor,
+            d.total_source_points_used,
+            d.miles_required,
+            d.origin,
+            d.destination,
+            d.program_id,
+        )
+    )
+    seen: set[tuple[str, tuple[str, ...], str]] = set()
+    final_deals: list[RankedPointDeal] = []
+    for deal in combined_deals:
+        key = (deal.program_id, deal.funding_path, deal.origin)
+        if key in seen:
+            continue
+        seen.add(key)
+        final_deals.append(deal.model_copy(update={"rank": len(final_deals) + 1}))
+        if len(final_deals) >= max_results:
+            break
+
+    return DealFinderResult(
+        origin_input=" / ".join(unique_origins),
+        destination_input=destination,
+        cabin=cabin,
+        travel_date=travel_date,
+        home_currency=norm_ccy,
+        candidate_pairs_evaluated=total_pairs,
+        deals=tuple(final_deals),
+        notes=tuple(dict.fromkeys(notes)),
+    )
+
+
 def default_award_stay_rule(program_id: str) -> HotelAwardStayRule:
     """Look up known hotel award stay rule or return explicit unverified fallback."""
     existing = hotel_award_stay_rule_for_program(program_id)
@@ -379,6 +512,7 @@ class ConciergeIntent(BaseModel):
 
     intent_kind: ConciergeIntentKind
     origin: str | None = None
+    alt_origins: list[str] = Field(default_factory=list)
     destination: str | None = None
     operating_carrier: str | None = None
     booking_program_id: str | None = None
@@ -391,6 +525,7 @@ class ConciergeIntent(BaseModel):
     claimed_cash_total_minor: int | None = Field(default=None, ge=0)
     source_program_id: str | None = None
     source_points_available: int | None = Field(default=None, ge=0)
+    wallet_balances: dict[str, int] = Field(default_factory=dict)
     transfer_bonus_bp: int | None = Field(default=None, ge=0)
     program_account_age_days: int | None = Field(default=None, ge=0)
     user_home_country: str = "US"
@@ -496,7 +631,24 @@ def _extract_travel_date(question: str, today: date) -> date | None:
     return None
 
 
-def _detect_airports(question: str) -> tuple[str | None, str | None]:
+_REGION_PHRASES: tuple[tuple[str, str], ...] = (
+    ("southeast asia", "SOUTHEAST_ASIA"),
+    ("se asia", "SE_ASIA"),
+    ("middle east", "MIDDLE_EAST"),
+    ("us east", "US_EAST"),
+    ("us west", "US_WEST"),
+    ("europe", "EUROPE"),
+    ("india", "INDIA"),
+    ("japan", "JAPAN"),
+    ("canada", "CANADA"),
+    ("usa", "USA"),
+    ("us", "US"),
+    ("uk", "UK"),
+    ("eu", "EU"),
+)
+
+
+def _detect_airports_and_regions(question: str) -> tuple[str | None, list[str], str | None]:
     q_up = question.upper()
     pair_match = re.search(
         r"\b([A-Z]{3})\s*(?:->|TO|-)\s*([A-Z]{3})\b",
@@ -504,20 +656,99 @@ def _detect_airports(question: str) -> tuple[str | None, str | None]:
     )
     if pair_match:
         o, d = pair_match.group(1), pair_match.group(2)
-        if o in REFERENCE_AIRPORTS and d in REFERENCE_AIRPORTS:
-            return o, d
+        if o in GLOBAL_AIRPORTS and d in GLOBAL_AIRPORTS:
+            return o, [], d
+
+    # Find explicit "<loc1> to <loc2>" (skipping infinitives like "way to fly").
+    for to_match in re.finditer(r"\bto\b", question.lower()):
+        lhs = question.lower()[: to_match.start()]
+        rhs = question.lower()[to_match.end() :]
+        lhs_raw_orig = question[: to_match.start()]
+        rhs_raw_orig = question[to_match.end() :]
+        lhs_hits: list[tuple[int, str]] = []
+        rhs_hits: list[tuple[int, str]] = []
+        for phrase, token in _REGION_PHRASES:
+            for m_l in re.finditer(rf"\b{re.escape(phrase)}\b", lhs):
+                lhs_hits.append((m_l.start(), token))
+            for m_r in re.finditer(rf"\b{re.escape(phrase)}\b", rhs):
+                rhs_hits.append((m_r.start(), token))
+        for m_l in re.finditer(r"\b[A-Z]{3}\b", lhs_raw_orig):
+            if m_l.group(0) in GLOBAL_AIRPORTS:
+                lhs_hits.append((m_l.start(), m_l.group(0)))
+        for m_r in re.finditer(r"\b[A-Z]{3}\b", rhs_raw_orig):
+            if m_r.group(0) in GLOBAL_AIRPORTS:
+                rhs_hits.append((m_r.start(), m_r.group(0)))
+        if lhs_hits and rhs_hits:
+            lhs_hits.sort(key=lambda item: item[0])
+            rhs_hits.sort(key=lambda item: item[0])
+            lhs_tokens: list[str] = []
+            for _pos, tok in lhs_hits:
+                if tok == "US" and "USA" in lhs_tokens:
+                    continue
+                if tok not in lhs_tokens:
+                    lhs_tokens.append(tok)
+            rhs_tokens: list[str] = []
+            for _pos, tok in rhs_hits:
+                if tok == "US" and "USA" in rhs_tokens:
+                    continue
+                if tok not in rhs_tokens:
+                    rhs_tokens.append(tok)
+            if lhs_tokens and rhs_tokens:
+                return lhs_tokens[0], lhs_tokens[1:], rhs_tokens[0]
 
     found: list[str] = []
     for tok in re.findall(r"\b[A-Z]{3}\b", q_up):
-        if tok in REFERENCE_AIRPORTS and tok not in found:
+        if tok in GLOBAL_AIRPORTS and tok not in found:
             found.append(tok)
+    for phrase, token in _REGION_PHRASES:
+        if re.search(rf"\b{re.escape(phrase)}\b", question.lower()):
+            if token == "US" and "USA" in found:
+                continue
+            if token not in found:
+                found.append(token)
     if len(found) >= 2:
-        return found[0], found[1]
-    if "USA" in q_up and "EUROPE" in q_up:
-        return "USA", "EUROPE"
+        return found[0], [], found[-1]
     if len(found) == 1:
-        return found[0], None
-    return None, None
+        return found[0], [], None
+    return None, [], None
+
+
+def _extract_card_balances(question: str) -> dict[str, int]:
+    """Extract card-scoped balances like ``80k Chase and 100k HDFC Infinia``."""
+    lower = question.lower()
+    pattern = re.compile(
+        r"\b([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k)?\s+"
+        r"(?:(?:points?|pts?|miles?)\s+(?:on|in|of)\s+)?"
+        r"(hdfc\s+infinia|infinia|diners\s+club\s+black|regalia\s+gold|"
+        r"chase\s+ur|chase|amex\s+mr|amex|axis\s+atlas|atlas|capital\s+one|citi|bilt)\b",
+        re.IGNORECASE,
+    )
+    balances: dict[str, int] = {}
+    for m in pattern.finditer(lower):
+        raw_num = m.group(1).replace(",", "")
+        dec = Decimal(raw_num)
+        if m.group(2):
+            dec *= Decimal(1000)
+        card_phrase = re.sub(r"\s+", " ", m.group(3).strip().lower())
+        slug_map = {
+            "hdfc infinia": "hdfc-infinia",
+            "infinia": "hdfc-infinia",
+            "diners club black": "hdfc-diners-club-black",
+            "regalia gold": "hdfc-regalia-gold",
+            "chase ur": "chase-ur",
+            "chase": "chase-ur",
+            "amex mr": "amex-mr-us",
+            "amex": "amex-mr-us",
+            "axis atlas": "axis-atlas",
+            "atlas": "axis-atlas",
+            "capital one": "capital-one-miles",
+            "citi": "citi-typ",
+            "bilt": "bilt-rewards",
+        }
+        slug = slug_map.get(card_phrase)
+        if slug:
+            balances[slug] = int(dec)
+    return balances
 
 
 def _detect_cards(question: str, wallet_cards: Sequence[str]) -> list[str]:
@@ -605,8 +836,11 @@ def _deterministic_parse_intent(
     ref_today = today or date.today()
     lower = question.lower()
     cards = _detect_cards(question, wallet_cards)
+    extracted_balances = _extract_card_balances(question)
     cash_minor, detected_ccy = _extract_cash_minor(question, home_currency.strip().upper() or "USD")
-    if "inr" in lower or "rupee" in lower or "₹" in question or "infinia" in lower:
+    if "inr" in lower or "rupee" in lower or "₹" in question or (
+        "infinia" in lower and "chase" not in lower and "amex" not in lower and "$" not in question
+    ):
         detected_ccy = "INR"
 
     cabin: CabinClass = "economy"
@@ -622,7 +856,7 @@ def _deterministic_parse_intent(
     ):
         cabin = "business"
 
-    origin, dest = _detect_airports(question)
+    origin, alt_origins, dest = _detect_airports_and_regions(question)
     miles = _extract_miles(question)
     travel_dt = _extract_travel_date(question, ref_today)
     booking_program_id, carrier = _detect_program_and_carrier(question)
@@ -631,7 +865,11 @@ def _deterministic_parse_intent(
     bonus_m = re.search(r"\b([0-9]{1,3})\s*%\s*(?:transfer\s*)?bonus\b", lower)
     bonus_bp = int(bonus_m.group(1)) * 100 if bonus_m else None
 
-    home_country = "IN" if detected_ccy == "INR" or (origin in {"DEL", "BOM", "BLR"}) else "US"
+    home_country = (
+        "IN"
+        if detected_ccy == "INR" or (origin in {"DEL", "BOM", "BLR", "INDIA"})
+        else "US"
+    )
 
     # Classify intent kind cleanly.
     is_hotel = any(
@@ -707,6 +945,53 @@ def _deterministic_parse_intent(
             user_home_country=home_country,
         )
 
+    is_find_deals = (
+        booking_program_id is None
+        and travel_dt is None
+        and not is_hotel
+        and not is_wallet_audit
+        and not is_reverse
+        and (
+            any(
+                phrase in lower
+                for phrase in (
+                    "find me the best",
+                    "find best",
+                    "find deals",
+                    "best deals",
+                    "best business",
+                    "best economy",
+                    "best first",
+                    "best flight",
+                    "cheapest way",
+                    "cheapest flight",
+                    "with my points",
+                )
+            )
+            or len(extracted_balances) >= 2
+            or bool(alt_origins)
+        )
+    )
+
+    if is_find_deals:
+        merged_wallet = dict(extracted_balances)
+        for k, v in (points_balances or {}).items():
+            slug = resolve_program_id(k) or k.strip().lower()
+            merged_wallet[slug] = v
+        return ConciergeIntent(
+            intent_kind="find_deals",
+            origin=origin or "USA",
+            alt_origins=alt_origins,
+            destination=dest or "EUROPE",
+            cabin=cabin,
+            travel_date=travel_dt,
+            cash_fare_minor=cash_minor,
+            wallet_balances=merged_wallet,
+            card_names=cards,
+            user_home_country=home_country,
+            currency=detected_ccy,
+        )
+
     src_prog: str | None = cards[0] if cards else None
     src_pts: int | None = None
     if points_balances:
@@ -741,7 +1026,8 @@ def _deterministic_parse_intent(
 def _intent_parse_system() -> str:
     return (
         "Classify the user's travel or rewards question into a typed ConciergeIntent JSON. "
-        "Choose intent_kind among: wallet_audit, award_roadmap, reverse_engineer, hotel_arbitrage. "
+        "Choose intent_kind among: wallet_audit, award_roadmap, reverse_engineer, "
+        "hotel_arbitrage, find_deals. "
         "Do NOT compute savings, point math, or prices. Copy explicit numbers/codes only."
     )
 
@@ -926,6 +1212,35 @@ def execute_concierge_intent(
         warnings.update(lux.provenance_warnings)
         return lux.model_dump(mode="json"), sorted(warnings)
 
+    if intent.intent_kind == "find_deals":
+        ccy = (intent.currency or home_currency).strip().upper()
+        target_date = intent.travel_date or date(ref_today.year + 1, 3, 15)
+        merged_wallet = dict(intent.wallet_balances)
+        for slug, bal in balances.items():
+            merged_wallet[slug] = bal
+        if (
+            not merged_wallet
+            and intent.source_program_id
+            and intent.source_points_available is not None
+        ):
+            merged_wallet[intent.source_program_id] = intent.source_points_available
+        origins = [intent.origin or "USA", *intent.alt_origins]
+        deal_res = execute_find_deals_for_origins(
+            origins=origins,
+            destination=intent.destination or "EUROPE",
+            cabin=intent.cabin,
+            travel_date=target_date,
+            booking_date=ref_today,
+            kb=kb,
+            wallet_balances=merged_wallet,
+            home_currency=ccy,
+            cash_benchmark_minor=intent.cash_fare_minor,
+            user_home_country=intent.user_home_country,
+        )
+        for deal in deal_res.deals:
+            warnings.update(deal.provenance_warnings)
+        return deal_res.model_dump(mode="json"), sorted(warnings)
+
     # Default: award_roadmap (Scenarios 1 & 2)
     target_date = intent.travel_date or date(ref_today.year + 1, 3, 15)
     ccy = (intent.currency or home_currency).strip().upper()
@@ -1051,6 +1366,31 @@ def _deterministic_render_summary(
     intent_kind: ConciergeIntentKind,
     artifact: Mapping[str, Any],
 ) -> str:
+    if intent_kind == "find_deals":
+        deals = artifact.get("deals", [])
+        lines = [
+            f"### Best Point Deals: {artifact.get('origin_input')} -> "
+            f"{artifact.get('destination_input')} ({artifact.get('cabin')}, "
+            f"{artifact.get('travel_date')})",
+            f"- Evaluated {artifact.get('candidate_pairs_evaluated', 0)} gateway pairs "
+            f"(currency `{artifact.get('home_currency')}`)",
+        ]
+        if not deals:
+            for note in artifact.get("notes", []):
+                lines.append(f"- {note}")
+            return "\n".join(lines)
+        for deal in deals[:5]:
+            path_str = " -> ".join(deal["funding_path"])
+            lines.append(
+                f"{deal['rank']}. {deal['origin']}->{deal['destination']} via "
+                f"`{deal['program_id']}` ({deal['miles_required']:,} mi, `{deal['funding_mode']}` "
+                f"via `{path_str}`): effective cost {deal['true_effective_cost_minor']} "
+                f"{deal['currency']} minor | Verify: {deal['verification_url']}"
+            )
+            if deal.get("steps"):
+                lines.append(f"   - {deal['steps'][0]}")
+        return "\n".join(lines)
+
     if intent_kind == "award_roadmap":
         lines = [
             f"### Award Roadmap: {artifact.get('origin')} -> {artifact.get('destination')} "
