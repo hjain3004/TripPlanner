@@ -40,17 +40,27 @@ from core.awards.global_charts import (
     expand_location_gateways,
     global_great_circle_distance_miles,
 )
+from core.awards.reality_profiles import (
+    AWARD_REALITY_PROFILES,
+    AwardRealityProfile,
+    DifficultyRating,
+    PathTrapCheckResult,
+    check_deprecated_or_blocked_path,
+)
 from core.awards.roadmap import build_award_booking_roadmap, reverse_engineer_award_claim
 
 __all__ = [
+    "AWARD_REALITY_PROFILES",
     "AirportCoord",
     "AwardBookingRoadmap",
     "AwardClaimExplanation",
+    "AwardRealityProfile",
     "AwardRoadmapStep",
     "BuyPointsEvaluation",
     "BuyPointsOffer",
     "DealFinderRequest",
     "DealFinderResult",
+    "DifficultyRating",
     "DEFAULT_BUY_POINTS_OFFERS",
     "DEFAULT_OPERATIONAL_RULES",
     "DistanceAwardBand",
@@ -62,6 +72,7 @@ __all__ = [
     "HotelAwardReferenceProfile",
     "MatchedAwardMechanism",
     "PartnerAwardChart",
+    "PathTrapCheckResult",
     "ProgramOperationalRules",
     "RankedPointDeal",
     "REFERENCE_AIRPORTS",
@@ -69,6 +80,7 @@ __all__ = [
     "REGION_GATEWAYS",
     "build_award_booking_roadmap",
     "build_award_verification_url",
+    "check_deprecated_or_blocked_path",
     "evaluate_buy_points_path",
     "expand_location_gateways",
     "find_best_point_deals",

@@ -25,6 +25,10 @@ from core.awards.distance_charts import (
     great_circle_distance_miles,
     lookup_partner_award_band,
 )
+from core.awards.reality_profiles import (
+    AWARD_REALITY_PROFILES,
+    check_deprecated_or_blocked_path,
+)
 
 _EAST_COAST_GATEWAYS: tuple[str, ...] = ("JFK", "BOS", "IAD")
 _UK_APD_AIRPORTS: frozenset[str] = frozenset({"LHR", "MAN"})
@@ -344,6 +348,25 @@ def build_award_booking_roadmap(
             f"({resolved_miles:,} miles) vs higher Flexi pricing on live booking screen."
         )
 
+    trap_check = check_deprecated_or_blocked_path(
+        source_program_id=src_prog if reported_src > 0 else None,
+        booking_program_id=resolved_program,
+        operating_carrier=resolved_carrier,
+        cabin=cabin,
+        program_account_age_days=program_account_age_days,
+    )
+    if trap_check.blocked and trap_check.block_reason:
+        risks.append(f"BLOCKED PATH: {trap_check.block_reason}")
+    risks.extend(w for w in trap_check.warnings if w not in risks)
+    reality = AWARD_REALITY_PROFILES.get(resolved_program)
+    if reality is not None:
+        risks.append(
+            f"Reality [{reality.difficulty_rating}] T-{reality.calendar_open_days}d "
+            f"({reality.exact_drop_time}): {reality.blunt_reality_check}"
+        )
+        if reality.provenance.needs_verification:
+            warnings.add(f"reality_profile:{resolved_program}:needs_verification")
+
     # 3. Build mandatory ordered booking checklist (Step 1 is ALWAYS blocking verify)
     if funding_mode == "BUY_POINTS" and buy_eval.purchase_program_id is not None:
         funding_detail = " ".join(buy_eval.explanation)
@@ -627,6 +650,14 @@ def reverse_engineer_award_claim(
                     )
 
         best_expl = top.summary
+        top_trap = check_deprecated_or_blocked_path(
+            booking_program_id=top.program_id,
+            operating_carrier=carrier,
+            cabin=cabin,
+        )
+        if top_trap.blocked and top_trap.block_reason:
+            hidden_catches.append(top_trap.block_reason)
+        hidden_catches.extend(w for w in top_trap.warnings if w not in hidden_catches)
     else:
         best_expl = (
             f"No reference chart or buy-points bridge explained the claimed deal on "

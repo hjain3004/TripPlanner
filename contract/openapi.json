@@ -4946,6 +4946,20 @@
               }
             ],
             "title": "User Home Country"
+          },
+          "travelers": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Travelers",
+            "default": 1
+          },
+          "child_travelers_2_to_11": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Child Travelers 2 To 11",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -5641,6 +5655,101 @@
         ],
         "title": "AwardClaimExplanation",
         "description": "Structured reverse-engineering explanation for a claimed mileage or cash deal."
+      },
+      "AwardRealityProfile": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Id"
+          },
+          "difficulty_rating": {
+            "type": "string",
+            "enum": [
+              "EXTREME",
+              "HIGH",
+              "MODERATE",
+              "ACCESSIBLE"
+            ],
+            "title": "Difficulty Rating"
+          },
+          "calendar_open_days": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Calendar Open Days"
+          },
+          "exact_drop_time": {
+            "type": "string",
+            "title": "Exact Drop Time"
+          },
+          "partner_lag_notes": {
+            "type": "string",
+            "title": "Partner Lag Notes"
+          },
+          "typical_saver_seats_business": {
+            "type": "string",
+            "title": "Typical Saver Seats Business"
+          },
+          "family_of_4_business_feasible": {
+            "type": "boolean",
+            "title": "Family Of 4 Business Feasible"
+          },
+          "child_discount_bp": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Child Discount Bp",
+            "default": 0
+          },
+          "sniping_warning": {
+            "type": "string",
+            "title": "Sniping Warning"
+          },
+          "pricing_traps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pricing Traps"
+          },
+          "operational_traps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operational Traps"
+          },
+          "workarounds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Workarounds"
+          },
+          "blunt_reality_check": {
+            "type": "string",
+            "title": "Blunt Reality Check"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "difficulty_rating",
+          "calendar_open_days",
+          "exact_drop_time",
+          "partner_lag_notes",
+          "typical_saver_seats_business",
+          "family_of_4_business_feasible",
+          "sniping_warning",
+          "blunt_reality_check",
+          "provenance"
+        ],
+        "title": "AwardRealityProfile",
+        "description": "Operational reality profile capturing release windows, sniping, & 2026 program traps."
       },
       "AwardRoadmapRequest": {
         "properties": {
@@ -13624,6 +13733,31 @@
             },
             "type": "array",
             "title": "Provenance Warnings"
+          },
+          "travelers": {
+            "type": "integer",
+            "title": "Travelers",
+            "default": 1
+          },
+          "child_travelers_2_to_11": {
+            "type": "integer",
+            "title": "Child Travelers 2 To 11",
+            "default": 0
+          },
+          "miles_per_adult": {
+            "type": "integer",
+            "title": "Miles Per Adult",
+            "default": 0
+          },
+          "reality_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AwardRealityProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

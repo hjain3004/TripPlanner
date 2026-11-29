@@ -504,6 +504,14 @@ export type AdvisorDealsRequest = {
      * User Home Country
      */
     user_home_country?: string | null;
+    /**
+     * Travelers
+     */
+    travelers?: number;
+    /**
+     * Child Travelers 2 To 11
+     */
+    child_travelers_2_to_11?: number;
 };
 
 /**
@@ -860,6 +868,67 @@ export type AwardClaimExplanation = {
      * Provenance Warnings
      */
     provenance_warnings?: Array<string>;
+};
+
+/**
+ * AwardRealityProfile
+ *
+ * Operational reality profile capturing release windows, sniping, & 2026 program traps.
+ */
+export type AwardRealityProfile = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Difficulty Rating
+     */
+    difficulty_rating: 'EXTREME' | 'HIGH' | 'MODERATE' | 'ACCESSIBLE';
+    /**
+     * Calendar Open Days
+     */
+    calendar_open_days: number;
+    /**
+     * Exact Drop Time
+     */
+    exact_drop_time: string;
+    /**
+     * Partner Lag Notes
+     */
+    partner_lag_notes: string;
+    /**
+     * Typical Saver Seats Business
+     */
+    typical_saver_seats_business: string;
+    /**
+     * Family Of 4 Business Feasible
+     */
+    family_of_4_business_feasible: boolean;
+    /**
+     * Child Discount Bp
+     */
+    child_discount_bp?: number;
+    /**
+     * Sniping Warning
+     */
+    sniping_warning: string;
+    /**
+     * Pricing Traps
+     */
+    pricing_traps?: Array<string>;
+    /**
+     * Operational Traps
+     */
+    operational_traps?: Array<string>;
+    /**
+     * Workarounds
+     */
+    workarounds?: Array<string>;
+    /**
+     * Blunt Reality Check
+     */
+    blunt_reality_check: string;
+    provenance: Provenance;
 };
 
 /**
@@ -5128,6 +5197,19 @@ export type RankedPointDeal = {
      * Provenance Warnings
      */
     provenance_warnings: Array<string>;
+    /**
+     * Travelers
+     */
+    travelers?: number;
+    /**
+     * Child Travelers 2 To 11
+     */
+    child_travelers_2_to_11?: number;
+    /**
+     * Miles Per Adult
+     */
+    miles_per_adult?: number;
+    reality_profile?: AwardRealityProfile | null;
 };
 
 /**

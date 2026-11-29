@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.awards.buy_points import (
     FX_RATE_MICRO,
@@ -28,6 +28,11 @@ from core.awards.global_charts import (
     build_award_verification_url,
     expand_location_gateways,
     global_great_circle_distance_miles,
+)
+from core.awards.reality_profiles import (
+    AWARD_REALITY_PROFILES,
+    AwardRealityProfile,
+    check_deprecated_or_blocked_path,
 )
 from core.awards.roadmap import _UK_APD_AIRPORTS, _min_source_for_miles
 from core.db import KnowledgeBase
@@ -65,6 +70,8 @@ class DealFinderRequest(BaseModel):
     include_buy_points: bool = True
     max_source_points_budget: int | None = Field(default=None, ge=0)
     user_home_country: str = "US"
+    travelers: int = Field(default=1, ge=1, le=9)
+    child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
 
     @field_validator("baseline_valuations_micro")
     @classmethod
@@ -75,6 +82,14 @@ class DealFinderRequest(BaseModel):
                     f"baseline_valuations_micro[{prog_id!r}] must be >= 0, got {val_micro}"
                 )
         return v
+
+    @model_validator(mode="after")
+    def _validate_child_travelers(self) -> DealFinderRequest:
+        if self.child_travelers_2_to_11 > self.travelers:
+            raise ValueError(
+                "child_travelers_2_to_11 cannot exceed total travelers"
+            )
+        return self
 
 
 class RankedPointDeal(BaseModel):
@@ -114,6 +129,10 @@ class RankedPointDeal(BaseModel):
     steps: tuple[str, ...]
     gotchas: tuple[str, ...]
     provenance_warnings: tuple[str, ...]
+    travelers: int = 1
+    child_travelers_2_to_11: int = 0
+    miles_per_adult: int = 0
+    reality_profile: AwardRealityProfile | None = None
 
 
 class DealFinderResult(BaseModel):
@@ -328,6 +347,7 @@ def find_best_point_deals(
 
     raw_candidates: list[tuple[tuple[int, int, int, str, str, str], RankedPointDeal]] = []
     fx_skipped_programs: set[str] = set()
+    blocked_notes: list[str] = []
     pairs_checked = 0
 
     for orig in origins:
@@ -340,14 +360,23 @@ def find_best_point_deals(
                 band = lookup_partner_award_band(chart, dist, request.cabin)
                 if band is None:
                     continue
-                miles_req = band.miles_one_way
+                base_miles_req = band.miles_one_way
+                reality = AWARD_REALITY_PROFILES.get(prog_id)
+                adults_count = request.travelers - request.child_travelers_2_to_11
+                child_disc_bp = reality.child_discount_bp if reality is not None else 0
+                child_miles_each = (base_miles_req * (10_000 - child_disc_bp)) // 10_000
+                miles_req = (
+                    adults_count * base_miles_req
+                    + request.child_travelers_2_to_11 * child_miles_each
+                )
                 try:
-                    yq_minor = _convert_minor(
+                    unit_yq_minor = _convert_minor(
                         chart.typical_yq_minor, chart.yq_currency, home_ccy, fx_map
                     )
                 except ValueError:
                     fx_skipped_programs.add(f"{prog_id} ({chart.yq_currency}->{home_ccy})")
                     continue
+                yq_minor = unit_yq_minor * request.travelers
 
                 rules = operational_rules.get(prog_id)
                 verif_url = build_award_verification_url(
@@ -365,6 +394,8 @@ def find_best_point_deals(
                     prov_warns.append(f"award_chart:{prog_id}:needs_verification")
                 if rules is not None and rules.provenance.needs_verification:
                     prov_warns.append(f"operational_rules:{prog_id}:needs_verification")
+                if reality is not None and reality.provenance.needs_verification:
+                    prov_warns.append(f"reality_profile:{prog_id}:needs_verification")
 
                 prog_options: list[
                     tuple[
@@ -654,7 +685,28 @@ def find_best_point_deals(
                         )
 
                 # Emit ranked deals for each valid funding option on this (origin, dst, program).
+                lead_carrier = (
+                    chart.operating_carriers[0] if chart.operating_carriers else None
+                )
                 for mode, f_path, src_used, b_bp, opp_cost, buy_cash, opt_warns in prog_options:
+                    src_for_check = (
+                        f_path[0]
+                        if mode in {"DIRECT_TRANSFER", "TWO_HOP_BRIDGE"} and f_path
+                        else None
+                    )
+                    trap_check = check_deprecated_or_blocked_path(
+                        source_program_id=src_for_check,
+                        booking_program_id=prog_id,
+                        operating_carrier=lead_carrier,
+                        cabin=request.cabin,
+                        funding_path=f_path,
+                        travelers=request.travelers,
+                    )
+                    if trap_check.blocked:
+                        if trap_check.block_reason:
+                            blocked_notes.append(trap_check.block_reason)
+                        continue
+                    deal_gotchas = tuple(dict.fromkeys([*gotchas, *trap_check.warnings]))
                     total_src = sum(src_used.values())
                     eff_cost = opp_cost + buy_cash + yq_minor
                     cash_bm = request.cash_benchmark_minor
@@ -707,8 +759,12 @@ def find_best_point_deals(
                         currency=home_ccy,
                         verification_url=verif_url,
                         steps=steps,
-                        gotchas=gotchas,
+                        gotchas=deal_gotchas,
                         provenance_warnings=tuple(dict.fromkeys([*prov_warns, *opt_warns])),
+                        travelers=request.travelers,
+                        child_travelers_2_to_11=request.child_travelers_2_to_11,
+                        miles_per_adult=base_miles_req,
+                        reality_profile=reality,
                     )
                     sort_key = (
                         eff_cost,
@@ -746,6 +802,8 @@ def find_best_point_deals(
         notes.append(
             f"Skipped chart conversions missing FX rates: {', '.join(sorted(fx_skipped_programs))}."
         )
+    if blocked_notes:
+        notes.extend(dict.fromkeys(blocked_notes))
 
     return DealFinderResult(
         origin_input=request.origin_or_region,

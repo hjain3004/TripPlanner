@@ -578,6 +578,14 @@ class AdvisorDealsRequest(BaseModel):
     use_live_benchmarks: bool = False
     booking_date: date | None = None
     user_home_country: str | None = None
+    travelers: int = Field(default=1, ge=1, le=9)
+    child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
+
+    @model_validator(mode="after")
+    def _validate_child_count(self) -> AdvisorDealsRequest:
+        if self.child_travelers_2_to_11 > self.travelers:
+            raise ValueError("child_travelers_2_to_11 cannot exceed travelers")
+        return self
 
 
 class AdvisorDealsResponse(BaseModel):
@@ -766,6 +774,8 @@ def post_advisor_deals(
                 include_buy_points=payload.include_buy_points,
                 max_source_points_budget=payload.max_source_points_budget,
                 user_home_country=country,
+                travelers=payload.travelers,
+                child_travelers_2_to_11=payload.child_travelers_2_to_11,
             ),
             ctx.kb,
         )
