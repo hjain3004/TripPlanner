@@ -19,6 +19,11 @@ import type {
   ExplainAuditResponse,
   InfeasibilityCoreResult,
   OptimizeV2Response,
+  AdvisorAskResponse,
+  AwardRoadmapResponse,
+  HotelArbitrageResponse,
+  ReverseEngineerResponse,
+  WalletAuditResponse,
   WelcomeStatusApiErrorBody,
   WelcomeStatusIn,
   WelcomeWindowReport,
@@ -1723,6 +1728,104 @@ export const handlers = [
       relaxations: [],
       quickxplain_probes: 1,
       summary: "Synthetic infeasibility core fixture.",
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  // --- Advisor API & Concierge (/advisor/*) ---
+  http.post("*/advisor/wallet-audit", async () => {
+    const res: WalletAuditResponse = {
+      card_bank_active: false,
+      audit: {
+        evaluations: [],
+        bridge_arbitrages: [],
+        hold_flexible_points_recommended: true,
+        speculative_transfer_warning:
+          "DO NOT SPECULATIVELY TRANSFER: Hold flexible bank points until award space is confirmed.",
+        expiry_warnings: [],
+        provenance_warnings: ["partner_valuation:accor-all:needs_verification"],
+      },
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  http.post("*/advisor/hotel-arbitrage", async () => {
+    const res: HotelArbitrageResponse = {
+      kind: "luxury_stay",
+      card_bank_active: false,
+      luxury_stay: {
+        currency: "USD",
+        best_option_kind: "points",
+        best_label: "100% Points Stay",
+        options: [],
+        warnings: [],
+        provenance_warnings: [],
+      },
+      cap_split: null,
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  http.post("*/advisor/award-roadmap", async () => {
+    const res: AwardRoadmapResponse = {
+      card_bank_active: false,
+      active_bonus_source: null,
+      roadmap: {
+        origin: "JFK",
+        destination: "LHR",
+        operating_carrier: "VS",
+        booking_program_id: "virgin-atlantic",
+        travel_date: "2027-03-15",
+        cabin: "economy",
+        miles_required: 6000,
+        taxes_yq_minor: 12000,
+        cash_fare_minor: 65000,
+        currency: "USD",
+        recommended_funding_mode: "TRANSFER_EXISTING",
+        source_points_needed: 5000,
+        active_bonus_bp: 2000,
+        effective_cash_outlay_minor: 17000,
+        net_savings_minor: 48000,
+        steps: [
+          {
+            step_number: 1,
+            blocking: true,
+            title: "Verify live Saver space and exact YQ before moving points",
+            detail:
+              "VERIFY (blocking): Confirm live Saver award availability on virgin-atlantic before moving points.",
+          },
+        ],
+        risks_and_gotchas: [],
+        provenance_warnings: ["chart:virgin-atlantic:needs_verification"],
+      },
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  http.post("*/advisor/reverse-engineer", async () => {
+    const res: ReverseEngineerResponse = {
+      card_bank_active: false,
+      explanation: {
+        claim_plausible: true,
+        route_distance_miles: 5656,
+        matched_mechanisms: [],
+        best_explanation: "Matched synthetic JAL distance-band partner rate.",
+        yq_arbitrage_note: null,
+        hidden_catches: [],
+        provenance_warnings: ["chart:jal-mileage-bank:needs_verification"],
+      },
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  http.post("*/advisor/ask", async () => {
+    const res: AdvisorAskResponse = {
+      intent_kind: "award_roadmap",
+      card_bank_active: false,
+      computed_result: { origin: "JFK", destination: "LHR", miles_required: 6000 },
+      summary_markdown: "### Synthetic Concierge Roadmap\n1. VERIFY (blocking): Check live Saver seats.",
+      groundedness_ok: true,
+      provenance_warnings: ["card_bank:inactive_using_reference_catalog"],
     };
     return HttpResponse.json(res, { status: 200 });
   }),

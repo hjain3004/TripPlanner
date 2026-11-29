@@ -49,6 +49,11 @@ export {
   postOptimizeV2OptOptimizeV2Post,
   postExplainAuditOptExplainAuditPost,
   postDiagnoseInfeasibilityOptDiagnoseInfeasibilityPost,
+  postWalletAuditAdvisorWalletAuditPost,
+  postHotelArbitrageAdvisorHotelArbitragePost,
+  postAwardRoadmapAdvisorAwardRoadmapPost,
+  postReverseEngineerAdvisorReverseEngineerPost,
+  postAdvisorAskAdvisorAskPost,
 } from "./generated/sdk.gen";
 export type {
   BonusOut,
@@ -263,6 +268,21 @@ export type {
   TransferGroupCapSpec,
   TransferInfeasibilityRequest,
   ValuationBreakeven,
+  AdvisorAskRequest,
+  AdvisorAskResponse,
+  AwardBookingRoadmap,
+  AwardClaimExplanation,
+  AwardRoadmapRequest,
+  AwardRoadmapResponse,
+  CapSplitHotelStayRequest,
+  HotelArbitrageResponse,
+  LuxuryHotelStayEvaluation,
+  LuxuryHotelStayRequest,
+  ReverseEngineerRequest,
+  ReverseEngineerResponse,
+  WalletAuditRequest,
+  WalletAuditResponse,
+  WalletTransferAudit,
 } from "./generated/types.gen";
 import type {
   DraftItineraryOutput,

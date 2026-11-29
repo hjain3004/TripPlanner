@@ -371,6 +371,74 @@ export type AddItem = {
 };
 
 /**
+ * AdvisorAskRequest
+ *
+ * Natural-language Concierge request payload.
+ */
+export type AdvisorAskRequest = {
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Wallet Cards
+     */
+    wallet_cards?: Array<string>;
+    /**
+     * Points Balances
+     */
+    points_balances?: {
+        [key: string]: number;
+    };
+    /**
+     * Home Currency
+     */
+    home_currency?: string;
+    /**
+     * Use Llm
+     */
+    use_llm?: boolean;
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+};
+
+/**
+ * AdvisorAskResponse
+ *
+ * Grounded natural-language Concierge response payload.
+ */
+export type AdvisorAskResponse = {
+    /**
+     * Intent Kind
+     */
+    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage';
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    /**
+     * Computed Result
+     */
+    computed_result: {
+        [key: string]: unknown;
+    };
+    /**
+     * Summary Markdown
+     */
+    summary_markdown: string;
+    /**
+     * Groundedness Ok
+     */
+    groundedness_ok: boolean;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings: Array<string>;
+};
+
+/**
  * AlwaysOnExplanation
  *
  * Deterministic counterfactual & constraint ledger emitted with every plan.
@@ -539,6 +607,86 @@ export type AuthErrorResponse = {
 };
 
 /**
+ * AwardBookingRoadmap
+ *
+ * Actionable booking plan comparing existing points transfer, buying points, and cash.
+ */
+export type AwardBookingRoadmap = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Operating Carrier
+     */
+    operating_carrier: string;
+    /**
+     * Booking Program Id
+     */
+    booking_program_id: string;
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Miles Required
+     */
+    miles_required: number;
+    /**
+     * Taxes Yq Minor
+     */
+    taxes_yq_minor: number;
+    /**
+     * Cash Fare Minor
+     */
+    cash_fare_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Recommended Funding Mode
+     */
+    recommended_funding_mode: 'TRANSFER_EXISTING' | 'BUY_POINTS' | 'CASH' | 'HYBRID_TOP_UP';
+    /**
+     * Source Points Needed
+     */
+    source_points_needed: number;
+    /**
+     * Active Bonus Bp
+     */
+    active_bonus_bp: number;
+    /**
+     * Effective Cash Outlay Minor
+     */
+    effective_cash_outlay_minor: number;
+    /**
+     * Net Savings Minor
+     */
+    net_savings_minor: number;
+    /**
+     * Steps
+     */
+    steps: Array<AwardRoadmapStep>;
+    /**
+     * Risks And Gotchas
+     */
+    risks_and_gotchas?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
+};
+
+/**
  * AwardChartEntry
  */
 export type AwardChartEntry = {
@@ -587,6 +735,183 @@ export type AwardChartEntry = {
      */
     availability_note?: string | null;
     provenance: Provenance;
+};
+
+/**
+ * AwardClaimExplanation
+ *
+ * Structured reverse-engineering explanation for a claimed mileage or cash deal.
+ */
+export type AwardClaimExplanation = {
+    /**
+     * Claim Plausible
+     */
+    claim_plausible: boolean;
+    /**
+     * Route Distance Miles
+     */
+    route_distance_miles: number;
+    /**
+     * Matched Mechanisms
+     */
+    matched_mechanisms?: Array<MatchedAwardMechanism>;
+    /**
+     * Best Explanation
+     */
+    best_explanation: string;
+    /**
+     * Yq Arbitrage Note
+     */
+    yq_arbitrage_note?: string | null;
+    /**
+     * Hidden Catches
+     */
+    hidden_catches?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
+};
+
+/**
+ * AwardRoadmapRequest
+ *
+ * Request payload for sweet-spot or pasted-target award booking roadmaps.
+ */
+export type AwardRoadmapRequest = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Cabin
+     */
+    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+    /**
+     * Cash Fare Minor
+     */
+    cash_fare_minor: number;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Operating Carrier
+     */
+    operating_carrier?: string | null;
+    /**
+     * Booking Program Id
+     */
+    booking_program_id?: string | null;
+    /**
+     * Miles Required
+     */
+    miles_required?: number | null;
+    /**
+     * Taxes Yq Minor
+     */
+    taxes_yq_minor?: number | null;
+    /**
+     * Candidate Origins
+     */
+    candidate_origins?: Array<string>;
+    /**
+     * Wallet Source Balances
+     */
+    wallet_source_balances?: {
+        [key: string]: number;
+    };
+    /**
+     * Source Program Id
+     */
+    source_program_id?: string | null;
+    /**
+     * Transfer Bonus Bp
+     */
+    transfer_bonus_bp?: number | null;
+    /**
+     * Transfer Increment
+     */
+    transfer_increment?: number | null;
+    /**
+     * Transfer Ratio From
+     */
+    transfer_ratio_from?: number | null;
+    /**
+     * Transfer Ratio To
+     */
+    transfer_ratio_to?: number | null;
+    /**
+     * Source Baseline Value Micro
+     */
+    source_baseline_value_micro?: number;
+    /**
+     * Fx Rates
+     */
+    fx_rates?: {
+        [key: string]: number;
+    };
+    /**
+     * Program Account Age Days
+     */
+    program_account_age_days?: number | null;
+    /**
+     * User Home Country
+     */
+    user_home_country?: string;
+};
+
+/**
+ * AwardRoadmapResponse
+ *
+ * Deterministic award roadmap preserving blocking Step-1 verification.
+ */
+export type AwardRoadmapResponse = {
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    /**
+     * Active Bonus Source
+     */
+    active_bonus_source?: string | null;
+    roadmap: AwardBookingRoadmap;
+};
+
+/**
+ * AwardRoadmapStep
+ *
+ * Ordered actionable step in an award booking roadmap.
+ */
+export type AwardRoadmapStep = {
+    /**
+     * Step Number
+     */
+    step_number: number;
+    /**
+     * Blocking
+     */
+    blocking: boolean;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
 };
 
 /**
@@ -657,6 +982,42 @@ export type BonusOut = {
      * Currency
      */
     currency: string;
+};
+
+/**
+ * BridgeArbitrageFinding
+ *
+ * Detected 2-hop bridge path that strictly beats the direct card -> partner ratio.
+ */
+export type BridgeArbitrageFinding = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Intermediate Program Id
+     */
+    intermediate_program_id: string;
+    /**
+     * Target Program Id
+     */
+    target_program_id: string;
+    /**
+     * Direct Value Micro
+     */
+    direct_value_micro: number;
+    /**
+     * Bridge Value Micro
+     */
+    bridge_value_micro: number;
+    /**
+     * Gain Multiplier Bp
+     */
+    gain_multiplier_bp: number;
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -801,6 +1162,65 @@ export type CapPoolLedgerEntry = {
      * Summary
      */
     summary: string;
+};
+
+/**
+ * CapSplitHotelStayRequest
+ *
+ * Scenario 7: Compare single-checkout capped portal vs multi-booking split stay.
+ */
+export type CapSplitHotelStayRequest = {
+    /**
+     * Kind
+     */
+    kind?: 'cap_split';
+    /**
+     * Nightly Rates Minor
+     */
+    nightly_rates_minor: Array<number>;
+    /**
+     * Currency
+     */
+    currency?: string;
+    portal_accelerated_earn: EarnRate;
+    portal_base_earn: EarnRate;
+    /**
+     * Portal Bonus Cap Points
+     */
+    portal_bonus_cap_points: number;
+    /**
+     * Portal Card Point Value Micro Major
+     */
+    portal_card_point_value_micro_major: number;
+    direct_card_earn?: EarnRate | null;
+    /**
+     * Direct Card Point Value Micro Major
+     */
+    direct_card_point_value_micro_major?: number;
+    /**
+     * Hotel Chain Points Per Eur Or Usd Block
+     */
+    hotel_chain_points_per_eur_or_usd_block?: number;
+    /**
+     * Hotel Chain Block Fx Currency Minor
+     */
+    hotel_chain_block_fx_currency_minor?: number;
+    /**
+     * Fx Pegged To Home Micro
+     */
+    fx_pegged_to_home_micro?: number | null;
+    /**
+     * Hotel Point Value Micro Home
+     */
+    hotel_point_value_micro_home?: number;
+    /**
+     * Direct Perks Value Minor
+     */
+    direct_perks_value_minor?: number;
+    /**
+     * Minor Per Major
+     */
+    minor_per_major?: number;
 };
 
 /**
@@ -1348,6 +1768,26 @@ export type DraftItineraryOutput = {
      * Unverified Suggestions
      */
     unverified_suggestions?: Array<string>;
+};
+
+/**
+ * EarnRate
+ *
+ * ``points`` earned per ``per_amount_minor`` of spend, floored per transaction.
+ */
+export type EarnRate = {
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Per Amount Minor
+     */
+    per_amount_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
 };
 
 /**
@@ -1922,6 +2362,35 @@ export type FlightSelectionRecord = {
 };
 
 /**
+ * FreeNightCertOption
+ *
+ * Free Night Certificate specification (with optional points top-up support).
+ */
+export type FreeNightCertOption = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Cert Count
+     */
+    cert_count: number;
+    /**
+     * Max Points Per Night
+     */
+    max_points_per_night?: number | null;
+    /**
+     * Max Topup Points Per Cert
+     */
+    max_topup_points_per_cert?: number;
+    /**
+     * Cert Acquisition Cost Minor
+     */
+    cert_acquisition_cost_minor?: number;
+    provenance?: Provenance | null;
+};
+
+/**
  * GatewayDiagnostic
  */
 export type GatewayDiagnostic = {
@@ -2046,6 +2515,30 @@ export type HardConstraintsPayload = {
 };
 
 /**
+ * HeldCardPointsConfig
+ *
+ * Held card balance and baseline hurdle value in home-currency micro-major per point.
+ */
+export type HeldCardPointsConfig = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Points Balance
+     */
+    points_balance: number;
+    /**
+     * Card Hurdle Micro
+     */
+    card_hurdle_micro: number;
+    /**
+     * Label
+     */
+    label?: string | null;
+};
+
+/**
  * HeldCardsStrategySummary
  *
  * The held-cards strategy remains complete, untouched, and separate (spec 18 §6).
@@ -2103,6 +2596,109 @@ export type HistoricalObservation = {
      * Days
      */
     days: Array<DailyWeather>;
+};
+
+/**
+ * HotelArbitrageOption
+ *
+ * Single evaluated luxury-hotel payment strategy in integer minor units.
+ */
+export type HotelArbitrageOption = {
+    /**
+     * Option Kind
+     */
+    option_kind: 'cash' | 'points' | 'points_plus_fnc' | 'luxury_program';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Cash Outlay Minor
+     */
+    cash_outlay_minor: number;
+    /**
+     * Points Spent
+     */
+    points_spent: number;
+    /**
+     * Points Opportunity Cost Minor
+     */
+    points_opportunity_cost_minor: number;
+    /**
+     * Resort Fees Paid Minor
+     */
+    resort_fees_paid_minor: number;
+    /**
+     * Credits And Perks Minor
+     */
+    credits_and_perks_minor: number;
+    /**
+     * Rewards Earned Value Minor
+     */
+    rewards_earned_value_minor: number;
+    /**
+     * Net Effective Cost Minor
+     */
+    net_effective_cost_minor: number;
+    /**
+     * Free Nights Waived
+     */
+    free_nights_waived: number;
+    /**
+     * Resort Fees Waived
+     */
+    resort_fees_waived: boolean;
+    /**
+     * Fnc Broke Nth Night Free
+     */
+    fnc_broke_nth_night_free?: boolean;
+    /**
+     * Warnings
+     */
+    warnings?: Array<string>;
+};
+
+/**
+ * HotelArbitrageResponse
+ *
+ * Unified typed response envelope for luxury-stay and cap-split hotel arbitrage.
+ */
+export type HotelArbitrageResponse = {
+    /**
+     * Kind
+     */
+    kind: 'luxury_stay' | 'cap_split';
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    luxury_stay?: LuxuryHotelStayEvaluation | null;
+    cap_split?: HotelSplitStayEvaluation | null;
+};
+
+/**
+ * HotelAwardStayRule
+ *
+ * Multi-night award stay discount rule (e.g., 5th or 4th night free).
+ */
+export type HotelAwardStayRule = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Free Night Every N
+     */
+    free_night_every_n?: number | null;
+    /**
+     * Requires Status Or Card
+     */
+    requires_status_or_card?: string | null;
+    /**
+     * Free Night Selection
+     */
+    free_night_selection?: 'lowest_in_block' | 'fourth_night_exact' | 'last_in_block';
+    provenance: Provenance;
 };
 
 /**
@@ -2288,6 +2884,37 @@ export type HotelSelectionRecord = {
      * Trip Id
      */
     trip_id?: string | null;
+};
+
+/**
+ * HotelSplitStayEvaluation
+ *
+ * Compare single-checkout portal vs direct vs optimal split-stay checkout (Scenario 7).
+ */
+export type HotelSplitStayEvaluation = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Gross Cash Minor
+     */
+    gross_cash_minor: number;
+    single_portal_checkout: SplitStayCandidate;
+    all_direct_checkout: SplitStayCandidate;
+    best_split_checkout: SplitStayCandidate;
+    /**
+     * Split Beats Single Portal Minor
+     */
+    split_beats_single_portal_minor: number;
+    /**
+     * Recommendation
+     */
+    recommendation: 'SPLIT_STAY' | 'ALL_PORTAL' | 'ALL_DIRECT';
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -2739,6 +3366,205 @@ export type LineAssignment = {
      */
     provenance_flags?: Array<string>;
     runner_up?: RunnerUp | null;
+};
+
+/**
+ * LuxuryHotelStayEvaluation
+ *
+ * Comparison across Cash, 100% Points, FNC + Points, and FHR/The Edit/Virtuoso.
+ */
+export type LuxuryHotelStayEvaluation = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Best Option Kind
+     */
+    best_option_kind: 'cash' | 'points' | 'points_plus_fnc' | 'luxury_program';
+    /**
+     * Best Label
+     */
+    best_label: string;
+    /**
+     * Options
+     */
+    options: Array<HotelArbitrageOption>;
+    /**
+     * Warnings
+     */
+    warnings?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
+};
+
+/**
+ * LuxuryHotelStayRequest
+ *
+ * Scenario 6: Compare cash, 100% points, FNC mix, and luxury programs (FHR/Edit).
+ */
+export type LuxuryHotelStayRequest = {
+    /**
+     * Kind
+     */
+    kind?: 'luxury_stay';
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Nightly Cash Rates Minor
+     */
+    nightly_cash_rates_minor: Array<number>;
+    /**
+     * Nightly Points
+     */
+    nightly_points: Array<number>;
+    /**
+     * Resort Fee Per Night Minor
+     */
+    resort_fee_per_night_minor?: number;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Hotel Point Value Micro Major
+     */
+    hotel_point_value_micro_major: number;
+    award_stay_rule?: HotelAwardStayRule | null;
+    /**
+     * User Has Award Eligibility
+     */
+    user_has_award_eligibility?: boolean;
+    /**
+     * Cash Taxes Bp
+     */
+    cash_taxes_bp?: number;
+    /**
+     * Cash Loyalty Earned Value Minor
+     */
+    cash_loyalty_earned_value_minor?: number;
+    /**
+     * Cash Card Points Value Minor
+     */
+    cash_card_points_value_minor?: number;
+    /**
+     * Direct Elite Perks Value Minor
+     */
+    direct_elite_perks_value_minor?: number;
+    fnc_option?: FreeNightCertOption | null;
+    /**
+     * Luxury Program Options
+     */
+    luxury_program_options?: Array<LuxuryProgramBookingOption>;
+    /**
+     * Minor Per Major
+     */
+    minor_per_major?: number;
+};
+
+/**
+ * LuxuryProgramBookingOption
+ *
+ * Preferred luxury hotel program rate (e.g., Amex FHR, Chase The Edit, Virtuoso).
+ */
+export type LuxuryProgramBookingOption = {
+    /**
+     * Program Name
+     */
+    program_name: string;
+    /**
+     * Gross Cash Minor
+     */
+    gross_cash_minor: number;
+    /**
+     * Resort Fee Total Minor
+     */
+    resort_fee_total_minor?: number;
+    /**
+     * Property Credit Minor
+     */
+    property_credit_minor?: number;
+    /**
+     * Breakfast Value Total Minor
+     */
+    breakfast_value_total_minor?: number;
+    /**
+     * Annual Card Statement Credit Minor
+     */
+    annual_card_statement_credit_minor?: number;
+    /**
+     * Card Portal Points Value Minor
+     */
+    card_portal_points_value_minor?: number;
+    /**
+     * Direct Chain Points Value Minor
+     */
+    direct_chain_points_value_minor?: number;
+    /**
+     * Earns Chain Loyalty
+     */
+    earns_chain_loyalty?: boolean;
+    provenance?: Provenance | null;
+};
+
+/**
+ * MatchedAwardMechanism
+ *
+ * One candidate partner chart or buy-points bridge explaining an award claim.
+ */
+export type MatchedAwardMechanism = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Program Name
+     */
+    program_name: string;
+    /**
+     * Pricing Model
+     */
+    pricing_model: 'distance_band' | 'zone_fixed' | 'dynamic_saver_floor';
+    /**
+     * Required Miles
+     */
+    required_miles: number;
+    /**
+     * Estimated Taxes Yq Minor
+     */
+    estimated_taxes_yq_minor: number;
+    /**
+     * Estimated Cash Total Minor
+     */
+    estimated_cash_total_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Funding Path
+     */
+    funding_path: string;
+    /**
+     * Match Score
+     */
+    match_score: number;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Caveats
+     */
+    caveats?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -3195,6 +4021,83 @@ export type PoiEvidence = {
      * Needs Verification
      */
     needs_verification: boolean;
+};
+
+/**
+ * PartnerTransferEvaluation
+ *
+ * Exact evaluation of one `(card, target_partner)` transfer path (direct or 2-hop).
+ */
+export type PartnerTransferEvaluation = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Target Program Id
+     */
+    target_program_id: string;
+    /**
+     * Path Program Ids
+     */
+    path_program_ids: Array<string>;
+    /**
+     * Edge Ids
+     */
+    edge_ids: Array<string>;
+    /**
+     * Is Two Hop Bridge
+     */
+    is_two_hop_bridge: boolean;
+    /**
+     * Effective Value Micro Per Source Pt
+     */
+    effective_value_micro_per_source_pt: number;
+    /**
+     * Card Hurdle Micro
+     */
+    card_hurdle_micro: number;
+    /**
+     * Hurdle Ratio Bp
+     */
+    hurdle_ratio_bp: number;
+    /**
+     * Classification
+     */
+    classification: 'VALUE_GAIN' | 'NEAR_PARITY' | 'VALUE_DESTROYING';
+    /**
+     * Hard Expiry Warning
+     */
+    hard_expiry_warning?: string | null;
+};
+
+/**
+ * PartnerValuationSpec
+ *
+ * Deterministic partner point baseline valuation (fixed or FX-pegged in home micro-major).
+ */
+export type PartnerValuationSpec = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Point Value Micro Home
+     */
+    point_value_micro_home?: number | null;
+    /**
+     * Pegged Fx Currency
+     */
+    pegged_fx_currency?: string | null;
+    /**
+     * Pegged Fx Minor Amount
+     */
+    pegged_fx_minor_amount?: number | null;
+    /**
+     * Pegged Points Block
+     */
+    pegged_points_block?: number | null;
+    provenance?: Provenance | null;
 };
 
 /**
@@ -4214,6 +5117,61 @@ export type RerunStatusOut = {
 };
 
 /**
+ * ReverseEngineerRequest
+ *
+ * Request payload for reverse-engineering claimed award deals.
+ */
+export type ReverseEngineerRequest = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Operating Carrier Iata
+     */
+    operating_carrier_iata: string;
+    /**
+     * Cabin
+     */
+    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Claimed Miles
+     */
+    claimed_miles?: number | null;
+    /**
+     * Claimed Cash Total Minor
+     */
+    claimed_cash_total_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Fx Rates
+     */
+    fx_rates?: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * ReverseEngineerResponse
+ *
+ * Reverse-engineering explanation with YQ arbitrage & operational catches.
+ */
+export type ReverseEngineerResponse = {
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    explanation: AwardClaimExplanation;
+};
+
+/**
  * RevisionOut
  *
  * One stored revision. ``report`` is the stored JSON object, verbatim.
@@ -4835,6 +5793,54 @@ export type SpendMilestoneSpec = {
 };
 
 /**
+ * SplitStayCandidate
+ *
+ * Outcome for placing ``portal_nights`` on the capped portal and the rest Direct.
+ */
+export type SplitStayCandidate = {
+    /**
+     * Portal Nights
+     */
+    portal_nights: number;
+    /**
+     * Direct Nights
+     */
+    direct_nights: number;
+    /**
+     * Portal Points Earned
+     */
+    portal_points_earned: number;
+    /**
+     * Portal Cap Wasted
+     */
+    portal_cap_wasted: boolean;
+    /**
+     * Secondary Card Points Earned
+     */
+    secondary_card_points_earned: number;
+    /**
+     * Hotel Loyalty Points Earned
+     */
+    hotel_loyalty_points_earned: number;
+    /**
+     * Hotel Loyalty Value Minor
+     */
+    hotel_loyalty_value_minor: number;
+    /**
+     * Direct Perks Value Minor
+     */
+    direct_perks_value_minor: number;
+    /**
+     * Total Rewards And Perks Minor
+     */
+    total_rewards_and_perks_minor: number;
+    /**
+     * Net Effective Cost Minor
+     */
+    net_effective_cost_minor: number;
+};
+
+/**
  * StayPreferences
  */
 export type StayPreferences = {
@@ -4884,6 +5890,49 @@ export type TransferAdvice = {
      */
     infeasible: Array<InfeasiblePlan>;
     recommendation: Recommendation;
+};
+
+/**
+ * TransferEdge
+ */
+export type TransferEdge = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * From Id
+     */
+    from_id: string;
+    /**
+     * To Id
+     */
+    to_id: string;
+    /**
+     * Ratio From
+     */
+    ratio_from: number;
+    /**
+     * Ratio To
+     */
+    ratio_to: number;
+    /**
+     * Min Transfer
+     */
+    min_transfer: number;
+    /**
+     * Increment
+     */
+    increment: number;
+    /**
+     * Transfer Time Hours Typical
+     */
+    transfer_time_hours_typical: number;
+    /**
+     * Transfer Time Hours Max
+     */
+    transfer_time_hours_max: number;
+    provenance: Provenance;
 };
 
 /**
@@ -5686,6 +6735,61 @@ export type VersionRequest = {
 };
 
 /**
+ * WalletAuditRequest
+ *
+ * Request payload for Scenario-3 wallet transfer & Avios bridge audit.
+ */
+export type WalletAuditRequest = {
+    /**
+     * Held Cards
+     */
+    held_cards: Array<HeldCardPointsConfig>;
+    /**
+     * Partner Valuations
+     */
+    partner_valuations?: Array<PartnerValuationSpec>;
+    /**
+     * Extra Transfer Edges
+     */
+    extra_transfer_edges?: Array<TransferEdge>;
+    /**
+     * Fx To Home Micro
+     */
+    fx_to_home_micro?: {
+        [key: string]: number;
+    };
+    /**
+     * Home Currency
+     */
+    home_currency?: string;
+    /**
+     * Has Confirmed Redemption
+     */
+    has_confirmed_redemption?: boolean;
+    /**
+     * Announced Devaluation Active
+     */
+    announced_devaluation_active?: boolean;
+    /**
+     * Audit Date
+     */
+    audit_date?: string | null;
+};
+
+/**
+ * WalletAuditResponse
+ *
+ * Structured wallet audit output with card-bank activation metadata.
+ */
+export type WalletAuditResponse = {
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
+    audit: WalletTransferAudit;
+};
+
+/**
  * WalletEntryCreateIn
  */
 export type WalletEntryCreateIn = {
@@ -5803,6 +6907,38 @@ export type WalletEntryPatchIn = {
      * Client Event Id
      */
     client_event_id?: string | null;
+};
+
+/**
+ * WalletTransferAudit
+ *
+ * Complete Scenario-3 wallet transfer audit output.
+ */
+export type WalletTransferAudit = {
+    /**
+     * Evaluations
+     */
+    evaluations: Array<PartnerTransferEvaluation>;
+    /**
+     * Bridge Arbitrages
+     */
+    bridge_arbitrages: Array<BridgeArbitrageFinding>;
+    /**
+     * Hold Flexible Points Recommended
+     */
+    hold_flexible_points_recommended: boolean;
+    /**
+     * Speculative Transfer Warning
+     */
+    speculative_transfer_warning?: string | null;
+    /**
+     * Expiry Warnings
+     */
+    expiry_warnings?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -7278,6 +8414,138 @@ export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevis
 };
 
 export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponse = PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses[keyof PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses];
+
+export type PostWalletAuditAdvisorWalletAuditPostData = {
+    body: WalletAuditRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/wallet-audit';
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostError = PostWalletAuditAdvisorWalletAuditPostErrors[keyof PostWalletAuditAdvisorWalletAuditPostErrors];
+
+export type PostWalletAuditAdvisorWalletAuditPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WalletAuditResponse;
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostResponse = PostWalletAuditAdvisorWalletAuditPostResponses[keyof PostWalletAuditAdvisorWalletAuditPostResponses];
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostData = {
+    /**
+     * Payload
+     */
+    body: ({
+        kind: 'luxury_stay';
+    } & LuxuryHotelStayRequest) | ({
+        kind: 'cap_split';
+    } & CapSplitHotelStayRequest);
+    path?: never;
+    query?: never;
+    url: '/advisor/hotel-arbitrage';
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostError = PostHotelArbitrageAdvisorHotelArbitragePostErrors[keyof PostHotelArbitrageAdvisorHotelArbitragePostErrors];
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: HotelArbitrageResponse;
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostResponse = PostHotelArbitrageAdvisorHotelArbitragePostResponses[keyof PostHotelArbitrageAdvisorHotelArbitragePostResponses];
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostData = {
+    body: AwardRoadmapRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/award-roadmap';
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostError = PostAwardRoadmapAdvisorAwardRoadmapPostErrors[keyof PostAwardRoadmapAdvisorAwardRoadmapPostErrors];
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AwardRoadmapResponse;
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostResponse = PostAwardRoadmapAdvisorAwardRoadmapPostResponses[keyof PostAwardRoadmapAdvisorAwardRoadmapPostResponses];
+
+export type PostReverseEngineerAdvisorReverseEngineerPostData = {
+    body: ReverseEngineerRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/reverse-engineer';
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostError = PostReverseEngineerAdvisorReverseEngineerPostErrors[keyof PostReverseEngineerAdvisorReverseEngineerPostErrors];
+
+export type PostReverseEngineerAdvisorReverseEngineerPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReverseEngineerResponse;
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostResponse = PostReverseEngineerAdvisorReverseEngineerPostResponses[keyof PostReverseEngineerAdvisorReverseEngineerPostResponses];
+
+export type PostAdvisorAskAdvisorAskPostData = {
+    body: AdvisorAskRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/ask';
+};
+
+export type PostAdvisorAskAdvisorAskPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostAdvisorAskAdvisorAskPostError = PostAdvisorAskAdvisorAskPostErrors[keyof PostAdvisorAskAdvisorAskPostErrors];
+
+export type PostAdvisorAskAdvisorAskPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdvisorAskResponse;
+};
+
+export type PostAdvisorAskAdvisorAskPostResponse = PostAdvisorAskAdvisorAskPostResponses[keyof PostAdvisorAskAdvisorAskPostResponses];
 
 export type PostPooledTransfersOptTransfersPooledPostData = {
     body: PooledTransferRequest;
