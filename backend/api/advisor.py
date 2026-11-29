@@ -1,0 +1,528 @@
+"""TripWise Loyalty & Award Advisor FastAPI Router (/advisor).
+
+Wires deterministic engines (`core.loyalty`, `core.awards`, `core.transfer`) and
+the 3-step natural-language Concierge (`agents.concierge`) with opt-in read-only
+`structured_cards_bank.sqlite3` overlay (`TRIPWISE_CARD_BANK_PATH`). Zero LLM math.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from agents.concierge import (
+    AdvisorKBContext,
+    ConciergeIntentKind,
+    default_award_stay_rule,
+    default_partner_valuations_for_currency,
+    kb_fx_rates_map,
+    load_advisor_kb_context,
+    resolve_active_transfer_bonus,
+    run_concierge,
+)
+from agents.llm import LLMClient
+from agents.llm_factory import build_llm_client
+from core.awards import (
+    DEFAULT_BUY_POINTS_OFFERS,
+    DEFAULT_OPERATIONAL_RULES,
+    REFERENCE_PARTNER_CHARTS,
+    AwardBookingRoadmap,
+    AwardClaimExplanation,
+    build_award_booking_roadmap,
+    reverse_engineer_award_claim,
+)
+from core.awards.contracts import CabinClass
+from core.loyalty import (
+    FreeNightCertOption,
+    HeldCardPointsConfig,
+    HotelSplitStayEvaluation,
+    LuxuryHotelStayEvaluation,
+    LuxuryProgramBookingOption,
+    PartnerValuationSpec,
+    WalletTransferAudit,
+    audit_wallet_transfers,
+    evaluate_hotel_stay_cap_split,
+    evaluate_luxury_hotel_stay,
+    resolve_program_id,
+)
+from core.loyalty.contracts import HotelAwardStayRule
+from core.models import EarnRate, TransferEdge
+
+router = APIRouter(prefix="/advisor", tags=["advisor"])
+
+
+def get_advisor_kb_ctx() -> AdvisorKBContext:
+    """Dependency loading seeded KB + optional ``TRIPWISE_CARD_BANK_PATH`` overlay."""
+    return load_advisor_kb_context()
+
+
+def get_advisor_date() -> date:
+    """Current evaluation date (overridable in tests)."""
+    return date.today()
+
+
+def get_advisor_llm() -> LLMClient:
+    """Configured LLMClient dependency (overridable in tests with ScriptedLLMClient)."""
+    return build_llm_client("pipeline")
+
+
+def _parse_fx_pair_map(raw: dict[str, int]) -> dict[tuple[str, str], int]:
+    parsed: dict[tuple[str, str], int] = {}
+    for key, rate in raw.items():
+        if rate <= 0:
+            raise ValueError(f"FX rate for {key!r} must be positive integer micro units")
+        for sep in (":", "->", "_"):
+            if sep in key:
+                parts = key.split(sep, 1)
+                if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+                    parsed[(parts[0].strip().upper(), parts[1].strip().upper())] = rate
+                    break
+        else:
+            raise ValueError(
+                f"Invalid FX pair key {key!r}; expected 'BASE:QUOTE' such as 'USD:INR'"
+            )
+    return parsed
+
+
+# --------------------------------------------------------------------------- #
+# 1. POST /advisor/wallet-audit (Scenario 3)                                  #
+# --------------------------------------------------------------------------- #
+
+
+class WalletAuditRequest(BaseModel):
+    """Request payload for Scenario-3 wallet transfer & Avios bridge audit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    held_cards: list[HeldCardPointsConfig] = Field(min_length=1)
+    partner_valuations: list[PartnerValuationSpec] = Field(default_factory=list)
+    extra_transfer_edges: list[TransferEdge] = Field(default_factory=list)
+    fx_to_home_micro: dict[str, int] = Field(default_factory=dict)
+    home_currency: str = "INR"
+    has_confirmed_redemption: bool = False
+    announced_devaluation_active: bool = False
+    audit_date: date | None = None
+
+
+class WalletAuditResponse(BaseModel):
+    """Structured wallet audit output with card-bank activation metadata."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    card_bank_active: bool
+    audit: WalletTransferAudit
+
+
+@router.post("/wallet-audit", response_model=WalletAuditResponse)
+def post_wallet_audit(
+    payload: WalletAuditRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+    default_date: Annotated[date, Depends(get_advisor_date)],
+) -> WalletAuditResponse:
+    """Audit held card transfer partners, 2-hop Avios bridges, EUR pegs, and expiry."""
+    resolved_cards = [
+        HeldCardPointsConfig(
+            card_id=resolve_program_id(c.card_id) or c.card_id,
+            points_balance=c.points_balance,
+            card_hurdle_micro=c.card_hurdle_micro,
+            label=c.label,
+        )
+        for c in payload.held_cards
+    ]
+    fx_map = {k.upper(): v for k, v in payload.fx_to_home_micro.items()}
+    valuations = (
+        payload.partner_valuations
+        if payload.partner_valuations
+        else default_partner_valuations_for_currency(payload.home_currency, fx_map)
+    )
+    kb_edges: list[TransferEdge] = list(getattr(ctx.kb, "_transfer_edges", ()))
+    edges = [*kb_edges, *payload.extra_transfer_edges]
+    try:
+        audit = audit_wallet_transfers(
+            held_cards=resolved_cards,
+            transfer_edges=edges,
+            partner_valuations=valuations,
+            fx_to_home_micro=fx_map,
+            has_confirmed_redemption=payload.has_confirmed_redemption,
+            announced_devaluation_active=payload.announced_devaluation_active,
+            audit_date=payload.audit_date or default_date,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    return WalletAuditResponse(card_bank_active=ctx.card_bank_active, audit=audit)
+
+
+# --------------------------------------------------------------------------- #
+# 2. POST /advisor/hotel-arbitrage (Scenarios 6 & 7)                          #
+# --------------------------------------------------------------------------- #
+
+
+class LuxuryHotelStayRequest(BaseModel):
+    """Scenario 6: Compare cash, 100% points, FNC mix, and luxury programs (FHR/Edit)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["luxury_stay"] = "luxury_stay"
+    program_id: str = Field(min_length=1)
+    nightly_cash_rates_minor: list[int] = Field(min_length=1)
+    nightly_points: list[int] = Field(min_length=1)
+    resort_fee_per_night_minor: int = Field(default=0, ge=0)
+    currency: str = "USD"
+    hotel_point_value_micro_major: int = Field(ge=0)
+    award_stay_rule: HotelAwardStayRule | None = None
+    user_has_award_eligibility: bool = True
+    cash_taxes_bp: int = Field(default=0, ge=0)
+    cash_loyalty_earned_value_minor: int = Field(default=0, ge=0)
+    cash_card_points_value_minor: int = Field(default=0, ge=0)
+    direct_elite_perks_value_minor: int = Field(default=0, ge=0)
+    fnc_option: FreeNightCertOption | None = None
+    luxury_program_options: list[LuxuryProgramBookingOption] = Field(default_factory=list)
+    minor_per_major: int = Field(default=100, gt=0)
+
+
+class CapSplitHotelStayRequest(BaseModel):
+    """Scenario 7: Compare single-checkout capped portal vs multi-booking split stay."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["cap_split"] = "cap_split"
+    nightly_rates_minor: list[int] = Field(min_length=1)
+    currency: str = "INR"
+    portal_accelerated_earn: EarnRate
+    portal_base_earn: EarnRate
+    portal_bonus_cap_points: int = Field(ge=0)
+    portal_card_point_value_micro_major: int = Field(ge=0)
+    direct_card_earn: EarnRate | None = None
+    direct_card_point_value_micro_major: int = Field(default=0, ge=0)
+    hotel_chain_points_per_eur_or_usd_block: int = Field(default=0, ge=0)
+    hotel_chain_block_fx_currency_minor: int = Field(default=1_000, gt=0)
+    fx_pegged_to_home_micro: int | None = Field(default=None, gt=0)
+    hotel_point_value_micro_home: int = Field(default=0, ge=0)
+    direct_perks_value_minor: int = Field(default=0, ge=0)
+    minor_per_major: int = Field(default=100, gt=0)
+
+
+HotelArbitrageRequest = Annotated[
+    LuxuryHotelStayRequest | CapSplitHotelStayRequest,
+    Field(discriminator="kind"),
+]
+
+
+class HotelArbitrageResponse(BaseModel):
+    """Unified typed response envelope for luxury-stay and cap-split hotel arbitrage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["luxury_stay", "cap_split"]
+    card_bank_active: bool
+    luxury_stay: LuxuryHotelStayEvaluation | None = None
+    cap_split: HotelSplitStayEvaluation | None = None
+
+
+@router.post("/hotel-arbitrage", response_model=HotelArbitrageResponse)
+def post_hotel_arbitrage(
+    payload: HotelArbitrageRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+) -> HotelArbitrageResponse:
+    """Evaluate hotel points/FNC/FHR arbitrage (Scenario 6) or portal cap-split (Scenario 7)."""
+    try:
+        if isinstance(payload, LuxuryHotelStayRequest):
+            rule = payload.award_stay_rule or default_award_stay_rule(payload.program_id)
+            lux = evaluate_luxury_hotel_stay(
+                program_id=payload.program_id,
+                nightly_cash_rates_minor=payload.nightly_cash_rates_minor,
+                nightly_points=payload.nightly_points,
+                resort_fee_per_night_minor=payload.resort_fee_per_night_minor,
+                currency=payload.currency,
+                hotel_point_value_micro_major=payload.hotel_point_value_micro_major,
+                award_stay_rule=rule,
+                user_has_award_eligibility=payload.user_has_award_eligibility,
+                cash_taxes_bp=payload.cash_taxes_bp,
+                cash_loyalty_earned_value_minor=payload.cash_loyalty_earned_value_minor,
+                cash_card_points_value_minor=payload.cash_card_points_value_minor,
+                direct_elite_perks_value_minor=payload.direct_elite_perks_value_minor,
+                fnc_option=payload.fnc_option,
+                luxury_program_options=payload.luxury_program_options,
+                minor_per_major=payload.minor_per_major,
+            )
+            return HotelArbitrageResponse(
+                kind="luxury_stay",
+                card_bank_active=ctx.card_bank_active,
+                luxury_stay=lux,
+            )
+
+        split = evaluate_hotel_stay_cap_split(
+            nightly_rates_minor=payload.nightly_rates_minor,
+            currency=payload.currency,
+            portal_accelerated_earn=payload.portal_accelerated_earn,
+            portal_base_earn=payload.portal_base_earn,
+            portal_bonus_cap_points=payload.portal_bonus_cap_points,
+            portal_card_point_value_micro_major=payload.portal_card_point_value_micro_major,
+            direct_card_earn=payload.direct_card_earn,
+            direct_card_point_value_micro_major=payload.direct_card_point_value_micro_major,
+            hotel_chain_points_per_eur_or_usd_block=(
+                payload.hotel_chain_points_per_eur_or_usd_block
+            ),
+            hotel_chain_block_fx_currency_minor=payload.hotel_chain_block_fx_currency_minor,
+            fx_pegged_to_home_micro=payload.fx_pegged_to_home_micro,
+            hotel_point_value_micro_home=payload.hotel_point_value_micro_home,
+            direct_perks_value_minor=payload.direct_perks_value_minor,
+            minor_per_major=payload.minor_per_major,
+        )
+        return HotelArbitrageResponse(
+            kind="cap_split",
+            card_bank_active=ctx.card_bank_active,
+            cap_split=split,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
+# --------------------------------------------------------------------------- #
+# 3. POST /advisor/award-roadmap (Scenarios 1 & 2)                            #
+# --------------------------------------------------------------------------- #
+
+
+class AwardRoadmapRequest(BaseModel):
+    """Request payload for sweet-spot or pasted-target award booking roadmaps."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin: str = Field(min_length=2)
+    destination: str = Field(min_length=2)
+    cabin: CabinClass = "economy"
+    travel_date: date
+    booking_date: date | None = None
+    cash_fare_minor: int = Field(ge=0)
+    currency: str = "USD"
+    operating_carrier: str | None = None
+    booking_program_id: str | None = None
+    miles_required: int | None = Field(default=None, gt=0)
+    taxes_yq_minor: int | None = Field(default=None, ge=0)
+    candidate_origins: list[str] = Field(default_factory=list)
+    wallet_source_balances: dict[str, int] = Field(default_factory=dict)
+    source_program_id: str | None = None
+    transfer_bonus_bp: int | None = Field(default=None, ge=0)
+    transfer_increment: int | None = Field(default=None, gt=0)
+    transfer_ratio_from: int | None = Field(default=None, gt=0)
+    transfer_ratio_to: int | None = Field(default=None, gt=0)
+    source_baseline_value_micro: int = Field(default=10_000, ge=0)
+    fx_rates: dict[str, int] = Field(default_factory=dict)
+    program_account_age_days: int | None = Field(default=None, ge=0)
+    user_home_country: str = "US"
+
+
+class AwardRoadmapResponse(BaseModel):
+    """Deterministic award roadmap preserving blocking Step-1 verification."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    card_bank_active: bool
+    active_bonus_source: str | None = None
+    roadmap: AwardBookingRoadmap
+
+
+@router.post("/award-roadmap", response_model=AwardRoadmapResponse)
+def post_award_roadmap(
+    payload: AwardRoadmapRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+    default_date: Annotated[date, Depends(get_advisor_date)],
+) -> AwardRoadmapResponse:
+    """Build deterministic award booking roadmap (Scenarios 1 & 2)."""
+    book_dt = payload.booking_date or default_date
+    try:
+        fx_merged = kb_fx_rates_map(ctx.kb)
+        fx_merged.update(_parse_fx_pair_map(payload.fx_rates))
+        target_prog = payload.booking_program_id or "virgin-atlantic"
+        kb_bonus = resolve_active_transfer_bonus(
+            ctx.kb,
+            source_program_id=payload.source_program_id,
+            target_program_id=target_prog,
+            on_date=book_dt,
+            candidate_sources=list(payload.wallet_source_balances),
+        )
+        eff_bonus_bp = (
+            payload.transfer_bonus_bp
+            if payload.transfer_bonus_bp is not None
+            else kb_bonus.bonus_bp
+        )
+        roadmap = build_award_booking_roadmap(
+            origin=payload.origin,
+            destination=payload.destination,
+            cabin=payload.cabin,
+            travel_date=payload.travel_date,
+            booking_date=book_dt,
+            cash_fare_minor=payload.cash_fare_minor,
+            currency=payload.currency,
+            operating_carrier=payload.operating_carrier,
+            booking_program_id=payload.booking_program_id,
+            miles_required=payload.miles_required,
+            taxes_yq_minor=payload.taxes_yq_minor,
+            candidate_origins=payload.candidate_origins,
+            wallet_source_balances=payload.wallet_source_balances,
+            source_program_id=payload.source_program_id,
+            transfer_bonus_bp=eff_bonus_bp,
+            transfer_increment=payload.transfer_increment or kb_bonus.increment,
+            transfer_ratio_from=payload.transfer_ratio_from or kb_bonus.ratio_from,
+            transfer_ratio_to=payload.transfer_ratio_to or kb_bonus.ratio_to,
+            source_baseline_value_micro=payload.source_baseline_value_micro,
+            buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
+            fx_rates=fx_merged,
+            program_account_age_days=payload.program_account_age_days,
+            user_home_country=payload.user_home_country,
+            operational_rules=DEFAULT_OPERATIONAL_RULES,
+            charts=REFERENCE_PARTNER_CHARTS,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+    return AwardRoadmapResponse(
+        card_bank_active=ctx.card_bank_active,
+        active_bonus_source=(
+            kb_bonus.source_description
+            if payload.transfer_bonus_bp is None and kb_bonus.bonus_bp > 0
+            else None
+        ),
+        roadmap=roadmap,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 4. POST /advisor/reverse-engineer (Scenarios 4 & 5)                         #
+# --------------------------------------------------------------------------- #
+
+
+class ReverseEngineerRequest(BaseModel):
+    """Request payload for reverse-engineering claimed award deals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin: str = Field(min_length=3, max_length=3)
+    destination: str = Field(min_length=3, max_length=3)
+    operating_carrier_iata: str = Field(min_length=2, max_length=3)
+    cabin: CabinClass = "business"
+    claimed_miles: int | None = Field(default=None, gt=0)
+    claimed_cash_total_minor: int | None = Field(default=None, ge=0)
+    currency: str = "USD"
+    fx_rates: dict[str, int] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_claim_present(self) -> ReverseEngineerRequest:
+        if self.claimed_miles is None and self.claimed_cash_total_minor is None:
+            raise ValueError(
+                "At least one of claimed_miles or claimed_cash_total_minor must be provided"
+            )
+        return self
+
+
+class ReverseEngineerResponse(BaseModel):
+    """Reverse-engineering explanation with YQ arbitrage & operational catches."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    card_bank_active: bool
+    explanation: AwardClaimExplanation
+
+
+@router.post("/reverse-engineer", response_model=ReverseEngineerResponse)
+def post_reverse_engineer(
+    payload: ReverseEngineerRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+) -> ReverseEngineerResponse:
+    """Reverse-engineer claimed mileage or cash-equivalent award deals (Scenarios 4 & 5)."""
+    try:
+        fx_merged = kb_fx_rates_map(ctx.kb)
+        fx_merged.update(_parse_fx_pair_map(payload.fx_rates))
+        explanation = reverse_engineer_award_claim(
+            payload.origin,
+            payload.destination,
+            payload.operating_carrier_iata,
+            payload.cabin,
+            claimed_miles=payload.claimed_miles,
+            claimed_cash_total_minor=payload.claimed_cash_total_minor,
+            currency=payload.currency,
+            buy_offers=DEFAULT_BUY_POINTS_OFFERS,
+            operational_rules=DEFAULT_OPERATIONAL_RULES,
+            fx_rates=fx_merged,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    return ReverseEngineerResponse(
+        card_bank_active=ctx.card_bank_active,
+        explanation=explanation,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 5. POST /advisor/ask (3-Step Grounded Concierge)                            #
+# --------------------------------------------------------------------------- #
+
+
+class AdvisorAskRequest(BaseModel):
+    """Natural-language Concierge request payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1)
+    wallet_cards: list[str] = Field(default_factory=list)
+    points_balances: dict[str, int] = Field(default_factory=dict)
+    home_currency: str = "USD"
+    use_llm: bool = False
+    booking_date: date | None = None
+
+
+class AdvisorAskResponse(BaseModel):
+    """Grounded natural-language Concierge response payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    intent_kind: ConciergeIntentKind
+    card_bank_active: bool
+    computed_result: dict[str, Any]
+    summary_markdown: str
+    groundedness_ok: bool
+    provenance_warnings: list[str]
+
+
+@router.post("/ask", response_model=AdvisorAskResponse)
+def post_advisor_ask(
+    payload: AdvisorAskRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+    llm: Annotated[LLMClient, Depends(get_advisor_llm)],
+    default_date: Annotated[date, Depends(get_advisor_date)],
+) -> AdvisorAskResponse:
+    """Parse question -> execute deterministic engine -> synthesize grounded answer."""
+    try:
+        result = run_concierge(
+            payload.question,
+            wallet_cards=payload.wallet_cards,
+            points_balances=payload.points_balances,
+            home_currency=payload.home_currency,
+            use_llm=payload.use_llm,
+            llm=llm if payload.use_llm else None,
+            kb_ctx=ctx,
+            today=payload.booking_date or default_date,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    return AdvisorAskResponse(
+        intent_kind=result.intent_kind,
+        card_bank_active=result.card_bank_active,
+        computed_result=result.computed_result,
+        summary_markdown=result.summary_markdown,
+        groundedness_ok=result.groundedness_ok,
+        provenance_warnings=result.provenance_warnings,
+    )

@@ -1,0 +1,1223 @@
+"""Three-step Natural-Language Travel & Loyalty Concierge (no LLM money math).
+
+Step 1 (Parse): Classify natural-language query into typed ``ConciergeIntent``
+via ``LLMClient`` or deterministic regex/alias parser fallback.
+Step 2 (Execute): Call deterministic ``core.loyalty`` / ``core.awards`` evaluators
+against the in-memory KB (with optional read-only ``structured_cards_bank`` overlay).
+Step 3 (Synthesize): Render grounded markdown strictly from the computed artifact
+with numeric groundedness verification and deterministic fallback.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from agents.llm import LLMCallError, LLMClient, complete_with_repair
+from core.awards import (
+    DEFAULT_BUY_POINTS_OFFERS,
+    DEFAULT_OPERATIONAL_RULES,
+    REFERENCE_AIRPORTS,
+    REFERENCE_PARTNER_CHARTS,
+    build_award_booking_roadmap,
+    reverse_engineer_award_claim,
+)
+from core.awards.contracts import CabinClass
+from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
+from core.loyalty import (
+    CardBankUnavailableError,
+    FreeNightCertOption,
+    HeldCardPointsConfig,
+    LuxuryProgramBookingOption,
+    PartnerValuationSpec,
+    audit_wallet_transfers,
+    evaluate_hotel_stay_cap_split,
+    evaluate_luxury_hotel_stay,
+    hotel_award_stay_rule_for_program,
+    load_card_bank_overlay,
+    load_loyalty_overlay_kb,
+    resolve_program_id,
+)
+from core.loyalty.contracts import HotelAwardStayRule
+from core.models import EarnRate, Provenance, TransferEdge
+
+ConciergeIntentKind = Literal[
+    "wallet_audit",
+    "award_roadmap",
+    "reverse_engineer",
+    "hotel_arbitrage",
+]
+
+_REF_PROV_DATE = date(2026, 11, 28)
+
+_DEFAULT_PARTNER_VALUATIONS_USD: tuple[tuple[str, int], ...] = (
+    ("virgin-atlantic", 15_000),
+    ("flying-blue", 14_000),
+    ("qatar-avios", 16_000),
+    ("ba-avios", 15_000),
+    ("finnair-avios", 15_000),
+    ("jal-mileage-bank", 18_000),
+    ("krisflyer", 16_000),
+    ("world-of-hyatt", 18_000),
+)
+
+_DEFAULT_PARTNER_VALUATIONS_INR: tuple[tuple[str, int], ...] = (
+    ("virgin-atlantic", 1_200_000),
+    ("flying-blue", 1_100_000),
+    ("qatar-avios", 1_300_000),
+    ("ba-avios", 1_200_000),
+    ("finnair-avios", 1_200_000),
+    ("krisflyer", 1_250_000),
+    ("turkish-miles-and-smiles", 1_100_000),
+    ("world-of-hyatt", 1_400_000),
+)
+
+_DEFAULT_CARD_HURDLES_USD: dict[str, int] = {
+    "chase-ur": 12_500,
+    "amex-mr-us": 12_000,
+    "capital-one-miles": 11_000,
+    "citi-typ": 11_000,
+    "bilt-rewards": 12_500,
+}
+
+_DEFAULT_CARD_HURDLES_INR: dict[str, int] = {
+    "hdfc-infinia": 1_000_000,  # Re 1.00 SmartBuy floor -> INR 1,000,000 micro-INR/pt
+    "hdfc-diners-club-black": 1_000_000,
+    "hdfc-regalia-gold": 500_000,  # Re 0.50 SmartBuy floor
+    "axis-atlas": 800_000,
+    "amex-mr-in": 700_000,
+}
+
+_MONTH_MAP: dict[str, int] = {
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
+}
+
+_CARRIER_TO_DEFAULT_PROGRAM: dict[str, str] = {
+    "VS": "virgin-atlantic",
+    "AF": "flying-blue",
+    "KL": "flying-blue",
+    "VN": "flying-blue",
+    "QR": "qatar-avios",
+    "BA": "ba-avios",
+    "AY": "finnair-avios",
+    "JL": "jal-mileage-bank",
+    "EY": "etihad-guest",
+    "SQ": "krisflyer",
+}
+
+
+def _unverified_provenance(source_url: str, notes: str) -> Provenance:
+    return Provenance(
+        source_url=source_url,
+        source_type="manual_curation",
+        last_verified=_REF_PROV_DATE,
+        verified_by="UNVERIFIED",
+        needs_verification=True,
+        confidence=0.6,
+        notes=notes,
+    )
+
+
+@dataclass(frozen=True)
+class AdvisorKBContext:
+    """Loaded KnowledgeBase with optional read-only Card Data Bank overlay metadata."""
+
+    kb: KnowledgeBase
+    card_bank_active: bool
+    card_bank_path: str | None = None
+    programs_added: int = 0
+    edges_added: int = 0
+    bonuses_added: int = 0
+
+
+def load_advisor_kb_context(
+    base_kb: KnowledgeBase | None = None,
+    *,
+    card_bank_path: str | Path | None = None,
+) -> AdvisorKBContext:
+    """Load seeded KB plus optional read-only ``structured_cards_bank`` SQLite overlay."""
+    kb = base_kb
+    if kb is None:
+        if not DB_PATH.exists():
+            seed_database()
+        kb = load_kb(DB_PATH)
+
+    raw_path = (
+        str(card_bank_path).strip()
+        if card_bank_path is not None
+        else os.getenv("TRIPWISE_CARD_BANK_PATH", "").strip()
+    )
+    if raw_path:
+        resolved = Path(raw_path).expanduser()
+        if resolved.is_file():
+            try:
+                overlay = load_card_bank_overlay(kb, sqlite_path=resolved)
+                return AdvisorKBContext(
+                    kb=overlay.kb,
+                    card_bank_active=True,
+                    card_bank_path=str(resolved),
+                    programs_added=overlay.programs_added,
+                    edges_added=overlay.edges_added,
+                    bonuses_added=overlay.bonuses_added,
+                )
+            except (CardBankUnavailableError, sqlite3.DatabaseError, OSError):
+                pass
+
+    fallback_kb = load_loyalty_overlay_kb(kb)
+    return AdvisorKBContext(
+        kb=fallback_kb,
+        card_bank_active=False,
+        card_bank_path=None,
+    )
+
+
+@dataclass(frozen=True)
+class ResolvedTransferBonus:
+    """Highest active transfer bonus matching ``(source -> target)`` on a booking date."""
+
+    bonus_bp: int
+    ratio_from: int
+    ratio_to: int
+    increment: int
+    source_description: str | None
+    provenance_warning: str | None
+
+
+def resolve_active_transfer_bonus(
+    kb: KnowledgeBase,
+    *,
+    source_program_id: str | None,
+    target_program_id: str,
+    on_date: date,
+    candidate_sources: Sequence[str] = (),
+) -> ResolvedTransferBonus:
+    """Find best active KB transfer edge/bonus to ``target_program_id`` on ``on_date``."""
+    all_edges: Sequence[TransferEdge] = getattr(kb, "_transfer_edges", ())
+    src_candidates: list[str] = []
+    if source_program_id:
+        canon = resolve_program_id(source_program_id) or source_program_id.strip().lower()
+        src_candidates.append(canon)
+    for item in candidate_sources:
+        canon = resolve_program_id(item) or item.strip().lower()
+        if canon not in src_candidates:
+            src_candidates.append(canon)
+
+    if src_candidates:
+        matching_edges = [
+            e
+            for e in kb.edges_from(src_candidates)
+            if e.to_id == target_program_id
+        ]
+    else:
+        matching_edges = [e for e in all_edges if e.to_id == target_program_id]
+
+    if not matching_edges:
+        return ResolvedTransferBonus(
+            bonus_bp=0,
+            ratio_from=1,
+            ratio_to=1,
+            increment=1_000,
+            source_description=None,
+            provenance_warning=None,
+        )
+
+    active_bonuses = kb.bonuses_active([e.id for e in matching_edges], on_date)
+    edge_by_id = {e.id: e for e in matching_edges}
+    if active_bonuses:
+        best_bonus = max(active_bonuses, key=lambda b: (b.bonus_bp, b.id))
+        edge = edge_by_id[best_bonus.edge_id]
+        warn = (
+            f"transfer_bonus:{best_bonus.id}:needs_verification"
+            if best_bonus.provenance.needs_verification
+            else None
+        )
+        return ResolvedTransferBonus(
+            bonus_bp=best_bonus.bonus_bp,
+            ratio_from=edge.ratio_from,
+            ratio_to=edge.ratio_to,
+            increment=edge.increment,
+            source_description=f"{edge.from_id}->{edge.to_id} ({best_bonus.id})",
+            provenance_warning=warn,
+        )
+
+    best_edge = max(
+        matching_edges,
+        key=lambda e: (e.ratio_to * 10_000 // e.ratio_from, -e.increment, e.id),
+    )
+    return ResolvedTransferBonus(
+        bonus_bp=0,
+        ratio_from=best_edge.ratio_from,
+        ratio_to=best_edge.ratio_to,
+        increment=best_edge.increment,
+        source_description=None,
+        provenance_warning=None,
+    )
+
+
+def kb_fx_rates_map(kb: KnowledgeBase) -> dict[tuple[str, str], int]:
+    """Extract deterministic integer micro FX rates from ``KnowledgeBase``."""
+    raw_fx: Mapping[tuple[str, str], Any] = getattr(kb, "_fx", {})
+    out: dict[tuple[str, str], int] = {}
+    for pair, fx_obj in raw_fx.items():
+        rate_micro = getattr(fx_obj, "rate_micro", None)
+        if isinstance(rate_micro, int) and rate_micro > 0:
+            out[(pair[0].upper(), pair[1].upper())] = rate_micro
+    return out
+
+
+def default_partner_valuations_for_currency(
+    currency: str,
+    fx_to_home_micro: Mapping[str, int] | None = None,
+) -> list[PartnerValuationSpec]:
+    """Return unverified reference PartnerValuationSpec entries for wallet audits."""
+    ccy = currency.strip().upper()
+    rows = _DEFAULT_PARTNER_VALUATIONS_INR if ccy == "INR" else _DEFAULT_PARTNER_VALUATIONS_USD
+    out = [
+        PartnerValuationSpec(
+            program_id=pid,
+            point_value_micro_home=val,
+            provenance=_unverified_provenance(
+                "https://tripwise.local/reference-valuations",
+                f"Reference baseline {ccy} valuation; UNVERIFIED.",
+            ),
+        )
+        for pid, val in rows
+    ]
+    eur_fx = (fx_to_home_micro or {}).get("EUR")
+    if eur_fx is None and ccy == "INR":
+        eur_fx = 90_000_000
+    if eur_fx is not None and eur_fx > 0:
+        out.append(
+            PartnerValuationSpec(
+                program_id="accor-all",
+                pegged_fx_currency="EUR",
+                pegged_fx_minor_amount=4_000,
+                pegged_points_block=2_000,
+                provenance=_unverified_provenance(
+                    "https://all.accor.com/",
+                    "2,000 ALL points = EUR 40 fixed redemption peg; UNVERIFIED.",
+                ),
+            )
+        )
+    elif ccy == "USD":
+        out.append(
+            PartnerValuationSpec(
+                program_id="accor-all",
+                point_value_micro_home=22_000,
+                provenance=_unverified_provenance(
+                    "https://all.accor.com/",
+                    "Reference EUR-pegged baseline (~2.2 US cents/pt); UNVERIFIED.",
+                ),
+            )
+        )
+    return out
+
+
+def default_card_hurdle_micro(card_id: str, currency: str) -> int:
+    """Return conservative card baseline hurdle in home micro-major/point."""
+    ccy = currency.strip().upper()
+    table = _DEFAULT_CARD_HURDLES_INR if ccy == "INR" else _DEFAULT_CARD_HURDLES_USD
+    if card_id in table:
+        return table[card_id]
+    return 600_000 if ccy == "INR" else 10_000
+
+
+def default_award_stay_rule(program_id: str) -> HotelAwardStayRule:
+    """Look up known hotel award stay rule or return explicit unverified fallback."""
+    existing = hotel_award_stay_rule_for_program(program_id)
+    if existing is not None:
+        return existing
+    return HotelAwardStayRule(
+        program_id=program_id,
+        free_night_every_n=None,
+        requires_status_or_card=None,
+        free_night_selection="lowest_in_block",
+        provenance=_unverified_provenance(
+            "https://tripwise.local/hotel-stay-rules",
+            f"Fallback unverified hotel stay rule for {program_id}.",
+        ),
+    )
+
+
+class ConciergeIntent(BaseModel):
+    """Structured intent parsed from natural-language user query (zero math done here)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    intent_kind: ConciergeIntentKind
+    origin: str | None = None
+    destination: str | None = None
+    operating_carrier: str | None = None
+    booking_program_id: str | None = None
+    cabin: CabinClass = "business"
+    travel_date: date | None = None
+    miles_required: int | None = Field(default=None, gt=0)
+    taxes_yq_minor: int | None = Field(default=None, ge=0)
+    cash_fare_minor: int | None = Field(default=None, ge=0)
+    claimed_miles: int | None = Field(default=None, gt=0)
+    claimed_cash_total_minor: int | None = Field(default=None, ge=0)
+    source_program_id: str | None = None
+    source_points_available: int | None = Field(default=None, ge=0)
+    transfer_bonus_bp: int | None = Field(default=None, ge=0)
+    program_account_age_days: int | None = Field(default=None, ge=0)
+    user_home_country: str = "US"
+    card_names: list[str] = Field(default_factory=list)
+    hotel_mode: Literal["luxury_stay", "cap_split"] = "luxury_stay"
+    hotel_program_id: str = "world-of-hyatt"
+    nights: int = Field(default=4, ge=1, le=30)
+    nightly_cash_minor: int | None = Field(default=None, gt=0)
+    nightly_points: int | None = Field(default=None, gt=0)
+    resort_fee_per_night_minor: int = Field(default=0, ge=0)
+    currency: str = "USD"
+    notes: list[str] = Field(default_factory=list)
+
+
+class ConciergeSummaryOutput(BaseModel):
+    """LLM synthesis output checked by the strict numeric groundedness gate."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    headline: str = Field(min_length=1)
+    summary_markdown: str = Field(min_length=1)
+
+
+class ConciergeResult(BaseModel):
+    """Complete 3-step Concierge output."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    intent_kind: ConciergeIntentKind
+    intent: ConciergeIntent
+    card_bank_active: bool
+    computed_result: dict[str, Any]
+    summary_markdown: str
+    groundedness_ok: bool
+    provenance_warnings: list[str] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- #
+# Step 1: Parse Intent (LLM when enabled, deterministic fallback always)      #
+# --------------------------------------------------------------------------- #
+
+
+def _extract_miles(question: str) -> int | None:
+    # Match e.g. "37.5k", "37,500 miles", "60000", "5000 chase or amex points", "83k"
+    m = re.search(
+        r"\b([0-9]+(?:[.,][0-9]+)?)\s*(k)?(?:\s+[a-z]{1,12}){0,4}\s*(?:miles?|pts?|points?|avios)\b",
+        question,
+        re.IGNORECASE,
+    )
+    if not m:
+        m = re.search(r"\b([0-9]+(?:\.[0-9]+)?)\s*(k)\b", question, re.IGNORECASE)
+    if not m:
+        return None
+    num = m.group(1).replace(",", "")
+    dec = Decimal(num)
+    if m.group(2):
+        dec *= Decimal(1000)
+    return int(dec)
+
+
+def _extract_cash_minor(question: str, default_currency: str) -> tuple[int | None, str]:
+    usd_m = re.search(r"\$\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", question)
+    if usd_m:
+        dec = Decimal(usd_m.group(1).replace(",", ""))
+        return int(dec * Decimal(100)), "USD"
+    inr_m = re.search(
+        r"(?:₹|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+        question,
+        re.IGNORECASE,
+    )
+    if inr_m:
+        dec = Decimal(inr_m.group(1).replace(",", ""))
+        return int(dec * Decimal(100)), "INR"
+    return None, default_currency
+
+
+def _extract_travel_date(question: str, today: date) -> date | None:
+    iso = re.search(r"\b(20[2-9][0-9]-[0-9]{2}-[0-9]{2})\b", question)
+    if iso:
+        try:
+            return date.fromisoformat(iso.group(1))
+        except ValueError:
+            pass
+    mdy = re.search(
+        r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+        r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|"
+        r"dec(?:ember)?)\s+([0-9]{1,2})(?:st|nd|rd|th)?(?:,?\s*'?([0-9]{2,4}))?\b",
+        question,
+        re.IGNORECASE,
+    )
+    if mdy:
+        month = _MONTH_MAP[mdy.group(1).lower()]
+        day_num = int(mdy.group(2))
+        yr_raw = mdy.group(3)
+        if yr_raw:
+            year = 2000 + int(yr_raw) if len(yr_raw) == 2 else int(yr_raw)
+        else:
+            year = today.year if (month, day_num) >= (today.month, today.day) else today.year + 1
+        try:
+            return date(year, month, day_num)
+        except ValueError:
+            pass
+    return None
+
+
+def _detect_airports(question: str) -> tuple[str | None, str | None]:
+    q_up = question.upper()
+    pair_match = re.search(
+        r"\b([A-Z]{3})\s*(?:->|TO|-)\s*([A-Z]{3})\b",
+        q_up,
+    )
+    if pair_match:
+        o, d = pair_match.group(1), pair_match.group(2)
+        if o in REFERENCE_AIRPORTS and d in REFERENCE_AIRPORTS:
+            return o, d
+
+    found: list[str] = []
+    for tok in re.findall(r"\b[A-Z]{3}\b", q_up):
+        if tok in REFERENCE_AIRPORTS and tok not in found:
+            found.append(tok)
+    if len(found) >= 2:
+        return found[0], found[1]
+    if "USA" in q_up and "EUROPE" in q_up:
+        return "USA", "EUROPE"
+    if len(found) == 1:
+        return found[0], None
+    return None, None
+
+
+def _detect_cards(question: str, wallet_cards: Sequence[str]) -> list[str]:
+    lower = question.lower()
+    cards: list[str] = []
+    known_checks: tuple[tuple[str, str], ...] = (
+        ("diners club black", "hdfc-diners-club-black"),
+        ("dcb", "hdfc-diners-club-black"),
+        ("regalia gold", "hdfc-regalia-gold"),
+        ("infinia", "hdfc-infinia"),
+        ("atlas", "axis-atlas"),
+        ("magnus", "axis-magnus"),
+        ("chase", "chase-ur"),
+        ("sapphire", "chase-ur"),
+        ("amex", "amex-mr-us"),
+    )
+    for token, slug in known_checks:
+        if token in lower and slug not in cards:
+            cards.append(slug)
+    for c in wallet_cards:
+        resolved = resolve_program_id(c) or c.strip().lower()
+        if resolved and resolved not in cards:
+            cards.append(resolved)
+    if "india" in lower and "amex-mr-us" in cards:
+        cards = ["amex-mr-in" if c == "amex-mr-us" else c for c in cards]
+    return cards
+
+
+def _detect_program_and_carrier(question: str) -> tuple[str | None, str | None]:
+    lower = question.lower()
+    program_id: str | None = None
+    carrier: str | None = None
+
+    for phrase, pid in (
+        ("virgin atlantic", "virgin-atlantic"),
+        ("virgin saver", "virgin-atlantic"),
+        ("virgin", "virgin-atlantic"),
+        ("flying blue", "flying-blue"),
+        ("jal", "jal-mileage-bank"),
+        ("japan airlines", "jal-mileage-bank"),
+        ("etihad", "etihad-guest"),
+        ("jetblue", "jetblue-trueblue"),
+        ("trueblue", "jetblue-trueblue"),
+        ("finnair", "finnair-avios"),
+        ("qatar", "qatar-avios"),
+        ("qsuites", "qatar-avios"),
+        ("british airways", "ba-avios"),
+    ):
+        if phrase in lower:
+            program_id = pid
+            break
+
+    for phrase, code in (
+        ("air france", "AF"),
+        ("vietnam airlines", "VN"),
+        ("vietnam air", "VN"),
+        ("qatar", "QR"),
+        ("qsuites", "QR"),
+        ("virgin", "VS"),
+        ("klm", "KL"),
+        ("etihad", "EY"),
+    ):
+        if phrase in lower:
+            carrier = code
+            break
+
+    if carrier is None:
+        m_carrier = re.search(r"\b(AF|VS|VN|QR|BA|AY|KL|JL|EY|SQ)\b", question.upper())
+        if m_carrier:
+            carrier = m_carrier.group(1)
+
+    if program_id is None and carrier in _CARRIER_TO_DEFAULT_PROGRAM:
+        program_id = _CARRIER_TO_DEFAULT_PROGRAM[carrier]
+    return program_id, carrier
+
+
+def _deterministic_parse_intent(
+    question: str,
+    *,
+    wallet_cards: Sequence[str] = (),
+    points_balances: Mapping[str, int] | None = None,
+    home_currency: str = "USD",
+    today: date | None = None,
+) -> ConciergeIntent:
+    ref_today = today or date.today()
+    lower = question.lower()
+    cards = _detect_cards(question, wallet_cards)
+    cash_minor, detected_ccy = _extract_cash_minor(question, home_currency.strip().upper() or "USD")
+    if "inr" in lower or "rupee" in lower or "₹" in question or "infinia" in lower:
+        detected_ccy = "INR"
+
+    cabin: CabinClass = "economy"
+    if "first" in lower:
+        cabin = "first"
+    elif "premium economy" in lower or "premium" in lower:
+        cabin = "premium"
+    elif (
+        "business" in lower
+        or "upper class" in lower
+        or "qsuites" in lower
+        or " j " in f" {lower} "
+    ):
+        cabin = "business"
+
+    origin, dest = _detect_airports(question)
+    miles = _extract_miles(question)
+    travel_dt = _extract_travel_date(question, ref_today)
+    booking_program_id, carrier = _detect_program_and_carrier(question)
+    age_match = re.search(r"\b([0-9]{1,3})\s*(?:days?|d)\s*(?:old|account|age)?\b", lower)
+    account_age = int(age_match.group(1)) if age_match and "account" in lower else None
+    bonus_m = re.search(r"\b([0-9]{1,3})\s*%\s*(?:transfer\s*)?bonus\b", lower)
+    bonus_bp = int(bonus_m.group(1)) * 100 if bonus_m else None
+
+    home_country = "IN" if detected_ccy == "INR" or (origin in {"DEL", "BOM", "BLR"}) else "US"
+
+    # Classify intent kind cleanly.
+    is_hotel = any(
+        w in lower
+        for w in ("hotel", "resort", "hyatt", "marriott", "hilton", "ihg", "accor", "smartbuy",
+                  "fnc", "free night", "fhr", "cap split", "cap-split", "split stay", "nights")
+    ) and origin is None
+    is_wallet_audit = any(
+        w in lower
+        for w in ("wallet", "audit", "hurdle", "speculative", "transfer partners", "expiry",
+                  "infinia", "regalia", "diners club black", "dcb")
+    ) and origin is None
+    is_reverse = any(
+        w in lower
+        for w in ("how did", "reverse engineer", "reverse-engineer", "explain how", "for $",
+                  "claim", "someone book", "booked")
+    ) or (
+        origin is not None
+        and dest is not None
+        and carrier is not None
+        and travel_dt is None
+        and (
+            cash_minor is not None
+            or (miles is not None and booking_program_id is None)
+            or (origin in {"LAX", "JFK"} and carrier in {"AF", "QR"})
+        )
+    )
+
+    if is_hotel:
+        is_cap_split = any(
+            w in lower for w in ("cap", "split", "smartbuy", "accor", "25,000", "25000")
+        )
+        nights_m = re.search(r"\b([0-9]{1,2})\s*(?:nights?|nt)\b", lower)
+        nights = max(1, min(30, int(nights_m.group(1)) if nights_m else (4 if is_cap_split else 5)))
+        hotel_prog = "world-of-hyatt"
+        if "marriott" in lower:
+            hotel_prog = "marriott-bonvoy"
+        elif "hilton" in lower:
+            hotel_prog = "hilton-honors"
+        elif "ihg" in lower:
+            hotel_prog = "ihg-one-rewards"
+        elif "accor" in lower:
+            hotel_prog = "accor-all"
+        return ConciergeIntent(
+            intent_kind="hotel_arbitrage",
+            card_names=cards,
+            hotel_mode="cap_split" if is_cap_split else "luxury_stay",
+            hotel_program_id=hotel_prog,
+            nights=nights,
+            nightly_cash_minor=cash_minor,
+            currency=detected_ccy,
+            user_home_country=home_country,
+        )
+
+    if is_wallet_audit:
+        return ConciergeIntent(
+            intent_kind="wallet_audit",
+            card_names=cards or ["hdfc-infinia", "hdfc-diners-club-black", "hdfc-regalia-gold"],
+            currency=detected_ccy,
+            user_home_country=home_country,
+        )
+
+    if is_reverse and origin and dest:
+        return ConciergeIntent(
+            intent_kind="reverse_engineer",
+            origin=origin,
+            destination=dest,
+            operating_carrier=carrier or "QR",
+            cabin=cabin,
+            claimed_miles=miles,
+            claimed_cash_total_minor=cash_minor,
+            currency=detected_ccy,
+            user_home_country=home_country,
+        )
+
+    src_prog: str | None = cards[0] if cards else None
+    src_pts: int | None = None
+    if points_balances:
+        if src_prog and src_prog in points_balances:
+            src_pts = points_balances[src_prog]
+        else:
+            src_prog = next(iter(sorted(points_balances)))
+            src_pts = points_balances[src_prog]
+    elif miles is not None and booking_program_id is None and src_prog is not None:
+        src_pts = miles
+
+    return ConciergeIntent(
+        intent_kind="award_roadmap",
+        origin=origin or "USA",
+        destination=dest or "EUROPE",
+        operating_carrier=carrier,
+        booking_program_id=booking_program_id,
+        cabin=cabin,
+        travel_date=travel_dt,
+        miles_required=miles if booking_program_id is not None else None,
+        cash_fare_minor=cash_minor,
+        source_program_id=src_prog,
+        source_points_available=src_pts,
+        transfer_bonus_bp=bonus_bp,
+        program_account_age_days=account_age,
+        user_home_country=home_country,
+        card_names=cards,
+        currency=detected_ccy,
+    )
+
+
+def _intent_parse_system() -> str:
+    return (
+        "Classify the user's travel or rewards question into a typed ConciergeIntent JSON. "
+        "Choose intent_kind among: wallet_audit, award_roadmap, reverse_engineer, hotel_arbitrage. "
+        "Do NOT compute savings, point math, or prices. Copy explicit numbers/codes only."
+    )
+
+
+def parse_concierge_intent(
+    question: str,
+    *,
+    wallet_cards: Sequence[str] = (),
+    points_balances: Mapping[str, int] | None = None,
+    home_currency: str = "USD",
+    llm: LLMClient | None = None,
+    today: date | None = None,
+) -> tuple[ConciergeIntent, list[str]]:
+    """Parse user question into ``ConciergeIntent`` (via LLM with deterministic fallback)."""
+    fallback = _deterministic_parse_intent(
+        question,
+        wallet_cards=wallet_cards,
+        points_balances=points_balances,
+        home_currency=home_currency,
+        today=today,
+    )
+    if llm is None:
+        return fallback, []
+
+    user_prompt = (
+        f"Question: {question}\n"
+        f"Wallet cards: {list(wallet_cards)}\n"
+        f"Points balances: {dict(points_balances or {})}\n"
+        f"Home currency: {home_currency}\n"
+        f"Today: {(today or date.today()).isoformat()}"
+    )
+    try:
+        parsed = complete_with_repair(
+            llm,
+            node="concierge_parse",
+            system=_intent_parse_system(),
+            user=user_prompt,
+            schema=ConciergeIntent,
+            temperature=0.0,
+            max_tokens=1024,
+            timeout_s=20,
+        )
+        return parsed, []
+    except (LLMCallError, ValidationError):
+        return fallback, ["concierge:intent_llm_unavailable_deterministic_parser_used"]
+
+
+# --------------------------------------------------------------------------- #
+# Step 2: Deterministic Execution                                             #
+# --------------------------------------------------------------------------- #
+
+
+def execute_concierge_intent(
+    intent: ConciergeIntent,
+    *,
+    kb_ctx: AdvisorKBContext,
+    points_balances: Mapping[str, int] | None = None,
+    home_currency: str = "USD",
+    today: date | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Run deterministic loyalty/award evaluators against ``kb_ctx.kb``."""
+    ref_today = today or date.today()
+    warnings: set[str] = set()
+    if not kb_ctx.card_bank_active:
+        warnings.add("card_bank:inactive_using_reference_catalog")
+
+    kb = kb_ctx.kb
+    balances = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in (points_balances or {}).items()
+    }
+    fx_map = kb_fx_rates_map(kb)
+    all_edges: Sequence[TransferEdge] = getattr(kb, "_transfer_edges", ())
+
+    if intent.intent_kind == "wallet_audit":
+        ccy = (intent.currency or home_currency).strip().upper()
+        cards = intent.card_names or ["hdfc-infinia", "hdfc-diners-club-black", "hdfc-regalia-gold"]
+        held: list[HeldCardPointsConfig] = []
+        for cid in cards:
+            canon_id = resolve_program_id(cid) or cid
+            bal = balances.get(canon_id, 50_000)
+            held.append(
+                HeldCardPointsConfig(
+                    card_id=canon_id,
+                    points_balance=bal,
+                    card_hurdle_micro=default_card_hurdle_micro(canon_id, ccy),
+                    label=canon_id,
+                )
+            )
+        eur_fx_rate = kb.fx_rate("EUR", ccy)
+        fx_home = {"EUR": eur_fx_rate.rate_micro} if eur_fx_rate is not None else {}
+        if ccy == "INR" and "EUR" not in fx_home:
+            fx_home["EUR"] = 90_000_000
+        valuations = default_partner_valuations_for_currency(ccy, fx_home)
+        audit = audit_wallet_transfers(
+            held_cards=held,
+            transfer_edges=all_edges,
+            partner_valuations=valuations,
+            fx_to_home_micro=fx_home,
+            audit_date=ref_today,
+        )
+        warnings.update(audit.provenance_warnings)
+        return audit.model_dump(mode="json"), sorted(warnings)
+
+    if intent.intent_kind == "reverse_engineer":
+        expl = reverse_engineer_award_claim(
+            intent.origin or "LAX",
+            intent.destination or "CDG",
+            intent.operating_carrier or "AF",
+            intent.cabin,
+            claimed_miles=intent.claimed_miles,
+            claimed_cash_total_minor=intent.claimed_cash_total_minor,
+            currency=intent.currency or home_currency,
+            buy_offers=DEFAULT_BUY_POINTS_OFFERS,
+            operational_rules=DEFAULT_OPERATIONAL_RULES,
+            fx_rates=fx_map,
+        )
+        warnings.update(expl.provenance_warnings)
+        return expl.model_dump(mode="json"), sorted(warnings)
+
+    if intent.intent_kind == "hotel_arbitrage":
+        if intent.hotel_mode == "cap_split":
+            ccy = intent.currency or "INR"
+            nightly_rate = intent.nightly_cash_minor or 2_500_000
+            eval_split = evaluate_hotel_stay_cap_split(
+                nightly_rates_minor=[nightly_rate] * intent.nights,
+                currency=ccy,
+                portal_accelerated_earn=EarnRate(
+                    points=50, per_amount_minor=15_000, currency=ccy
+                ),
+                portal_base_earn=EarnRate(
+                    points=5, per_amount_minor=15_000, currency=ccy
+                ),
+                portal_bonus_cap_points=15_000,
+                portal_card_point_value_micro_major=1_000_000,
+                hotel_chain_points_per_eur_or_usd_block=25,
+                hotel_chain_block_fx_currency_minor=1_000,
+                fx_pegged_to_home_micro=90_000_000,
+                hotel_point_value_micro_home=1_800_000,
+            )
+            return eval_split.model_dump(mode="json"), sorted(warnings)
+
+        ccy = intent.currency or home_currency
+        prog_id = intent.hotel_program_id
+        rule = default_award_stay_rule(prog_id)
+        nightly_cash = intent.nightly_cash_minor or 45_000
+        nightly_pts = intent.nightly_points or 25_000
+        lux = evaluate_luxury_hotel_stay(
+            program_id=prog_id,
+            nightly_cash_rates_minor=[nightly_cash] * intent.nights,
+            nightly_points=[nightly_pts] * intent.nights,
+            resort_fee_per_night_minor=intent.resort_fee_per_night_minor or 5_000,
+            currency=ccy,
+            hotel_point_value_micro_major=18_000 if ccy == "USD" else 1_500_000,
+            award_stay_rule=rule,
+            fnc_option=FreeNightCertOption(
+                program_id=prog_id,
+                cert_count=1,
+                max_points_per_night=30_000,
+                provenance=_unverified_provenance(
+                    "https://tripwise.local/fnc",
+                    "Reference sample FNC terms; UNVERIFIED.",
+                ),
+            ),
+            luxury_program_options=[
+                LuxuryProgramBookingOption(
+                    program_name="Amex Fine Hotels + Resorts",
+                    gross_cash_minor=nightly_cash * intent.nights,
+                    resort_fee_total_minor=(
+                        (intent.resort_fee_per_night_minor or 5_000) * intent.nights
+                    ),
+                    property_credit_minor=10_000,
+                    breakfast_value_total_minor=8_000 * intent.nights,
+                    annual_card_statement_credit_minor=20_000,
+                    provenance=_unverified_provenance(
+                        "https://www.americanexpress.com/",
+                        "Reference FHR benefits; UNVERIFIED.",
+                    ),
+                )
+            ],
+        )
+        warnings.update(lux.provenance_warnings)
+        return lux.model_dump(mode="json"), sorted(warnings)
+
+    # Default: award_roadmap (Scenarios 1 & 2)
+    target_date = intent.travel_date or date(ref_today.year + 1, 3, 15)
+    ccy = (intent.currency or home_currency).strip().upper()
+    default_cash = 65_000 if intent.cabin == "economy" else 350_000
+    if ccy == "INR":
+        default_cash = 8_500_000 if intent.cabin == "economy" else 30_000_000
+
+    combined_balances = dict(balances)
+    if intent.source_program_id and intent.source_points_available is not None:
+        combined_balances.setdefault(intent.source_program_id, intent.source_points_available)
+
+    target_prog = intent.booking_program_id or "virgin-atlantic"
+    active_bonus = resolve_active_transfer_bonus(
+        kb,
+        source_program_id=intent.source_program_id,
+        target_program_id=target_prog,
+        on_date=ref_today,
+        candidate_sources=list(combined_balances),
+    )
+    if active_bonus.provenance_warning:
+        warnings.add(active_bonus.provenance_warning)
+
+    effective_bonus_bp = (
+        intent.transfer_bonus_bp if intent.transfer_bonus_bp is not None else active_bonus.bonus_bp
+    )
+
+    roadmap = build_award_booking_roadmap(
+        origin=intent.origin or "USA",
+        destination=intent.destination or "EUROPE",
+        cabin=intent.cabin,
+        travel_date=target_date,
+        booking_date=ref_today,
+        cash_fare_minor=intent.cash_fare_minor or default_cash,
+        currency=ccy,
+        operating_carrier=intent.operating_carrier,
+        booking_program_id=intent.booking_program_id,
+        miles_required=intent.miles_required,
+        taxes_yq_minor=intent.taxes_yq_minor,
+        wallet_source_balances=combined_balances,
+        source_program_id=intent.source_program_id,
+        transfer_bonus_bp=effective_bonus_bp,
+        transfer_increment=active_bonus.increment,
+        transfer_ratio_from=active_bonus.ratio_from,
+        transfer_ratio_to=active_bonus.ratio_to,
+        buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
+        fx_rates=fx_map,
+        program_account_age_days=intent.program_account_age_days,
+        user_home_country=intent.user_home_country,
+        operational_rules=DEFAULT_OPERATIONAL_RULES,
+        charts=REFERENCE_PARTNER_CHARTS,
+    )
+    warnings.update(roadmap.provenance_warnings)
+    return roadmap.model_dump(mode="json"), sorted(warnings)
+
+
+# --------------------------------------------------------------------------- #
+# Step 3: Grounded Synthesis & Numeric Groundedness Gate                      #
+# --------------------------------------------------------------------------- #
+
+_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])([0-9][0-9,]*(?:\.[0-9]+)?)(?![A-Za-z])")
+
+
+def _normalize_num_token(raw: str) -> str:
+    clean = raw.replace(",", "")
+    if "." in clean:
+        clean = clean.rstrip("0").rstrip(".")
+    return clean or "0"
+
+
+def allowed_number_tokens(artifact: Any) -> set[str]:
+    """Build exact set of numeric tokens permitted in grounded summary prose."""
+    allowed: set[str] = set()
+
+    def _add_int(n: int) -> None:
+        val = abs(n)
+        allowed.add(str(val))
+        allowed.add(f"{val // 100}")
+        if val % 100 != 0:
+            allowed.add(_normalize_num_token(str(Decimal(val) / Decimal(100))))
+
+    def _walk(obj: Any, key: str = "") -> None:
+        if isinstance(obj, bool):
+            return
+        if isinstance(obj, int):
+            _add_int(obj)
+            if "bp" in key:
+                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(100))))
+                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(10_000))))
+            if "micro" in key:
+                allowed.add(str(abs(obj) // 1_000_000))
+                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(1_000_000))))
+            return
+        if isinstance(obj, float):
+            allowed.add(_normalize_num_token(str(obj)))
+            return
+        if isinstance(obj, str):
+            for match in _NUMBER_RE.finditer(obj):
+                allowed.add(_normalize_num_token(match.group(1)))
+            return
+        if isinstance(obj, Mapping):
+            for k, v in obj.items():
+                _walk(v, str(k))
+            return
+        if isinstance(obj, (list, tuple)):
+            for item in obj:
+                _walk(item, key)
+
+    _walk(artifact)
+    return allowed
+
+
+def verify_numeric_groundedness(prose: str, artifact: Mapping[str, Any]) -> bool:
+    """Return True iff every numeric literal in ``prose`` exists in ``artifact``."""
+    allowed = allowed_number_tokens(artifact)
+    for match in _NUMBER_RE.finditer(prose):
+        token = _normalize_num_token(match.group(1))
+        if token not in allowed:
+            return False
+    return True
+
+
+def _deterministic_render_summary(
+    intent_kind: ConciergeIntentKind,
+    artifact: Mapping[str, Any],
+) -> str:
+    if intent_kind == "award_roadmap":
+        lines = [
+            f"### Award Roadmap: {artifact.get('origin')} -> {artifact.get('destination')} "
+            f"({artifact.get('cabin')})",
+            f"- Program: `{artifact.get('booking_program_id')}` on "
+            f"`{artifact.get('operating_carrier')}` ({artifact.get('travel_date')})",
+            f"- Funding mode: `{artifact.get('recommended_funding_mode')}` | "
+            f"Miles required: {artifact.get('miles_required'):,} | "
+            f"Taxes/YQ: {artifact.get('taxes_yq_minor')} {artifact.get('currency')} minor",
+        ]
+        for step in artifact.get("steps", []):
+            lines.append(f"{step['step_number']}. {step['detail']}")
+        for risk in artifact.get("risks_and_gotchas", []):
+            lines.append(f"- Caution: {risk}")
+        return "\n".join(lines)
+
+    if intent_kind == "reverse_engineer":
+        lines = [
+            f"### Reverse-Engineered Claim ({artifact.get('route_distance_miles'):,} mi)",
+            f"- Plausible: `{artifact.get('claim_plausible')}`",
+            f"- Best explanation: {artifact.get('best_explanation')}",
+        ]
+        if artifact.get("yq_arbitrage_note"):
+            lines.append(f"- YQ arbitrage: {artifact['yq_arbitrage_note']}")
+        for catch in artifact.get("hidden_catches", []):
+            lines.append(f"- Hidden catch: {catch}")
+        return "\n".join(lines)
+
+    if intent_kind == "wallet_audit":
+        evals = artifact.get("evaluations", [])
+        arbs = artifact.get("bridge_arbitrages", [])
+        lines = [
+            "### Wallet Transfer Value Audit",
+            f"- Hold flexible points recommended: "
+            f"`{artifact.get('hold_flexible_points_recommended')}`",
+        ]
+        if artifact.get("speculative_transfer_warning"):
+            lines.append(f"- {artifact['speculative_transfer_warning']}")
+        for arb in arbs:
+            lines.append(f"- Bridge arbitrage: {arb['explanation']}")
+        for ev in evals[:6]:
+            path = " -> ".join(ev["path_program_ids"])
+            lines.append(
+                f"- `{ev['card_id']}` -> `{ev['target_program_id']}` ({path}): "
+                f"`{ev['classification']}` ({ev['hurdle_ratio_bp']} bp of card hurdle)"
+            )
+        for warn in artifact.get("expiry_warnings", []):
+            lines.append(f"- Expiry warning: {warn}")
+        return "\n".join(lines)
+
+    # hotel_arbitrage
+    if "best_option_kind" in artifact:
+        lines = [
+            f"### Luxury Hotel Stay Arbitrage ({artifact.get('currency')})",
+            f"- Recommended: `{artifact.get('best_option_kind')}` ({artifact.get('best_label')})",
+        ]
+        for opt in artifact.get("options", []):
+            lines.append(
+                f"- {opt['label']}: net effective cost {opt['net_effective_cost_minor']} "
+                f"{artifact.get('currency')} minor (cash {opt['cash_outlay_minor']}, "
+                f"pts {opt['points_spent']})"
+            )
+        for warn in artifact.get("warnings", []):
+            lines.append(f"- Note: {warn}")
+        return "\n".join(lines)
+
+    lines = [
+        f"### Hotel Portal Cap-Split Arbitrage ({artifact.get('currency')})",
+        f"- Recommendation: `{artifact.get('recommendation')}`",
+        f"- {artifact.get('explanation')}",
+    ]
+    return "\n".join(lines)
+
+
+def _synth_system() -> str:
+    return (
+        "You summarize TripWise deterministic computations as ConciergeSummaryOutput JSON. "
+        "Every number in prose MUST match a number from the supplied computed JSON artifact. "
+        "Never perform arithmetic or invent savings, dates, fees, or point totals. "
+        "Preserve any VERIFY (blocking) warning verbatim when present."
+    )
+
+
+def render_grounded_summary(
+    intent_kind: ConciergeIntentKind,
+    artifact: Mapping[str, Any],
+    *,
+    llm: LLMClient | None = None,
+) -> tuple[str, bool, list[str]]:
+    """Render summary markdown and enforce strict numeric groundedness verification."""
+    deterministic_md = _deterministic_render_summary(intent_kind, artifact)
+    if llm is None:
+        return deterministic_md, verify_numeric_groundedness(deterministic_md, artifact), []
+
+    user_prompt = (
+        f"Intent kind: {intent_kind}\n"
+        f"Computed deterministic artifact (copy numbers strictly from here):\n"
+        f"{json.dumps(artifact, indent=2, default=str)}"
+    )
+    try:
+        llm_out = complete_with_repair(
+            llm,
+            node="concierge_explain",
+            system=_synth_system(),
+            user=user_prompt,
+            schema=ConciergeSummaryOutput,
+            temperature=0.2,
+            max_tokens=1024,
+            timeout_s=20,
+        )
+        candidate = f"### {llm_out.headline}\n{llm_out.summary_markdown}"
+        if verify_numeric_groundedness(candidate, artifact):
+            return candidate, True, []
+        return (
+            deterministic_md,
+            False,
+            ["concierge:groundedness_gate_failed_deterministic_fallback"],
+        )
+    except (LLMCallError, ValidationError):
+        return (
+            deterministic_md,
+            verify_numeric_groundedness(deterministic_md, artifact),
+            ["concierge:explainer_llm_unavailable_deterministic_fallback"],
+        )
+
+
+def run_concierge(
+    question: str,
+    *,
+    wallet_cards: Sequence[str] = (),
+    points_balances: Mapping[str, int] | None = None,
+    home_currency: str = "USD",
+    use_llm: bool = False,
+    llm: LLMClient | None = None,
+    kb_ctx: AdvisorKBContext | None = None,
+    today: date | None = None,
+) -> ConciergeResult:
+    """Run all 3 Concierge steps (parse -> deterministic execute -> grounded summary)."""
+    resolved_ctx = kb_ctx or load_advisor_kb_context()
+    active_llm = llm if use_llm else None
+    intent, parse_warns = parse_concierge_intent(
+        question,
+        wallet_cards=wallet_cards,
+        points_balances=points_balances,
+        home_currency=home_currency,
+        llm=active_llm,
+        today=today,
+    )
+    artifact, exec_warns = execute_concierge_intent(
+        intent,
+        kb_ctx=resolved_ctx,
+        points_balances=points_balances,
+        home_currency=home_currency,
+        today=today,
+    )
+    summary_md, grounded_ok, synth_warns = render_grounded_summary(
+        intent.intent_kind,
+        artifact,
+        llm=active_llm,
+    )
+    all_warnings = sorted({*parse_warns, *exec_warns, *synth_warns})
+    return ConciergeResult(
+        intent_kind=intent.intent_kind,
+        intent=intent,
+        card_bank_active=resolved_ctx.card_bank_active,
+        computed_result=artifact,
+        summary_markdown=summary_md,
+        groundedness_ok=grounded_ok,
+        provenance_warnings=all_warnings,
+    )

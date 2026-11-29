@@ -1981,6 +1981,231 @@
         }
       }
     },
+    "/advisor/wallet-audit": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Wallet Audit",
+        "description": "Audit held card transfer partners, 2-hop Avios bridges, EUR pegs, and expiry.",
+        "operationId": "post_wallet_audit_advisor_wallet_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletAuditResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisor/hotel-arbitrage": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Hotel Arbitrage",
+        "description": "Evaluate hotel points/FNC/FHR arbitrage (Scenario 6) or portal cap-split (Scenario 7).",
+        "operationId": "post_hotel_arbitrage_advisor_hotel_arbitrage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/LuxuryHotelStayRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CapSplitHotelStayRequest"
+                  }
+                ],
+                "title": "Payload",
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "luxury_stay": "#/components/schemas/LuxuryHotelStayRequest",
+                    "cap_split": "#/components/schemas/CapSplitHotelStayRequest"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotelArbitrageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisor/award-roadmap": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Award Roadmap",
+        "description": "Build deterministic award booking roadmap (Scenarios 1 & 2).",
+        "operationId": "post_award_roadmap_advisor_award_roadmap_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardRoadmapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AwardRoadmapResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisor/reverse-engineer": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Reverse Engineer",
+        "description": "Reverse-engineer claimed mileage or cash-equivalent award deals (Scenarios 4 & 5).",
+        "operationId": "post_reverse_engineer_advisor_reverse_engineer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseEngineerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReverseEngineerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisor/ask": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Advisor Ask",
+        "description": "Parse question -> execute deterministic engine -> synthesize grounded answer.",
+        "operationId": "post_advisor_ask_advisor_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorAskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/opt/transfers/pooled": {
       "post": {
         "tags": [
@@ -4459,6 +4684,108 @@
         ],
         "title": "AddItem"
       },
+      "AdvisorAskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Question"
+          },
+          "wallet_cards": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Wallet Cards"
+          },
+          "points_balances": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Points Balances"
+          },
+          "home_currency": {
+            "type": "string",
+            "title": "Home Currency",
+            "default": "USD"
+          },
+          "use_llm": {
+            "type": "boolean",
+            "title": "Use Llm",
+            "default": false
+          },
+          "booking_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AdvisorAskRequest",
+        "description": "Natural-language Concierge request payload."
+      },
+      "AdvisorAskResponse": {
+        "properties": {
+          "intent_kind": {
+            "type": "string",
+            "enum": [
+              "wallet_audit",
+              "award_roadmap",
+              "reverse_engineer",
+              "hotel_arbitrage"
+            ],
+            "title": "Intent Kind"
+          },
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "computed_result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Computed Result"
+          },
+          "summary_markdown": {
+            "type": "string",
+            "title": "Summary Markdown"
+          },
+          "groundedness_ok": {
+            "type": "boolean",
+            "title": "Groundedness Ok"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent_kind",
+          "card_bank_active",
+          "computed_result",
+          "summary_markdown",
+          "groundedness_ok",
+          "provenance_warnings"
+        ],
+        "title": "AdvisorAskResponse",
+        "description": "Grounded natural-language Concierge response payload."
+      },
       "AlwaysOnExplanation": {
         "properties": {
           "cap_ledger": {
@@ -4836,6 +5163,132 @@
         "title": "AuthErrorResponse",
         "description": "401 (no or expired session) and 403 (CSRF check) carry a plain-string detail."
       },
+      "AwardBookingRoadmap": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "operating_carrier": {
+            "type": "string",
+            "title": "Operating Carrier"
+          },
+          "booking_program_id": {
+            "type": "string",
+            "title": "Booking Program Id"
+          },
+          "travel_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Travel Date"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin"
+          },
+          "miles_required": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Miles Required"
+          },
+          "taxes_yq_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Taxes Yq Minor"
+          },
+          "cash_fare_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Fare Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "recommended_funding_mode": {
+            "type": "string",
+            "enum": [
+              "TRANSFER_EXISTING",
+              "BUY_POINTS",
+              "CASH",
+              "HYBRID_TOP_UP"
+            ],
+            "title": "Recommended Funding Mode"
+          },
+          "source_points_needed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Source Points Needed"
+          },
+          "active_bonus_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Bonus Bp"
+          },
+          "effective_cash_outlay_minor": {
+            "type": "integer",
+            "title": "Effective Cash Outlay Minor"
+          },
+          "net_savings_minor": {
+            "type": "integer",
+            "title": "Net Savings Minor"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AwardRoadmapStep"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Steps"
+          },
+          "risks_and_gotchas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risks And Gotchas"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "operating_carrier",
+          "booking_program_id",
+          "travel_date",
+          "cabin",
+          "miles_required",
+          "taxes_yq_minor",
+          "cash_fare_minor",
+          "currency",
+          "recommended_funding_mode",
+          "source_points_needed",
+          "active_bonus_bp",
+          "effective_cash_outlay_minor",
+          "net_savings_minor",
+          "steps"
+        ],
+        "title": "AwardBookingRoadmap",
+        "description": "Actionable booking plan comparing existing points transfer, buying points, and cash."
+      },
       "AwardChartEntry": {
         "properties": {
           "id": {
@@ -4926,6 +5379,338 @@
           "provenance"
         ],
         "title": "AwardChartEntry"
+      },
+      "AwardClaimExplanation": {
+        "properties": {
+          "claim_plausible": {
+            "type": "boolean",
+            "title": "Claim Plausible"
+          },
+          "route_distance_miles": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Route Distance Miles"
+          },
+          "matched_mechanisms": {
+            "items": {
+              "$ref": "#/components/schemas/MatchedAwardMechanism"
+            },
+            "type": "array",
+            "title": "Matched Mechanisms"
+          },
+          "best_explanation": {
+            "type": "string",
+            "title": "Best Explanation"
+          },
+          "yq_arbitrage_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yq Arbitrage Note"
+          },
+          "hidden_catches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Catches"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "claim_plausible",
+          "route_distance_miles",
+          "best_explanation"
+        ],
+        "title": "AwardClaimExplanation",
+        "description": "Structured reverse-engineering explanation for a claimed mileage or cash deal."
+      },
+      "AwardRoadmapRequest": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Destination"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin",
+            "default": "economy"
+          },
+          "travel_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Travel Date"
+          },
+          "booking_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Date"
+          },
+          "cash_fare_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Fare Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "USD"
+          },
+          "operating_carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Carrier"
+          },
+          "booking_program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Program Id"
+          },
+          "miles_required": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miles Required"
+          },
+          "taxes_yq_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxes Yq Minor"
+          },
+          "candidate_origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidate Origins"
+          },
+          "wallet_source_balances": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Wallet Source Balances"
+          },
+          "source_program_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Program Id"
+          },
+          "transfer_bonus_bp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Bonus Bp"
+          },
+          "transfer_increment": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Increment"
+          },
+          "transfer_ratio_from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Ratio From"
+          },
+          "transfer_ratio_to": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Ratio To"
+          },
+          "source_baseline_value_micro": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Source Baseline Value Micro",
+            "default": 10000
+          },
+          "fx_rates": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Fx Rates"
+          },
+          "program_account_age_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Account Age Days"
+          },
+          "user_home_country": {
+            "type": "string",
+            "title": "User Home Country",
+            "default": "US"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "travel_date",
+          "cash_fare_minor"
+        ],
+        "title": "AwardRoadmapRequest",
+        "description": "Request payload for sweet-spot or pasted-target award booking roadmaps."
+      },
+      "AwardRoadmapResponse": {
+        "properties": {
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "active_bonus_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Bonus Source"
+          },
+          "roadmap": {
+            "$ref": "#/components/schemas/AwardBookingRoadmap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_bank_active",
+          "roadmap"
+        ],
+        "title": "AwardRoadmapResponse",
+        "description": "Deterministic award roadmap preserving blocking Step-1 verification."
+      },
+      "AwardRoadmapStep": {
+        "properties": {
+          "step_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Step Number"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step_number",
+          "blocking",
+          "title",
+          "detail"
+        ],
+        "title": "AwardRoadmapStep",
+        "description": "Ordered actionable step in an award booking roadmap."
       },
       "AwardTarget": {
         "properties": {
@@ -5059,6 +5844,53 @@
           "currency"
         ],
         "title": "BonusOut"
+      },
+      "BridgeArbitrageFinding": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "title": "Card Id"
+          },
+          "intermediate_program_id": {
+            "type": "string",
+            "title": "Intermediate Program Id"
+          },
+          "target_program_id": {
+            "type": "string",
+            "title": "Target Program Id"
+          },
+          "direct_value_micro": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Value Micro"
+          },
+          "bridge_value_micro": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bridge Value Micro"
+          },
+          "gain_multiplier_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Gain Multiplier Bp"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "intermediate_program_id",
+          "target_program_id",
+          "direct_value_micro",
+          "bridge_value_micro",
+          "gain_multiplier_bp",
+          "explanation"
+        ],
+        "title": "BridgeArbitrageFinding",
+        "description": "Detected 2-hop bridge path that strictly beats the direct card -> partner ratio."
       },
       "BudgetObjectivePayload": {
         "properties": {
@@ -5284,6 +6116,114 @@
         ],
         "title": "CapPoolLedgerEntry",
         "description": "Cap pool consumption and binding status for held-card earn rules."
+      },
+      "CapSplitHotelStayRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "cap_split",
+            "title": "Kind",
+            "default": "cap_split"
+          },
+          "nightly_rates_minor": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Nightly Rates Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "portal_accelerated_earn": {
+            "$ref": "#/components/schemas/EarnRate"
+          },
+          "portal_base_earn": {
+            "$ref": "#/components/schemas/EarnRate"
+          },
+          "portal_bonus_cap_points": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Portal Bonus Cap Points"
+          },
+          "portal_card_point_value_micro_major": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Portal Card Point Value Micro Major"
+          },
+          "direct_card_earn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarnRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direct_card_point_value_micro_major": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Card Point Value Micro Major",
+            "default": 0
+          },
+          "hotel_chain_points_per_eur_or_usd_block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hotel Chain Points Per Eur Or Usd Block",
+            "default": 0
+          },
+          "hotel_chain_block_fx_currency_minor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Hotel Chain Block Fx Currency Minor",
+            "default": 1000
+          },
+          "fx_pegged_to_home_micro": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Pegged To Home Micro"
+          },
+          "hotel_point_value_micro_home": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hotel Point Value Micro Home",
+            "default": 0
+          },
+          "direct_perks_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Perks Value Minor",
+            "default": 0
+          },
+          "minor_per_major": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minor Per Major",
+            "default": 100
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nightly_rates_minor",
+          "portal_accelerated_earn",
+          "portal_base_earn",
+          "portal_bonus_cap_points",
+          "portal_card_point_value_micro_major"
+        ],
+        "title": "CapSplitHotelStayRequest",
+        "description": "Scenario 7: Compare single-checkout capped portal vs multi-booking split stay."
       },
       "CardProductOut": {
         "properties": {
@@ -6345,6 +7285,30 @@
           "days"
         ],
         "title": "DraftItinerary"
+      },
+      "EarnRate": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "per_amount_minor": {
+            "type": "integer",
+            "title": "Per Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "per_amount_minor",
+          "currency"
+        ],
+        "title": "EarnRate",
+        "description": "``points`` earned per ``per_amount_minor`` of spend, floored per transaction."
       },
       "EvidenceMeta": {
         "properties": {
@@ -7626,6 +8590,61 @@
         "title": "FlightSelectionRecord",
         "description": "The accepted flight choice or traveler estimate, distinct from evidence."
       },
+      "FreeNightCertOption": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Id"
+          },
+          "cert_count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cert Count"
+          },
+          "max_points_per_night": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Points Per Night"
+          },
+          "max_topup_points_per_cert": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Max Topup Points Per Cert",
+            "default": 0
+          },
+          "cert_acquisition_cost_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cert Acquisition Cost Minor",
+            "default": 0
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "cert_count"
+        ],
+        "title": "FreeNightCertOption",
+        "description": "Free Night Certificate specification (with optional points top-up support)."
+      },
       "GatewayDiagnostic": {
         "properties": {
           "code": {
@@ -7818,6 +8837,44 @@
         ],
         "title": "HardConstraintsPayload"
       },
+      "HeldCardPointsConfig": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Card Id"
+          },
+          "points_balance": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Balance"
+          },
+          "card_hurdle_micro": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Card Hurdle Micro"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "points_balance",
+          "card_hurdle_micro"
+        ],
+        "title": "HeldCardPointsConfig",
+        "description": "Held card balance and baseline hurdle value in home-currency micro-major per point."
+      },
       "HeldCardsStrategySummary": {
         "properties": {
           "card_ids": {
@@ -7908,6 +8965,192 @@
           "days"
         ],
         "title": "HistoricalObservation"
+      },
+      "HotelArbitrageOption": {
+        "properties": {
+          "option_kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "points",
+              "points_plus_fnc",
+              "luxury_program"
+            ],
+            "title": "Option Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "cash_outlay_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Outlay Minor"
+          },
+          "points_spent": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Spent"
+          },
+          "points_opportunity_cost_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Opportunity Cost Minor"
+          },
+          "resort_fees_paid_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Resort Fees Paid Minor"
+          },
+          "credits_and_perks_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Credits And Perks Minor"
+          },
+          "rewards_earned_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rewards Earned Value Minor"
+          },
+          "net_effective_cost_minor": {
+            "type": "integer",
+            "title": "Net Effective Cost Minor"
+          },
+          "free_nights_waived": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Free Nights Waived"
+          },
+          "resort_fees_waived": {
+            "type": "boolean",
+            "title": "Resort Fees Waived"
+          },
+          "fnc_broke_nth_night_free": {
+            "type": "boolean",
+            "title": "Fnc Broke Nth Night Free",
+            "default": false
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "option_kind",
+          "label",
+          "cash_outlay_minor",
+          "points_spent",
+          "points_opportunity_cost_minor",
+          "resort_fees_paid_minor",
+          "credits_and_perks_minor",
+          "rewards_earned_value_minor",
+          "net_effective_cost_minor",
+          "free_nights_waived",
+          "resort_fees_waived"
+        ],
+        "title": "HotelArbitrageOption",
+        "description": "Single evaluated luxury-hotel payment strategy in integer minor units."
+      },
+      "HotelArbitrageResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "luxury_stay",
+              "cap_split"
+            ],
+            "title": "Kind"
+          },
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "luxury_stay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LuxuryHotelStayEvaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cap_split": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotelSplitStayEvaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "card_bank_active"
+        ],
+        "title": "HotelArbitrageResponse",
+        "description": "Unified typed response envelope for luxury-stay and cap-split hotel arbitrage."
+      },
+      "HotelAwardStayRule": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Id"
+          },
+          "free_night_every_n": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Night Every N"
+          },
+          "requires_status_or_card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requires Status Or Card"
+          },
+          "free_night_selection": {
+            "type": "string",
+            "enum": [
+              "lowest_in_block",
+              "fourth_night_exact",
+              "last_in_block"
+            ],
+            "title": "Free Night Selection",
+            "default": "lowest_in_block"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "provenance"
+        ],
+        "title": "HotelAwardStayRule",
+        "description": "Multi-night award stay discount rule (e.g., 5th or 4th night free)."
       },
       "HotelSelectionAction": {
         "properties": {
@@ -8265,6 +9508,58 @@
         ],
         "title": "HotelSelectionRecord",
         "description": "The accepted hotel choice, separate from provider evidence."
+      },
+      "HotelSplitStayEvaluation": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "gross_cash_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Gross Cash Minor"
+          },
+          "single_portal_checkout": {
+            "$ref": "#/components/schemas/SplitStayCandidate"
+          },
+          "all_direct_checkout": {
+            "$ref": "#/components/schemas/SplitStayCandidate"
+          },
+          "best_split_checkout": {
+            "$ref": "#/components/schemas/SplitStayCandidate"
+          },
+          "split_beats_single_portal_minor": {
+            "type": "integer",
+            "title": "Split Beats Single Portal Minor"
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "SPLIT_STAY",
+              "ALL_PORTAL",
+              "ALL_DIRECT"
+            ],
+            "title": "Recommendation"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "gross_cash_minor",
+          "single_portal_checkout",
+          "all_direct_checkout",
+          "best_split_checkout",
+          "split_beats_single_portal_minor",
+          "recommendation",
+          "explanation"
+        ],
+        "title": "HotelSplitStayEvaluation",
+        "description": "Compare single-checkout portal vs direct vs optimal split-stay checkout (Scenario 7)."
       },
       "InfeasibilityCoreResult": {
         "properties": {
@@ -9158,6 +10453,333 @@
         ],
         "title": "LineAssignment"
       },
+      "LuxuryHotelStayEvaluation": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "best_option_kind": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "points",
+              "points_plus_fnc",
+              "luxury_program"
+            ],
+            "title": "Best Option Kind"
+          },
+          "best_label": {
+            "type": "string",
+            "title": "Best Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/HotelArbitrageOption"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "best_option_kind",
+          "best_label",
+          "options"
+        ],
+        "title": "LuxuryHotelStayEvaluation",
+        "description": "Comparison across Cash, 100% Points, FNC + Points, and FHR/The Edit/Virtuoso."
+      },
+      "LuxuryHotelStayRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "luxury_stay",
+            "title": "Kind",
+            "default": "luxury_stay"
+          },
+          "program_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Id"
+          },
+          "nightly_cash_rates_minor": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Nightly Cash Rates Minor"
+          },
+          "nightly_points": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Nightly Points"
+          },
+          "resort_fee_per_night_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Resort Fee Per Night Minor",
+            "default": 0
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "USD"
+          },
+          "hotel_point_value_micro_major": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hotel Point Value Micro Major"
+          },
+          "award_stay_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotelAwardStayRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_has_award_eligibility": {
+            "type": "boolean",
+            "title": "User Has Award Eligibility",
+            "default": true
+          },
+          "cash_taxes_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Taxes Bp",
+            "default": 0
+          },
+          "cash_loyalty_earned_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Loyalty Earned Value Minor",
+            "default": 0
+          },
+          "cash_card_points_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cash Card Points Value Minor",
+            "default": 0
+          },
+          "direct_elite_perks_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Elite Perks Value Minor",
+            "default": 0
+          },
+          "fnc_option": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreeNightCertOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "luxury_program_options": {
+            "items": {
+              "$ref": "#/components/schemas/LuxuryProgramBookingOption"
+            },
+            "type": "array",
+            "title": "Luxury Program Options"
+          },
+          "minor_per_major": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minor Per Major",
+            "default": 100
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "nightly_cash_rates_minor",
+          "nightly_points",
+          "hotel_point_value_micro_major"
+        ],
+        "title": "LuxuryHotelStayRequest",
+        "description": "Scenario 6: Compare cash, 100% points, FNC mix, and luxury programs (FHR/Edit)."
+      },
+      "LuxuryProgramBookingOption": {
+        "properties": {
+          "program_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Name"
+          },
+          "gross_cash_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Gross Cash Minor"
+          },
+          "resort_fee_total_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Resort Fee Total Minor",
+            "default": 0
+          },
+          "property_credit_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Property Credit Minor",
+            "default": 0
+          },
+          "breakfast_value_total_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Breakfast Value Total Minor",
+            "default": 0
+          },
+          "annual_card_statement_credit_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Annual Card Statement Credit Minor",
+            "default": 0
+          },
+          "card_portal_points_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Card Portal Points Value Minor",
+            "default": 0
+          },
+          "direct_chain_points_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Chain Points Value Minor",
+            "default": 0
+          },
+          "earns_chain_loyalty": {
+            "type": "boolean",
+            "title": "Earns Chain Loyalty",
+            "default": true
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_name",
+          "gross_cash_minor"
+        ],
+        "title": "LuxuryProgramBookingOption",
+        "description": "Preferred luxury hotel program rate (e.g., Amex FHR, Chase The Edit, Virtuoso)."
+      },
+      "MatchedAwardMechanism": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
+          },
+          "pricing_model": {
+            "type": "string",
+            "enum": [
+              "distance_band",
+              "zone_fixed",
+              "dynamic_saver_floor"
+            ],
+            "title": "Pricing Model"
+          },
+          "required_miles": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Required Miles"
+          },
+          "estimated_taxes_yq_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Estimated Taxes Yq Minor"
+          },
+          "estimated_cash_total_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Estimated Cash Total Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "funding_path": {
+            "type": "string",
+            "title": "Funding Path"
+          },
+          "match_score": {
+            "type": "integer",
+            "title": "Match Score"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "program_name",
+          "pricing_model",
+          "required_miles",
+          "estimated_taxes_yq_minor",
+          "estimated_cash_total_minor",
+          "currency",
+          "funding_path",
+          "match_score",
+          "summary"
+        ],
+        "title": "MatchedAwardMechanism",
+        "description": "One candidate partner chart or buy-points bridge explaining an award claim."
+      },
       "MilestoneInfeasibilityRequest": {
         "properties": {
           "kind": {
@@ -9938,6 +11560,157 @@
           "needs_verification"
         ],
         "title": "POIEvidence"
+      },
+      "PartnerTransferEvaluation": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "title": "Card Id"
+          },
+          "target_program_id": {
+            "type": "string",
+            "title": "Target Program Id"
+          },
+          "path_program_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Path Program Ids"
+          },
+          "edge_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Edge Ids"
+          },
+          "is_two_hop_bridge": {
+            "type": "boolean",
+            "title": "Is Two Hop Bridge"
+          },
+          "effective_value_micro_per_source_pt": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Effective Value Micro Per Source Pt"
+          },
+          "card_hurdle_micro": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Card Hurdle Micro"
+          },
+          "hurdle_ratio_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hurdle Ratio Bp"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "VALUE_GAIN",
+              "NEAR_PARITY",
+              "VALUE_DESTROYING"
+            ],
+            "title": "Classification"
+          },
+          "hard_expiry_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hard Expiry Warning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "target_program_id",
+          "path_program_ids",
+          "edge_ids",
+          "is_two_hop_bridge",
+          "effective_value_micro_per_source_pt",
+          "card_hurdle_micro",
+          "hurdle_ratio_bp",
+          "classification"
+        ],
+        "title": "PartnerTransferEvaluation",
+        "description": "Exact evaluation of one `(card, target_partner)` transfer path (direct or 2-hop)."
+      },
+      "PartnerValuationSpec": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Id"
+          },
+          "point_value_micro_home": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Value Micro Home"
+          },
+          "pegged_fx_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pegged Fx Currency"
+          },
+          "pegged_fx_minor_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pegged Fx Minor Amount"
+          },
+          "pegged_points_block": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pegged Points Block"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id"
+        ],
+        "title": "PartnerValuationSpec",
+        "description": "Deterministic partner point baseline valuation (fixed or FX-pegged in home micro-major)."
       },
       "PaymentStrategyRow": {
         "properties": {
@@ -11824,6 +13597,103 @@
         ],
         "title": "RerunStatusOut"
       },
+      "ReverseEngineerRequest": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Destination"
+          },
+          "operating_carrier_iata": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 2,
+            "title": "Operating Carrier Iata"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin",
+            "default": "business"
+          },
+          "claimed_miles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Miles"
+          },
+          "claimed_cash_total_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Cash Total Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "USD"
+          },
+          "fx_rates": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Fx Rates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "operating_carrier_iata"
+        ],
+        "title": "ReverseEngineerRequest",
+        "description": "Request payload for reverse-engineering claimed award deals."
+      },
+      "ReverseEngineerResponse": {
+        "properties": {
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/AwardClaimExplanation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_bank_active",
+          "explanation"
+        ],
+        "title": "ReverseEngineerResponse",
+        "description": "Reverse-engineering explanation with YQ arbitrage & operational catches."
+      },
       "RevisionOut": {
         "properties": {
           "revision": {
@@ -12950,6 +14820,73 @@
         "title": "SpendMilestoneSpec",
         "description": "Spend milestone or annual fee waiver specification for counterfactual deltas."
       },
+      "SplitStayCandidate": {
+        "properties": {
+          "portal_nights": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Portal Nights"
+          },
+          "direct_nights": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Nights"
+          },
+          "portal_points_earned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Portal Points Earned"
+          },
+          "portal_cap_wasted": {
+            "type": "boolean",
+            "title": "Portal Cap Wasted"
+          },
+          "secondary_card_points_earned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Secondary Card Points Earned"
+          },
+          "hotel_loyalty_points_earned": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hotel Loyalty Points Earned"
+          },
+          "hotel_loyalty_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hotel Loyalty Value Minor"
+          },
+          "direct_perks_value_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Direct Perks Value Minor"
+          },
+          "total_rewards_and_perks_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Rewards And Perks Minor"
+          },
+          "net_effective_cost_minor": {
+            "type": "integer",
+            "title": "Net Effective Cost Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portal_nights",
+          "direct_nights",
+          "portal_points_earned",
+          "portal_cap_wasted",
+          "secondary_card_points_earned",
+          "hotel_loyalty_points_earned",
+          "hotel_loyalty_value_minor",
+          "direct_perks_value_minor",
+          "total_rewards_and_perks_minor",
+          "net_effective_cost_minor"
+        ],
+        "title": "SplitStayCandidate",
+        "description": "Outcome for placing ``portal_nights`` on the capped portal and the rest Direct."
+      },
       "StayPreferences": {
         "properties": {
           "lodging_styles": {
@@ -13082,6 +15019,69 @@
           "recommendation"
         ],
         "title": "TransferAdvice"
+      },
+      "TransferEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "from_id": {
+            "type": "string",
+            "title": "From Id"
+          },
+          "to_id": {
+            "type": "string",
+            "title": "To Id"
+          },
+          "ratio_from": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Ratio From"
+          },
+          "ratio_to": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Ratio To"
+          },
+          "min_transfer": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Min Transfer"
+          },
+          "increment": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Increment"
+          },
+          "transfer_time_hours_typical": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Transfer Time Hours Typical"
+          },
+          "transfer_time_hours_max": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Transfer Time Hours Max"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "from_id",
+          "to_id",
+          "ratio_from",
+          "ratio_to",
+          "min_transfer",
+          "increment",
+          "transfer_time_hours_typical",
+          "transfer_time_hours_max",
+          "provenance"
+        ],
+        "title": "TransferEdge"
       },
       "TransferGroupCap": {
         "properties": {
@@ -14426,6 +16426,92 @@
         ],
         "title": "VersionRequest"
       },
+      "WalletAuditRequest": {
+        "properties": {
+          "held_cards": {
+            "items": {
+              "$ref": "#/components/schemas/HeldCardPointsConfig"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Held Cards"
+          },
+          "partner_valuations": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerValuationSpec"
+            },
+            "type": "array",
+            "title": "Partner Valuations"
+          },
+          "extra_transfer_edges": {
+            "items": {
+              "$ref": "#/components/schemas/TransferEdge"
+            },
+            "type": "array",
+            "title": "Extra Transfer Edges"
+          },
+          "fx_to_home_micro": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Fx To Home Micro"
+          },
+          "home_currency": {
+            "type": "string",
+            "title": "Home Currency",
+            "default": "INR"
+          },
+          "has_confirmed_redemption": {
+            "type": "boolean",
+            "title": "Has Confirmed Redemption",
+            "default": false
+          },
+          "announced_devaluation_active": {
+            "type": "boolean",
+            "title": "Announced Devaluation Active",
+            "default": false
+          },
+          "audit_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "held_cards"
+        ],
+        "title": "WalletAuditRequest",
+        "description": "Request payload for Scenario-3 wallet transfer & Avios bridge audit."
+      },
+      "WalletAuditResponse": {
+        "properties": {
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "audit": {
+            "$ref": "#/components/schemas/WalletTransferAudit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_bank_active",
+          "audit"
+        ],
+        "title": "WalletAuditResponse",
+        "description": "Structured wallet audit output with card-bank activation metadata."
+      },
       "WalletEntryCreateIn": {
         "properties": {
           "card_id": {
@@ -14668,6 +16754,63 @@
         ],
         "title": "WalletEntryPatchIn",
         "description": "Patch body. Omitted fields are left alone; explicit ``null`` clears one."
+      },
+      "WalletTransferAudit": {
+        "properties": {
+          "evaluations": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerTransferEvaluation"
+            },
+            "type": "array",
+            "title": "Evaluations"
+          },
+          "bridge_arbitrages": {
+            "items": {
+              "$ref": "#/components/schemas/BridgeArbitrageFinding"
+            },
+            "type": "array",
+            "title": "Bridge Arbitrages"
+          },
+          "hold_flexible_points_recommended": {
+            "type": "boolean",
+            "title": "Hold Flexible Points Recommended"
+          },
+          "speculative_transfer_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speculative Transfer Warning"
+          },
+          "expiry_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Expiry Warnings",
+            "default": []
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluations",
+          "bridge_arbitrages",
+          "hold_flexible_points_recommended"
+        ],
+        "title": "WalletTransferAudit",
+        "description": "Complete Scenario-3 wallet transfer audit output."
       },
       "WeatherContextOutcome": {
         "properties": {
