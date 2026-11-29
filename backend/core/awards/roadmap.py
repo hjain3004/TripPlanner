@@ -1,0 +1,644 @@
+"""Actionable award booking roadmaps and claim reverse-engineering (Scenarios 1, 2, 4, 5)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from datetime import date
+from typing import Literal
+
+from core.awards.buy_points import BASIS_POINTS, _convert_minor, evaluate_buy_points_path
+from core.awards.contracts import (
+    AwardBookingRoadmap,
+    AwardClaimExplanation,
+    AwardRoadmapStep,
+    BuyPointsOffer,
+    CabinClass,
+    MatchedAwardMechanism,
+    PartnerAwardChart,
+    ProgramOperationalRules,
+)
+from core.awards.distance_charts import (
+    DEFAULT_BUY_POINTS_OFFERS,
+    DEFAULT_OPERATIONAL_RULES,
+    REFERENCE_AIRPORTS,
+    REFERENCE_PARTNER_CHARTS,
+    great_circle_distance_miles,
+    lookup_partner_award_band,
+)
+
+_EAST_COAST_GATEWAYS: tuple[str, ...] = ("JFK", "BOS", "IAD")
+_UK_APD_AIRPORTS: frozenset[str] = frozenset({"LHR", "MAN"})
+
+
+def _min_source_for_miles(
+    required_miles: int,
+    *,
+    ratio_from: int,
+    ratio_to: int,
+    bonus_bp: int,
+    increment: int,
+) -> int:
+    if required_miles <= 0:
+        return 0
+    num = required_miles * ratio_from * BASIS_POINTS
+    den = ratio_to * (BASIS_POINTS + bonus_bp)
+    raw = (num + den - 1) // den
+    rem = raw % increment
+    src = raw if rem == 0 else raw + (increment - rem)
+    while src * ratio_to * (BASIS_POINTS + bonus_bp) // ratio_from // BASIS_POINTS < required_miles:
+        src += increment
+    return src
+
+
+def _select_gateway_sweet_spot(
+    *,
+    origin: str,
+    destination: str,
+    cabin: CabinClass,
+    candidate_origins: Sequence[str],
+    charts: Mapping[str, PartnerAwardChart],
+) -> tuple[str, str, str, str, int, int, list[str]]:
+    """Expand regional/east-coast gateways to find lowest-miles Saver sweet spot."""
+    orig_upper = origin.strip().upper()
+    dest_upper = destination.strip().upper()
+    origins = (
+        [c.strip().upper() for c in candidate_origins]
+        if candidate_origins
+        else (
+            list(_EAST_COAST_GATEWAYS)
+            if orig_upper in ("USA", "US_EAST", "US")
+            else [orig_upper]
+        )
+    )
+    dests = ["LHR", "CDG", "AMS"] if dest_upper in ("EUROPE", "EU", "EUR") else [dest_upper]
+
+    best: tuple[int, int, int, int, str, str, str, str, int, list[str]] | None = None
+    for orig_idx, o in enumerate(origins):
+        for dest_idx, d in enumerate(dests):
+            dist = great_circle_distance_miles(o, d)
+            for pid, chart in sorted(charts.items()):
+                band = lookup_partner_award_band(chart, dist, cabin)
+                if band is None:
+                    continue
+                carrier = chart.operating_carriers[0]
+                warns = (
+                    [f"chart:{pid}:needs_verification"]
+                    if chart.provenance.needs_verification
+                    else []
+                )
+                score = (band.miles_one_way, chart.typical_yq_minor, dest_idx, orig_idx, pid)
+                if best is None or score < (
+                    best[0],
+                    best[8],
+                    best[2],
+                    best[1],
+                    best[6],
+                ):
+                    best = (
+                        band.miles_one_way,
+                        orig_idx,
+                        dest_idx,
+                        dist,
+                        o,
+                        d,
+                        pid,
+                        carrier,
+                        chart.typical_yq_minor,
+                        warns,
+                    )
+    if best is None:
+        raise ValueError(
+            f"No reference sweet-spot chart matches {origin}->{destination} ({cabin})"
+        )
+    miles, _, _, _, best_o, best_d, pid, carrier, yq, warns = best
+    return best_o, best_d, carrier, pid, miles, yq, warns
+
+
+def build_award_booking_roadmap(
+    *,
+    origin: str,
+    destination: str,
+    cabin: CabinClass,
+    travel_date: date,
+    booking_date: date,
+    cash_fare_minor: int,
+    currency: str = "USD",
+    operating_carrier: str | None = None,
+    booking_program_id: str | None = None,
+    miles_required: int | None = None,
+    taxes_yq_minor: int | None = None,
+    candidate_origins: Sequence[str] = (),
+    wallet_source_balances: Mapping[str, int] | None = None,
+    source_program_id: str | None = None,
+    transfer_bonus_bp: int = 0,
+    transfer_increment: int = 1_000,
+    transfer_ratio_from: int = 1,
+    transfer_ratio_to: int = 1,
+    source_baseline_value_micro: int = 10_000,
+    buy_points_offers: Sequence[BuyPointsOffer] = DEFAULT_BUY_POINTS_OFFERS,
+    fx_rates: Mapping[tuple[str, str], int] | None = None,
+    program_account_age_days: int | None = None,
+    user_home_country: str = "US",
+    operational_rules: Mapping[str, ProgramOperationalRules] = DEFAULT_OPERATIONAL_RULES,
+    charts: Mapping[str, PartnerAwardChart] = REFERENCE_PARTNER_CHARTS,
+) -> AwardBookingRoadmap:
+    """Build an end-to-end deterministic award roadmap for pasted or sweet-spot targets."""
+    if cash_fare_minor < 0 or transfer_bonus_bp < 0:
+        raise ValueError("cash_fare_minor and transfer_bonus_bp must be nonnegative")
+
+    norm_ccy = currency.strip().upper()
+    fx = fx_rates or {}
+    warnings: set[str] = set()
+    risks: list[str] = []
+
+    if booking_program_id is None or miles_required is None:
+        (
+            resolved_origin,
+            resolved_dest,
+            resolved_carrier,
+            resolved_program,
+            resolved_miles,
+            resolved_yq_raw,
+            chart_warns,
+        ) = _select_gateway_sweet_spot(
+            origin=origin,
+            destination=destination,
+            cabin=cabin,
+            candidate_origins=candidate_origins,
+            charts=charts,
+        )
+        warnings.update(chart_warns)
+        chart_obj = charts.get(resolved_program)
+        yq_ccy = chart_obj.yq_currency if chart_obj is not None else "USD"
+        resolved_yq = (
+            taxes_yq_minor
+            if taxes_yq_minor is not None
+            else _convert_minor(resolved_yq_raw, yq_ccy, norm_ccy, fx)
+        )
+        if origin.strip().upper() in ("USA", "US_EAST", "US"):
+            risks.append(
+                f"Gateway positioning required: cheapest Saver starts at East Coast hub "
+                f"{resolved_origin}->{resolved_dest}."
+            )
+    else:
+        resolved_origin = origin.strip().upper()
+        resolved_dest = destination.strip().upper()
+        resolved_carrier = (operating_carrier or booking_program_id).strip().upper()
+        resolved_program = booking_program_id
+        resolved_miles = miles_required
+        resolved_yq = taxes_yq_minor or 0
+
+    rules = operational_rules.get(resolved_program)
+    if rules is not None and rules.provenance.needs_verification:
+        warnings.add(f"rules:{resolved_program}:needs_verification")
+
+    # 1. Funding evaluation: Transfer existing points vs Buy points vs Hybrid vs Cash
+    src_needed = _min_source_for_miles(
+        resolved_miles,
+        ratio_from=transfer_ratio_from,
+        ratio_to=transfer_ratio_to,
+        bonus_bp=transfer_bonus_bp,
+        increment=transfer_increment,
+    )
+    balances = dict(wallet_source_balances or {})
+    src_prog = source_program_id or (next(iter(sorted(balances)), "transfer-partner"))
+    held_src = balances.get(src_prog, 0)
+    held_target = balances.get(resolved_program, 0)
+
+    # Opportunity cost of using existing points: points * micro_major_per_point // 10_000
+    opp_cost_minor = (src_needed * source_baseline_value_micro) // BASIS_POINTS
+    transfer_effective_outlay = resolved_yq + opp_cost_minor
+    transfer_possible = (held_target >= resolved_miles) or (held_src >= src_needed)
+
+    buy_eval = evaluate_buy_points_path(
+        target_program_id=resolved_program,
+        points_needed=max(0, resolved_miles - held_target),
+        taxes_yq_minor=resolved_yq,
+        cash_fare_minor=cash_fare_minor,
+        currency=norm_ccy,
+        offers=buy_points_offers,
+        fx_rates=fx,
+    )
+    warnings.update(buy_eval.provenance_warnings)
+
+    # Check hybrid top-up when held_src > 0 covers part of miles, buy_points covers deficit
+    held_dest_from_src = (
+        held_src * transfer_ratio_to * (BASIS_POINTS + transfer_bonus_bp)
+        // transfer_ratio_from
+        // BASIS_POINTS
+    )
+    hybrid_eval = None
+    if 0 < held_target + held_dest_from_src < resolved_miles:
+        deficit = resolved_miles - (held_target + held_dest_from_src)
+        he = evaluate_buy_points_path(
+            target_program_id=resolved_program,
+            points_needed=deficit,
+            taxes_yq_minor=resolved_yq,
+            cash_fare_minor=cash_fare_minor,
+            currency=norm_ccy,
+            offers=buy_points_offers,
+            fx_rates=fx,
+        )
+        if he.feasible:
+            hybrid_eval = he
+            warnings.update(he.provenance_warnings)
+
+    # Select best funding mode
+    if transfer_possible and (
+        not buy_eval.feasible or transfer_effective_outlay <= buy_eval.total_cash_outlay_minor
+    ) and transfer_effective_outlay < cash_fare_minor:
+        funding_mode: Literal[
+            "TRANSFER_EXISTING", "BUY_POINTS", "CASH", "HYBRID_TOP_UP"
+        ] = "TRANSFER_EXISTING"
+        effective_outlay = (
+            resolved_yq if held_target >= resolved_miles else transfer_effective_outlay
+        )
+        reported_src = 0 if held_target >= resolved_miles else src_needed
+    elif hybrid_eval is not None and (
+        not buy_eval.feasible
+        or hybrid_eval.total_cash_outlay_minor < buy_eval.total_cash_outlay_minor
+    ) and (
+        hybrid_eval.total_cash_outlay_minor
+        + (held_src * source_baseline_value_micro) // BASIS_POINTS
+        < cash_fare_minor
+    ):
+        funding_mode = "HYBRID_TOP_UP"
+        effective_outlay = hybrid_eval.total_cash_outlay_minor
+        reported_src = held_src
+    elif buy_eval.feasible and buy_eval.total_cash_outlay_minor < cash_fare_minor:
+        funding_mode = "BUY_POINTS"
+        effective_outlay = buy_eval.total_cash_outlay_minor
+        reported_src = 0
+    elif cash_fare_minor <= transfer_effective_outlay and (
+        not buy_eval.feasible or cash_fare_minor <= buy_eval.total_cash_outlay_minor
+    ):
+        funding_mode = "CASH"
+        effective_outlay = cash_fare_minor
+        reported_src = 0
+    else:
+        funding_mode = "TRANSFER_EXISTING"
+        effective_outlay = transfer_effective_outlay
+        reported_src = src_needed
+
+    net_savings = cash_fare_minor - effective_outlay
+
+    # 2. Directional UK APD, account-age lock, horizon lag, and Saver-vs-Flexi risks
+    home_ccy_country = user_home_country.strip().upper()
+    days_until_travel = (travel_date - booking_date).days
+    if days_until_travel < 0:
+        risks.append("Travel date is earlier than booking date.")
+
+    if rules is not None:
+        if rules.min_account_age_days > 0:
+            if program_account_age_days is None:
+                risks.append(
+                    f"Account lock risk: {resolved_program} enforces a "
+                    f"{rules.min_account_age_days}-day minimum account age before redemption "
+                    "(verify account open date)."
+                )
+            elif program_account_age_days < rules.min_account_age_days:
+                risks.append(
+                    f"BLOCKED by {rules.min_account_age_days}-day account lock: current account "
+                    f"age is {program_account_age_days} days; redemption unavailable until day "
+                    f"{rules.min_account_age_days}."
+                )
+
+        lag_hours = (
+            rules.typical_transfer_lag_hours_in
+            if home_ccy_country == "IN"
+            else rules.typical_transfer_lag_hours_us
+        )
+        if lag_hours > 0:
+            risks.append(
+                f"Transfer settlement lag: {lag_hours}h typical for {home_ccy_country} issuers "
+                "(vs instant US partners); award space could vanish mid-transfer."
+            )
+            if days_until_travel * 24 < lag_hours:
+                risks.append(
+                    f"Timing critical: departure in {days_until_travel}d is tighter than "
+                    f"{lag_hours}h typical transfer lag."
+                )
+
+        risks.append(
+            f"Cancellation/redeposit fee: {rules.cancel_fee_minor} "
+            f"{rules.cancel_fee_currency} minor units."
+        )
+        if rules.hard_expiry_months is not None:
+            risks.append(f"Hard points expiry: {rules.hard_expiry_months} months.")
+
+    if resolved_origin in _UK_APD_AIRPORTS:
+        risks.append(
+            "Directional UK Air Passenger Duty (APD): ex-UK departures incur high government "
+            "departure tax + carrier YQ (~$260+ Economy / much higher Premium/Business)."
+        )
+    elif resolved_dest in _UK_APD_AIRPORTS:
+        risks.append(
+            "UK APD asymmetry: outbound to UK avoids UK APD (~$120 YQ/tax), whereas returning "
+            "ex-LHR/MAN triggers heavy UK APD (~$260+); consider open-jaw return from AMS/CDG/DUB."
+        )
+
+    chart_ref = charts.get(resolved_program)
+    if chart_ref is not None and chart_ref.pricing_model == "dynamic_saver_floor":
+        risks.append(
+            f"Dynamic Saver floor ({resolved_program}): confirm exact Saver bucket "
+            f"({resolved_miles:,} miles) vs higher Flexi pricing on live booking screen."
+        )
+
+    # 3. Build mandatory ordered booking checklist (Step 1 is ALWAYS blocking verify)
+    if funding_mode == "BUY_POINTS" and buy_eval.purchase_program_id is not None:
+        funding_detail = " ".join(buy_eval.explanation)
+    elif funding_mode == "HYBRID_TOP_UP" and hybrid_eval is not None:
+        funding_detail = (
+            f"Transfer {reported_src:,} {src_prog} points (+{transfer_bonus_bp} bp bonus) "
+            f"and buy top-up: {' '.join(hybrid_eval.explanation)}"
+        )
+    elif funding_mode == "CASH":
+        funding_detail = (
+            f"Pay cash fare ({cash_fare_minor} {norm_ccy} minor) directly; points transfer/buy "
+            "does not beat cash."
+        )
+    elif held_target >= resolved_miles:
+        funding_detail = (
+            f"Redeem {resolved_miles:,} existing {resolved_program} miles + "
+            f"{resolved_yq} {norm_ccy} minor taxes/YQ."
+        )
+    else:
+        bonus_note = (
+            f" with active +{transfer_bonus_bp // 100}% transfer bonus"
+            if transfer_bonus_bp > 0
+            else ""
+        )
+        funding_detail = (
+            f"Transfer {reported_src:,} {src_prog} points to {resolved_program}{bonus_note} "
+            f"to obtain {resolved_miles:,} miles; prepare {resolved_yq} {norm_ccy} minor YQ/taxes."
+        )
+
+    age_note = (
+        f" Confirm account meets {rules.min_account_age_days}-day minimum age."
+        if rules is not None and rules.min_account_age_days > 0
+        else ""
+    )
+    cancel_note = (
+        f" Cancellation/redeposit fee is {rules.cancel_fee_minor} "
+        f"{rules.cancel_fee_currency} minor units."
+        if rules is not None
+        else ""
+    )
+
+    steps = [
+        AwardRoadmapStep(
+            step_number=1,
+            blocking=True,
+            title="Verify live Saver space and exact YQ before moving points",
+            detail=(
+                f"VERIFY (blocking): Log in to {resolved_program} and confirm live {cabin} "
+                f"Saver availability on {resolved_carrier} ({resolved_origin}->{resolved_dest} "
+                f"on {travel_date.isoformat()}) for {resolved_miles:,} miles plus exact YQ/taxes. "
+                "Do NOT transfer or buy points until seats appear; transfers are irreversible."
+            ),
+        ),
+        AwardRoadmapStep(
+            step_number=2,
+            blocking=False,
+            title="Check loyalty account readiness and passenger name match",
+            detail=(
+                f"Ensure passenger passport name matches {resolved_program} profile exactly."
+                f"{age_note}"
+            ),
+        ),
+        AwardRoadmapStep(
+            step_number=3,
+            blocking=False,
+            title=f"Execute {funding_mode.lower().replace('_', ' ')} funding",
+            detail=funding_detail,
+        ),
+        AwardRoadmapStep(
+            step_number=4,
+            blocking=False,
+            title="Issue ticket and record cancellation terms",
+            detail=(
+                f"Complete booking on {resolved_program} immediately once points post.{cancel_note}"
+            ),
+        ),
+        AwardRoadmapStep(
+            step_number=5,
+            blocking=False,
+            title="Retrieve operating-carrier PNR for seats and check-in",
+            detail=(
+                f"Copy the operating carrier ({resolved_carrier}) confirmation PNR from your "
+                f"{resolved_program} receipt and manage seats/meals directly on "
+                f"{resolved_carrier}."
+            ),
+        ),
+    ]
+
+    return AwardBookingRoadmap(
+        origin=resolved_origin,
+        destination=resolved_dest,
+        operating_carrier=resolved_carrier,
+        booking_program_id=resolved_program,
+        travel_date=travel_date,
+        cabin=cabin,
+        miles_required=resolved_miles,
+        taxes_yq_minor=resolved_yq,
+        cash_fare_minor=cash_fare_minor,
+        currency=norm_ccy,
+        recommended_funding_mode=funding_mode,
+        source_points_needed=reported_src,
+        active_bonus_bp=transfer_bonus_bp,
+        effective_cash_outlay_minor=effective_outlay,
+        net_savings_minor=net_savings,
+        steps=steps,
+        risks_and_gotchas=risks,
+        provenance_warnings=sorted(warnings),
+    )
+
+
+def reverse_engineer_award_claim(
+    origin: str,
+    destination: str,
+    operating_carrier_iata: str,
+    cabin: CabinClass,
+    *,
+    claimed_miles: int | None = None,
+    claimed_cash_total_minor: int | None = None,
+    currency: str = "USD",
+    charts: Sequence[PartnerAwardChart] | None = None,
+    buy_offers: Sequence[BuyPointsOffer] = DEFAULT_BUY_POINTS_OFFERS,
+    operational_rules: Mapping[str, ProgramOperationalRules] = DEFAULT_OPERATIONAL_RULES,
+    fx_rates: Mapping[tuple[str, str], int] | None = None,
+) -> AwardClaimExplanation:
+    """Explain claimed mileage or cash-equivalent award deals across partner charts & bridges."""
+    orig = origin.strip().upper()
+    dest = destination.strip().upper()
+    carrier = operating_carrier_iata.strip().upper()
+    if orig not in REFERENCE_AIRPORTS or dest not in REFERENCE_AIRPORTS:
+        raise ValueError(f"Unknown route airports: {origin!r}->{destination!r}")
+    norm_ccy = currency.strip().upper()
+    fx = fx_rates or {}
+
+    route_dist = great_circle_distance_miles(orig, dest)
+    candidate_charts = (
+        list(charts) if charts is not None else list(REFERENCE_PARTNER_CHARTS.values())
+    )
+
+    matches: list[MatchedAwardMechanism] = []
+    hidden_catches: list[str] = []
+    all_warnings: set[str] = set()
+    yq_note: str | None = None
+
+    for chart in sorted(candidate_charts, key=lambda c: c.program_id):
+        if carrier not in [c.strip().upper() for c in chart.operating_carriers]:
+            continue
+        band = lookup_partner_award_band(chart, route_dist, cabin)
+        if band is None:
+            continue
+
+        chart_yq = _convert_minor(chart.typical_yq_minor, chart.yq_currency, norm_ccy, fx)
+        warns: list[str] = []
+        if chart.provenance.needs_verification:
+            warns.append(f"chart:{chart.program_id}:needs_verification")
+
+        rules = operational_rules.get(chart.program_id)
+        caveats: list[str] = list(rules.caveats) if rules is not None else []
+        if rules is not None and rules.provenance.needs_verification:
+            warns.append(f"rules:{chart.program_id}:needs_verification")
+
+        # 1. Check mileage-claim match (exact or within 10% tolerance or transfer-bonus range)
+        if claimed_miles is not None:
+            diff = abs(band.miles_one_way - claimed_miles)
+            tolerance = max(1_000, band.miles_one_way // 8)
+            if diff <= tolerance:
+                score = 10_000 - diff
+                matches.append(
+                    MatchedAwardMechanism(
+                        program_id=chart.program_id,
+                        program_name=chart.program_name,
+                        pricing_model=chart.pricing_model,
+                        required_miles=band.miles_one_way,
+                        estimated_taxes_yq_minor=chart_yq,
+                        estimated_cash_total_minor=chart_yq,
+                        currency=norm_ccy,
+                        funding_path=f"Partner award on {chart.program_name} ({band.min_miles}-"
+                        f"{band.max_miles} mi distance band)",
+                        match_score=score,
+                        summary=(
+                            f"Route {orig}->{dest} ({route_dist:,} mi) falls in "
+                            f"{chart.program_name} {band.min_miles:,}-{band.max_miles:,} mi band "
+                            f"at {band.miles_one_way:,} {cabin} miles + ~{chart_yq} {norm_ccy} "
+                            "minor YQ."
+                        ),
+                        caveats=caveats,
+                        provenance_warnings=sorted(warns),
+                    )
+                )
+                all_warnings.update(warns)
+                if rules is not None and rules.min_account_age_days > 0:
+                    hidden_catches.append(
+                        f"{chart.program_id} enforces a {rules.min_account_age_days}-day "
+                        "minimum account age lock before partner redemptions."
+                    )
+
+        # 2. Check cash-total claim match via buy-points / 1:1 bridge promos
+        if claimed_cash_total_minor is not None:
+            buy_ev = evaluate_buy_points_path(
+                target_program_id=chart.program_id,
+                points_needed=band.miles_one_way,
+                taxes_yq_minor=chart_yq,
+                cash_fare_minor=claimed_cash_total_minor + 1_000_000,
+                currency=norm_ccy,
+                offers=buy_offers,
+                fx_rates=fx,
+            )
+            if buy_ev.feasible:
+                diff = abs(buy_ev.total_cash_outlay_minor - claimed_cash_total_minor)
+                cash_tol = max(5_000, claimed_cash_total_minor // 10)
+                if diff <= cash_tol:
+                    warns.extend(buy_ev.provenance_warnings)
+                    bridge_txt = " -> ".join(buy_ev.bridge_via_program_ids)
+                    matches.append(
+                        MatchedAwardMechanism(
+                            program_id=chart.program_id,
+                            program_name=chart.program_name,
+                            pricing_model=chart.pricing_model,
+                            required_miles=band.miles_one_way,
+                            estimated_taxes_yq_minor=chart_yq,
+                            estimated_cash_total_minor=buy_ev.total_cash_outlay_minor,
+                            currency=norm_ccy,
+                            funding_path=f"Buy {buy_ev.base_points_purchased:,} via {bridge_txt}",
+                            match_score=10_000 - diff,
+                            summary=(
+                                f"Buy {buy_ev.base_points_purchased:,} "
+                                f"{buy_ev.purchase_program_id} points on promo + 1:1 bridge "
+                                f"({bridge_txt}) for {band.miles_one_way:,} {cabin} award + "
+                                f"{chart_yq} YQ = {buy_ev.total_cash_outlay_minor} {norm_ccy}."
+                            ),
+                            caveats=caveats,
+                            provenance_warnings=sorted(set(warns)),
+                        )
+                    )
+                    all_warnings.update(warns)
+
+    # Sort matches deterministically: low YQ / closest fit first when miles match equally
+    matches.sort(
+        key=lambda m: (-m.match_score, m.estimated_cash_total_minor, m.program_id)
+    )
+
+    # Check YQ arbitrage & cross-check insights across matched charts for this carrier
+    if matches:
+        top = matches[0]
+        carrier_charts = [
+            c
+            for c in candidate_charts
+            if carrier in [x.strip().upper() for x in c.operating_carriers]
+            and lookup_partner_award_band(c, route_dist, cabin) is not None
+        ]
+        if len(carrier_charts) >= 2:
+            yqs = [
+                (
+                    c.program_id,
+                    _convert_minor(c.typical_yq_minor, c.yq_currency, norm_ccy, fx),
+                    lookup_partner_award_band(c, route_dist, cabin),
+                )
+                for c in carrier_charts
+            ]
+            highest_yq_pid, highest_yq_val, _ = max(yqs, key=lambda x: x[1])
+            lowest_yq_pid, lowest_yq_val, _ = min(yqs, key=lambda x: x[1])
+            if highest_yq_val > lowest_yq_val * 2:
+                yq_note = (
+                    f"YQ arbitrage: {lowest_yq_pid} charges ~{lowest_yq_val} {norm_ccy} minor YQ "
+                    f"vs {highest_yq_pid} ~{highest_yq_val} {norm_ccy} minor on {carrier}."
+                )
+        top_rules = operational_rules.get(top.program_id)
+        if top_rules is not None and top_rules.cross_check_programs:
+            cross_list = ", ".join(top_rules.cross_check_programs)
+            hidden_catches.append(
+                f"Cross-check partner inventory via [{cross_list}] before moving points."
+            )
+            if "etihad-guest" in top_rules.cross_check_programs and carrier == "AF":
+                eg_chart = REFERENCE_PARTNER_CHARTS.get("etihad-guest")
+                eg_band = (
+                    lookup_partner_award_band(eg_chart, route_dist, cabin) if eg_chart else None
+                )
+                if eg_band is not None:
+                    hidden_catches.append(
+                        f"Non-alliance partner etihad-guest prices {orig}->{dest} on AF at "
+                        f"{eg_band.miles_one_way:,} miles (cross-check only; do not transfer)."
+                    )
+
+        best_expl = top.summary
+    else:
+        best_expl = (
+            f"No reference chart or buy-points bridge explained the claimed deal on "
+            f"{orig}->{dest} ({route_dist:,} mi, {carrier} {cabin})."
+        )
+
+    return AwardClaimExplanation(
+        claim_plausible=bool(matches),
+        route_distance_miles=route_dist,
+        matched_mechanisms=matches,
+        best_explanation=best_expl,
+        yq_arbitrage_note=yq_note,
+        hidden_catches=hidden_catches,
+        provenance_warnings=sorted(all_warnings),
+    )
