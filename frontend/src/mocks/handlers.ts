@@ -20,6 +20,7 @@ import type {
   InfeasibilityCoreResult,
   OptimizeV2Response,
   AdvisorAskResponse,
+  AdvisorDealsResponse,
   AwardRoadmapResponse,
   HotelArbitrageResponse,
   ReverseEngineerResponse,
@@ -1825,6 +1826,25 @@ export const handlers = [
       computed_result: { origin: "JFK", destination: "LHR", miles_required: 6000 },
       summary_markdown: "### Synthetic Concierge Roadmap\n1. VERIFY (blocking): Check live Saver seats.",
       groundedness_ok: true,
+      provenance_warnings: ["card_bank:inactive_using_reference_catalog"],
+    };
+    return HttpResponse.json(res, { status: 200 });
+  }),
+
+  http.post("*/advisor/deals", async () => {
+    const res: AdvisorDealsResponse = {
+      card_bank_active: false,
+      deal_result: {
+        origin_input: "USA",
+        destination_input: "EUROPE",
+        cabin: "business",
+        travel_date: "2027-03-15",
+        home_currency: "USD",
+        candidate_pairs_evaluated: 1,
+        deals: [],
+        notes: ["Synthetic deals fixture."],
+      },
+      live_benchmarks_used: false,
       provenance_warnings: ["card_bank:inactive_using_reference_catalog"],
     };
     return HttpResponse.json(res, { status: 200 });

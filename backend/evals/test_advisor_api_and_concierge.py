@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -16,9 +16,24 @@ from agents.concierge import (
     verify_numeric_groundedness,
 )
 from agents.llm import LLMCallError, ScriptedLLMClient
-from api.advisor import get_advisor_date, get_advisor_kb_ctx, get_advisor_llm
+from api.advisor import (
+    get_advisor_date,
+    get_advisor_kb_ctx,
+    get_advisor_llm,
+    get_deal_benchmark_factories,
+)
 from api.main import app
 from core.db import load_kb, seed_database
+from gateway.travel.contracts import (
+    AwardQuote,
+    AwardSearchRequest,
+    EvidenceMeta,
+    FlightQuote,
+    FlightSearchRequest,
+    FlightSegment,
+    TravelerMix,
+)
+from gateway.travel.live_orchestrator import GatewayProviderFactories
 from scripts.ask_tripwise import main as cli_main
 
 REAL_CARD_BANK_SQLITE = Path(
@@ -74,6 +89,19 @@ def _create_synthetic_card_bank_sqlite(db_path: Path) -> None:
                 "1:1",
                 "Instant",
                 "https://example.invalid/chase-vs",
+                "Synthetic",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO transfer_partners VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "edge-amex-vs",
+                "Amex MR",
+                "Virgin Atlantic Flying Club",
+                "airline",
+                "1:1",
+                "Instant",
+                "https://example.invalid/amex-vs",
                 "Synthetic",
             ),
         )
@@ -493,3 +521,281 @@ def test_cli_ask_tripwise_runs_end_to_end(
     assert "Intent:         award_roadmap" in captured
     assert "Card Data Bank: ACTIVE" in captured
     assert "VERIFY (blocking):" in captured
+
+
+def test_post_advisor_deals_core_scenarios_and_verification_links(
+    isolated_kb_env: Path,
+) -> None:
+    client = TestClient(app)
+
+    # 1. USA -> EUROPE with 5k Chase UR budget + synthetic 20% transfer bonus -> 6k Virgin Saver
+    usa_eu = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "USA",
+            "destination_or_region": "EUROPE",
+            "cabin": "economy",
+            "travel_date": "2027-04-15",
+            "wallet_balances": {"chase-ur": 5_000},
+            "baseline_valuations_micro": {"chase-ur": 15_000},
+            "home_currency": "USD",
+            "cash_benchmark_minor": 70_000,
+            "max_source_points_budget": 5_000,
+            "include_buy_points": False,
+        },
+    )
+    assert usa_eu.status_code == 200
+    u_body = usa_eu.json()
+    assert u_body["card_bank_active"] is True
+    assert u_body["live_benchmarks_used"] is False
+    top_u = u_body["deal_result"]["deals"][0]
+    assert top_u["program_id"] == "virgin-atlantic"
+    assert top_u["funding_mode"] == "DIRECT_TRANSFER"
+    assert top_u["source_points_used"] == {"chase-ur": 5_000}
+    assert top_u["active_bonus_bp"] == 2_000
+    assert top_u["verification_url"].startswith("https://www.virginatlantic.com/")
+    assert top_u["steps"][0].startswith("VERIFY (blocking):")
+
+    # 2. INDIA -> EUROPE with HDFC Infinia -> 1:1 Finnair Avios -> Qatar/BA Avios bridge
+    in_eu = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "INDIA",
+            "destination_or_region": "EUROPE",
+            "cabin": "business",
+            "travel_date": "2027-05-10",
+            "wallet_balances": {"hdfc-infinia": 100_000},
+            "home_currency": "USD",
+            "include_buy_points": False,
+        },
+    )
+    assert in_eu.status_code == 200
+    in_deals = in_eu.json()["deal_result"]["deals"]
+    bridges = [d for d in in_deals if d["funding_mode"] == "TWO_HOP_BRIDGE"]
+    assert bridges
+    assert bridges[0]["funding_path"][0] == "hdfc-infinia"
+    assert bridges[0]["funding_path"][1] == "finnair-avios"
+    assert bridges[0]["verification_url"].startswith("https://")
+    assert bridges[0]["steps"][0].startswith("VERIFY (blocking):")
+
+    # 3. USA -> DOH empty wallet -> Buy-Points Qsuites promo via Finnair 1:1 bridge
+    qsuites = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "DOH",
+            "cabin": "business",
+            "travel_date": "2027-06-01",
+            "wallet_balances": {},
+            "cash_benchmark_minor": 450_000,
+            "home_currency": "USD",
+            "include_buy_points": True,
+        },
+    )
+    assert qsuites.status_code == 200
+    buy_qr = [
+        d
+        for d in qsuites.json()["deal_result"]["deals"]
+        if d["funding_mode"] == "BUY_POINTS" and d["program_id"] == "qatar-avios"
+    ]
+    assert buy_qr
+    assert buy_qr[0]["true_effective_cost_minor"] == 96_500
+    assert buy_qr[0]["verification_url"].startswith("https://www.qatarairways.com/")
+
+    # 4. Multi-currency pooling: split 3k Chase + 3k Amex -> 6k Virgin Atlantic (past bonus date)
+    pooled = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "economy",
+            "travel_date": "2027-04-15",
+            "booking_date": "2027-02-01",
+            "wallet_balances": {"chase-ur": 3_000, "amex-mr-us": 3_000},
+            "home_currency": "USD",
+            "include_buy_points": False,
+        },
+    )
+    assert pooled.status_code == 200
+    p_deals = [
+        d for d in pooled.json()["deal_result"]["deals"] if d["funding_mode"] == "POOLED_TRANSFER"
+    ]
+    assert p_deals
+    assert p_deals[0]["source_points_used"] == {"amex-mr-us": 3_000, "chase-ur": 3_000}
+
+
+def test_post_advisor_deals_live_benchmarks_fail_soft_and_enabled(
+    isolated_kb_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = TestClient(app)
+
+    # A. Offline fail-soft when use_live_benchmarks=True and TRIPWISE_GATEWAY_LIVE_ENABLED is off
+    monkeypatch.delenv("TRIPWISE_GATEWAY_LIVE_ENABLED", raising=False)
+    off_resp = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "business",
+            "travel_date": "2027-01-10",
+            "wallet_balances": {"chase-ur": 80_000},
+            "use_live_benchmarks": True,
+        },
+    )
+    assert off_resp.status_code == 200
+    off_body = off_resp.json()
+    assert off_body["live_benchmarks_used"] is False
+    assert (
+        "live_benchmarks:gateway_live_disabled_using_offline_benchmarks"
+        in off_body["provenance_warnings"]
+    )
+
+    # B. When TRIPWISE_GATEWAY_LIVE_ENABLED=1 + mock adapters,
+    #    populates Kiwi cash benchmark + <=60d Seats.aero quote.
+    class _FakeKiwiAdapter:
+        provider_id = "kiwi"
+
+        async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
+            dep = datetime(2027, 1, 10, 10, 0, tzinfo=UTC)
+            arr = datetime(2027, 1, 10, 22, 0, tzinfo=UTC)
+            return [
+                FlightQuote(
+                    id="kiwi-jfk-lhr-biz",
+                    segments=[
+                        FlightSegment(
+                            origin=request.origin,
+                            destination=request.destination,
+                            departure_at=dep,
+                            arrival_at=arr,
+                            marketing_airline="VS",
+                            flight_number="VS4",
+                            cabin="business",
+                            duration_min=420,
+                        )
+                    ],
+                    trip_type="one_way",
+                    travelers=TravelerMix(adults=1),
+                    total_minor=295_000,
+                    currency="USD",
+                    evidence=EvidenceMeta(
+                        provider_id="kiwi",
+                        source_url="https://example.invalid/kiwi",
+                        retrieved_at=datetime(2026, 11, 28, 12, 0, tzinfo=UTC),
+                        status="live",
+                        terms_version="synthetic-test",
+                        completeness="complete",
+                        needs_verification=True,
+                    ),
+                )
+            ]
+
+    class _FakeSeatsAdapter:
+        provider_id = "seats_aero"
+
+        async def search_awards(self, request: AwardSearchRequest) -> list[AwardQuote]:
+            return [
+                AwardQuote(
+                    id="sa-jfk-lhr",
+                    program_id="virgin-atlantic",
+                    origin=request.origin,
+                    destination=request.destination,
+                    depart_date=request.depart_date,
+                    cabin=request.cabin,
+                    travelers=TravelerMix(adults=1),
+                    seats_available=2,
+                    miles_total=29_000,
+                    fees_minor=12_000,
+                    fees_currency="USD",
+                    evidence=EvidenceMeta(
+                        provider_id="seats_aero",
+                        source_url="https://example.invalid/seats-aero",
+                        retrieved_at=datetime(2026, 11, 28, 12, 0, tzinfo=UTC),
+                        status="cached",
+                        terms_version="synthetic-test",
+                        completeness="complete",
+                        needs_verification=True,
+                    ),
+                )
+            ]
+
+    monkeypatch.setenv("TRIPWISE_GATEWAY_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_KIWI_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_SEATS_AERO_LIVE_ENABLED", "1")
+    app.dependency_overrides[get_deal_benchmark_factories] = lambda: GatewayProviderFactories(
+        kiwi=lambda *_args: _FakeKiwiAdapter(),  # type: ignore[return-value, arg-type]
+        seats_aero=lambda *_args: _FakeSeatsAdapter(),  # type: ignore[return-value, arg-type]
+    )
+
+    within_60d = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "business",
+            "travel_date": "2027-01-10",
+            "wallet_balances": {"chase-ur": 80_000},
+            "use_live_benchmarks": True,
+        },
+    )
+    assert within_60d.status_code == 200
+    w_body = within_60d.json()
+    assert w_body["live_benchmarks_used"] is True
+    assert w_body["deal_result"]["deals"][0]["cash_benchmark_minor"] == 295_000
+    assert "live_award_observation:virgin-atlantic:29000_miles" in w_body["provenance_warnings"]
+
+    # >60d horizon gracefully skips Seats.aero without error
+    beyond_60d = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "business",
+            "travel_date": "2027-08-01",
+            "wallet_balances": {"chase-ur": 80_000},
+            "use_live_benchmarks": True,
+        },
+    )
+    assert beyond_60d.status_code == 200
+    b_body = beyond_60d.json()
+    assert b_body["live_benchmarks_used"] is True
+    assert "live_benchmark_diag:outside_60d_anonymous_horizon" in b_body["provenance_warnings"]
+
+
+def test_post_advisor_ask_find_deals_natural_language(isolated_kb_env: Path) -> None:
+    client = TestClient(app)
+
+    r1 = client.post(
+        "/advisor/ask",
+        json={
+            "question": (
+                "I have 80k Chase and 100k HDFC Infinia — "
+                "find me the best business class flight from India or US to Europe"
+            ),
+            "use_llm": False,
+        },
+    )
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["intent_kind"] == "find_deals"
+    assert b1["groundedness_ok"] is True
+    assert b1["computed_result"]["deals"]
+    assert "https://" in b1["summary_markdown"]
+    assert "VERIFY (blocking):" in b1["summary_markdown"]
+
+    r2 = client.post(
+        "/advisor/ask",
+        json={
+            "question": "cheapest way to fly USA to Japan in business class with my points",
+            "points_balances": {"chase-ur": 90_000},
+            "use_llm": False,
+        },
+    )
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["intent_kind"] == "find_deals"
+    assert b2["groundedness_ok"] is True
+    assert b2["computed_result"]["origin_input"] == "USA"
+    assert b2["computed_result"]["destination_input"] == "JAPAN"
+    assert "https://" in b2["summary_markdown"]
+    assert "VERIFY (blocking):" in b2["summary_markdown"]

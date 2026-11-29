@@ -58,15 +58,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--cards",
-        nargs="*",
+        action="append",
         default=[],
-        help="Comma- or space-separated held card slugs/names (e.g. hdfc-infinia chase-ur)",
+        help="Held card slugs/names (repeatable or comma-separated, e.g. --cards hdfc-infinia)",
     )
     parser.add_argument(
         "--balances",
-        nargs="*",
+        action="append",
         default=[],
-        help="Held point balances formatted as program=points (e.g. chase-ur=5000)",
+        help="Held point balances as program=points (repeatable or comma-separated, chase-ur=5000)",
     )
     parser.add_argument(
         "--currency",
@@ -128,6 +128,20 @@ def main(argv: list[str] | None = None) -> int:
         for step in steps:
             if isinstance(step, dict):
                 print(f"  {step.get('step_number')}. {step.get('detail')}")
+
+    deals = res.computed_result.get("deals")
+    if isinstance(deals, list) and deals:
+        print("\nTop Deal Verification URLs & Checklists:")
+        for deal in deals[:5]:
+            if not isinstance(deal, dict):
+                continue
+            print(
+                f"  #{deal.get('rank')} {deal.get('origin')}->{deal.get('destination')} "
+                f"({deal.get('program_id')}, {deal.get('miles_required')} mi): "
+                f"{deal.get('verification_url')}"
+            )
+            for idx, dstep in enumerate(deal.get("steps", []), start=1):
+                print(f"     {idx}. {dstep}")
 
     if res.provenance_warnings:
         print("\nProvenance & Verification Warnings:")

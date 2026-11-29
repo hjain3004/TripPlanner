@@ -2206,6 +2206,48 @@
         }
       }
     },
+    "/advisor/deals": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Post Advisor Deals",
+        "description": "Rank best award transfer, pooling, and buy-points deals for a route and wallet.",
+        "operationId": "post_advisor_deals_advisor_deals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisorDealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisorDealsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/opt/transfers/pooled": {
       "post": {
         "tags": [
@@ -4744,7 +4786,8 @@
               "wallet_audit",
               "award_roadmap",
               "reverse_engineer",
-              "hotel_arbitrage"
+              "hotel_arbitrage",
+              "find_deals"
             ],
             "title": "Intent Kind"
           },
@@ -4785,6 +4828,167 @@
         ],
         "title": "AdvisorAskResponse",
         "description": "Grounded natural-language Concierge response payload."
+      },
+      "AdvisorDealsRequest": {
+        "properties": {
+          "origin_or_region": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Origin Or Region"
+          },
+          "destination_or_region": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Destination Or Region"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin",
+            "default": "business"
+          },
+          "travel_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Travel Date"
+          },
+          "wallet_balances": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Wallet Balances"
+          },
+          "baseline_valuations_micro": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Valuations Micro"
+          },
+          "home_currency": {
+            "type": "string",
+            "title": "Home Currency",
+            "default": "USD"
+          },
+          "cash_benchmark_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Benchmark Minor"
+          },
+          "max_source_points_budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Source Points Budget"
+          },
+          "include_buy_points": {
+            "type": "boolean",
+            "title": "Include Buy Points",
+            "default": true
+          },
+          "max_results": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Results",
+            "default": 8
+          },
+          "use_live_benchmarks": {
+            "type": "boolean",
+            "title": "Use Live Benchmarks",
+            "default": false
+          },
+          "booking_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Date"
+          },
+          "user_home_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Home Country"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin_or_region",
+          "destination_or_region",
+          "travel_date"
+        ],
+        "title": "AdvisorDealsRequest",
+        "description": "Request payload for unified global award & buy-points deal discovery."
+      },
+      "AdvisorDealsResponse": {
+        "properties": {
+          "card_bank_active": {
+            "type": "boolean",
+            "title": "Card Bank Active"
+          },
+          "deal_result": {
+            "$ref": "#/components/schemas/DealFinderResult"
+          },
+          "live_benchmarks_used": {
+            "type": "boolean",
+            "title": "Live Benchmarks Used"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_bank_active",
+          "deal_result",
+          "live_benchmarks_used",
+          "provenance_warnings"
+        ],
+        "title": "AdvisorDealsResponse",
+        "description": "Ranked global point deals with verification deep links and benchmark provenance."
       },
       "AlwaysOnExplanation": {
         "properties": {
@@ -7072,6 +7276,70 @@
           "day"
         ],
         "title": "DailyWeather"
+      },
+      "DealFinderResult": {
+        "properties": {
+          "origin_input": {
+            "type": "string",
+            "title": "Origin Input"
+          },
+          "destination_input": {
+            "type": "string",
+            "title": "Destination Input"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin"
+          },
+          "travel_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Travel Date"
+          },
+          "home_currency": {
+            "type": "string",
+            "title": "Home Currency"
+          },
+          "candidate_pairs_evaluated": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Candidate Pairs Evaluated"
+          },
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/RankedPointDeal"
+            },
+            "type": "array",
+            "title": "Deals"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origin_input",
+          "destination_input",
+          "cabin",
+          "travel_date",
+          "home_currency",
+          "candidate_pairs_evaluated",
+          "deals"
+        ],
+        "title": "DealFinderResult",
+        "description": "Top ranked global point deals and diagnostics for the user's wallet & route."
       },
       "DecisionAuditCertificate": {
         "properties": {
@@ -13189,6 +13457,204 @@
           "basis"
         ],
         "title": "QuotePriceScope"
+      },
+      "RankedPointDeal": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rank"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "distance_miles": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Distance Miles"
+          },
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
+          },
+          "operating_carriers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operating Carriers"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin"
+          },
+          "miles_required": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Miles Required"
+          },
+          "funding_mode": {
+            "type": "string",
+            "enum": [
+              "EXISTING_BALANCE",
+              "DIRECT_TRANSFER",
+              "TWO_HOP_BRIDGE",
+              "POOLED_TRANSFER",
+              "BUY_POINTS"
+            ],
+            "title": "Funding Mode"
+          },
+          "funding_path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Funding Path"
+          },
+          "source_points_used": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Source Points Used"
+          },
+          "total_source_points_used": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Source Points Used"
+          },
+          "active_bonus_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Active Bonus Bp"
+          },
+          "points_opportunity_cost_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Opportunity Cost Minor"
+          },
+          "buy_points_cash_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Buy Points Cash Minor"
+          },
+          "taxes_yq_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Taxes Yq Minor"
+          },
+          "true_effective_cost_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "True Effective Cost Minor"
+          },
+          "cash_benchmark_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Benchmark Minor"
+          },
+          "net_savings_vs_cash_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Savings Vs Cash Minor"
+          },
+          "effective_yield_micro_per_pt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Yield Micro Per Pt"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "verification_url": {
+            "type": "string",
+            "title": "Verification Url"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "gotchas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gotchas"
+          },
+          "provenance_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Provenance Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rank",
+          "origin",
+          "destination",
+          "distance_miles",
+          "program_id",
+          "program_name",
+          "operating_carriers",
+          "cabin",
+          "miles_required",
+          "funding_mode",
+          "funding_path",
+          "source_points_used",
+          "total_source_points_used",
+          "active_bonus_bp",
+          "points_opportunity_cost_minor",
+          "buy_points_cash_minor",
+          "taxes_yq_minor",
+          "true_effective_cost_minor",
+          "currency",
+          "verification_url",
+          "steps",
+          "gotchas",
+          "provenance_warnings"
+        ],
+        "title": "RankedPointDeal",
+        "description": "Ranked actionable award funding route replacing 25-tab manual searches."
       },
       "Recommendation": {
         "properties": {

@@ -7,7 +7,7 @@ the 3-step natural-language Concierge (`agents.concierge`) with opt-in read-only
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -17,6 +17,7 @@ from agents.concierge import (
     AdvisorKBContext,
     ConciergeIntentKind,
     default_award_stay_rule,
+    default_baseline_valuations_micro,
     default_partner_valuations_for_currency,
     kb_fx_rates_map,
     load_advisor_kb_context,
@@ -31,9 +32,14 @@ from core.awards import (
     REFERENCE_PARTNER_CHARTS,
     AwardBookingRoadmap,
     AwardClaimExplanation,
+    DealFinderRequest,
+    DealFinderResult,
     build_award_booking_roadmap,
+    expand_location_gateways,
+    find_best_point_deals,
     reverse_engineer_award_claim,
 )
+from core.awards.buy_points import FX_RATE_MICRO
 from core.awards.contracts import CabinClass
 from core.loyalty import (
     FreeNightCertOption,
@@ -50,6 +56,21 @@ from core.loyalty import (
 )
 from core.loyalty.contracts import HotelAwardStayRule
 from core.models import EarnRate, TransferEdge
+from gateway.travel.contracts import (
+    AwardSearchRequest,
+    FlightSearchRequest,
+    HotelSearchRequest,
+    TravelerMix,
+)
+from gateway.travel.live_orchestrator import (
+    GatewayProviderFactories,
+    fetch_gateway_inventory_sync,
+)
+from gateway.travel.registry import (
+    TravelProviderRegistry,
+    gateway_live_enabled_from_env,
+    get_default_travel_registry,
+)
 
 router = APIRouter(prefix="/advisor", tags=["advisor"])
 
@@ -67,6 +88,11 @@ def get_advisor_date() -> date:
 def get_advisor_llm() -> LLMClient:
     """Configured LLMClient dependency (overridable in tests with ScriptedLLMClient)."""
     return build_llm_client("pipeline")
+
+
+def get_deal_benchmark_factories() -> GatewayProviderFactories | None:
+    """Optional gateway adapter factories (overridable in tests)."""
+    return None
 
 
 def _parse_fx_pair_map(raw: dict[str, int]) -> dict[tuple[str, str], int]:
@@ -525,4 +551,235 @@ def post_advisor_ask(
         summary_markdown=result.summary_markdown,
         groundedness_ok=result.groundedness_ok,
         provenance_warnings=result.provenance_warnings,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 6. POST /advisor/deals (Global Deal-Finder Engine)                          #
+# --------------------------------------------------------------------------- #
+
+
+class AdvisorDealsRequest(BaseModel):
+    """Request payload for unified global award & buy-points deal discovery."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin_or_region: str = Field(min_length=2)
+    destination_or_region: str = Field(min_length=2)
+    cabin: CabinClass = "business"
+    travel_date: date
+    wallet_balances: dict[str, int] = Field(default_factory=dict)
+    baseline_valuations_micro: dict[str, int] | None = None
+    home_currency: str = "USD"
+    cash_benchmark_minor: int | None = Field(default=None, ge=0)
+    max_source_points_budget: int | None = Field(default=None, ge=0)
+    include_buy_points: bool = True
+    max_results: int = Field(default=8, ge=1, le=50)
+    use_live_benchmarks: bool = False
+    booking_date: date | None = None
+    user_home_country: str | None = None
+
+
+class AdvisorDealsResponse(BaseModel):
+    """Ranked global point deals with verification deep links and benchmark provenance."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    card_bank_active: bool
+    deal_result: DealFinderResult
+    live_benchmarks_used: bool
+    provenance_warnings: list[str]
+
+
+def _fetch_live_deal_benchmarks(
+    *,
+    origins: tuple[str, ...],
+    destinations: tuple[str, ...],
+    cabin: CabinClass,
+    travel_date: date,
+    booking_date: date,
+    home_currency: str,
+    country: str,
+    fx_map: dict[tuple[str, str], int],
+    cash_benchmark_minor: int | None,
+    factories: GatewayProviderFactories | None,
+) -> tuple[int | None, bool, list[str]]:
+    """Optionally fetch Kiwi cash benchmark + <=60d Seats.aero cached awards, fail-soft."""
+    if not gateway_live_enabled_from_env():
+        return (
+            cash_benchmark_minor,
+            False,
+            ["live_benchmarks:gateway_live_disabled_using_offline_benchmarks"],
+        )
+
+    rep_origin = origins[0]
+    rep_dest = next((d for d in destinations if d != rep_origin), destinations[0])
+    flight_cabin: Literal["economy", "premium", "business"] = (
+        "business" if cabin == "first" else cabin
+    )
+    flight_req = FlightSearchRequest(
+        origin=rep_origin,
+        destination=rep_dest,
+        depart_date=travel_date,
+        travelers=TravelerMix(adults=1),
+        cabin=flight_cabin,
+        currency=home_currency,
+    )
+    hotel_req = HotelSearchRequest(
+        city=rep_dest,
+        check_in=travel_date,
+        check_out=travel_date + timedelta(days=1),
+        travelers=TravelerMix(adults=1),
+        rooms=1,
+        style="balanced",
+        currency=home_currency,
+    )
+    award_req = AwardSearchRequest(
+        origin=rep_origin,
+        destination=rep_dest,
+        depart_date=travel_date,
+        travelers=TravelerMix(adults=1),
+        cabin=cabin,
+    )
+
+    try:
+        full_registry = get_default_travel_registry()
+        deals_registry = TravelProviderRegistry(
+            entries=[
+                e for e in full_registry.entries if e.provider_id in {"kiwi", "seats_aero"}
+            ]
+        )
+        bundle = fetch_gateway_inventory_sync(
+            flight_request=flight_req,
+            hotel_request=hotel_req,
+            award_request=award_req,
+            country=country,
+            booking_date=booking_date,
+            plan_id=f"deals-{rep_origin}-{rep_dest}-{travel_date.isoformat()}",
+            now=lambda: datetime.now(UTC),
+            registry=deals_registry,
+            factories=factories,
+        )
+    except Exception:
+        return (
+            cash_benchmark_minor,
+            False,
+            ["live_benchmarks:provider_error_fallback_offline"],
+        )
+
+    warns = [entry.as_assumption_string() for entry in bundle.statuses]
+    warns.extend(f"live_benchmark_diag:{diag.code}" for diag in bundle.diagnostics)
+
+    resolved_cash = cash_benchmark_minor
+    convertible_fares: list[int] = []
+    for fq in bundle.flights:
+        q_ccy = fq.currency.strip().upper()
+        if q_ccy == home_currency:
+            convertible_fares.append(fq.total_minor)
+        elif (q_ccy, home_currency) in fx_map:
+            convertible_fares.append(
+                (fq.total_minor * fx_map[(q_ccy, home_currency)]) // FX_RATE_MICRO
+            )
+    if resolved_cash is None and convertible_fares:
+        resolved_cash = min(convertible_fares)
+
+    if bundle.awards:
+        lowest_award = min(bundle.awards, key=lambda a: a.miles_total)
+        warns.append(
+            f"live_award_observation:{lowest_award.program_id}:{lowest_award.miles_total}_miles"
+        )
+
+    live_used = bool(bundle.flights or bundle.awards)
+    return resolved_cash, live_used, warns
+
+
+@router.post("/deals", response_model=AdvisorDealsResponse)
+def post_advisor_deals(
+    payload: AdvisorDealsRequest,
+    ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
+    default_date: Annotated[date, Depends(get_advisor_date)],
+    benchmark_factories: Annotated[
+        GatewayProviderFactories | None, Depends(get_deal_benchmark_factories)
+    ],
+) -> AdvisorDealsResponse:
+    """Rank best award transfer, pooling, and buy-points deals for a route and wallet."""
+    book_dt = payload.booking_date or default_date
+    home_ccy = payload.home_currency.strip().upper()
+    country = (
+        payload.user_home_country.strip().upper()
+        if payload.user_home_country
+        else ("IN" if home_ccy == "INR" else "US")
+    )
+
+    resolved_wallet = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in payload.wallet_balances.items()
+    }
+    baselines = (
+        {
+            (resolve_program_id(k) or k.strip().lower()): v
+            for k, v in payload.baseline_valuations_micro.items()
+        }
+        if payload.baseline_valuations_micro is not None
+        else default_baseline_valuations_micro(resolved_wallet, home_ccy)
+    )
+    fx_map = kb_fx_rates_map(ctx.kb)
+
+    warnings: set[str] = set()
+    if not ctx.card_bank_active:
+        warnings.add("card_bank:inactive_using_reference_catalog")
+
+    try:
+        origins = expand_location_gateways(payload.origin_or_region)
+        destinations = expand_location_gateways(payload.destination_or_region)
+
+        resolved_cash = payload.cash_benchmark_minor
+        live_used = False
+        if payload.use_live_benchmarks:
+            resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
+                origins=origins,
+                destinations=destinations,
+                cabin=payload.cabin,
+                travel_date=payload.travel_date,
+                booking_date=book_dt,
+                home_currency=home_ccy,
+                country=country,
+                fx_map=fx_map,
+                cash_benchmark_minor=resolved_cash,
+                factories=benchmark_factories,
+            )
+            warnings.update(bench_warns)
+
+        deal_result = find_best_point_deals(
+            DealFinderRequest(
+                origin_or_region=payload.origin_or_region,
+                destination_or_region=payload.destination_or_region,
+                cabin=payload.cabin,
+                travel_date=payload.travel_date,
+                booking_date=book_dt,
+                wallet_balances=resolved_wallet,
+                baseline_valuations_micro=baselines,
+                home_currency=home_ccy,
+                cash_benchmark_minor=resolved_cash,
+                fx_rates=fx_map,
+                max_results=payload.max_results,
+                include_buy_points=payload.include_buy_points,
+                max_source_points_budget=payload.max_source_points_budget,
+                user_home_country=country,
+            ),
+            ctx.kb,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+    for deal in deal_result.deals:
+        warnings.update(deal.provenance_warnings)
+
+    return AdvisorDealsResponse(
+        card_bank_active=ctx.card_bank_active,
+        deal_result=deal_result,
+        live_benchmarks_used=live_used,
+        provenance_warnings=sorted(warnings),
     )
