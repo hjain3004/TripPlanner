@@ -15,8 +15,10 @@ All commands are `python -m ingestion.review_server <command>` from `backend/`.
 
 | Step | Command |
 |---|---|
+| Import Card-Radar newsletter leads (read-only JSON) | `import-newsletter-leads --proposals-file <YYYY-MM-DD.json>`, `list-leads`, `promote-lead --backend firecrawl_local --page-kind offer_page` |
 | Name welcome pages (what the operator says) | `--welcome-targets targets.yaml` (`card_id`, `source_url`, optional `default_currency`, `points_currency_id`) |
-| Collect | `acquire`, `refresh-due`, or `recurring-run --slot S` |
+| Collect (hosted or local 0-credit check) | `acquire`, `refresh-due`, or `recurring-run --slot S` (add `--firecrawl-local --robots-file <file>` for local change checks) |
+| Selective hosted PDF table parsing | `parse-pdf --pdf <file.pdf> --max-pages N --live-firecrawl --confirm-no-overage` (or `--retained-parse-response`), then `stage-capture --existing-snapshot-id <id>` |
 | Review packet of incomplete drafts | `incomplete-drafts --format md --out <private path>` |
 | Re-derive drafts after a rule fix, no request, no credits | `reextract-welcome --target-id T --client-event-id E` |
 | Review/approve | existing `review-queue`, `inspect`, `decision` |
@@ -27,15 +29,11 @@ All commands are `python -m ingestion.review_server <command>` from `backend/`.
 
 ### How collection spends credits
 
-1. **Check** (1 credit): a plain page fetch, compared with the *welcome-relevant text* (term-bearing
-   lines only, so navigation and footer changes do not count) recorded at the last completed
-   extraction. Unchanged → stop. A failed check proves nothing about the offer and changes nothing.
-2. **Extract** (5 credits: 1 page + 4 JSON) only for a changed page or one never successfully
-   extracted. This second capture is the version the quotes bind to; its own envelope carries
-   Firecrawl's JSON. A failed extraction is retried next pass, never read as "offer withdrawn".
-3. Both requests are separate durable reservations with the documented cost; real charges are read
-   from `metadata.creditsUsed`. Replays spend nothing. A lifetime allowance is recorded once in the
-   database and cannot be loosened by later flags.
+1. **Check** (0 credits with `backend: firecrawl_local` and `FIRECRAWL_CLOUD=off`, or 1 credit on hosted `firecrawl`): a plain page fetch, compared with the *welcome-relevant text* (term-bearing lines normalized for cross-engine formatting noise, so navigation/footer/markup changes do not count) recorded at the last completed extraction. Unchanged → stop with 0 hosted extraction spend. A failed check proves nothing about the offer, never silently falls back to cloud without an explicit opt-in policy + durable budget reservation, and leaves prior retained evidence intact.
+2. **Extract** (5 credits: 1 page + 4 JSON) only for a changed page or one never successfully extracted, when hosted extraction is enabled. This second capture is a distinct hosted `provider_rendered_html` snapshot; extracted quotes always bind to this hosted capture and never to an earlier `local_rendered_html` snapshot. A failed extraction is retried next pass, never read as "offer withdrawn".
+3. Both requests are separate durable reservations with the documented cost; real charges are read from `metadata.creditsUsed` (local checks settle 0 cloud credits even on failures). Replays spend nothing. A lifetime allowance is recorded once in the database and cannot be loosened by later flags.
+
+See [firecrawl_ingestion_upgrade.md](firecrawl_ingestion_upgrade.md) for the newsletter-lead reuse, Firecrawl Local, selective `/v2/parse` PDF table grounding, and Alexandria evaluation report.
 
 ## Real Firecrawl acceptance (executed, within the existing allowance)
 

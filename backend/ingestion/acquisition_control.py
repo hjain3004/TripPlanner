@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from ingestion.contracts import FetchRequest, FetchResult, SourcePolicyRecord, WatchTarget
+from ingestion.contracts import FetchRequest, FetchResult, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.preflight import canonicalize_url
 from ingestion.storage import (
     AcquisitionLockContentionError,
@@ -341,7 +341,13 @@ class DurableAcquisitionControl:
         raise IngestionStoreError(f"acquisition {action} database failure: {error}") from error
 
     def claim(
-        self, request: FetchRequest, *, policy_hash: str, estimated_credits: int, now: datetime
+        self,
+        request: FetchRequest,
+        *,
+        policy_hash: str,
+        estimated_credits: int,
+        now: datetime,
+        allow_manual_policy: bool = False,
     ) -> DurableAcquisitionClaim:
         if estimated_credits < 0:
             raise ValueError("estimated acquisition credits cannot be negative")
@@ -352,7 +358,14 @@ class DurableAcquisitionControl:
         policy = self._policy(request)
         if policy is None:
             return DurableAcquisitionClaim("blocked", "source policy is unavailable")
-        if not policy.automated_access_permitted or policy.manual_only:
+        manual_pdf_allowed = (
+            allow_manual_policy
+            and request.evidence_kind == "tnc_pdf"
+            and request.page_class is PageKind.TNC_PDF
+        )
+        if not manual_pdf_allowed and (
+            not policy.automated_access_permitted or policy.manual_only
+        ):
             return DurableAcquisitionClaim(
                 "blocked", "source policy does not permit automated acquisition"
             )

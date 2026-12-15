@@ -389,7 +389,7 @@ class WatchlistEntry(BaseModel):
     source_policy_id: str = Field(min_length=1)
     check_frequency_days: int = Field(ge=1)
     css_hint: str | None = None
-    backend: Literal["local", "firecrawl", "manual"] = "local"
+    backend: Literal["local", "firecrawl", "firecrawl_local", "manual"] = "local"
     manual_only: bool = False
     # Present only on a target promoted from a discovery lead (see `promote-lead`).
     promoted_from_candidate_id: str | None = None
@@ -452,6 +452,24 @@ def _watch_policy_issues(
                 f"policy {policy.policy_id!r} does not allow page class {entry.kind.value!r}",
             )
         )
+    if entry.backend == "firecrawl_local":
+        if entry.manual_only:
+            issues.append(
+                _issue(
+                    "config_policy_violation",
+                    f"{location}.backend",
+                    "a manual_only watch entry cannot use backend 'firecrawl_local'",
+                )
+            )
+        if entry.kind not in {PageKind.CARD_PAGE, PageKind.OFFER_PAGE}:
+            issues.append(
+                _issue(
+                    "backend_not_authorized",
+                    f"{location}.kind",
+                    "firecrawl_local backend is only eligible for HTML page classes "
+                    "('card_page', 'offer_page')",
+                )
+            )
     if entry.backend == "firecrawl":
         if not allow_firecrawl:
             issues.append(

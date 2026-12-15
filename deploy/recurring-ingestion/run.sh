@@ -44,14 +44,31 @@ args=(
 [ -n "${TRIPWISE_RECURRING_PUBLISHED_CATALOG:-}" ] \
   && args+=(--published-welcome-catalog "$TRIPWISE_RECURRING_PUBLISHED_CATALOG")
 
+if [ "${TRIPWISE_RECURRING_FIRECRAWL_LOCAL:-0}" = "1" ]; then
+  # Explicitly disable Firecrawl Local's implicit cloud fallback before invoking anything.
+  export FIRECRAWL_CLOUD=off
+  : "${TRIPWISE_RECURRING_ROBOTS_FILE:?firecrawl-local mode needs an offline robots file}"
+  args+=(--firecrawl-local
+         --firecrawl-local-url "${TRIPWISE_RECURRING_FIRECRAWL_LOCAL_URL:-http://127.0.0.1:3002}"
+         --robots-file "$TRIPWISE_RECURRING_ROBOTS_FILE")
+  [ -n "${TRIPWISE_RECURRING_RETAIN_DIR:-}" ] \
+    && args+=(--retain-responses-dir "$TRIPWISE_RECURRING_RETAIN_DIR")
+  [ "${TRIPWISE_RECURRING_ALLOW_CLOUD_FALLBACK:-0}" = "1" ] \
+    && args+=(--allow-cloud-check-fallback)
+  [ "${TRIPWISE_RECURRING_HOSTED_EXTRACTION:-${TRIPWISE_RECURRING_LIVE:-0}}" = "0" ] \
+    && args+=(--disable-hosted-extraction)
+fi
+
 if [ "${TRIPWISE_RECURRING_LIVE:-0}" = "1" ]; then
   : "${FIRECRAWL_API_KEY:?live mode needs FIRECRAWL_API_KEY in the environment}"
   : "${TRIPWISE_RECURRING_ROBOTS_FILE:?live mode needs an offline robots file}"
   : "${TRIPWISE_RECURRING_RETAIN_DIR:?live mode keeps every complete response privately}"
-  args+=(--live-firecrawl --confirm-no-overage
-         --robots-file "$TRIPWISE_RECURRING_ROBOTS_FILE"
-         --retain-responses-dir "$TRIPWISE_RECURRING_RETAIN_DIR")
-else
+  args+=(--live-firecrawl --confirm-no-overage)
+  if [ "${TRIPWISE_RECURRING_FIRECRAWL_LOCAL:-0}" != "1" ]; then
+    args+=(--robots-file "$TRIPWISE_RECURRING_ROBOTS_FILE")
+  fi
+  args+=(--retain-responses-dir "$TRIPWISE_RECURRING_RETAIN_DIR")
+elif [ "${TRIPWISE_RECURRING_FIRECRAWL_LOCAL:-0}" != "1" ]; then
   : "${TRIPWISE_RECURRING_MANIFEST:?offline mode needs --retained-captures-manifest}"
   args+=(--retained-captures-manifest "$TRIPWISE_RECURRING_MANIFEST")
 fi

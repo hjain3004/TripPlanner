@@ -15,19 +15,26 @@ from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
+from urllib.parse import urlsplit
 
 from ingestion.artifacts import write_private_file
 from ingestion.contracts import FetchFailureKind
 
 FIRECRAWL_SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape"
+FIRECRAWL_PARSE_URL = "https://api.firecrawl.dev/v2/parse"
+DEFAULT_FIRECRAWL_LOCAL_URL = "http://127.0.0.1:3002"
 DEFAULT_MAX_AGE_MS = 172_800_000
 _MIN_PROVIDER_TIMEOUT_SECONDS = 1
 _MAX_PROVIDER_TIMEOUT_SECONDS = 300
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 JSON_EXTRACTION_EXTRA_CREDITS = 4  # billing page: "JSON format (LLM extraction): +4 credits / page"
 HTML_SCRAPE_CREDITS = 1
+# Parse docs + billing: "1 credit per page; pages/blocks/pageMarkers add no cost"
+PDF_PARSE_CREDITS_PER_PAGE = 1
+MAX_PARSE_UPLOAD_BYTES = 50 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -314,3 +321,385 @@ class FirecrawlHttpTransport:
                 )
             chunks.append(chunk)
         return b"".join(chunks)
+
+
+def _validate_loopback_base_url(base_url: str) -> str:
+    parsed = urlsplit(base_url.strip())
+    if parsed.scheme != "http" or parsed.hostname not in _LOOPBACK_HOSTS:
+        raise ValueError(
+            "Firecrawl Local base_url must use http on loopback (127.0.0.1, localhost, or ::1)"
+        )
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("Firecrawl Local base_url cannot include credentials, query, or fragment")
+    if parsed.path not in {"", "/"}:
+        raise ValueError("Firecrawl Local base_url must not include a path")
+    host = f"[{parsed.hostname}]" if ":" in (parsed.hostname or "") else str(parsed.hostname)
+    port = f":{parsed.port}" if parsed.port is not None else ""
+    return f"http://{host}{port}"
+
+
+def local_server_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Environment for launching ``firecrawl-local serve`` with implicit cloud fallback off."""
+    env = dict(base_env or {})
+    env["FIRECRAWL_CLOUD"] = "off"
+    env.pop("FIRECRAWL_API_KEY", None)
+    return env
+
+
+def _response_indicates_cloud_fallback(payload: Mapping[str, Any]) -> bool:
+    """True when Firecrawl Local fell back to Firecrawl Cloud despite local execution."""
+    if payload.get("source") == "firecrawl-cloud":
+        return True
+    data = payload.get("data")
+    if isinstance(data, Mapping):
+        if data.get("source") == "firecrawl-cloud":
+            return True
+        metadata = data.get("metadata")
+        if isinstance(metadata, Mapping) and metadata.get("source") == "firecrawl-cloud":
+            return True
+    return False
+
+
+class FirecrawlLocalTransport:
+    """Loopback-only transport for ``firecrawl-local serve`` (``POST /v2/scrape``).
+
+    Deliberately separate from :class:`FirecrawlHttpTransport`:
+    * bound to loopback HTTP only (never routed to Firecrawl Cloud);
+    * refuses hosted JSON extraction (local mode skips JSON format);
+    * rejects any response carrying ``source: "firecrawl-cloud"`` or ``blocked: true``.
+    """
+
+    def __init__(
+        self,
+        *,
+        base_url: str = DEFAULT_FIRECRAWL_LOCAL_URL,
+        enabled: bool = False,
+        token: str | None = None,
+        client: Any | None = None,
+        retain_dir: Path | None = None,
+    ) -> None:
+        self.base_url = _validate_loopback_base_url(base_url)
+        self.endpoint = f"{self.base_url}/v2/scrape"
+        self.enabled = enabled
+        self._token = token.strip() if isinstance(token, str) and token.strip() else None
+        self._client = client
+        self._retain_dir = retain_dir
+
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__name__}(base_url={self.base_url!r}, enabled={self.enabled!r}, "
+            f"client={self._client is not None!r})"
+        )
+
+    async def scrape(self, scrape_request: FirecrawlScrapeRequest) -> Mapping[str, Any]:
+        if not self.enabled:
+            raise FirecrawlTransportError(
+                FetchFailureKind.POLICY_BLOCKED, "Firecrawl Local transport is disabled"
+            )
+        if scrape_request.json_extraction is not None:
+            raise FirecrawlTransportError(
+                FetchFailureKind.POLICY_BLOCKED,
+                "Firecrawl Local does not support hosted JSON extraction",
+            )
+        try:
+            import httpx
+        except ImportError as error:  # pragma: no cover
+            raise FirecrawlTransportError(
+                FetchFailureKind.UNEXPECTED_FAILURE,
+                "Firecrawl HTTP dependency is unavailable",
+            ) from error
+
+        headers: dict[str, str] = {}
+        if self._token is not None:
+            headers["Authorization"] = f"Bearer {self._token}"
+        payload = {
+            "url": scrape_request.url,
+            "formats": list(scrape_request.formats),
+            "onlyMainContent": scrape_request.only_main_content,
+            "timeout": int(scrape_request.timeout_seconds * 1000),
+            "parsers": list(scrape_request.parsers),
+            "removeBase64Images": True,
+        }
+        owned_client = self._client is None
+        # Loopback-only local API: ignore HTTP(S)_PROXY env vars so local calls never detour
+        # through an outbound proxy.
+        client = self._client or httpx.AsyncClient(follow_redirects=False, trust_env=False)
+        try:
+            try:
+                async with client.stream(
+                    "POST",
+                    self.endpoint,
+                    headers=headers,
+                    json=payload,
+                    timeout=httpx.Timeout(scrape_request.timeout_seconds),
+                ) as response:
+                    status_code = int(response.status_code)
+                    body = await FirecrawlHttpTransport._read_bounded(
+                        cast(_ByteStream, response), scrape_request.max_response_bytes
+                    )
+            except httpx.TimeoutException as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.TIMEOUT,
+                    "Firecrawl Local request timed out",
+                    retryable=True,
+                ) from error
+            except httpx.HTTPError as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.UNEXPECTED_FAILURE,
+                    "Firecrawl Local transport failure (is firecrawl-local serve running?)",
+                    retryable=True,
+                ) from error
+            self._retain(payload, status_code, body)
+            if status_code < 200 or status_code >= 300:
+                raise _http_failure(status_code, _error_code(body))
+            try:
+                decoded = json.loads(body)
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.INVALID_RESPONSE, "Firecrawl Local returned malformed JSON"
+                ) from error
+            if not isinstance(decoded, dict):
+                raise FirecrawlTransportError(
+                    FetchFailureKind.INVALID_RESPONSE,
+                    "Firecrawl Local returned a non-object response",
+                )
+            if _response_indicates_cloud_fallback(decoded):
+                raise FirecrawlTransportError(
+                    FetchFailureKind.POLICY_BLOCKED,
+                    "Firecrawl Local response indicates cloud fallback; set FIRECRAWL_CLOUD=off",
+                )
+            data = decoded.get("data")
+            metadata = data.get("metadata") if isinstance(data, Mapping) else None
+            if (
+                decoded.get("blocked") is True
+                or (isinstance(data, Mapping) and data.get("blocked") is True)
+                or (isinstance(metadata, Mapping) and metadata.get("blocked") is True)
+            ):
+                raise FirecrawlTransportError(
+                    FetchFailureKind.POLICY_BLOCKED,
+                    "Firecrawl Local reported that the target refused local collection",
+                )
+            return cast(Mapping[str, Any], decoded)
+        finally:
+            if owned_client:
+                await client.aclose()
+
+    def _retain(self, request_payload: Mapping[str, Any], status_code: int, body: bytes) -> None:
+        if self._retain_dir is None:
+            return
+        if self._token is not None and self._token.encode() in body:
+            raise FirecrawlTransportError(
+                FetchFailureKind.INVALID_RESPONSE,
+                "response contains local bearer token; retention refused",
+            )
+        self._retain_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(body).hexdigest()
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+        meta = {
+            "retained_at": datetime.now(UTC).isoformat(),
+            "http_status": status_code,
+            "response_sha256": digest,
+            "response_bytes": len(body),
+            "endpoint": self.endpoint,
+            "backend": "firecrawl_local",
+            "cloud_fallback_disabled": True,
+            "request": dict(request_payload),
+            "estimated_credits": 0,
+        }
+        for suffix, data in (
+            (".response.json", body),
+            (".request.json", json.dumps(meta).encode()),
+        ):
+            path = self._retain_dir / f"{stamp}-{digest[:12]}{suffix}"
+            write_private_file(path, data)
+
+
+@dataclass(frozen=True)
+class FirecrawlParseRequest:
+    """Bounded PDF document-parse request for Firecrawl's documented ``POST /v2/parse`` endpoint."""
+
+    pdf_bytes: bytes
+    filename: str
+    max_pages: int
+    timeout_seconds: float = 60.0
+    max_response_bytes: int = 10_000_000
+    mode: Literal["auto", "fast", "ocr"] = "auto"
+    pages: bool = True
+    blocks: bool = True
+    page_markers: bool = True
+    page_count_hint: int | None = None
+
+    def __post_init__(self) -> None:
+        if not self.pdf_bytes.startswith(b"%PDF"):
+            raise ValueError(
+                "Firecrawl /v2/parse request requires raw PDF bytes starting with %PDF"
+            )
+        if len(self.pdf_bytes) > MAX_PARSE_UPLOAD_BYTES:
+            raise ValueError(f"PDF exceeds Firecrawl /v2/parse {MAX_PARSE_UPLOAD_BYTES} byte limit")
+        if not self.filename.strip() or "/" in self.filename or "\\" in self.filename:
+            raise ValueError("filename must be a safe basename without path separators")
+        if self.max_pages < 1:
+            raise ValueError("max_pages must be at least 1")
+        if self.page_count_hint is not None and self.page_count_hint < 1:
+            raise ValueError("page_count_hint must be positive when provided")
+        if not self.max_response_bytes > 0:
+            raise ValueError("max_response_bytes must be positive")
+        if (
+            not _MIN_PROVIDER_TIMEOUT_SECONDS
+            <= self.timeout_seconds
+            <= _MAX_PROVIDER_TIMEOUT_SECONDS
+        ):
+            raise ValueError("timeout_seconds is outside Firecrawl's documented range")
+
+    @property
+    def estimated_credits(self) -> int:
+        """Worst-case documented charge: 1 credit per parsed PDF page (bounded by ``max_pages``)."""
+        pages_to_bill = (
+            min(self.page_count_hint, self.max_pages)
+            if self.page_count_hint is not None
+            else self.max_pages
+        )
+        return pages_to_bill * PDF_PARSE_CREDITS_PER_PAGE
+
+    def options_payload(self) -> dict[str, object]:
+        return {
+            "formats": ["markdown"],
+            "onlyMainContent": False,
+            "timeout": int(self.timeout_seconds * 1000),
+            "parsers": [
+                {
+                    "type": "pdf",
+                    "mode": self.mode,
+                    "maxPages": self.max_pages,
+                    "pages": self.pages,
+                    "blocks": self.blocks,
+                    "pageMarkers": self.page_markers,
+                }
+            ],
+        }
+
+
+class FirecrawlParseTransport(Protocol):
+    async def parse(self, parse_request: FirecrawlParseRequest) -> Mapping[str, Any]:
+        """Dispatch exactly one document-parse request; callers own budget and retry policy."""
+
+
+class FirecrawlParseHttpTransport:
+    """Fixed-endpoint HTTP transport for Firecrawl ``POST /v2/parse`` (multipart upload)."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        enabled: bool = False,
+        client: Any | None = None,
+        retain_dir: Path | None = None,
+    ) -> None:
+        if not api_key:
+            raise ValueError("Firecrawl API key is required")
+        self._api_key = api_key
+        self.enabled = enabled
+        self._client = client
+        self._retain_dir = retain_dir
+
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__name__}(enabled={self.enabled!r}, client={self._client is not None!r})"
+        )
+
+    async def parse(self, parse_request: FirecrawlParseRequest) -> Mapping[str, Any]:
+        if not self.enabled:
+            raise FirecrawlTransportError(
+                FetchFailureKind.POLICY_BLOCKED, "Firecrawl parse transport is disabled"
+            )
+        try:
+            import httpx
+        except ImportError as error:  # pragma: no cover
+            raise FirecrawlTransportError(
+                FetchFailureKind.UNEXPECTED_FAILURE,
+                "Firecrawl HTTP dependency is unavailable",
+            ) from error
+
+        options_json = json.dumps(
+            parse_request.options_payload(), sort_keys=True, separators=(",", ":")
+        )
+        files: dict[str, tuple[str | None, bytes | str, str]] = {
+            "file": (parse_request.filename, parse_request.pdf_bytes, "application/pdf"),
+            "options": (None, options_json, "application/json"),
+        }
+        owned_client = self._client is None
+        client = self._client or httpx.AsyncClient(follow_redirects=False)
+        try:
+            try:
+                async with client.stream(
+                    "POST",
+                    FIRECRAWL_PARSE_URL,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    files=files,
+                    timeout=httpx.Timeout(parse_request.timeout_seconds),
+                ) as response:
+                    status_code = int(response.status_code)
+                    body = await FirecrawlHttpTransport._read_bounded(
+                        cast(_ByteStream, response), parse_request.max_response_bytes
+                    )
+            except httpx.TimeoutException as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.TIMEOUT, "Firecrawl parse request timed out", retryable=True
+                ) from error
+            except httpx.HTTPError as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.UNEXPECTED_FAILURE,
+                    "Firecrawl parse transport failure",
+                    retryable=True,
+                ) from error
+            self._retain(parse_request, status_code, body)
+            if status_code < 200 or status_code >= 300:
+                raise _http_failure(status_code, _error_code(body))
+            try:
+                decoded = json.loads(body)
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.INVALID_RESPONSE, "Firecrawl parse returned malformed JSON"
+                ) from error
+            if not isinstance(decoded, dict):
+                raise FirecrawlTransportError(
+                    FetchFailureKind.INVALID_RESPONSE,
+                    "Firecrawl parse returned a non-object response",
+                )
+            return cast(Mapping[str, Any], decoded)
+        finally:
+            if owned_client:
+                await client.aclose()
+
+    def _retain(
+        self, parse_request: FirecrawlParseRequest, status_code: int, body: bytes
+    ) -> None:
+        if self._retain_dir is None:
+            return
+        if self._api_key.encode() in body:
+            raise FirecrawlTransportError(
+                FetchFailureKind.INVALID_RESPONSE,
+                "parse response contains the configured credential; retention refused",
+            )
+        self._retain_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(body).hexdigest()
+        pdf_sha = hashlib.sha256(parse_request.pdf_bytes).hexdigest()
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+        meta = {
+            "retained_at": datetime.now(UTC).isoformat(),
+            "http_status": status_code,
+            "response_sha256": digest,
+            "response_bytes": len(body),
+            "endpoint": FIRECRAWL_PARSE_URL,
+            "filename": parse_request.filename,
+            "original_pdf_sha256": pdf_sha,
+            "original_pdf_bytes": len(parse_request.pdf_bytes),
+            "options": parse_request.options_payload(),
+            "estimated_credits": parse_request.estimated_credits,
+        }
+        for suffix, data in (
+            (".parse-response.json", body),
+            (".parse-request.json", json.dumps(meta).encode()),
+        ):
+            path = self._retain_dir / f"{stamp}-{digest[:12]}{suffix}"
+            write_private_file(path, data)

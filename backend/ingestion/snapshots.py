@@ -47,7 +47,18 @@ class SnapshotService:
         if normalized_bytes != result.normalized_text.encode("utf-8"):
             raise ValueError("normalized artifact does not match the fetch result text")
         normalized_hash = hashlib.sha256(result.normalized_text.encode("utf-8")).hexdigest()
-        snapshot_id = f"snapshot:{target_id}:{normalized_hash}:{result.raw_artifact.sha256}"
+        # Local Firecrawl captures must remain distinct from hosted provider-rendered captures
+        # even when the raw HTML bytes match, so hosted extraction quotes never bind to an
+        # earlier local snapshot.
+        if (
+            result.engine == "firecrawl_local"
+            or result.evidence_fidelity == "local_rendered_html"
+        ):
+            snapshot_id = (
+                f"snapshot:{target_id}:firecrawl_local:{normalized_hash}:{result.raw_artifact.sha256}"
+            )
+        else:
+            snapshot_id = f"snapshot:{target_id}:{normalized_hash}:{result.raw_artifact.sha256}"
         existing = self.store.get_snapshot(snapshot_id)
         if existing is not None:
             return existing

@@ -53,11 +53,17 @@ from ingestion.extraction_runtime import (
     ExtractionRuntimeConfig,
 )
 from ingestion.firecrawl_transport import (
+    DEFAULT_FIRECRAWL_LOCAL_URL,
     FirecrawlHttpTransport,
+    FirecrawlLocalTransport,
+    FirecrawlParseHttpTransport,
+    FirecrawlParseTransport,
     FirecrawlScrapeRequest,
     FirecrawlTransport,
     FirecrawlTransportError,
 )
+from ingestion.newsletter_leads import import_card_radar_proposals
+from ingestion.pdf_parse import FirecrawlPdfParserService, RetainedPdfParseTransport
 from ingestion.policy import CuratorPromotion, promote_candidate_to_watch_target
 from ingestion.preflight import RobotsRules, SourcePreflight
 from ingestion.readiness import (
@@ -454,9 +460,37 @@ def run_promote_lead(
         return _lead_refusal(
             "lead_outside_policy", f"the issuer page is outside the policy: {error}"
         )
-    if any(row.get("id") == args.row_id for row in SeedRowSource(seeds_dir).table_rows(args.table)):
+    if not bool(getattr(args, "allow_existing_row", False)) and any(
+        row.get("id") == args.row_id for row in SeedRowSource(seeds_dir).table_rows(args.table)
+    ):
         return _lead_refusal(
             "insert_id_exists", f"a {args.table} row {args.row_id!r} already exists; use an update"
+        )
+    backend_choice = str(getattr(args, "backend", "manual") or "manual")
+    page_kind_raw = str(getattr(args, "page_kind", "manual_capture") or "manual_capture")
+    page_kind_choice = PageKind(page_kind_raw)
+    if backend_choice != "manual":
+        if policy.manual_only or not policy.automated_access_permitted:
+            return _lead_refusal(
+                "policy_manual_only",
+                f"policy {policy.policy_id!r} does not permit automated backend {backend_choice!r}",
+            )
+        if page_kind_choice is PageKind.MANUAL_CAPTURE:
+            return _lead_refusal(
+                "invalid_page_kind",
+                (
+                    f"automated backend {backend_choice!r} requires "
+                    "--page-kind card_page or offer_page"
+                ),
+            )
+    if (
+        page_kind_choice is not PageKind.MANUAL_CAPTURE
+        and page_kind_choice not in policy.allowed_page_classes
+    ):
+        return _lead_refusal(
+            "page_class_not_allowed",
+            f"source policy {policy.policy_id!r} does not allow page class "
+            f"{page_kind_choice.value!r}",
         )
     promoted = promote_candidate_to_watch_target(
         lead,
@@ -464,12 +498,16 @@ def run_promote_lead(
             curator_id=args.curator_id, decided_at=now(), source_policy_id=policy.policy_id
         ),
     )
-    # Phase 2 captures are manual: the document class is chosen at stage time, and review keys
-    # the manual-capture marking on this page kind. The row the curator intends to add is named.
     target = promoted.model_copy(
         update={
-            "page_kind": PageKind.MANUAL_CAPTURE,
-            "target_fact_ids": (f"candidate:{lead.id}", f"{args.table}:{args.row_id}"),
+            "page_kind": page_kind_choice,
+            "preferred_backend": backend_choice,
+            "manual_only": backend_choice == "manual",
+            "target_fact_ids": (
+                (args.row_id,)
+                if backend_choice in {"firecrawl", "firecrawl_local"}
+                else (f"candidate:{lead.id}", f"{args.table}:{args.row_id}")
+            ),
         }
     )
     stored = store.get_watch_target(target.target_id)
@@ -516,6 +554,7 @@ def run_promote_lead(
                 "status": "promoted",
                 "lead_id": lead.id,
                 "target_id": target.target_id,
+                "backend": target.preferred_backend,
                 "issuer_url": target.canonical_url,
                 "target_fact_ids": list(target.target_fact_ids),
                 "watch_target_file": str(out),
@@ -524,6 +563,135 @@ def run_promote_lead(
             sort_keys=True,
         )
     )
+    return 0
+
+
+def run_import_newsletter_leads(
+    args: argparse.Namespace,
+    *,
+    store: FinancialIngestionStore,
+    now: Callable[[], datetime],
+) -> int:
+    sources = (
+        load_discovery_sources(Path(args.discovery_sources), today=now().date())
+        if args.discovery_sources
+        else ()
+    )
+    overrides: dict[str, str] = {}
+    if args.issuer_url_map:
+        raw_map = read_structured(Path(args.issuer_url_map))
+        if not isinstance(raw_map, dict):
+            return _lead_refusal(
+                "invalid_url_map", "--issuer-url-map must be a JSON/YAML mapping"
+            )
+        overrides = {str(k): str(v) for k, v in raw_map.items()}
+    try:
+        summary = import_card_radar_proposals(
+            Path(args.proposals_file).expanduser(),
+            store=store,
+            aggregator_domains=tuple(s.domain for s in sources),
+            issuer_url_overrides=overrides,
+        )
+    except (OSError, ValueError) as error:
+        return _lead_refusal("newsletter_import_failed", str(error))
+    print(json.dumps(summary.to_dict(), indent=2, sort_keys=True))
+    return 0
+
+
+def run_list_leads(
+    args: argparse.Namespace,
+    *,
+    store: FinancialIngestionStore,
+) -> int:
+    leads = store.list_discovery_candidates()
+    if args.status:
+        leads = [lead for lead in leads if lead.status == args.status]
+    print(json.dumps([lead.model_dump(mode="json") for lead in leads], indent=2, sort_keys=True))
+    return 0
+
+
+def run_parse_pdf(
+    args: argparse.Namespace,
+    *,
+    store: FinancialIngestionStore,
+    artifacts: ContentAddressedStore,
+    environment: Mapping[str, str],
+    now: Callable[[], datetime],
+) -> int:
+    sources = (
+        load_discovery_sources(Path(args.discovery_sources), today=now().date())
+        if args.discovery_sources
+        else ()
+    )
+    aggregator_domains = tuple(source.domain for source in sources)
+    policies = load_source_policies(
+        Path(args.source_policy), aggregator_domains=aggregator_domains
+    )
+    policy = _select(policies, args.policy_id, "policy_id", args.source_policy)
+    targets = load_watchlist(
+        Path(args.watch_target),
+        policies={policy.policy_id: policy},
+        aggregator_domains=aggregator_domains,
+        allow_firecrawl=True,
+    )
+    target = _select(targets, args.target_id, "target_id", args.watch_target)
+    try:
+        transport: FirecrawlParseTransport
+        if args.live_firecrawl:
+            if args.retained_parse_response:
+                raise ValueError(
+                    "--live-firecrawl cannot be combined with --retained-parse-response"
+                )
+            if not args.confirm_no_overage:
+                raise ValueError("--live-firecrawl requires --confirm-no-overage")
+            api_key = environment.get("FIRECRAWL_API_KEY", "").strip()
+            transport = FirecrawlParseHttpTransport(
+                api_key=api_key,
+                enabled=True,
+                retain_dir=(
+                    Path(args.retain_responses_dir) if args.retain_responses_dir else None
+                ),
+            )
+        elif args.retained_parse_response:
+            transport = RetainedPdfParseTransport.from_file(Path(args.retained_parse_response))
+        else:
+            raise ValueError("supply either --retained-parse-response or --live-firecrawl")
+        control = DurableAcquisitionControl(
+            store,
+            limits=recurring_cli.control_limits(args, managed=False),
+        )
+        store.put_source_policy(policy)
+        store.put_watch_target(target)
+    except (ValidationError, ValueError) as invalid:
+        print(f"refused: invalid input: {_describe_invalid(invalid)}", file=sys.stderr)
+        return 2
+    except (OSError, ConflictingWriteError) as invalid:
+        print(f"refused: invalid input: {invalid}", file=sys.stderr)
+        return 2
+
+    service = FirecrawlPdfParserService(
+        store=store,
+        artifacts=artifacts,
+        control=control,
+        transport=transport,
+        enabled=True,
+        run_id=args.run_id,
+        now=now,
+    )
+    outcome = service.parse_retained_pdf_sync(
+        pdf_path=Path(args.pdf).expanduser(),
+        target=target,
+        policy=policy,
+        client_event_id=args.client_event_id,
+        max_pages=args.max_pages,
+        max_bytes=args.max_bytes,
+        mode=args.mode,
+        timeout_seconds=args.timeout_seconds,
+    )
+    print(json.dumps(outcome.to_dict(), indent=2, sort_keys=True))
+    if outcome.state != "completed":
+        print(f"refused: {outcome.state}: {outcome.diagnostic}", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -678,7 +846,7 @@ def run_stage_capture(
         store=store,
         artifacts=artifacts,
         seeds_dir=seeds_dir,
-        capture_path=Path(args.capture),
+        capture_path=Path(args.capture) if args.capture else None,
         policy=policy,
         target=target,
         extraction=extraction,
@@ -689,6 +857,7 @@ def run_stage_capture(
         ),
         aggregator_domains=aggregator_domains,
         captured_at=args.captured_at,
+        existing_snapshot_id=getattr(args, "existing_snapshot_id", None),
     )
     print(outcome.model_dump_json(indent=2))
     if outcome.status != "staged":
@@ -775,11 +944,17 @@ def _build_cli_transport_and_robots(
     FirecrawlTransport | Callable[[WatchTarget, SourcePolicyRecord], FirecrawlTransport],
     RobotsRules | None,
 ]:
+    live_network = bool(getattr(args, "live_firecrawl", False)) or bool(
+        getattr(args, "firecrawl_local", False)
+    )
     robots: RobotsRules | None = None
     if getattr(args, "robots_file", None):
         robots = RobotsRules.parse(Path(args.robots_file).read_text(encoding="utf-8"))
-    elif not getattr(args, "live_firecrawl", False):
+    elif not live_network:
         robots = RobotsRules.parse("User-agent: *\nAllow: /\n")
+
+    if bool(getattr(args, "firecrawl_local", False)) and getattr(args, "robots_file", None) is None:
+        raise ValueError("--firecrawl-local requires --robots-file for offline robots preflight")
 
     if getattr(args, "live_firecrawl", False):
         if getattr(args, "retained_capture", None) or getattr(
@@ -842,6 +1017,78 @@ def _build_cli_transport_and_robots(
     return _UnconfiguredFirecrawlTransport(), robots
 
 
+def _build_cli_local_transport(
+    args: argparse.Namespace,
+    *,
+    environment: Mapping[str, str],
+) -> tuple[
+    FirecrawlTransport | Callable[[WatchTarget, SourcePolicyRecord], FirecrawlTransport] | None,
+    bool,
+]:
+    local_manifest = getattr(args, "retained_local_manifest", None)
+    if local_manifest is not None:
+        raw_manifest = read_structured(Path(local_manifest))
+        if not isinstance(raw_manifest, dict):
+            raise ValueError("--retained-local-manifest must be a mapping of target_id to path")
+        cached: dict[str, RetainedCaptureTransport] = {}
+
+        def _from_local_manifest(
+            target: WatchTarget, _policy: SourcePolicyRecord
+        ) -> FirecrawlTransport:
+            if target.target_id not in raw_manifest:
+                return _UnconfiguredFirecrawlTransport()
+            if target.target_id not in cached:
+                cached[target.target_id] = RetainedCaptureTransport.from_file(
+                    Path(str(raw_manifest[target.target_id])),
+                    canonical_url=target.canonical_url,
+                    credits_cost=0,
+                    cache_state="retained_local_capture",
+                )
+            return cached[target.target_id]
+
+        return _from_local_manifest, True
+
+    local_capture = getattr(args, "retained_local_capture", None)
+    if local_capture is not None:
+        capture_path = Path(local_capture)
+        cached_single: dict[str, RetainedCaptureTransport] = {}
+
+        def _single_local(target: WatchTarget, _policy: SourcePolicyRecord) -> FirecrawlTransport:
+            if target.target_id not in cached_single:
+                cached_single[target.target_id] = RetainedCaptureTransport.from_file(
+                    capture_path,
+                    canonical_url=target.canonical_url,
+                    credits_cost=0,
+                    cache_state="retained_local_capture",
+                )
+            return cached_single[target.target_id]
+
+        return _single_local, True
+
+    if bool(getattr(args, "firecrawl_local", False)):
+        base_url = str(
+            getattr(args, "firecrawl_local_url", None) or DEFAULT_FIRECRAWL_LOCAL_URL
+        )
+        token = getattr(args, "firecrawl_local_token", None) or environment.get(
+            "FIRECRAWL_LOCAL_TOKEN"
+        )
+        retain_dir = (
+            Path(args.retain_responses_dir)
+            if getattr(args, "retain_responses_dir", None)
+            else None
+        )
+        return (
+            FirecrawlLocalTransport(
+                base_url=base_url,
+                enabled=True,
+                token=token,
+                retain_dir=retain_dir,
+            ),
+            True,
+        )
+    return None, False
+
+
 def run_acquire(
     args: argparse.Namespace,
     *,
@@ -886,23 +1133,35 @@ def run_acquire(
         wiring = recurring_cli.build_welcome_wiring(args, seeds_dir=seeds_dir)
         ext_by_target = {**ext_by_target, **wiring.ext_by_target}
         transport, default_robots = _build_cli_transport_and_robots(args, environment=environment)
+        local_transport, local_enabled = _build_cli_local_transport(args, environment=environment)
         control = _build_cli_control(args, store)
     except (ValidationError, ValueError) as invalid:
         print(f"refused: invalid input: {_describe_invalid(invalid)}", file=sys.stderr)
         return 2
 
+    hosted_configured = not isinstance(transport, _UnconfiguredFirecrawlTransport)
+    hosted_enabled = not bool(getattr(args, "disable_firecrawl", False))
+    hosted_extract = (
+        hosted_enabled
+        and hosted_configured
+        and not bool(getattr(args, "disable_hosted_extraction", False))
+    )
     acquisition_service = DurableAcquisitionService(
         store=store,
         artifacts=artifacts,
         control=control,
         transport=transport,
+        local_transport=local_transport,
         extraction_config=ext_config,
         extraction_configs_by_target=ext_by_target,
         welcome_targets=wiring.targets,
         published_welcome_rows=wiring.published_rows,
         seeds_dir=seeds_dir,
         default_robots=default_robots,
-        firecrawl_enabled=not bool(getattr(args, "disable_firecrawl", False)),
+        firecrawl_enabled=hosted_enabled,
+        firecrawl_local_enabled=local_enabled,
+        allow_cloud_check_fallback=bool(getattr(args, "allow_cloud_check_fallback", False)),
+        hosted_extraction_enabled=hosted_extract,
         estimated_credits=args.estimated_credits,
         max_bytes=args.max_bytes,
         max_pages=args.max_pages,
@@ -960,23 +1219,35 @@ def run_refresh_due(
         wiring = recurring_cli.build_welcome_wiring(args, seeds_dir=seeds_dir)
         ext_by_target = {**ext_by_target, **wiring.ext_by_target}
         transport, default_robots = _build_cli_transport_and_robots(args, environment=environment)
+        local_transport, local_enabled = _build_cli_local_transport(args, environment=environment)
         control = _build_cli_control(args, store)
     except (ValidationError, ValueError) as invalid:
         print(f"refused: invalid input: {_describe_invalid(invalid)}", file=sys.stderr)
         return 2
 
+    hosted_configured = not isinstance(transport, _UnconfiguredFirecrawlTransport)
+    hosted_enabled = not bool(getattr(args, "disable_firecrawl", False))
+    hosted_extract = (
+        hosted_enabled
+        and hosted_configured
+        and not bool(getattr(args, "disable_hosted_extraction", False))
+    )
     acquisition_service = DurableAcquisitionService(
         store=store,
         artifacts=artifacts,
         control=control,
         transport=transport,
+        local_transport=local_transport,
         extraction_config=ext_config,
         extraction_configs_by_target=ext_by_target,
         welcome_targets=wiring.targets,
         published_welcome_rows=wiring.published_rows,
         seeds_dir=seeds_dir,
         default_robots=default_robots,
-        firecrawl_enabled=not bool(getattr(args, "disable_firecrawl", False)),
+        firecrawl_enabled=hosted_enabled,
+        firecrawl_local_enabled=local_enabled,
+        allow_cloud_check_fallback=bool(getattr(args, "allow_cloud_check_fallback", False)),
+        hosted_extraction_enabled=hosted_extract,
         estimated_credits=args.estimated_credits,
         max_bytes=args.max_bytes,
         max_pages=args.max_pages,
@@ -1053,6 +1324,16 @@ def run_apply_command(args: argparse.Namespace, applier: ControlledApplier) -> i
     return 0
 
 
+def _add_local_firecrawl_arguments(cmd: argparse.ArgumentParser) -> None:
+    cmd.add_argument("--firecrawl-local", action="store_true", default=False)
+    cmd.add_argument("--firecrawl-local-url", default=DEFAULT_FIRECRAWL_LOCAL_URL)
+    cmd.add_argument("--firecrawl-local-token", default=None)
+    cmd.add_argument("--retained-local-capture", default=None)
+    cmd.add_argument("--retained-local-manifest", default=None)
+    cmd.add_argument("--allow-cloud-check-fallback", action="store_true", default=False)
+    cmd.add_argument("--disable-hosted-extraction", action="store_true", default=False)
+
+
 def _add_refresh_arguments(refresh_cmd: argparse.ArgumentParser, *, prefix_required: bool) -> None:
     refresh_cmd.add_argument("--data-dir", default=None)
     refresh_cmd.add_argument("--seeds-dir", default=None)
@@ -1085,6 +1366,7 @@ def _add_refresh_arguments(refresh_cmd: argparse.ArgumentParser, *, prefix_requi
     refresh_cmd.add_argument("--max-bytes", type=int, default=StageLimits.max_bytes)
     refresh_cmd.add_argument("--max-pages", type=int, default=StageLimits.max_pages)
     refresh_cmd.add_argument("--timeout-seconds", type=int, default=StageLimits.timeout_seconds)
+    _add_local_firecrawl_arguments(refresh_cmd)
     recurring_cli.add_arguments(refresh_cmd)
 
 
@@ -1155,7 +1437,8 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
     stage = sub.add_parser("stage-capture")
     stage.add_argument("--data-dir", default=None)
     stage.add_argument("--seeds-dir", default=None)
-    stage.add_argument("--capture", required=True)
+    stage.add_argument("--capture", default=None)
+    stage.add_argument("--existing-snapshot-id", default=None)
     stage.add_argument("--source-policy", required=True)
     stage.add_argument("--policy-id", default=None)
     stage.add_argument("--watch-target", required=True)
@@ -1191,6 +1474,54 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
     promote.add_argument("--table", default="cards")
     promote.add_argument("--row-id", required=True)
     promote.add_argument("--out", required=True)
+    promote.add_argument(
+        "--backend",
+        choices=("manual", "local", "firecrawl", "firecrawl_local"),
+        default="manual",
+    )
+    promote.add_argument(
+        "--page-kind",
+        choices=("manual_capture", "card_page", "offer_page"),
+        default="manual_capture",
+    )
+    promote.add_argument("--allow-existing-row", action="store_true", default=False)
+    import_nl = sub.add_parser("import-newsletter-leads")
+    import_nl.add_argument("--data-dir", default=None)
+    import_nl.add_argument("--seeds-dir", default=None)
+    import_nl.add_argument("--proposals-file", required=True)
+    import_nl.add_argument("--discovery-sources", default=None)
+    import_nl.add_argument("--issuer-url-map", default=None)
+    list_leads_cmd = sub.add_parser("list-leads")
+    list_leads_cmd.add_argument("--data-dir", default=None)
+    list_leads_cmd.add_argument("--seeds-dir", default=None)
+    list_leads_cmd.add_argument(
+        "--status", choices=("pending", "promoted", "rejected", "duplicate"), default=None
+    )
+    parse_pdf_cmd = sub.add_parser("parse-pdf")
+    parse_pdf_cmd.add_argument("--data-dir", default=None)
+    parse_pdf_cmd.add_argument("--seeds-dir", default=None)
+    parse_pdf_cmd.add_argument("--pdf", required=True)
+    parse_pdf_cmd.add_argument("--source-policy", required=True)
+    parse_pdf_cmd.add_argument("--policy-id", default=None)
+    parse_pdf_cmd.add_argument("--watch-target", required=True)
+    parse_pdf_cmd.add_argument("--target-id", default=None)
+    parse_pdf_cmd.add_argument("--discovery-sources", default=None)
+    parse_pdf_cmd.add_argument("--client-event-id", required=True)
+    parse_pdf_cmd.add_argument("--max-pages", type=int, default=10)
+    parse_pdf_cmd.add_argument("--max-bytes", type=int, default=StageLimits.max_bytes)
+    parse_pdf_cmd.add_argument("--mode", choices=("auto", "fast", "ocr"), default="auto")
+    parse_pdf_cmd.add_argument("--timeout-seconds", type=int, default=60)
+    parse_pdf_cmd.add_argument("--retained-parse-response", default=None)
+    parse_pdf_cmd.add_argument("--live-firecrawl", action="store_true", default=False)
+    parse_pdf_cmd.add_argument("--retain-responses-dir", default=None)
+    parse_pdf_cmd.add_argument("--confirm-no-overage", action="store_true", default=False)
+    parse_pdf_cmd.add_argument("--per-request-credits", type=int, default=10)
+    parse_pdf_cmd.add_argument("--per-run-credits", type=int, default=10)
+    parse_pdf_cmd.add_argument("--per-month-credits", type=int, default=20)
+    parse_pdf_cmd.add_argument("--pricing-version", default="firecrawl-v2-parse-2026-12")
+    parse_pdf_cmd.add_argument("--run-id", default="firecrawl-pdf-parse")
+    parse_pdf_cmd.add_argument("--lifetime-credits", type=int, default=None)
+    parse_pdf_cmd.add_argument("--opening-credits-used", type=int, default=0)
     check = sub.add_parser("check-config")
     check.add_argument("--source-policies", default=None)
     check.add_argument("--discovery-sources", default=None)
@@ -1232,6 +1563,7 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
     acquire_cmd.add_argument("--max-bytes", type=int, default=StageLimits.max_bytes)
     acquire_cmd.add_argument("--max-pages", type=int, default=StageLimits.max_pages)
     acquire_cmd.add_argument("--timeout-seconds", type=int, default=StageLimits.timeout_seconds)
+    _add_local_firecrawl_arguments(acquire_cmd)
     refresh_cmd = sub.add_parser("refresh-due")
     _add_refresh_arguments(refresh_cmd, prefix_required=True)
     recurring_cmd = sub.add_parser("recurring-run")
@@ -1305,6 +1637,24 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
                 args,
                 store=store,
                 seeds_dir=Path(args.seeds_dir) if args.seeds_dir else SEEDS_DIR,
+                now=now,
+            )
+        except ConfigValidationError as error:
+            return _config_refusal(error)
+    if args.command == "import-newsletter-leads":
+        try:
+            return run_import_newsletter_leads(args, store=store, now=now)
+        except ConfigValidationError as error:
+            return _config_refusal(error)
+    if args.command == "list-leads":
+        return run_list_leads(args, store=store)
+    if args.command == "parse-pdf":
+        try:
+            return run_parse_pdf(
+                args,
+                store=store,
+                artifacts=service.artifacts,
+                environment=environment,
                 now=now,
             )
         except ConfigValidationError as error:

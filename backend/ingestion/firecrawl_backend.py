@@ -9,7 +9,7 @@ import re
 import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import urlsplit
 
 from ingestion.acquisition import AcquisitionControl
@@ -27,6 +27,7 @@ from ingestion.firecrawl_transport import (
     HTML_SCRAPE_CREDITS,
     JSON_EXTRACTION_EXTRA_CREDITS,
     FirecrawlHttpTransport,
+    FirecrawlLocalTransport,
     FirecrawlScrapeRequest,
     FirecrawlTransport,
     FirecrawlTransportError,
@@ -94,6 +95,11 @@ class FirecrawlBackend:
 
     backend_name = "firecrawl"
     backend_version = "v2-scrape-html"
+    evidence_fidelity: Literal["provider_rendered_html", "local_rendered_html"] = (
+        "provider_rendered_html"
+    )
+    envelope_schema = "tripwise.firecrawl-provider-envelope/v1"
+    is_local_backend = False
 
     def __init__(
         self,
@@ -167,11 +173,14 @@ class FirecrawlBackend:
                 decision.failure_kind or FetchFailureKind.POLICY_BLOCKED,
                 decision.diagnostic or "Firecrawl preflight blocked",
             )
-        if isinstance(self.transport, FirecrawlHttpTransport) and self.control is None:
+        if (
+            isinstance(self.transport, (FirecrawlHttpTransport, FirecrawlLocalTransport))
+            and self.control is None
+        ):
             return _failure(
                 request.request_id,
                 FetchFailureKind.POLICY_BLOCKED,
-                "Firecrawl live transport requires durable acquisition control",
+                "Firecrawl transport requires durable acquisition control",
             )
 
         control = self.control
@@ -279,6 +288,34 @@ class FirecrawlBackend:
             return _failure(
                 request.request_id, FetchFailureKind.INVALID_RESPONSE, "Firecrawl omitted data"
             ), None
+        if self.is_local_backend:
+            if (
+                response.get("source") == "firecrawl-cloud"
+                or data.get("source") == "firecrawl-cloud"
+                or (_mapping(data.get("metadata")) or {}).get("source") == "firecrawl-cloud"
+            ):
+                return (
+                    _failure(
+                        request.request_id,
+                        FetchFailureKind.POLICY_BLOCKED,
+                        "Firecrawl Local response indicates cloud fallback; refused",
+                    ),
+                    0,
+                )
+            meta_obj = _mapping(data.get("metadata")) or {}
+            if (
+                response.get("blocked") is True
+                or data.get("blocked") is True
+                or meta_obj.get("blocked") is True
+            ):
+                return (
+                    _failure(
+                        request.request_id,
+                        FetchFailureKind.POLICY_BLOCKED,
+                        "Firecrawl Local reported that the target refused local collection",
+                    ),
+                    0,
+                )
         raw_html = data.get("rawHtml")
         if not isinstance(raw_html, str) or not raw_html:
             return (
@@ -392,12 +429,12 @@ class FirecrawlBackend:
             )
         raw_ref = self.artifacts.put(raw_data, media_type=normalized_type)
         normalized_ref = self.artifacts.put(normalized.encode("utf-8"), media_type="text/plain")
-        credits_cost = self._credits(data)
-        envelope_payload = {
-            "schema": "tripwise.firecrawl-provider-envelope/v1",
+        credits_cost = 0 if self.is_local_backend else self._credits(data)
+        envelope_payload: dict[str, Any] = {
+            "schema": self.envelope_schema,
             "engine": self.backend_name,
             "engine_version": self.backend_version,
-            "evidence_fidelity": "provider_rendered_html",
+            "evidence_fidelity": self.evidence_fidelity,
             "is_original_issuer_http_bytes": False,
             "complete_redirect_chain_available": False,
             "requested_url": requested_url,
@@ -417,6 +454,11 @@ class FirecrawlBackend:
                 metadata.get("cachedAt") if isinstance(metadata.get("cachedAt"), str) else None
             ),
         }
+        if self.is_local_backend:
+            envelope_payload["cloud_fallback_disabled"] = True
+            envelope_payload["local_source"] = (
+                metadata.get("source") if isinstance(metadata.get("source"), str) else "local"
+            )
         if self.json_extraction is not None:
             extracted = data.get("json")
             warning = data.get("warning")
@@ -441,7 +483,7 @@ class FirecrawlBackend:
                 rendered_html_artifact=raw_ref,
                 provider_envelope_artifact=envelope_ref,
                 normalized_artifact=normalized_ref,
-                evidence_fidelity="provider_rendered_html",
+                evidence_fidelity=self.evidence_fidelity,
                 normalized_text=normalized,
                 engine=self.backend_name,
                 engine_version=self.backend_version,
@@ -506,3 +548,57 @@ class FirecrawlBackend:
             if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                 return value
         return None
+
+
+class FirecrawlLocalBackend(FirecrawlBackend):
+    """Narrowly scoped local Firecrawl backend (``firecrawl-local serve``, ``FIRECRAWL_CLOUD=off``).
+
+    Distinguishes locally collected evidence (``evidence_fidelity="local_rendered_html"``)
+    from hosted provider-rendered HTML, reserves 0 cloud credits while preserving durable
+    rate-limit/idempotency/audit controls, and refuses hosted JSON extraction.
+    """
+
+    backend_name = "firecrawl_local"
+    backend_version = "v2-local-scrape-html"
+    evidence_fidelity: Literal["provider_rendered_html", "local_rendered_html"] = (
+        "local_rendered_html"
+    )
+    envelope_schema = "tripwise.firecrawl-local-envelope/v1"
+    is_local_backend = True
+
+    def __init__(
+        self,
+        *,
+        artifacts: ContentAddressedStore,
+        policy: SourcePolicyRecord,
+        transport: FirecrawlTransport,
+        robots: RobotsRules | None = None,
+        preflight: SourcePreflight | None = None,
+        control: AcquisitionControl | None = None,
+        enabled: bool = False,
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        from ingestion.firecrawl_transport import FirecrawlHttpTransport
+
+        if isinstance(transport, FirecrawlHttpTransport):
+            raise TypeError("FirecrawlLocalBackend cannot use hosted FirecrawlHttpTransport")
+        super().__init__(
+            artifacts=artifacts,
+            policy=policy,
+            transport=transport,
+            robots=robots,
+            preflight=preflight,
+            control=control,
+            enabled=enabled,
+            estimated_credits=0,
+            json_extraction=None,
+            now=now,
+        )
+
+    @staticmethod
+    def _credits(data: Mapping[str, Any]) -> int | None:
+        return 0
+
+    def _request_policy_hash(self) -> str:
+        base = _policy_hash(self.policy)
+        return hashlib.sha256(f"{base}:backend:firecrawl_local".encode()).hexdigest()
