@@ -376,6 +376,9 @@ class DurableAcquisitionService:
         control: DurableAcquisitionControl,
         transport: FirecrawlTransport
         | Callable[[WatchTarget, SourcePolicyRecord], FirecrawlTransport],
+        local_transport: FirecrawlTransport
+        | Callable[[WatchTarget, SourcePolicyRecord], FirecrawlTransport]
+        | None = None,
         extraction_config: ExtractionRuntimeConfig | None = None,
         extraction_configs_by_target: Mapping[str, ExtractionRuntimeConfig] | None = None,
         welcome_targets: Mapping[str, WelcomeTargetConfig] | None = None,
@@ -386,6 +389,9 @@ class DurableAcquisitionService:
         default_robots: RobotsRules | None = None,
         preflight: SourcePreflight | None = None,
         firecrawl_enabled: bool = False,
+        firecrawl_local_enabled: bool = False,
+        allow_cloud_check_fallback: bool = False,
+        hosted_extraction_enabled: bool | None = None,
         source_spacing: Callable[[float], Awaitable[None]] | None = None,
         estimated_credits: int = 1,
         max_bytes: int = 2_000_000,
@@ -399,6 +405,7 @@ class DurableAcquisitionService:
         self.artifacts = artifacts
         self.control = control
         self._transport = transport
+        self._local_transport = local_transport
         self.extraction_config = extraction_config or ExtractionRuntimeConfig(
             mode=ExtractionMode.DISABLED
         )
@@ -411,6 +418,11 @@ class DurableAcquisitionService:
         self.default_robots = default_robots
         self.preflight = preflight or SourcePreflight()
         self.firecrawl_enabled = firecrawl_enabled
+        self.firecrawl_local_enabled = firecrawl_local_enabled
+        self.allow_cloud_check_fallback = allow_cloud_check_fallback
+        self.hosted_extraction_enabled = (
+            firecrawl_enabled if hosted_extraction_enabled is None else hosted_extraction_enabled
+        )
         self.source_spacing: Callable[[float], Awaitable[None]] = source_spacing or asyncio.sleep
         self.estimated_credits = estimated_credits
         self.max_bytes = max_bytes
@@ -426,8 +438,14 @@ class DurableAcquisitionService:
         return f"acq:{target_id}:{digest}"
 
     def _resolve_transport(
-        self, target: WatchTarget, policy: SourcePolicyRecord
-    ) -> FirecrawlTransport:
+        self, target: WatchTarget, policy: SourcePolicyRecord, *, use_local: bool = False
+    ) -> FirecrawlTransport | None:
+        if use_local:
+            if self._local_transport is None:
+                return None
+            if callable(self._local_transport):
+                return self._local_transport(target, policy)
+            return self._local_transport
         if callable(self._transport):
             return self._transport(target, policy)
         return self._transport
@@ -458,21 +476,63 @@ class DurableAcquisitionService:
         if not event_key:
             raise ValueError("client_event_id must not be blank")
         ext_config = self._resolve_extraction_config(target_id)
+        target = self.store.get_watch_target(target_id)
+        use_local_check = target is not None and target.preferred_backend == "firecrawl_local"
         if (
             target_id not in self.welcome_targets
             or ext_config.mode is not ExtractionMode.FIRECRAWL_MANAGED
         ):
-            single = await self._acquire_once(target_id, client_event_id=event_key)
+            single = await self._acquire_once(
+                target_id, client_event_id=event_key, use_local=use_local_check
+            )
             dispatched = not single.replayed_fetch and single.state in {"completed", "unchanged"}
             return replace(
                 single,
                 request_ids=(single.request_id,),
-                credits_reserved=self.estimated_credits if dispatched else 0,
+                credits_reserved=(0 if use_local_check else self.estimated_credits)
+                if dispatched
+                else 0,
             )
         check = await self._acquire_once(
-            target_id, client_event_id=event_key, phase="check", request_suffix=":check"
+            target_id,
+            client_event_id=event_key,
+            phase="check",
+            request_suffix=":check",
+            use_local=use_local_check,
         )
         if check.state != "completed" or check.snapshot_id is None:
+            if (
+                use_local_check
+                and self.allow_cloud_check_fallback
+                and self.firecrawl_enabled
+                and check.state == "failed"
+            ):
+                fallback_policy = (
+                    None
+                    if target is None
+                    else self.store.get_source_policy(target.source_policy_id)
+                )
+                if fallback_policy is not None:
+                    await self.source_spacing(float(fallback_policy.minimum_delay_seconds) + 1.0)
+                cloud_check = await self._acquire_once(
+                    target_id,
+                    client_event_id=event_key,
+                    phase="check",
+                    request_suffix=":check:cloud_fallback",
+                    use_local=False,
+                )
+                if cloud_check.state != "completed" or cloud_check.snapshot_id is None:
+                    return replace(
+                        cloud_check,
+                        request_ids=(*check.request_ids, *cloud_check.request_ids),
+                    )
+                check = replace(
+                    cloud_check,
+                    request_ids=(*check.request_ids, *cloud_check.request_ids),
+                )
+            else:
+                return check
+        if check.snapshot_id is None:
             return check
         extract_id = self.request_id_for(target_id, client_event_id=f"{event_key}:extract")
         prior_extract = self.control.status(extract_id)
@@ -493,7 +553,16 @@ class DurableAcquisitionService:
                     "no extraction was requested"
                 ),
             )
-        target = self.store.get_watch_target(target_id)
+        if use_local_check and not self.hosted_extraction_enabled:
+            return replace(
+                check,
+                state="completed",
+                extraction_status="extraction_pending",
+                diagnostic=(
+                    "local change check detected new or changed relevant terms; "
+                    "hosted JSON extraction is disabled and was not dispatched"
+                ),
+            )
         policy = None if target is None else self.store.get_source_policy(target.source_policy_id)
         if prior_extract is None and policy is not None:
             await self.source_spacing(float(policy.minimum_delay_seconds) + 1.0)
@@ -506,6 +575,7 @@ class DurableAcquisitionService:
             phase="extract",
             request_suffix=":extract",
             baseline=baseline,
+            use_local=False,
         )
         return replace(
             extracted,
@@ -521,6 +591,7 @@ class DurableAcquisitionService:
         phase: Literal["single", "check", "extract"] = "single",
         request_suffix: str = "",
         baseline: SnapshotBundle | None = None,
+        use_local: bool = False,
     ) -> AcquisitionResultRecord:
         event_key = client_event_id.strip()
         if not event_key:
@@ -534,11 +605,14 @@ class DurableAcquisitionService:
             and welcome is not None
             and ext_config.mode is ExtractionMode.FIRECRAWL_MANAGED
         )
-        credits = (
-            max(self.estimated_credits, HTML_SCRAPE_CREDITS + JSON_EXTRACTION_EXTRA_CREDITS)
-            if managed
-            else self.estimated_credits
-        )
+        if use_local:
+            credits = 0
+        else:
+            credits = (
+                max(self.estimated_credits, HTML_SCRAPE_CREDITS + JSON_EXTRACTION_EXTRA_CREDITS)
+                if managed
+                else self.estimated_credits
+            )
         request_timeout = max(self.timeout_seconds, 60) if managed else self.timeout_seconds
 
         target = self.store.get_watch_target(target_id)
@@ -557,7 +631,7 @@ class DurableAcquisitionService:
         if (
             target.status != "active"
             or target.manual_only
-            or target.preferred_backend != "firecrawl"
+            or target.preferred_backend not in {"firecrawl", "firecrawl_local"}
         ):
             return AcquisitionResultRecord(
                 state="blocked",
@@ -642,20 +716,50 @@ class DurableAcquisitionService:
             forced_freshness=self.forced_freshness,
             run_id=self.run_id,
         )
-        from ingestion.firecrawl_backend import FirecrawlBackend
+        from ingestion.firecrawl_backend import FirecrawlBackend, FirecrawlLocalBackend
 
-        backend = FirecrawlBackend(
-            artifacts=self.artifacts,
-            policy=policy,
-            transport=self._resolve_transport(target, policy),
-            robots=self._resolve_robots(policy),
-            preflight=self.preflight,
-            control=self.control,
-            enabled=self.firecrawl_enabled,
-            estimated_credits=credits,
-            json_extraction=welcome_json_extraction() if managed else None,
-            now=self.now,
-        )
+        backend: FirecrawlBackend
+        attempt_backend: Literal["firecrawl", "firecrawl_local"]
+        if use_local:
+            local_tx = self._resolve_transport(target, policy, use_local=True)
+            if local_tx is None:
+                return AcquisitionResultRecord(
+                    state="blocked",
+                    snapshot_id=None,
+                    proposal_ids=(),
+                    target_id=target.target_id,
+                    request_id=request_id,
+                    client_event_id=client_event_id,
+                    operator_outcome="blocked_by_budget_or_delay",
+                    diagnostic="local Firecrawl transport is not configured",
+                )
+            backend = FirecrawlLocalBackend(
+                artifacts=self.artifacts,
+                policy=policy,
+                transport=local_tx,
+                robots=self._resolve_robots(policy),
+                preflight=self.preflight,
+                control=self.control,
+                enabled=self.firecrawl_local_enabled,
+                now=self.now,
+            )
+            attempt_backend = "firecrawl_local"
+        else:
+            hosted_tx = self._resolve_transport(target, policy, use_local=False)
+            assert hosted_tx is not None
+            backend = FirecrawlBackend(
+                artifacts=self.artifacts,
+                policy=policy,
+                transport=hosted_tx,
+                robots=self._resolve_robots(policy),
+                preflight=self.preflight,
+                control=self.control,
+                enabled=self.hosted_extraction_enabled if managed else self.firecrawl_enabled,
+                estimated_credits=credits,
+                json_extraction=welcome_json_extraction() if managed else None,
+                now=self.now,
+            )
+            attempt_backend = "firecrawl"
         result = await backend.fetch(fetch_request)
         post_status = self.control.status(request_id)
         started_at = post_status.reserved_at if post_status is not None else self.now()
@@ -715,7 +819,7 @@ class DurableAcquisitionService:
                 failed_attempt = FetchAttempt(
                     attempt_id=f"attempt:{request_id}",
                     request_id=request_id,
-                    backend="firecrawl",
+                    backend=attempt_backend,
                     backend_version=backend.backend_version,
                     started_at=started_at,
                     ended_at=ended_at,
@@ -774,7 +878,7 @@ class DurableAcquisitionService:
         attempt = FetchAttempt(
             attempt_id=f"attempt:{request_id}",
             request_id=request_id,
-            backend="firecrawl",
+            backend=attempt_backend,
             backend_version=backend.backend_version,
             started_at=started_at,
             ended_at=ended_at,

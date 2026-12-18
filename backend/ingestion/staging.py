@@ -31,6 +31,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import re
 import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -59,6 +60,7 @@ from ingestion.contracts import (
     PageKind,
     SnapshotBundle,
     SourcePolicyRecord,
+    TableCellRef,
     WatchTarget,
 )
 from ingestion.diff import diff_text
@@ -165,6 +167,7 @@ class ExtractionRecord(BaseModel):
     occurrence: int | None = Field(default=None, ge=1)
     offset: int | None = Field(default=None, ge=0)
     page: int | None = Field(default=None, ge=1)
+    table_cell: TableCellRef | None = None
 
     @field_validator("raw_value", mode="before")
     @classmethod
@@ -331,6 +334,26 @@ def _context(text: str, start: int, length: int) -> str:
 PageSegments = dict[int, tuple[int, int]]
 
 
+_PAGE_MARKER_RE = re.compile(r"^<!-- page (\d+) -->$", re.MULTILINE)
+
+
+def _envelope_page_segments(canonical: str) -> PageSegments | None:
+    matches = list(_PAGE_MARKER_RE.finditer(canonical))
+    if not matches:
+        return None
+    segments: PageSegments = {}
+    for idx, match in enumerate(matches):
+        page_num = int(match.group(1))
+        start = match.end()
+        if start < len(canonical) and canonical[start] == "\n":
+            start += 1
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(canonical)
+        while end > start and canonical[end - 1] == "\n":
+            end -= 1
+        segments[page_num] = (start, end)
+    return segments or None
+
+
 def _pdf_page_segments(
     data: bytes, canonical: str, *, up_to: int, max_chars: int
 ) -> PageSegments | None:
@@ -466,7 +489,7 @@ def _event_id(
     current_row_hash: str,
     curator_id: str,
     summary: str,
-    fields: dict[str, tuple[str, list[tuple[int, int, int | None]]]],
+    fields: dict[str, tuple[str, list[tuple[Any, ...]]]],
 ) -> str:
     """The idempotency key covers the extraction itself, which FI2's request fingerprint omits.
 
@@ -545,6 +568,7 @@ def _precheck(
     extraction: CuratorExtraction,
     document_class: PageKind,
     aggregator_domains: Iterable[str],
+    existing_snapshot_id: str | None = None,
 ) -> list[StageRefusal]:
     """Everything that can be refused before any file is read or any record is written."""
     refusals: list[StageRefusal] = []
@@ -573,7 +597,7 @@ def _precheck(
                 f"policy is {policy.policy_id!r}",
             )
         )
-    if (
+    if existing_snapshot_id is None and (
         target.page_kind is not PageKind.MANUAL_CAPTURE
         or target.preferred_backend != "manual"
         or not target.manual_only
@@ -656,7 +680,7 @@ def stage_capture(
     store: FinancialIngestionStore,
     artifacts: ContentAddressedStore,
     seeds_dir: Path,
-    capture_path: Path,
+    capture_path: Path | None,
     policy: SourcePolicyRecord,
     target: WatchTarget,
     extraction: CuratorExtraction,
@@ -665,6 +689,7 @@ def stage_capture(
     limits: StageLimits | None = None,
     aggregator_domains: Iterable[str] = (),
     captured_at: datetime | None = None,
+    existing_snapshot_id: str | None = None,
 ) -> StageOutcome:
     """Stage one local capture and its curator-authored extraction. See the module docstring.
 
@@ -692,6 +717,7 @@ def stage_capture(
         extraction=extraction,
         document_class=document_class,
         aggregator_domains=aggregator_domains,
+        existing_snapshot_id=existing_snapshot_id,
     )
     if captured_at is not None and (
         captured_at.tzinfo is None or captured_at.utcoffset() is None or captured_at > now()
@@ -798,110 +824,176 @@ def stage_capture(
     if refusals:
         return refused(refusals)
 
-    # --- 2. Read the capture, then record the supplied source description and snapshot. ------
-    request = FetchRequest(
-        request_id=f"stage:{target.target_id}",
-        canonical_url=target.canonical_url,
-        source_policy_id=policy.policy_id,
-        evidence_kind="tnc_pdf" if document_class is PageKind.TNC_PDF else "official_page",
-        page_class=document_class,
-        max_bytes=limits.max_bytes,
-        max_pages=limits.max_pages,
-        timeout_seconds=limits.timeout_seconds,
-        run_id=f"stage-run:{target.target_id}",
-    )
-    result = asyncio.run(
-        ManualUploadBackend(capture_path, artifacts=artifacts, policy=policy).fetch(request)
-    )
-    if result.failure is not None:
-        return refused(
-            [
-                _refusal(
-                    StageRefusalCode.CAPTURE_REJECTED,
-                    f"{result.failure.kind.value}: {result.failure.diagnostic}",
-                )
-            ]
-        )
-    if result.raw_artifact is None or result.normalized_artifact is None:
-        return refused(
-            [_refusal(StageRefusalCode.CAPTURE_REJECTED, "the capture produced no content")]
-        )
-    is_pdf = is_pdf_media_type(result.raw_artifact.media_type)
-    if is_pdf != (document_class is PageKind.TNC_PDF):
-        return refused(
-            [
-                _refusal(
-                    StageRefusalCode.DOCUMENT_CLASS_MISMATCH,
-                    f"a {document_class.value} must "
-                    + ("be a PDF" if document_class is PageKind.TNC_PDF else "not be a PDF")
-                    + f" but the capture is {result.raw_artifact.media_type}",
-                )
-            ]
-        )
-
-    # Everything above depends only on the capture itself and wrote no database row, so a
-    # refusal there cannot leave a policy or target behind that the operator then cannot correct.
-    policy_state: Literal["stored", "already_stored"] = (
-        "already_stored" if store.get_source_policy(policy.policy_id) else "stored"
-    )
-    target_state: Literal["stored", "already_stored"] = (
-        "already_stored" if store.get_watch_target(target.target_id) else "stored"
-    )
-    try:
-        store.put_source_policy(policy)
-        store.put_watch_target(target)
-    except ConflictingWriteError as error:
-        return refused([_refusal(StageRefusalCode.POLICY_CONFLICT, str(error))])
-    base = base.model_copy(update={"policy_state": policy_state, "target_state": target_state})
-
-    normalized_hash = hashlib.sha256(result.normalized_text.encode("utf-8")).hexdigest()
-    snapshot_id = f"snapshot:{target.target_id}:{normalized_hash}:{result.raw_artifact.sha256}"
-    snapshot = store.get_snapshot(snapshot_id)
+    # --- 2. Read the capture (or reuse a stored parsed snapshot) and record source state. ---
+    snapshot: SnapshotBundle | None
     snapshot_state: Literal["stored", "already_stored"] = "already_stored"
-    if snapshot is not None and captured_at is not None and snapshot.captured_at != captured_at:
-        # Stored evidence is immutable: a different claim about when it was captured is refused.
-        return refused(
-            [
-                _refusal(
-                    StageRefusalCode.CAPTURED_AT_CONFLICT,
-                    f"snapshot {snapshot.snapshot_id} was stored as captured at "
-                    f"{snapshot.captured_at.isoformat()}, not {captured_at.isoformat()}",
-                )
-            ]
-        )
-    if snapshot is None and captured_at is not None:
-        latest = store.latest_snapshot(target.target_id)
-        if latest is not None and captured_at < latest.captured_at:
-            # A new snapshot supersedes the latest one, so it cannot claim to be older than it.
+    source: Literal["operator_supplied", "staging_time", "stored_snapshot"] = "stored_snapshot"
+    if existing_snapshot_id is not None:
+        snapshot = store.get_snapshot(existing_snapshot_id)
+        if snapshot is None:
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.CAPTURE_REJECTED,
+                        f"stored snapshot {existing_snapshot_id!r} was not found",
+                    )
+                ]
+            )
+        if snapshot.target_id != target.target_id:
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.TARGET_INVALID,
+                        f"snapshot {existing_snapshot_id!r} belongs to target "
+                        f"{snapshot.target_id!r}, not {target.target_id!r}",
+                    )
+                ]
+            )
+        is_pdf = is_pdf_media_type(snapshot.raw_artifact.media_type)
+        if is_pdf != (document_class is PageKind.TNC_PDF):
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.DOCUMENT_CLASS_MISMATCH,
+                        f"a {document_class.value} must "
+                        + ("be a PDF" if document_class is PageKind.TNC_PDF else "not be a PDF")
+                        + f" but the stored snapshot is {snapshot.raw_artifact.media_type}",
+                    )
+                ]
+            )
+        if captured_at is not None and snapshot.captured_at != captured_at:
             return refused(
                 [
                     _refusal(
                         StageRefusalCode.CAPTURED_AT_CONFLICT,
-                        f"a snapshot of this target was already stored as captured at "
-                        f"{latest.captured_at.isoformat()}; a newer capture cannot be dated "
-                        f"{captured_at.isoformat()}",
+                        f"snapshot {snapshot.snapshot_id} was stored as captured at "
+                        f"{snapshot.captured_at.isoformat()}, not {captured_at.isoformat()}",
                     )
                 ]
             )
-    source: Literal["operator_supplied", "staging_time", "stored_snapshot"] = "stored_snapshot"
-    if snapshot is None:
-        stamp = captured_at or now()
-        source = "operator_supplied" if captured_at is not None else "staging_time"
-        attempt = FetchAttempt(
-            attempt_id=f"stage-attempt:{target.target_id}:{stamp.strftime('%Y%m%dT%H%M%S%f')}",
-            request_id=request.request_id,
-            backend="manual",
-            backend_version=ManualUploadBackend.backend_version,
-            started_at=stamp,
-            ended_at=stamp,
-            final_url=result.final_url,
-            response_class="success",
-            retry_index=0,
+        policy_state: Literal["stored", "already_stored"] = (
+            "already_stored" if store.get_source_policy(policy.policy_id) else "stored"
         )
-        snapshot = SnapshotService(store=store, artifacts=artifacts, now=lambda: stamp).capture(
-            target_id=target.target_id, result=result, attempt=attempt
+        target_state: Literal["stored", "already_stored"] = (
+            "already_stored" if store.get_watch_target(target.target_id) else "stored"
         )
-        snapshot_state = "stored"
+        try:
+            store.put_source_policy(policy)
+            store.put_watch_target(target)
+        except ConflictingWriteError as error:
+            return refused([_refusal(StageRefusalCode.POLICY_CONFLICT, str(error))])
+        base = base.model_copy(update={"policy_state": policy_state, "target_state": target_state})
+    else:
+        if capture_path is None:
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.CAPTURE_REJECTED,
+                        "capture_path is required when existing_snapshot_id is not supplied",
+                    )
+                ]
+            )
+        request = FetchRequest(
+            request_id=f"stage:{target.target_id}",
+            canonical_url=target.canonical_url,
+            source_policy_id=policy.policy_id,
+            evidence_kind="tnc_pdf" if document_class is PageKind.TNC_PDF else "official_page",
+            page_class=document_class,
+            max_bytes=limits.max_bytes,
+            max_pages=limits.max_pages,
+            timeout_seconds=limits.timeout_seconds,
+            run_id=f"stage-run:{target.target_id}",
+        )
+        result = asyncio.run(
+            ManualUploadBackend(capture_path, artifacts=artifacts, policy=policy).fetch(request)
+        )
+        if result.failure is not None:
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.CAPTURE_REJECTED,
+                        f"{result.failure.kind.value}: {result.failure.diagnostic}",
+                    )
+                ]
+            )
+        if result.raw_artifact is None or result.normalized_artifact is None:
+            return refused(
+                [_refusal(StageRefusalCode.CAPTURE_REJECTED, "the capture produced no content")]
+            )
+        is_pdf = is_pdf_media_type(result.raw_artifact.media_type)
+        if is_pdf != (document_class is PageKind.TNC_PDF):
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.DOCUMENT_CLASS_MISMATCH,
+                        f"a {document_class.value} must "
+                        + ("be a PDF" if document_class is PageKind.TNC_PDF else "not be a PDF")
+                        + f" but the capture is {result.raw_artifact.media_type}",
+                    )
+                ]
+            )
+
+        # Everything above depends only on the capture itself and wrote no database row, so a
+        # refusal there cannot leave a policy or target behind that cannot be corrected later.
+        policy_state = (
+            "already_stored" if store.get_source_policy(policy.policy_id) else "stored"
+        )
+        target_state = (
+            "already_stored" if store.get_watch_target(target.target_id) else "stored"
+        )
+        try:
+            store.put_source_policy(policy)
+            store.put_watch_target(target)
+        except ConflictingWriteError as error:
+            return refused([_refusal(StageRefusalCode.POLICY_CONFLICT, str(error))])
+        base = base.model_copy(update={"policy_state": policy_state, "target_state": target_state})
+
+        normalized_hash = hashlib.sha256(result.normalized_text.encode("utf-8")).hexdigest()
+        snapshot_id = f"snapshot:{target.target_id}:{normalized_hash}:{result.raw_artifact.sha256}"
+        snapshot = store.get_snapshot(snapshot_id)
+        if snapshot is not None and captured_at is not None and snapshot.captured_at != captured_at:
+            # Stored evidence is immutable: a different claim about when it was captured is refused.
+            return refused(
+                [
+                    _refusal(
+                        StageRefusalCode.CAPTURED_AT_CONFLICT,
+                        f"snapshot {snapshot.snapshot_id} was stored as captured at "
+                        f"{snapshot.captured_at.isoformat()}, not {captured_at.isoformat()}",
+                    )
+                ]
+            )
+        if snapshot is None and captured_at is not None:
+            latest = store.latest_snapshot(target.target_id)
+            if latest is not None and captured_at < latest.captured_at:
+                # A new snapshot supersedes the latest one, so it cannot claim to be older than it.
+                return refused(
+                    [
+                        _refusal(
+                            StageRefusalCode.CAPTURED_AT_CONFLICT,
+                            f"a snapshot of this target was already stored as captured at "
+                            f"{latest.captured_at.isoformat()}; a newer capture cannot be dated "
+                            f"{captured_at.isoformat()}",
+                        )
+                    ]
+                )
+        if snapshot is None:
+            stamp = captured_at or now()
+            source = "operator_supplied" if captured_at is not None else "staging_time"
+            attempt = FetchAttempt(
+                attempt_id=f"stage-attempt:{target.target_id}:{stamp.strftime('%Y%m%dT%H%M%S%f')}",
+                request_id=request.request_id,
+                backend="manual",
+                backend_version=ManualUploadBackend.backend_version,
+                started_at=stamp,
+                ended_at=stamp,
+                final_url=result.final_url,
+                response_class="success",
+                retry_index=0,
+            )
+            snapshot = SnapshotService(store=store, artifacts=artifacts, now=lambda: stamp).capture(
+                target_id=target.target_id, result=result, attempt=attempt
+            )
+            snapshot_state = "stored"
     if snapshot is None:
         return refused([_refusal(StageRefusalCode.CAPTURE_REJECTED, "snapshot was not created")])
     kind = _artifact_kind(snapshot)
@@ -936,14 +1028,17 @@ def stage_capture(
     problems: list[StageRefusal] = []
     segments: PageSegments | None = None
     if kind == "pdf" and any(r.page is not None for r in extraction.records):
-        # Whole document, not just the cited pages: a quote that actually sits on a later page
-        # must be attributable to that page to be refused (or its page listed) correctly.
-        segments = _pdf_page_segments(
-            artifacts.read(snapshot.raw_artifact),
-            text,
-            up_to=limits.max_pages,
-            max_chars=limits.max_bytes,
-        )
+        # Firecrawl /v2/parse snapshots carry explicit <!-- page N --> markers in
+        # canonical_markdown; local PDF captures map pages via the isolated worker.
+        if snapshot.provider_envelope_artifact is not None:
+            segments = _envelope_page_segments(text)
+        if segments is None:
+            segments = _pdf_page_segments(
+                artifacts.read(snapshot.raw_artifact),
+                text,
+                up_to=limits.max_pages,
+                max_chars=limits.max_bytes,
+            )
     for position, record in enumerate(extraction.records):
         row = current[(record.table, record.id)]
         if record.field_path == "id" or record.field_path.startswith("provenance"):
@@ -976,6 +1071,16 @@ def stage_capture(
                 _refusal(
                     StageRefusalCode.PAGE_NOT_APPLICABLE,
                     "page applies only to PDF captures",
+                    index=position,
+                    record=record,
+                )
+            )
+            continue
+        if kind != "pdf" and record.table_cell is not None:
+            problems.append(
+                _refusal(
+                    StageRefusalCode.PAGE_NOT_APPLICABLE,
+                    "table_cell applies only to PDF captures",
                     index=position,
                     record=record,
                 )
@@ -1050,6 +1155,7 @@ def stage_capture(
             verification="exact",
             artifact_kind=kind,
             page_number=record.page,
+            table_cell=record.table_cell,
         )
         if is_insert and supplied is not None and not _same_value(supplied, parsed):
             problems.append(
@@ -1163,7 +1269,7 @@ def stage_capture(
         inserting = (table, row_id) in insert_specs
         proposed = copy.deepcopy(row)
         fields: list[dict[str, Any]] = []
-        keyed: dict[str, tuple[str, list[tuple[int, int, int | None]]]] = {}
+        keyed: dict[str, tuple[str, list[tuple[Any, ...]]]] = {}
         for path in sorted(by_path):
             if inserting:
                 _set_creating(proposed, path, by_path[path]["parsed"])
@@ -1187,7 +1293,21 @@ def stage_capture(
             )
             keyed[path] = (
                 str(by_path[path]["raw"]),
-                [(s.normalized_start, s.normalized_end, s.page_number) for s in spans],
+                [
+                    (
+                        (s.normalized_start, s.normalized_end, s.page_number)
+                        if s.table_cell is None
+                        else (
+                            s.normalized_start,
+                            s.normalized_end,
+                            s.page_number,
+                            s.table_cell.row_label,
+                            s.table_cell.column_label,
+                            s.table_cell.block_id,
+                        )
+                    )
+                    for s in spans
+                ],
             )
         response = _response(
             table=table, row_id=row_id, proposed_row=proposed, fields=fields, summary=summary

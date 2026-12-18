@@ -71,13 +71,36 @@ class DiscoveryCandidate(BaseModel):
     status: Literal["pending", "promoted", "rejected", "duplicate"]
     decided_by: str | None = None
     decided_at: date | None = None
+    # Optional newsletter/email discovery attribution; omitted when absent so existing stored
+    # leads keep byte-identical serialization.
+    source_email_id: str | None = None
+    source_sender: str | None = None
+    source_subject: str | None = None
+    message_date: date | None = None
+    exact_quote: str | None = None
+    linked_url: str | None = None
 
     _hint_url = field_validator("hint_url")(_https_url)
 
-    @field_validator("issuer_url_to_verify")
+    @field_validator("issuer_url_to_verify", "linked_url")
     @classmethod
     def _issuer_url(cls, value: str | None) -> str | None:
         return None if value is None else _https_url(value)
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_newsletter_fields(self, handler: Any) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        for key in (
+            "source_email_id",
+            "source_sender",
+            "source_subject",
+            "message_date",
+            "exact_quote",
+            "linked_url",
+        ):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
     @model_validator(mode="after")
     def _decision_fields(self) -> DiscoveryCandidate:
@@ -105,7 +128,7 @@ class WatchTarget(BaseModel):
     page_kind: PageKind
     check_frequency_days: int = Field(ge=1)
     css_hint: str | None = None
-    preferred_backend: Literal["local", "firecrawl", "manual"] = "local"
+    preferred_backend: Literal["local", "firecrawl", "firecrawl_local", "manual"] = "local"
     manual_only: bool = False
     status: Literal["active", "paused", "policy_blocked"] = "active"
     promoted_from_candidate_id: str | None = None
@@ -183,7 +206,13 @@ class FetchResult(BaseModel):
     provider_envelope_artifact: ImmutableArtifactRef | None = None
     normalized_artifact: ImmutableArtifactRef | None = None
     evidence_fidelity: (
-        Literal["original_http_bytes", "provider_rendered_html", "manual_capture"] | None
+        Literal[
+            "original_http_bytes",
+            "provider_rendered_html",
+            "local_rendered_html",
+            "manual_capture",
+        ]
+        | None
     ) = None
     normalized_text: str = ""
     outbound_links: tuple[str, ...] = ()
@@ -198,7 +227,7 @@ class FetchResult(BaseModel):
 class FetchAttempt(BaseModel):
     attempt_id: str = Field(min_length=1)
     request_id: str = Field(min_length=1)
-    backend: Literal["local", "firecrawl", "manual"]
+    backend: Literal["local", "firecrawl", "firecrawl_local", "manual"]
     backend_version: str = Field(min_length=1)
     started_at: AwareDatetime
     ended_at: AwareDatetime
@@ -233,13 +262,40 @@ class SnapshotBundle(BaseModel):
     raw_sha256: str = Field(pattern=SHA256)
     normalized_sha256: str = Field(pattern=SHA256)
     evidence_fidelity: (
-        Literal["original_http_bytes", "provider_rendered_html", "manual_capture"] | None
+        Literal[
+            "original_http_bytes",
+            "provider_rendered_html",
+            "local_rendered_html",
+            "manual_capture",
+        ]
+        | None
     ) = None
     canonical_markdown: str
     extraction_engine: str | None = None
     extraction_engine_version: str | None = None
     attempts: tuple[FetchAttempt, ...] = ()
     supersedes_snapshot_id: str | None = None
+
+
+class TableCellRef(BaseModel):
+    """Optional structured table binding for PDF/layout-aware evidence spans."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    row_label: str = Field(min_length=1, max_length=200)
+    column_label: str = Field(min_length=1, max_length=200)
+    block_id: str | None = Field(default=None, min_length=1, max_length=64)
+    truncated: bool = False
+
+    @model_validator(mode="after")
+    def _non_blank_labels(self) -> TableCellRef:
+        if not self.row_label.strip():
+            raise ValueError("table_cell row_label must not be blank")
+        if not self.column_label.strip():
+            raise ValueError("table_cell column_label must not be blank")
+        if self.block_id is not None and not self.block_id.strip():
+            raise ValueError("table_cell block_id must not be blank")
+        return self
 
 
 class EvidenceSpan(BaseModel):
@@ -252,6 +308,14 @@ class EvidenceSpan(BaseModel):
     verification: Literal["exact", "unchecked", "rejected"]
     artifact_kind: Literal["html", "pdf", "text"] = "html"
     page_number: int | None = Field(default=None, ge=1)
+    table_cell: TableCellRef | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_table_cell(self, handler: Any) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("table_cell") is None:
+            data.pop("table_cell", None)
+        return data
 
     @model_validator(mode="after")
     def _span_consistency(self) -> EvidenceSpan:
@@ -263,6 +327,8 @@ class EvidenceSpan(BaseModel):
             raise ValueError("PDF evidence requires a page number")
         if self.artifact_kind != "pdf" and self.page_number is not None:
             raise ValueError("page number is only valid for PDF evidence")
+        if self.table_cell is not None and self.artifact_kind != "pdf":
+            raise ValueError("table_cell reference is only valid for PDF evidence")
         return self
 
 

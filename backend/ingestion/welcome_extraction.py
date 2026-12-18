@@ -632,16 +632,28 @@ _RELEVANT = re.compile(
     r"within \d+|valid|offer|terms|\bdays?\b|₹|\brs\.?|inr|fee",
     re.IGNORECASE,
 )
+_ENGINE_NOISE = re.compile(r"^\s*(?:#{1,6}\s+|[-*•]\s+)")
+_EMPHASIS_NOISE = re.compile(r"[*_`~]+")
+_DASH_NOISE = re.compile(r"[\u2010-\u2015\u2212]")
+
+
+def normalize_relevant_line(line: str) -> str:
+    """Normalize trivial engine/rendering differences without touching numbers or terms."""
+    cleaned = _ENGINE_NOISE.sub("", line)
+    cleaned = _EMPHASIS_NOISE.sub("", cleaned)
+    cleaned = _DASH_NOISE.sub("-", cleaned)
+    return " ".join(cleaned.split()).casefold()
 
 
 def relevant_digest(text: str) -> str:
     """A hash of only the lines that can carry an offer's terms.
 
-    Navigation, footers, scripts-as-text and other boilerplate rarely match, and whitespace and
-    case never matter, so reshuffled page chrome does not look like a financial change while any
-    edited number, date or sentence in a term-bearing line does.
+    Navigation, footers, scripts-as-text and other boilerplate rarely match, and whitespace,
+    case and trivial markdown/dash formatting never matter, so switching between local and
+    hosted HTML engines does not look like a financial change while any edited number, date
+    or sentence in a term-bearing line does.
     """
     lines = [
-        " ".join(line.split()).casefold() for line in text.splitlines() if _RELEVANT.search(line)
+        normalize_relevant_line(line) for line in text.splitlines() if _RELEVANT.search(line)
     ]
     return hashlib.sha256("\n".join(line for line in lines if line).encode()).hexdigest()

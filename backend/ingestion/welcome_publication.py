@@ -171,6 +171,7 @@ class WelcomePublisher:
 
         # Re-verify the evidence now, from the retained snapshot, rather than trusting the draft.
         evidenced: dict[str, str] = {}
+        fidelities: set[str] = set()
         for field in proposal.field_proposals:
             for span in field.evidence_spans:
                 snapshot = self.store.get_snapshot(span.snapshot_id)
@@ -180,7 +181,22 @@ class WelcomePublisher:
                     verify_evidence_span(span, snapshot=snapshot, artifacts=self.artifacts)
                 except EvidenceVerificationError as error:
                     raise PublicationRefused("evidence_invalid", str(error)) from error
+                if snapshot.evidence_fidelity is not None:
+                    fidelities.add(snapshot.evidence_fidelity)
             evidenced[field.field_path] = canonical_value(field.parsed_value)
+
+        if fidelities == {"local_rendered_html"}:
+            fidelity_note = (
+                "a quote from Firecrawl Local rendered issuer HTML (not original issuer bytes)"
+            )
+        elif fidelities == {"original_http_bytes"}:
+            fidelity_note = "a quote from retained original issuer bytes"
+        elif fidelities == {"manual_capture"}:
+            fidelity_note = "a quote from a retained manual issuer capture"
+        else:
+            fidelity_note = (
+                "a quote from Firecrawl-rendered issuer HTML (not original issuer bytes)"
+            )
 
         offer_id = proposal.target_id
         prior_row = rows.get(offer_id)
@@ -206,7 +222,7 @@ class WelcomePublisher:
             "confidence": decision.curator_confidence,
             "notes": (
                 f"published from {proposal_id} after approval {decision.decision_id}; evidence is "
-                "a quote from Firecrawl-rendered issuer HTML (not original issuer bytes)"
+                f"{fidelity_note}"
                 + (
                     f"; fields without quoted evidence: {', '.join(verification.missing)}"
                     if verification.missing

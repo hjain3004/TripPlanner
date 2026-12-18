@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import UTC
 
 from gateway.evidence.edges import EvidenceGraph
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import EvidenceSpan, SnapshotBundle
 from ingestion.pdf_isolation import PdfPageOutOfRange, get_default_runner
+from ingestion.pdf_parse import PDF_PARSE_ENVELOPE_SCHEMA, verify_pdf_table_cell
 
 
 class EvidenceVerificationError(ValueError):
@@ -51,17 +54,98 @@ def verify_evidence_span(
     if span.artifact_kind == "pdf":
         if span.page_number is None:
             raise EvidenceVerificationError("PDF evidence requires a page")
-        try:
-            data = artifacts.read(snapshot.raw_artifact)
-            # Parsed in a killable child process under a deadline; a hung or hostile PDF
-            # fails verification closed instead of stalling the validator.
-            page_text = get_default_runner().page_text(data, page_number=span.page_number)
-        except PdfPageOutOfRange as error:
-            raise EvidenceVerificationError("PDF evidence page is outside the artifact") from error
-        except Exception as error:
-            raise EvidenceVerificationError("PDF evidence could not be verified") from error
-        if span.quote not in page_text:
-            raise EvidenceVerificationError("PDF quote is not present on the cited page")
+        parsed_envelope: dict[str, object] | None = None
+        if snapshot.provider_envelope_artifact is not None:
+            try:
+                loaded_env = json.loads(artifacts.read(snapshot.provider_envelope_artifact))
+            except Exception as error:
+                raise EvidenceVerificationError(
+                    "PDF parser envelope could not be decoded"
+                ) from error
+            if (
+                isinstance(loaded_env, dict)
+                and loaded_env.get("schema") == PDF_PARSE_ENVELOPE_SCHEMA
+            ):
+                parsed_envelope = loaded_env
+        if parsed_envelope is not None:
+            if parsed_envelope.get("original_pdf_sha256") != snapshot.raw_sha256:
+                raise EvidenceVerificationError(
+                    "PDF parser envelope does not match the original PDF hash"
+                )
+            incomplete = parsed_envelope.get("incomplete_pages")
+            if isinstance(incomplete, list) and span.page_number in incomplete:
+                raise EvidenceVerificationError(
+                    f"PDF evidence cites incomplete page {span.page_number}"
+                )
+            pages = parsed_envelope.get("pages")
+            if not isinstance(pages, list):
+                raise EvidenceVerificationError("PDF parser envelope is missing page records")
+            page_record = next(
+                (
+                    p
+                    for p in pages
+                    if isinstance(p, dict) and p.get("page_number") == span.page_number
+                ),
+                None,
+            )
+            if page_record is None or not isinstance(page_record.get("markdown"), str):
+                raise EvidenceVerificationError("PDF evidence page is outside the parsed envelope")
+            if str(page_record.get("status") or "ok") != "ok":
+                raise EvidenceVerificationError(
+                    f"PDF evidence cites incomplete page {span.page_number}"
+                )
+            if span.quote not in str(page_record["markdown"]):
+                raise EvidenceVerificationError("PDF quote is not present on the cited page")
+            markers = list(
+                re.finditer(r"(?m)^<!--\s*page\s+(\d+)\s*-->$", snapshot.canonical_markdown)
+            )
+            if markers:
+                page_bounds: dict[int, tuple[int, int]] = {}
+                for idx, match in enumerate(markers):
+                    p_num = int(match.group(1))
+                    seg_start = match.end()
+                    seg_end = (
+                        markers[idx + 1].start()
+                        if idx + 1 < len(markers)
+                        else len(snapshot.canonical_markdown)
+                    )
+                    page_bounds[p_num] = (seg_start, seg_end)
+                bounds = page_bounds.get(span.page_number)
+                if bounds is None or not (
+                    bounds[0] <= span.normalized_start and span.normalized_end <= bounds[1]
+                ):
+                    raise EvidenceVerificationError(
+                        f"PDF span offsets do not lie inside cited page {span.page_number}"
+                    )
+            if span.table_cell is not None:
+                ok, reason = verify_pdf_table_cell(
+                    parsed_envelope,
+                    page_number=span.page_number,
+                    row_label=span.table_cell.row_label,
+                    column_label=span.table_cell.column_label,
+                    quote=span.quote,
+                    block_id=span.table_cell.block_id,
+                )
+                if not ok:
+                    raise EvidenceVerificationError(f"PDF table evidence rejected: {reason}")
+        else:
+            if span.table_cell is not None:
+                raise EvidenceVerificationError(
+                    "PDF table_cell evidence requires a structured Firecrawl PDF parse envelope"
+                )
+            try:
+                data = artifacts.read(snapshot.raw_artifact)
+                # Parsed in a killable child process under a deadline (not an OS sandbox);
+                # a hung or hostile PDF fails verification closed instead of stalling the validator.
+                page_text = get_default_runner().page_text(data, page_number=span.page_number)
+            except PdfPageOutOfRange as error:
+                raise EvidenceVerificationError(
+                    "PDF evidence page is outside the artifact"
+                ) from error
+            except Exception as error:
+                raise EvidenceVerificationError("PDF evidence could not be verified") from error
+            if span.quote not in page_text:
+                raise EvidenceVerificationError("PDF quote is not present on the cited page")
     elif span.page_number is not None:
         raise EvidenceVerificationError("non-PDF evidence cannot cite a page")
 
