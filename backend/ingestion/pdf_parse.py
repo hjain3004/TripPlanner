@@ -432,22 +432,14 @@ def normalize_firecrawl_parse_response(
         if page.status != "ok":
             incomplete_pages.add(page.page_number)
         if page.page_number not in table_pages_from_blocks:
-            tables.extend(
-                parse_tables_from_fragment(page.markdown, page_number=page.page_number)
-            )
+            tables.extend(parse_tables_from_fragment(page.markdown, page_number=page.page_number))
 
     num_pages_meta = meta_map.get("numPages")
     total_pages_meta = meta_map.get("totalPages")
     num_pages_parsed = (
-        num_pages_meta
-        if _is_int(num_pages_meta) and num_pages_meta >= 0
-        else len(parsed_pages)
+        num_pages_meta if _is_int(num_pages_meta) and num_pages_meta >= 0 else len(parsed_pages)
     )
-    total_pages = (
-        total_pages_meta
-        if _is_int(total_pages_meta) and total_pages_meta >= 1
-        else None
-    )
+    total_pages = total_pages_meta if _is_int(total_pages_meta) and total_pages_meta >= 1 else None
     truncated = bool(
         (total_pages is not None and total_pages > num_pages_parsed)
         or (total_pages is not None and total_pages > max_pages)
@@ -581,18 +573,38 @@ def verify_pdf_table_cell(
 class RetainedPdfParseTransport:
     """Offline transport serving a retained Firecrawl ``/v2/parse`` JSON response."""
 
-    def __init__(self, payload: Mapping[str, Any]) -> None:
+    def __init__(self, payload: Mapping[str, Any], *, original_pdf_sha256: str) -> None:
         self._payload = dict(payload)
+        self._original_pdf_sha256 = original_pdf_sha256
         self.calls: list[FirecrawlParseRequest] = []
 
     @classmethod
     def from_file(cls, path: Path) -> RetainedPdfParseTransport:
-        loaded = json.loads(path.read_text(encoding="utf-8"))
+        suffix = ".parse-response.json"
+        if not path.name.endswith(suffix):
+            raise ValueError("retained parse response must have a matching .parse-request.json")
+        response_bytes = path.read_bytes()
+        metadata_path = path.with_name(path.name.removesuffix(suffix) + ".parse-request.json")
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        if not isinstance(metadata, dict):
+            raise ValueError("retained parse metadata must be a JSON object")
+        response_hash = hashlib.sha256(response_bytes).hexdigest()
+        if metadata.get("response_sha256") != response_hash:
+            raise ValueError("retained parse response hash does not match request metadata")
+        pdf_hash = metadata.get("original_pdf_sha256")
+        if not isinstance(pdf_hash, str) or re.fullmatch(r"[0-9a-f]{64}", pdf_hash) is None:
+            raise ValueError("retained parse metadata lacks an original PDF hash")
+        loaded = json.loads(response_bytes)
         if not isinstance(loaded, dict):
             raise ValueError("retained parse response must be a JSON object")
-        return cls(loaded)
+        return cls(loaded, original_pdf_sha256=pdf_hash)
 
     async def parse(self, parse_request: FirecrawlParseRequest) -> Mapping[str, Any]:
+        if hashlib.sha256(parse_request.pdf_bytes).hexdigest() != self._original_pdf_sha256:
+            raise FirecrawlTransportError(
+                FetchFailureKind.INVALID_RESPONSE,
+                "retained parse response belongs to a different PDF",
+            )
         self.calls.append(parse_request)
         return self._payload
 
@@ -623,9 +635,9 @@ class FirecrawlPdfParserService:
 
     @staticmethod
     def request_id_for(target_id: str, *, pdf_sha256: str, client_event_id: str) -> str:
-        digest = hashlib.sha256(
-            f"{target_id}:{pdf_sha256}:{client_event_id}".encode()
-        ).hexdigest()[:16]
+        digest = hashlib.sha256(f"{target_id}:{pdf_sha256}:{client_event_id}".encode()).hexdigest()[
+            :16
+        ]
         return f"pdfparse:{target_id}:{digest}"
 
     async def parse_retained_pdf(

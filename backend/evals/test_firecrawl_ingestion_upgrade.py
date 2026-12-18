@@ -356,8 +356,13 @@ def test_newsletter_import_preserves_attribution_blocks_aggregators_and_deduplic
         store=store,
         aggregator_domains=("livefromalounge.com",),
     )
-    assert third.stored == 0
+    assert third.stored == 1
     assert third.duplicate_link == 1
+    assert any(
+        lead.source_email_id == "msg-003"
+        and lead.exact_quote == "Repeat mention of 80,000 bonus points"
+        for lead in store.list_discovery_candidates()
+    )
 
 
 # --------------------------------------------------------------------------- Outcome 2: Local check
@@ -507,9 +512,7 @@ def test_local_check_avoids_hosted_when_unchanged_and_binds_hosted_quotes_when_c
             )
 
     hosted = _StubHostedTransport()
-    welcome_spec = WelcomeTargetConfig(
-        card_id=CARD, source_url=ISSUER_URL, default_currency="INR"
-    )
+    welcome_spec = WelcomeTargetConfig(card_id=CARD, source_url=ISSUER_URL, default_currency="INR")
     ext_cfg = ExtractionRuntimeConfig(mode=ExtractionMode.FIRECRAWL_MANAGED)
     control = DurableAcquisitionControl(
         store,
@@ -713,7 +716,10 @@ def test_firecrawl_pdf_parse_preserves_hash_table_cells_colspan_and_truncation(
             lifetime_opening_used=81,
         ),
     )
-    transport = RetainedPdfParseTransport(_sample_hsbc_parse_response(total_pages=10))
+    transport = RetainedPdfParseTransport(
+        _sample_hsbc_parse_response(total_pages=10),
+        original_pdf_sha256=hashlib.sha256(pdf_bytes).hexdigest(),
+    )
     service = FirecrawlPdfParserService(
         store=store,
         artifacts=artifacts,
@@ -1000,7 +1006,9 @@ def test_operator_cli_end_to_end_reopen_newsletter_local_hosted_pdf_publish_roll
     # Process 3: run local check + hosted extraction via retained captures (0 credits).
     local_cap = inputs / "local_v1.json"
     local_cap.write_text(
-        json.dumps(capture(page(points="2,500", spend="30,000"), None, credits=0)),
+        json.dumps(
+            {**capture(page(points="2,500", spend="30,000"), None, credits=0), "source": "local"}
+        ),
         encoding="utf-8",
     )
     hosted_cap = inputs / "hosted_v1.json"
@@ -1247,3 +1255,45 @@ def test_local_mode_fails_closed_without_local_transport_robots_or_hosted_spend(
     )
     assert refused.returncode == 2
     assert "--robots-file" in refused.stderr
+
+
+def test_retained_pdf_response_must_match_original_pdf_and_response_hash(tmp_path: Path) -> None:
+    raw = json.dumps(_sample_hsbc_parse_response(total_pages=10)).encode()
+    response = tmp_path / "capture.parse-response.json"
+    response.write_bytes(raw)
+    metadata = tmp_path / "capture.parse-request.json"
+    metadata.write_text(
+        json.dumps(
+            {
+                "original_pdf_sha256": hashlib.sha256(b"%PDF-A").hexdigest(),
+                "response_sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        )
+    )
+    tx = RetainedPdfParseTransport.from_file(response)
+    with pytest.raises(FirecrawlTransportError):
+        asyncio.run(
+            tx.parse(FirecrawlParseRequest(pdf_bytes=b"%PDF-B", filename="other.pdf", max_pages=2))
+        )
+    response.write_bytes(raw + b" ")
+    with pytest.raises(ValueError, match="hash"):
+        RetainedPdfParseTransport.from_file(response)
+
+
+def test_local_transport_rejects_unmarked_provenance() -> None:
+    def unmarked(_path: str, _payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        return 200, {
+            "success": True,
+            "data": {"rawHtml": "<html>test</html>", "metadata": {"statusCode": 200}},
+        }
+
+    with _LoopbackFirecrawlLocalServer(unmarked) as server:
+        tx = FirecrawlLocalTransport(base_url=server.base_url, enabled=True)
+        with pytest.raises(FirecrawlTransportError):
+            asyncio.run(
+                tx.scrape(
+                    FirecrawlScrapeRequest(
+                        url=ISSUER_URL, timeout_seconds=5.0, max_response_bytes=100_000
+                    )
+                )
+            )

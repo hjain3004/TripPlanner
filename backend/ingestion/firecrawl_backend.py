@@ -303,6 +303,15 @@ class FirecrawlBackend:
                     0,
                 )
             meta_obj = _mapping(data.get("metadata")) or {}
+            if "local" not in (response.get("source"), data.get("source"), meta_obj.get("source")):
+                return (
+                    _failure(
+                        request.request_id,
+                        FetchFailureKind.POLICY_BLOCKED,
+                        "Firecrawl Local response does not establish local provenance",
+                    ),
+                    0,
+                )
             if (
                 response.get("blocked") is True
                 or data.get("blocked") is True
@@ -455,10 +464,12 @@ class FirecrawlBackend:
             ),
         }
         if self.is_local_backend:
-            envelope_payload["cloud_fallback_disabled"] = True
+            local_source = data.get("source") or metadata.get("source") or response.get("source")
             envelope_payload["local_source"] = (
-                metadata.get("source") if isinstance(metadata.get("source"), str) else "local"
+                local_source if isinstance(local_source, str) else None
             )
+            # The response does not prove the configuration of an independently started server.
+            envelope_payload["cloud_fallback_disabled"] = None
         if self.json_extraction is not None:
             extracted = data.get("json")
             warning = data.get("warning")

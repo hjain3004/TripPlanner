@@ -239,9 +239,7 @@ def _apex_domain(host: str) -> str:
     return ".".join(parts[-2:])
 
 
-def _is_non_issuer_host(
-    host: str, *, sender_domain: str, extra_aggs: tuple[str, ...]
-) -> bool:
+def _is_non_issuer_host(host: str, *, sender_domain: str, extra_aggs: tuple[str, ...]) -> bool:
     clean = host.lower().strip(".")
     if not clean:
         return True
@@ -426,19 +424,10 @@ def import_card_radar_proposals(
             continue
 
         canon_issuer = _canonical_or_none(candidate.issuer_url_to_verify)
-        if canon_issuer is not None and canon_issuer in investigated_urls:
+        already_watched = canon_issuer is not None and canon_issuer in investigated_urls
+        if already_watched:
+            # Track the repeated URL, but retain each distinct message and its attribution.
             dup_link_count += 1
-            results.append(
-                ImportedNewsletterLead(
-                    lead_id=candidate.id,
-                    state="duplicate_link",
-                    source_email_id=email_id,
-                    sender=sender,
-                    issuer_url_to_verify=candidate.issuer_url_to_verify,
-                    reason="issuer URL was already filed or is already watched",
-                )
-            )
-            continue
 
         try:
             store.put_discovery_candidate(candidate)
@@ -469,6 +458,9 @@ def import_card_radar_proposals(
                 source_email_id=email_id,
                 sender=sender,
                 issuer_url_to_verify=candidate.issuer_url_to_verify,
+                reason="issuer URL was already filed or is already watched"
+                if already_watched
+                else "",
             )
         )
 

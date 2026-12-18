@@ -479,6 +479,16 @@ class FirecrawlLocalTransport:
                     FetchFailureKind.POLICY_BLOCKED,
                     "Firecrawl Local reported that the target refused local collection",
                 )
+            sources = (
+                decoded.get("source"),
+                data.get("source") if isinstance(data, Mapping) else None,
+                metadata.get("source") if isinstance(metadata, Mapping) else None,
+            )
+            if "local" not in sources:
+                raise FirecrawlTransportError(
+                    FetchFailureKind.POLICY_BLOCKED,
+                    "Firecrawl Local response does not establish local provenance",
+                )
             return cast(Mapping[str, Any], decoded)
         finally:
             if owned_client:
@@ -502,7 +512,6 @@ class FirecrawlLocalTransport:
             "response_bytes": len(body),
             "endpoint": self.endpoint,
             "backend": "firecrawl_local",
-            "cloud_fallback_disabled": True,
             "request": dict(request_payload),
             "estimated_credits": 0,
         }
@@ -671,9 +680,7 @@ class FirecrawlParseHttpTransport:
             if owned_client:
                 await client.aclose()
 
-    def _retain(
-        self, parse_request: FirecrawlParseRequest, status_code: int, body: bytes
-    ) -> None:
+    def _retain(self, parse_request: FirecrawlParseRequest, status_code: int, body: bytes) -> None:
         if self._retain_dir is None:
             return
         if self._api_key.encode() in body:
