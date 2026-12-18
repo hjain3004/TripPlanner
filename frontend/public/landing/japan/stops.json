@@ -1,0 +1,137 @@
+{
+ "maps": {
+  "tokyo": {
+   "image": "/landing/tokyo-miniature-1536.webp",
+   "hotspots": {
+    "tokyo-stay": [
+     0.36,
+     0.47
+    ],
+    "tokyo-dining": [
+     0.62,
+     0.7
+    ],
+    "tokyo-final-walk": [
+     0.2,
+     0.74
+    ],
+    "go-to-kawaguchiko-map": [
+     0.81,
+     0.26
+    ]
+   }
+  },
+  "kawaguchiko": {
+   "image": "/landing/japan/04-kawaguchiko-miniature-2560.webp",
+   "hotspots": {
+    "kawaguchiko-transit": [
+     0.36,
+     0.42
+    ],
+    "kawaguchiko-lakeshore": [
+     0.42,
+     0.78
+    ],
+    "kawaguchiko-dining": [
+     0.69,
+     0.62
+    ]
+   }
+  }
+ },
+ "stops": [
+  {
+   "poi_id": "japan-flight",
+   "scene": "/landing/japan/01-flight-arrival-2560.webp",
+   "ticket_area": [
+    0.07,
+    0.08,
+    0.45,
+    0.4
+   ],
+   "map": null
+  },
+  {
+   "poi_id": "tokyo-stay",
+   "scene": "/landing/tokyo-window-arrival-1536.webp",
+   "ticket_area": [
+    0.06,
+    0.06,
+    0.45,
+    0.5
+   ],
+   "map": "tokyo",
+   "dive_video": "/landing/tokyo-dive.mp4 (not yet generated)"
+  },
+  {
+   "poi_id": "tokyo-dining",
+   "scene": "/landing/japan/02-tokyo-dinner-2560.webp",
+   "ticket_area": [
+    0.03,
+    0.08,
+    0.33,
+    0.7
+   ],
+   "map": "tokyo"
+  },
+  {
+   "poi_id": "kawaguchiko-transit",
+   "scene": "/landing/japan/03-train-to-kawaguchiko-2560.webp",
+   "ticket_area": [
+    0.05,
+    0.06,
+    0.45,
+    0.4
+   ],
+   "map": "kawaguchiko"
+  },
+  {
+   "poi_id": "kawaguchiko-lakeshore",
+   "scene": "/landing/japan/05-lakeshore-walk-2560.webp",
+   "ticket_area": [
+    0.03,
+    0.06,
+    0.4,
+    0.4
+   ],
+   "map": "kawaguchiko"
+  },
+  {
+   "poi_id": "kawaguchiko-dining",
+   "scene": "/landing/japan/04-kawaguchiko-miniature-2560.webp",
+   "ticket_area": [
+    0.03,
+    0.04,
+    0.4,
+    0.26
+   ],
+   "map": "kawaguchiko",
+   "placeholder": true
+  },
+  {
+   "poi_id": "tokyo-final-walk",
+   "scene": "/landing/tokyo-miniature-1536.webp",
+   "ticket_area": [
+    0.03,
+    0.04,
+    0.4,
+    0.3
+   ],
+   "map": "tokyo",
+   "placeholder": true
+  },
+  {
+   "poi_id": "japan-return",
+   "scene": "/landing/japan/01-flight-arrival-2560.webp",
+   "ticket_area": [
+    0.07,
+    0.08,
+    0.45,
+    0.4
+   ],
+   "map": null,
+   "placeholder": true
+  }
+ ],
+ "notes": "Coordinates are fractions of the image (x, y) or [x0, y0, x1, y1]. Images are full-bleed object-fit: cover, so map coordinates through the cover transform. placeholder=true means the stop reuses another picture until its own is generated. poi_id values match itinerary items in frontend/src/lib/japan-sample/report.json."
+}

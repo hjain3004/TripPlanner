@@ -11,9 +11,10 @@ import { WalletView } from './views/WalletView';
 import { ProfileView } from './views/ProfileView';
 import { RegisterSpecimenView } from './views/RegisterSpecimenView';
 import { UiComponentsView } from './views/UiComponentsView';
+import { TicketPreviewView } from './views/TicketPreviewView';
 
 export default function KitchenSinkPage() {
-  const [activeTab, setActiveTab] = useState<'explore' | 'deals' | 'proof' | 'itinerary' | 'wallet' | 'profile' | 'register' | 'ui'>('proof');
+  const [activeTab, setActiveTab] = useState<'explore' | 'deals' | 'proof' | 'itinerary' | 'wallet' | 'profile' | 'register' | 'ui' | 'tickets'>('proof');
 
   return (
     <div className="min-h-screen bg-bg text-text font-ui selection:bg-primary/20 relative z-0 theme-singapore">
@@ -66,6 +67,10 @@ export default function KitchenSinkPage() {
               onClick={() => setActiveTab('ui')}
               className={`flex items-center gap-1.5 transition-colors pb-1 border-b-2 ${activeTab === 'ui' ? 'text-primary border-primary' : 'text-text-muted border-transparent hover:text-text hover:border-border'}`}
             >UI</button>
+            <button
+              onClick={() => setActiveTab('tickets')}
+              className={`flex items-center gap-1.5 transition-colors pb-1 border-b-2 ${activeTab === 'tickets' ? 'text-primary border-primary' : 'text-text-muted border-transparent hover:text-text hover:border-border'}`}
+            >Tickets</button>
           </div>
         </div>
       </nav>
@@ -80,6 +85,7 @@ export default function KitchenSinkPage() {
           {activeTab === 'wallet' && <WalletView key="wallet" />}
           {activeTab === 'profile' && <ProfileView key="profile" />}
           {activeTab === 'ui' && <UiComponentsView key="ui" />}
+          {activeTab === 'tickets' && <TicketPreviewView key="tickets" />}
         </AnimatePresence>
       </div>
     </div>

@@ -179,7 +179,7 @@ The artifact may have one rare plan-issued reveal:
 4. no bounce, spinning, confetti, ink splash, or `scale: 0`;
 5. reduced motion renders the final state immediately or with opacity only.
 
-This motion is implemented in CSS/WAAPI or the existing lightweight motion layer. Veo/Flow may be used to explore motion references, but generated video must not ship in the interface.
+This motion is implemented in CSS/WAAPI or the existing lightweight motion layer. Veo/Flow may be used to explore motion references, but generated video must not ship as this stamp motion. (Scope clarified 2026-12-17: the landing journey may ship generated video under spec 13 §1a.)
 
 ## 9. Delegated asset pipeline
 

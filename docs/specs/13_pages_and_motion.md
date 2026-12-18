@@ -1,10 +1,12 @@
 # 13 — Pages, UX & Motion Spec
 
-Routes: `/` (landing), `/plan` (intake wizard), `/plan/[jobId]` (loading → results, same route, state-driven). Motion division of labor (Tier F): Motion for component/enter/hover/layout; GSAP+ScrollTrigger only inside the results scroll story and SVG route drawing; Lenis mounted on results only.
+Routes: `/` (landing), `/plan` (intake wizard), `/plan/[jobId]` (loading → results, same route, state-driven). Motion division of labor (Tier F): Motion for component/enter/hover/layout; GSAP+ScrollTrigger only inside the results scroll story, SVG route drawing and the landing journey (§1a); Lenis mounted on results and on the landing journey only.
 
-**Cinematic garnish allowance (post-F4 only, each item individually gated on the F4 budget):** SplitText character-stagger on the landing H1 and verdict header; one scroll-scrubbed image sequence OR pinned parallax scene on the landing (not both); Magic UI/Aceternity registry components per Doc 10's rules. Hard exclusions regardless of gates: WebGL/three.js effects, custom shaders, cursor-follower effects, scroll-jacking beyond ScrollTrigger pinning. The reel-worthy look comes from choreography and typography, not from GPU tricks the demo audience's phones can't run. Every motion respects `prefers-reduced-motion` via a shared `useReducedMotionSafe` — reduced mode swaps movement for opacity fades and disables parallax/pinning/count-up (numbers render final values instantly), confetti, and smooth scroll. This is a Gate F3 test, not an aspiration.
+**Cinematic garnish allowance (post-F4 only, each item individually gated on the F4 budget):** SplitText character-stagger on the landing H1 and verdict header; the landing journey defined in §1a (owner decision, 2026-12-17; replaces the earlier limit of one scrubbed sequence or one pinned parallax scene); Magic UI/Aceternity registry components per Doc 10's rules. Hard exclusions regardless of gates: cursor-follower effects, scroll-jacking beyond ScrollTrigger pinning and the landing's bounded GSAP Observer chapter gestures (approved 2026-12-17). **Three.js/WebGL is allowed for the destination scene (owner decision, 2026-11-16; replaces the earlier blanket exclusion):** one scene per page, except the landing, which follows §1a; a scene covers the destination model or depth-mapped still, its lighting, camera movement and hotspots, including any shader that scene needs. Conditions: the scene is lazy-loaded and never in the initial bundle; a static image of the same composition renders first and remains the fallback when WebGL is unavailable, the device cannot hold a steady frame rate, or reduced motion is on; all text, figures and controls stay in ordinary HTML outside the canvas; the scene stops rendering when off-screen and releases its resources on unmount; it does not run at the same time as the MapLibre map by default; the F4 budget still applies. WebGL used only as decoration elsewhere (background shaders, particle fields) stays out. Every motion respects `prefers-reduced-motion` via a shared `useReducedMotionSafe` — reduced mode swaps movement for opacity fades and disables parallax/pinning/count-up (numbers render final values instantly), confetti, and smooth scroll. This is a Gate F3 test, not an aspiration.
 
 ## 1. Landing `/`
+
+**Superseded in part (owner decision, 2026-12-17).** The landing is now the scroll-driven Japan journey in §1a. Its scenes replace the hero imagery and scene order below, and the "No GSAP on landing" rule no longer applies. Still in force: the purpose, the "Plan my trip" route into the wizard, the trust positioning and the footer disclaimers.
 
 Purpose: sell the one differentiating sentence and route to the wizard. Structure (scenes, not sections):
 1. **Hero** — full-bleed Singapore dawn imagery under a frosted headline card. H1: "A travel planner that knows your credit cards." Sub: one sentence on effective cost. Primary CTA "Plan my trip". Motion: single staggered fade-up on load (≤ 650ms total); subtle slow Ken-Burns on the image (disabled reduced). LCP element = the hero image: preloaded, priority, AVIF.
@@ -12,7 +14,29 @@ Purpose: sell the one differentiating sentence and route to the wizard. Structur
 3. **Proof strip** — a real (fixture) savings example: "₹153,000 trip → ₹144,223 effective," with the count-up teased on scroll into view.
 4. **Trust scene** — provenance/verified-dates/no-credentials positioning ("we never ask for your bank or loyalty logins").
 5. Footer with disclaimers.
-No GSAP on landing; it must be light and load instantly.
+~~No GSAP on landing; it must be light and load instantly.~~ Replaced by §1a. The first still must load fast; everything heavier loads after it.
+
+### 1a. Landing journey (owner decision, 2026-12-17)
+
+A scroll-driven trip: plane window above the clouds → Tokyo → hotel window → dinner → train to Kawaguchiko → Fuji lakeshore → return. Each stop shows a ticket with the card recommendation from `frontend/src/lib/japan-sample`.
+
+Allowed together on this page:
+- **Scroll-scrubbed video** for the moves between stops, including AI-generated clips. Encode every frame as a keyframe.
+- **Several WebGL scenes**, one per resting stop: Gaussian splats rendered in three.js with Spark (`@sparkjsdev/spark`), depth-mapped stills, or glTF scenes such as the globe, plane window and cloud layers.
+- **Pinned ScrollTrigger chapters, GSAP Observer chapter gestures and Lenis.**
+
+Seams: join big scene jumps with clouds, train-tunnel darkness or a whip-pan. Never use a flash, haze dissolve, crossfade between unrelated stills, or morph.
+
+Conditions:
+- The stop's still renders first and is the fallback for no WebGL, context loss, an unsteady frame rate or reduced motion.
+- three.js, Spark, splats and video stay out of the initial bundle. Load them after the first still is showing; preload only the next stop.
+- Keep one WebGL renderer and at most one splat in GPU memory. Release a stop's resources after leaving it. Stop rendering off-screen. Do not run MapLibre at the same time.
+- Each splat stop has tested camera limits. The camera must not go past the point where gaps or smears show.
+- Ship compressed splats (`.sog`), never a raw `.ply`. Raw `.ply` files and model weights stay out of git.
+- Text, figures, tickets and controls stay in HTML outside the canvas. Figures are rendered from report fields, never computed here.
+- The journey can be skipped, and every stop is reachable by keyboard.
+
+Sizes (starting values, adjust from measurements on the demo laptop): Spark 2.4.0 is about 1 MB gzipped, so the earlier 500 KB cap on deferred 3D code does not apply here. The first compressed splat is 12 MB for 1.18 million splats; treat 15 MB per splat as the ceiling.
 
 ## 2. Intake wizard `/plan`
 
@@ -55,4 +79,4 @@ Lenis active; GSAP ScrollTrigger scenes; every number rendered from FinalReport 
 
 ## 6. Performance budget (Gate F4, measured via Chrome DevTools MCP mobile emulation)
 
-LCP ≤ 2.5s (landing & results), CLS ≤ 0.1 (skeleton→content swap must be dimension-stable — skeletons reserve exact layout), INP ≤ 200ms (count-ups and confetti must not block input; confetti uses `useWorker`). Initial JS excludes GSAP, Lenis, MapLibre, canvas-confetti (all dynamic imports on the results route). Transform/opacity-only animation; no layout-property animation anywhere (lint rule if feasible, else grep audit at F4).
+LCP ≤ 2.5s (landing & results), CLS ≤ 0.1 (skeleton→content swap must be dimension-stable — skeletons reserve exact layout), INP ≤ 200ms (count-ups and confetti must not block input; confetti uses `useWorker`). Initial JS excludes GSAP, Lenis, MapLibre, canvas-confetti, three.js and Spark (all dynamic imports). On the landing the LCP element is the first still, and the deferred journey media in §1a is measured separately from these limits. Transform/opacity-only animation for DOM elements (canvas and video content is exempt); no layout-property animation anywhere (lint rule if feasible, else grep audit at F4).

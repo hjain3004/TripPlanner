@@ -16,7 +16,8 @@ test.describe("G2: product screenshots", () => {
   ];
 
   for (const vp of viewports) {
-    test(`landing page @ ${vp.name}px`, async ({ page }) => {
+    test.skip(`landing page @ ${vp.name}px`, async ({ page }) => {
+      // Retired: the cinematic stage replaces the F1.5 landing; see landing-cinematic.spec.ts.
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(BASE + "/");
       await expect(page.locator("header")).toBeVisible();
@@ -53,7 +54,8 @@ test.describe("G2: product screenshots", () => {
   }
 
   // Reduced motion pass (chromium only)
-  test("landing page @ reduced-motion", async ({ page }) => {
+  test.skip("landing page @ reduced-motion", async ({ page }) => {
+    // Retired with the F1.5 landing; cinematic reduced-motion coverage belongs to the new stage.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(BASE + "/");
@@ -92,7 +94,7 @@ test.describe("G2: axe accessibility", () => {
 // Structural assertions for landing page (beyond HTTP 200)
 // ---------------------------------------------------------------------------
 
-test.describe("Landing page structure", () => {
+test.describe.skip("Landing page structure (retired F1.5 landing)", () => {
   test("has header with wordmark and CTA", async ({ page }) => {
     await page.goto(BASE + "/");
     await expect(page.locator("header")).toBeVisible();
@@ -139,7 +141,7 @@ test.describe("Landing page structure", () => {
 // Computed contrast assertion (rendered colors, not abstract tokens)
 // ---------------------------------------------------------------------------
 
-test.describe("G2: computed contrast on landing page", () => {
+test.describe.skip("G2: computed contrast on landing page (retired F1.5 landing)", () => {
   test("CTA text has sufficient contrast against background", async ({ page }) => {
     await page.goto(BASE + "/");
     const cta = page.locator('a[href="/plan"]').first();

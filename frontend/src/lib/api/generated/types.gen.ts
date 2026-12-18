@@ -258,6 +258,7 @@ export type FinalReport = {
      * Payment Strategy
      */
     payment_strategy: Array<PaymentStrategyRow>;
+    japan_sample?: JapanSampleContext | null;
     transfer_advice?: TransferAdvice | null;
     /**
      * Booking Checklist
@@ -462,6 +463,89 @@ export type ItineraryItemOutput = {
     lon?: number | null;
     travel_from_previous?: TransitSegment | null;
     evidence?: PoiEvidence | null;
+};
+
+/**
+ * JapanFactEvidence
+ */
+export type JapanFactEvidence = {
+    /**
+     * Kind
+     */
+    kind: 'sample_price' | 'card' | 'earning_rule' | 'valuation' | 'offer' | 'forex';
+    /**
+     * Fact Id
+     */
+    fact_id: string;
+    /**
+     * Description
+     */
+    description: string;
+    provenance: Provenance;
+};
+
+/**
+ * JapanSampleContext
+ */
+export type JapanSampleContext = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Wallet Card Ids
+     */
+    wallet_card_ids: Array<string>;
+    /**
+     * Optimization Objective
+     */
+    optimization_objective: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Stops
+     */
+    stops: Array<JapanSampleStop>;
+};
+
+/**
+ * JapanSampleStop
+ */
+export type JapanSampleStop = {
+    /**
+     * Stop Id
+     */
+    stop_id: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Place
+     */
+    place: string;
+    /**
+     * Itinerary Poi Id
+     */
+    itinerary_poi_id: string;
+    /**
+     * Payment Line Id
+     */
+    payment_line_id?: string | null;
+    /**
+     * Payment State
+     */
+    payment_state: 'payable' | 'included' | 'free' | 'cash_only' | 'guidance_unavailable';
+    /**
+     * Evidence
+     */
+    evidence?: Array<JapanFactEvidence>;
 };
 
 /**

@@ -1,0 +1,22 @@
+{
+  "blenderLocation": [
+    0.05,
+    -7.85,
+    1.54
+  ],
+  "threePosition": [
+    0.05,
+    1.54,
+    7.85
+  ],
+  "threeLookAt": [
+    0.5824,
+    2.2031,
+    -22.1379
+  ],
+  "lensMm": 44.0,
+  "verticalFovDeg": 37.917,
+  "aspect": 1.19088,
+  "sunElevationDeg": 16.5,
+  "sunRotationDeg": 108.0
+}

@@ -11,7 +11,7 @@ This frontend is the product's face and must read as premium: light-themed, cine
 - Next.js (App Router) + TypeScript strict. Server components for data/shell; animation leaves are `"use client"`.
 - Tailwind CSS v4, CSS-first config: all tokens in `@theme` per Doc 11. No `tailwind.config.js` token definitions.
 - shadcn/ui as the component base, themed via semantic tokens only (Doc 11 §2).
-- Motion (`motion` package, `motion/react`) as the default animation library. GSAP 3.13 + ScrollTrigger **only** for the results-page cinematic scroll timeline and SVG route drawing (Doc 13 §4). Lenis for smooth scroll on the results page only.
+- Motion (`motion` package, `motion/react`) as the default animation library. GSAP + ScrollTrigger **only** for the results-page cinematic scroll timeline, SVG route drawing (Doc 13 §4) and the landing journey (Doc 13 §1a). Lenis for smooth scroll on the results page and the landing journey only. three.js and Spark for landing scenes under Doc 13 §1a.
 - MapLibre GL JS + OpenFreeMap tiles for the trip map. No Mapbox (free-tier trap), no Google Maps.
 - TanStack Query + `@hey-api/openapi-ts` generated client + Zod boundary schemas (Doc 12).
 - MSW v2 for all local dev and tests; the frontend must build fully against mocks before the backend is ever attached.
@@ -32,7 +32,7 @@ Priority order when building UI:
 6. **Next.js DevTools MCP (official Vercel)** — the inner-loop diagnostic. Next.js 16+ exposes a built-in MCP endpoint at `/_next/mcp`; `next-devtools-mcp` connects the agent to the running dev server for live runtime errors (hydration failures with component stacks), forwarded browser console logs/rejections/failed fetches (16.2+), route structure, and version-matched docs from `node_modules`. Protocol: after every component change touching client/server boundaries or animation mounts, query `get_errors` before moving on — hydration mismatches are this stack's most likely failure mode and must never accumulate silently.
 7. Optional: a docs MCP (e.g. Context7-class) if the implementer hits API drift in Tailwind v4 / Motion; otherwise official docs via web fetch.
 
-Registry sources for the shadcn MCP (`components.json`): the default shadcn registry, plus **Magic UI** (kinetic text, bento grids, animated beams) and **Aceternity UI** (parallax, 3D cards, spotlight) for cinematic components. Rules: every registry install is (a) rewired to semantic tokens in the same commit — these ship hardcoded palettes that silently break theming — and (b) checked against the F4 performance budget before keeping (some pull three.js-class dependencies; if a component drags WebGL into the bundle, find a lighter equivalent or build it with Motion/GSAP).
+Registry sources for the shadcn MCP (`components.json`): the default shadcn registry, plus **Magic UI** (kinetic text, bento grids, animated beams) and **Aceternity UI** (parallax, 3D cards, spotlight) for cinematic components. Rules: every registry install is (a) rewired to semantic tokens in the same commit — these ship hardcoded palettes that silently break theming — and (b) checked against the F4 performance budget before keeping (some pull three.js-class dependencies; if a registry component drags WebGL into the bundle, find a lighter equivalent or build it with Motion/GSAP. This rule is about registry components; the destination scene and the landing journey may use three.js under the conditions in Doc 13).
 
 MCP security protocol (applies to the whole toolchain): registry-fetched and community-authored component code is reviewed line-by-line like a stranger's PR before commit — comments included, not just JSX. Never run the toolchain with blanket auto-approve on tool calls; content-reading tools chained to local execution is the canonical injection path. No MCP server outside this doc's list is added without a DEVIATIONS entry.
 
@@ -67,6 +67,6 @@ Gate: Playwright drives the full wizard happy path + a `needs_clarification` loo
 Gate: Playwright walks a mocked complete flow and screenshots every results section; fallback/partial fixtures render their badges; groundedness spot-check (every number on screen exists in the fixture JSON — scripted); reduced-motion run shows content without motion.
 
 **F4 — Performance & polish.** Image/font optimization, lazy-loading GSAP/MapLibre, page transitions.
-Gate: Chrome DevTools MCP performance trace on landing + results (mobile emulation): LCP ≤ 2.5s, CLS ≤ 0.1, INP ≤ 200ms on interactions; Lighthouse a11y ≥ 95; bundle check (GSAP + MapLibre not in initial JS).
+Gate: Chrome DevTools MCP performance trace on landing + results (mobile emulation): LCP ≤ 2.5s, CLS ≤ 0.1, INP ≤ 200ms on interactions; Lighthouse a11y ≥ 95; bundle check (GSAP, MapLibre, three.js and Spark not in initial JS).
 
 Backend does not need to exist until F3-end; the switch from MSW to network is a one-line env change (Doc 12 §8), and F4 includes one end-to-end run against the real Kernel MVP backend using sample data. "Live" at F4 means real frontend↔backend transport, not a live travel-inventory provider. Provider-backed UI extensions begin in G1+ under 09/12/16.

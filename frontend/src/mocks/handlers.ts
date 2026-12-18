@@ -8,6 +8,9 @@ import type {
   UserOut,
 } from "@/lib/api";
 
+// Explicit sample fixture for the Japan report contract; ordinary mock jobs remain unchanged.
+export { readJapanSample as japanSampleFixture } from "../lib/japan-sample";
+
 const SPEED_MULTIPLIER = 1;
 
 const jobStore: Record<string, { status: PlanJobStatus; timer: ReturnType<typeof setInterval> | null }> = {};

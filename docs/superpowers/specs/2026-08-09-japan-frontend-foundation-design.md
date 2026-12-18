@@ -371,7 +371,7 @@ shadcn/Radix provides accessible behavior and state handling. It does not provid
 - Review registry code line by line before commit.
 - Rewire every registry component to semantic tokens in the same commit.
 - Do not ship default neutral colors, rounded-card styling, generic shadows, or invented props.
-- Magic UI and Aceternity are optional, not goals. Keep a component only if it adds a required interaction without WebGL, hardcoded color, unsafe code, or performance regression.
+- Magic UI and Aceternity are optional, not goals. Keep a component only if it adds a required interaction without WebGL, hardcoded color, unsafe code, or performance regression. (The destination scene and the landing journey are the exceptions: they may use three.js under spec 13, as revised 2026-11-16 and 2026-12-17.)
 
 ### 9.2 Product primitives
 
@@ -756,7 +756,7 @@ Keep existing spec-13 budgets:
 - CLS `<= 0.1`;
 - INP `<= 200ms`;
 - no GSAP, Lenis, MapLibre, or optional cinematic library in initial landing JS;
-- no WebGL/shader dependency introduced for styling;
+- no WebGL/shader dependency introduced for styling, other than the destination scene and landing journey allowed by spec 13 (revised 2026-11-16 and 2026-12-17);
 - transform/opacity-only frequent animation.
 
 ---

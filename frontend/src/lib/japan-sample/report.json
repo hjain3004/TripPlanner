@@ -1,0 +1,1057 @@
+{
+  "trip_spec": {
+    "home_country": "IN",
+    "origin_city": "DEL",
+    "destination_city": "HND",
+    "start_date": "2026-12-20",
+    "end_date": "2026-12-24",
+    "travelers": 2,
+    "budget_minor": null,
+    "budget_currency": "INR",
+    "style": "balanced",
+    "interests": [
+      "culture",
+      "nature",
+      "food"
+    ],
+    "pace": "moderate",
+    "dietary": [],
+    "wallet": {
+      "card_ids": [
+        "hdfc-infinia",
+        "axis-atlas"
+      ],
+      "points_balances": {}
+    },
+    "optimization": {
+      "objective": "max_savings"
+    },
+    "unresolved": []
+  },
+  "itinerary": {
+    "hotel_area_id": "illustrative-tokyo",
+    "days": [
+      {
+        "date": "2026-12-20",
+        "items": [
+          {
+            "poi_id": "japan-flight",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Fly from Delhi to Tokyo",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          },
+          {
+            "poi_id": "tokyo-stay",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Check in for four nights",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          }
+        ],
+        "unmet_needs": [],
+        "rejections": []
+      },
+      {
+        "date": "2026-12-21",
+        "items": [
+          {
+            "poi_id": "tokyo-dining",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Dinner in Tokyo",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          }
+        ],
+        "unmet_needs": [],
+        "rejections": []
+      },
+      {
+        "date": "2026-12-22",
+        "items": [
+          {
+            "poi_id": "kawaguchiko-transit",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Travel to Lake Kawaguchiko",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          },
+          {
+            "poi_id": "kawaguchiko-lakeshore",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Walk by the lakeshore",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          },
+          {
+            "poi_id": "kawaguchiko-dining",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Dinner near the lake",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          }
+        ],
+        "unmet_needs": [],
+        "rejections": []
+      },
+      {
+        "date": "2026-12-23",
+        "items": [
+          {
+            "poi_id": "tokyo-final-walk",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Explore Tokyo on foot",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          }
+        ],
+        "unmet_needs": [],
+        "rejections": []
+      },
+      {
+        "date": "2026-12-24",
+        "items": [
+          {
+            "poi_id": "japan-return",
+            "start_hint": null,
+            "meal_slots": [],
+            "name": "Return from Tokyo to Delhi",
+            "category": null,
+            "lat": null,
+            "lon": null,
+            "travel_from_previous": null,
+            "evidence": null
+          }
+        ],
+        "unmet_needs": [],
+        "rejections": []
+      }
+    ],
+    "notes": [
+      "Illustrative itinerary and prices; locations are not bookable recommendations."
+    ],
+    "itinerary_quality": "llm",
+    "unverified_suggestions": []
+  },
+  "hotel_area": {
+    "id": "illustrative-tokyo",
+    "name": "Illustrative-Tokyo",
+    "reason": "Selected by the itinerary planner; no matching sample hotel was available."
+  },
+  "flights_pick": null,
+  "hotel_pick": null,
+  "costed_trip": {
+    "id": "japan-landing-demo",
+    "origin": "DEL",
+    "destination": "HND",
+    "home_currency": "INR",
+    "booking_date": "2026-12-16",
+    "trip_start_date": "2026-12-20",
+    "lines": [
+      {
+        "id": "japan:flight",
+        "label": "Illustrative return flight for two",
+        "category": "flights",
+        "amount_minor": 8200000,
+        "currency": "INR",
+        "available_channels": [
+          "direct_airline",
+          "bank_portal"
+        ],
+        "merchant_hint": null,
+        "splittable": false
+      },
+      {
+        "id": "japan:stay",
+        "label": "Illustrative four-night stay total",
+        "category": "hotels",
+        "amount_minor": 6400000,
+        "currency": "INR",
+        "available_channels": [
+          "direct_hotel",
+          "bank_portal"
+        ],
+        "merchant_hint": null,
+        "splittable": false
+      },
+      {
+        "id": "japan:dining-tokyo",
+        "label": "Illustrative Tokyo dining",
+        "category": "dining",
+        "amount_minor": 600000,
+        "currency": "INR",
+        "available_channels": [
+          "pos_abroad"
+        ],
+        "merchant_hint": null,
+        "splittable": false
+      },
+      {
+        "id": "japan:transit",
+        "label": "Illustrative local transport for two",
+        "category": "transit",
+        "amount_minor": 900000,
+        "currency": "INR",
+        "available_channels": [
+          "pos_abroad"
+        ],
+        "merchant_hint": null,
+        "splittable": false
+      },
+      {
+        "id": "japan:dining-lake",
+        "label": "Illustrative Kawaguchiko dining",
+        "category": "dining",
+        "amount_minor": 500000,
+        "currency": "INR",
+        "available_channels": [
+          "pos_abroad"
+        ],
+        "merchant_hint": null,
+        "splittable": false
+      }
+    ]
+  },
+  "optimizer_result": {
+    "assignments": [
+      {
+        "line": {
+          "id": "japan:flight",
+          "label": "Illustrative return flight for two",
+          "category": "flights",
+          "amount_minor": 8200000,
+          "currency": "INR",
+          "available_channels": [
+            "direct_airline",
+            "bank_portal"
+          ],
+          "merchant_hint": null,
+          "splittable": false
+        },
+        "card_id": "hdfc-infinia",
+        "channel": "bank_portal",
+        "offers_applied": [],
+        "points_earned": 8200,
+        "points_value_minor": 820000,
+        "assumed_redemption": "portal_flights",
+        "forex_fee_minor": 0,
+        "benefit_minor": 820000,
+        "explanation": [
+          "Matched rule infinia-portal (10 pts per ₹100): +8200 pts on ₹82,000",
+          "8200 pts valued at ₹8,200 (assumes redemption via portal_flights)"
+        ],
+        "provenance_flags": [
+          "card hdfc-infinia needs_verification",
+          "rule infinia-portal needs_verification",
+          "valuation infinia-portal-val needs_verification"
+        ],
+        "runner_up": {
+          "card_id": "axis-atlas",
+          "channel": "direct_airline",
+          "benefit_minor": 328000,
+          "delta_minor": 492000,
+          "summary": "axis-atlas via direct_airline (benefit ₹3,280, -₹4,920 vs chosen)"
+        }
+      },
+      {
+        "line": {
+          "id": "japan:stay",
+          "label": "Illustrative four-night stay total",
+          "category": "hotels",
+          "amount_minor": 6400000,
+          "currency": "INR",
+          "available_channels": [
+            "direct_hotel",
+            "bank_portal"
+          ],
+          "merchant_hint": null,
+          "splittable": false
+        },
+        "card_id": "hdfc-infinia",
+        "channel": "bank_portal",
+        "offers_applied": [],
+        "points_earned": 6400,
+        "points_value_minor": 640000,
+        "assumed_redemption": "portal_flights",
+        "forex_fee_minor": 0,
+        "benefit_minor": 640000,
+        "explanation": [
+          "Matched rule infinia-portal (10 pts per ₹100): +6400 pts on ₹64,000",
+          "6400 pts valued at ₹6,400 (assumes redemption via portal_flights)"
+        ],
+        "provenance_flags": [
+          "card hdfc-infinia needs_verification",
+          "rule infinia-portal needs_verification",
+          "valuation infinia-portal-val needs_verification"
+        ],
+        "runner_up": {
+          "card_id": "axis-atlas",
+          "channel": "direct_hotel",
+          "benefit_minor": 256000,
+          "delta_minor": 384000,
+          "summary": "axis-atlas via direct_hotel (benefit ₹2,560, -₹3,840 vs chosen)"
+        }
+      },
+      {
+        "line": {
+          "id": "japan:dining-tokyo",
+          "label": "Illustrative Tokyo dining",
+          "category": "dining",
+          "amount_minor": 600000,
+          "currency": "INR",
+          "available_channels": [
+            "pos_abroad"
+          ],
+          "merchant_hint": null,
+          "splittable": false
+        },
+        "card_id": "hdfc-infinia",
+        "channel": "pos_abroad",
+        "offers_applied": [],
+        "points_earned": 200,
+        "points_value_minor": 20000,
+        "assumed_redemption": "portal_flights",
+        "forex_fee_minor": 14160,
+        "benefit_minor": 5840,
+        "explanation": [
+          "Base earn 5 pts per ₹150: +200 pts on ₹6,000",
+          "200 pts valued at ₹200 (assumes redemption via portal_flights)",
+          "Forex fee ₹141 on ₹6,000 (POS abroad)"
+        ],
+        "provenance_flags": [
+          "card hdfc-infinia needs_verification",
+          "valuation infinia-portal-val needs_verification"
+        ],
+        "runner_up": {
+          "card_id": "axis-atlas",
+          "channel": "pos_abroad",
+          "benefit_minor": -1020,
+          "delta_minor": 6860,
+          "summary": "axis-atlas via pos_abroad (benefit ₹-11, -₹68 vs chosen)"
+        }
+      },
+      {
+        "line": {
+          "id": "japan:transit",
+          "label": "Illustrative local transport for two",
+          "category": "transit",
+          "amount_minor": 900000,
+          "currency": "INR",
+          "available_channels": [
+            "pos_abroad"
+          ],
+          "merchant_hint": null,
+          "splittable": false
+        },
+        "card_id": "hdfc-infinia",
+        "channel": "pos_abroad",
+        "offers_applied": [],
+        "points_earned": 300,
+        "points_value_minor": 30000,
+        "assumed_redemption": "portal_flights",
+        "forex_fee_minor": 21240,
+        "benefit_minor": 8760,
+        "explanation": [
+          "Base earn 5 pts per ₹150: +300 pts on ₹9,000",
+          "300 pts valued at ₹300 (assumes redemption via portal_flights)",
+          "Forex fee ₹212 on ₹9,000 (POS abroad)"
+        ],
+        "provenance_flags": [
+          "card hdfc-infinia needs_verification",
+          "valuation infinia-portal-val needs_verification"
+        ],
+        "runner_up": {
+          "card_id": "axis-atlas",
+          "channel": "pos_abroad",
+          "benefit_minor": -1530,
+          "delta_minor": 10290,
+          "summary": "axis-atlas via pos_abroad (benefit ₹-16, -₹102 vs chosen)"
+        }
+      },
+      {
+        "line": {
+          "id": "japan:dining-lake",
+          "label": "Illustrative Kawaguchiko dining",
+          "category": "dining",
+          "amount_minor": 500000,
+          "currency": "INR",
+          "available_channels": [
+            "pos_abroad"
+          ],
+          "merchant_hint": null,
+          "splittable": false
+        },
+        "card_id": "hdfc-infinia",
+        "channel": "pos_abroad",
+        "offers_applied": [],
+        "points_earned": 165,
+        "points_value_minor": 16500,
+        "assumed_redemption": "portal_flights",
+        "forex_fee_minor": 11800,
+        "benefit_minor": 4700,
+        "explanation": [
+          "Base earn 5 pts per ₹150: +165 pts on ₹5,000",
+          "165 pts valued at ₹165 (assumes redemption via portal_flights)",
+          "Forex fee ₹118 on ₹5,000 (POS abroad)"
+        ],
+        "provenance_flags": [
+          "card hdfc-infinia needs_verification",
+          "valuation infinia-portal-val needs_verification"
+        ],
+        "runner_up": {
+          "card_id": "axis-atlas",
+          "channel": "pos_abroad",
+          "benefit_minor": -850,
+          "delta_minor": 5550,
+          "summary": "axis-atlas via pos_abroad (benefit ₹-9, -₹55 vs chosen)"
+        }
+      }
+    ],
+    "gross_minor": 16600000,
+    "discounts_minor": 0,
+    "rewards_value_minor": 1526500,
+    "forex_fees_minor": 47200,
+    "effective_cost_minor": 15120700,
+    "cash_outlay_now_minor": 16647200,
+    "deferred_value_minor": 1526500,
+    "savings_pct_bp": 891,
+    "cap_pools_final": {
+      "axis-atlas:atlas-travel": 250000,
+      "hdfc-infinia:portal": 385400
+    },
+    "assumptions": [
+      "Points valued at each card's best available redemption path (MVP: max valuation).",
+      "Cap pools assume one statement cycle covers the booking window.",
+      "Forex fee = markup x (1 + GST) applied only to POS-abroad lines; always choose local currency at POS (DCC out of scope).",
+      "Annual fees are treated as sunk for owned cards and excluded from optimization.",
+      "Assumed redemption paths in use: portal_flights."
+    ],
+    "confidence": 0.5
+  },
+  "budget_totals": {
+    "gross_minor": 16600000,
+    "discounts_minor": 0,
+    "rewards_value_minor": 1526500,
+    "forex_fees_minor": 47200,
+    "effective_cost_minor": 15120700,
+    "cash_outlay_now_minor": 16647200,
+    "deferred_value_minor": 1526500,
+    "savings_pct_bp": 891
+  },
+  "payment_strategy": [
+    {
+      "line_id": "japan:dining-lake",
+      "label": "Illustrative Kawaguchiko dining",
+      "card_id": "hdfc-infinia",
+      "channel": "pos_abroad",
+      "offers": [],
+      "action_sentence": "Pay ₹5,000 for Illustrative Kawaguchiko dining with hdfc-infinia via pos_abroad."
+    },
+    {
+      "line_id": "japan:dining-tokyo",
+      "label": "Illustrative Tokyo dining",
+      "card_id": "hdfc-infinia",
+      "channel": "pos_abroad",
+      "offers": [],
+      "action_sentence": "Pay ₹6,000 for Illustrative Tokyo dining with hdfc-infinia via pos_abroad."
+    },
+    {
+      "line_id": "japan:flight",
+      "label": "Illustrative return flight for two",
+      "card_id": "hdfc-infinia",
+      "channel": "bank_portal",
+      "offers": [],
+      "action_sentence": "Pay ₹82,000 for Illustrative return flight for two with hdfc-infinia via bank_portal."
+    },
+    {
+      "line_id": "japan:stay",
+      "label": "Illustrative four-night stay total",
+      "card_id": "hdfc-infinia",
+      "channel": "bank_portal",
+      "offers": [],
+      "action_sentence": "Pay ₹64,000 for Illustrative four-night stay total with hdfc-infinia via bank_portal."
+    },
+    {
+      "line_id": "japan:transit",
+      "label": "Illustrative local transport for two",
+      "card_id": "hdfc-infinia",
+      "channel": "pos_abroad",
+      "offers": [],
+      "action_sentence": "Pay ₹9,000 for Illustrative local transport for two with hdfc-infinia via pos_abroad."
+    }
+  ],
+  "japan_sample": {
+    "label": "Illustrative Japan demonstration — sample prices, not live quotes",
+    "wallet_card_ids": [
+      "hdfc-infinia",
+      "axis-atlas"
+    ],
+    "optimization_objective": "max_savings",
+    "currency": "INR",
+    "stops": [
+      {
+        "stop_id": "japan-flight",
+        "date": "2026-12-20",
+        "title": "Fly from Delhi to Tokyo",
+        "place": "Tokyo",
+        "itinerary_poi_id": "japan-flight",
+        "payment_line_id": "japan:flight",
+        "payment_state": "payable",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:flight",
+            "description": "Illustrative fixed expense assumption; not a provider quote.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "infinia-portal",
+            "description": "10 pts per ₹100 on flights & hotels via SmartBuy portal (shared monthly cap) Cap: 400000 points per statement_cycle; shared pool: portal.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "tokyo-stay",
+        "date": "2026-12-20",
+        "title": "Check in for four nights",
+        "place": "Tokyo",
+        "itinerary_poi_id": "tokyo-stay",
+        "payment_line_id": "japan:stay",
+        "payment_state": "payable",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:stay",
+            "description": "Illustrative fixed expense assumption; not a provider quote.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "infinia-portal",
+            "description": "10 pts per ₹100 on flights & hotels via SmartBuy portal (shared monthly cap) Cap: 400000 points per statement_cycle; shared pool: portal.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "tokyo-dining",
+        "date": "2026-12-21",
+        "title": "Dinner in Tokyo",
+        "place": "Tokyo",
+        "itinerary_poi_id": "tokyo-dining",
+        "payment_line_id": "japan:dining-tokyo",
+        "payment_state": "payable",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:dining-tokyo",
+            "description": "Illustrative fixed expense assumption; not a provider quote.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "hdfc-infinia:base_earn",
+            "description": "Base earn: 5 points per 15000 minor units.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "forex",
+            "fact_id": "hdfc-infinia:forex",
+            "description": "Seeded forex markup 200 bp; tax 1800 bp.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "kawaguchiko-transit",
+        "date": "2026-12-22",
+        "title": "Travel to Lake Kawaguchiko",
+        "place": "Tokyo to Kawaguchiko",
+        "itinerary_poi_id": "kawaguchiko-transit",
+        "payment_line_id": "japan:transit",
+        "payment_state": "payable",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:transit",
+            "description": "Illustrative fixed expense assumption; not a provider quote.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "hdfc-infinia:base_earn",
+            "description": "Base earn: 5 points per 15000 minor units.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "forex",
+            "fact_id": "hdfc-infinia:forex",
+            "description": "Seeded forex markup 200 bp; tax 1800 bp.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "kawaguchiko-lakeshore",
+        "date": "2026-12-22",
+        "title": "Walk by the lakeshore",
+        "place": "Lake Kawaguchiko",
+        "itinerary_poi_id": "kawaguchiko-lakeshore",
+        "payment_line_id": null,
+        "payment_state": "free",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:kawaguchiko-lakeshore:free",
+            "description": "No charge included for this illustrative walk; not independently verified.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "kawaguchiko-dining",
+        "date": "2026-12-22",
+        "title": "Dinner near the lake",
+        "place": "Lake Kawaguchiko",
+        "itinerary_poi_id": "kawaguchiko-dining",
+        "payment_line_id": "japan:dining-lake",
+        "payment_state": "payable",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:dining-lake",
+            "description": "Illustrative fixed expense assumption; not a provider quote.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "hdfc-infinia:base_earn",
+            "description": "Base earn: 5 points per 15000 minor units.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "forex",
+            "fact_id": "hdfc-infinia:forex",
+            "description": "Seeded forex markup 200 bp; tax 1800 bp.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "tokyo-final-walk",
+        "date": "2026-12-23",
+        "title": "Explore Tokyo on foot",
+        "place": "Tokyo",
+        "itinerary_poi_id": "tokyo-final-walk",
+        "payment_line_id": null,
+        "payment_state": "free",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:tokyo-final-walk:free",
+            "description": "No charge included for this illustrative walk; not independently verified.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          }
+        ]
+      },
+      {
+        "stop_id": "japan-return",
+        "date": "2026-12-24",
+        "title": "Return from Tokyo to Delhi",
+        "place": "Tokyo to Delhi",
+        "itinerary_poi_id": "japan-return",
+        "payment_line_id": "japan:flight",
+        "payment_state": "included",
+        "evidence": [
+          {
+            "kind": "sample_price",
+            "fact_id": "fixture:japan:flight",
+            "description": "Included in the earlier illustrative payment; not an additional charge.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-12-16",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.0,
+              "notes": "Illustrative fixture; date records preparation, not verification."
+            }
+          },
+          {
+            "kind": "card",
+            "fact_id": "hdfc-infinia",
+            "description": "Infinia Metal: seeded card and base earn terms.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": "placeholder structure only"
+            }
+          },
+          {
+            "kind": "earning_rule",
+            "fact_id": "infinia-portal",
+            "description": "10 pts per ₹100 on flights & hotels via SmartBuy portal (shared monthly cap) Cap: 400000 points per statement_cycle; shared pool: portal.",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          },
+          {
+            "kind": "valuation",
+            "fact_id": "infinia-portal-val",
+            "description": "portal_flights: 1000000 micro-major INR per point; assumes redemption via SmartBuy portal flights",
+            "provenance": {
+              "source_url": null,
+              "source_type": "manual_curation",
+              "last_verified": "2026-07-07",
+              "verified_by": "UNVERIFIED",
+              "needs_verification": true,
+              "confidence": 0.5,
+              "notes": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "transfer_advice": null,
+  "booking_checklist": [
+    "Verify all sample prices, award availability, and card/offer terms before paying.",
+    "Book Illustrative Kawaguchiko dining via pos_abroad using hdfc-infinia; do not transfer points until availability is verified.",
+    "Book Illustrative Tokyo dining via pos_abroad using hdfc-infinia; do not transfer points until availability is verified.",
+    "Book Illustrative return flight for two via bank_portal using hdfc-infinia; do not transfer points until availability is verified.",
+    "Book Illustrative four-night stay total via bank_portal using hdfc-infinia; do not transfer points until availability is verified.",
+    "Book Illustrative local transport for two via pos_abroad using hdfc-infinia; do not transfer points until availability is verified."
+  ],
+  "assumptions": [
+    "Japan prices are illustrative fixed INR amounts, not live quotes; flight total covers two travelers.",
+    "The stay is one four-night payment; free walking stops are illustrative assumptions.",
+    "Card rules and point values are unverified seed placeholders, not confirmed issuer terms.",
+    "Points valued at each card's best available redemption path (MVP: max valuation).",
+    "Cap pools assume one statement cycle covers the booking window.",
+    "Forex fee = markup x (1 + GST) applied only to POS-abroad lines; always choose local currency at POS (DCC out of scope).",
+    "Annual fees are treated as sunk for owned cards and excluded from optimization.",
+    "Assumed redemption paths in use: portal_flights."
+  ],
+  "provenance_warnings": [
+    "card hdfc-infinia needs_verification",
+    "rule infinia-portal needs_verification",
+    "valuation infinia-portal-val needs_verification"
+  ],
+  "confidence": 0.0,
+  "caveats": [],
+  "summary": "Estimated gross trip cost is ₹166,000; effective cost after computed discounts, rewards value, and forex fees is ₹151,207.",
+  "itinerary_overview": "The itinerary is assembled from curated sample POIs only.",
+  "payment_overview": "Payment guidance is generated from deterministic optimizer assignments.",
+  "footer": "Computed from data last verified on UNKNOWN; informational, not financial advice; verify prices and offer terms before paying.",
+  "trace_id": "japan-landing-sample-v1",
+  "status": "ok",
+  "region_capability": null,
+  "freshness": {
+    "budget": "fresh",
+    "payment_strategy": "fresh",
+    "itinerary": "fresh",
+    "prose": "fresh",
+    "critic_verdict": "fresh",
+    "edit_count": 0
+  }
+}
