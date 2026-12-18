@@ -124,7 +124,7 @@ All entry points reuse the existing CLI (`python -m ingestion.review_server <com
 
 ## 9. Actual Local binary acceptance and review follow-up — 2026-12-18
 
-**Acceptance and final clean-tree gate pending.** `origin/main` was `df855f6b6d426228447ca0edab957e825caa1779`, an ancestor of the starting upgrade head `86e8dce2c3359dde4aabb4ef0286f55f77800edc`. The existing upgrade worktree was clean before this follow-up; no other worktree was modified.
+**Implementation acceptance:** `make seed` and the unchanged full `make gate` passed on clean commit `dc87590`; the gate reported `GOLDENS_OK`, `CONTRACT_OK`, `BRIEFS_IDENTICAL`, `TREE_CLEAN` and `GATE PASSED`. The final report commit requires the same clean-tree gate before landing. `origin/main` was `df855f6b6d426228447ca0edab957e825caa1779`, an ancestor of the starting upgrade head `86e8dce2c3359dde4aabb4ef0286f55f77800edc`. The existing upgrade worktree was clean before this follow-up; no other worktree was modified.
 
 The official `firecrawl-local` crate **0.1.1** was installed using isolated Rust 1.100.1 with `cargo install firecrawl-local --locked --root <task-owned-install>`. The task-owned server was started as `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin FIRECRAWL_CLOUD=off FIRECRAWL_LOCAL_HOME=<task-owned-state> FIRECRAWL_CLI_CREDENTIALS=<nonexistent-task-path> FIRECRAWL_CHROME_PATH=<installed-chrome> firecrawl-local serve --host 127.0.0.1 --port 30182`. It reported cloud off; listener inspection showed loopback only; an attempted loopback target was refused as `BLOCKED_TARGET`. No credentials or proxy settings were inherited. The server has been stopped.
 
