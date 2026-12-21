@@ -7,6 +7,11 @@ from typing import Any
 import yaml
 from pydantic import BaseModel
 
+from core.awards.reality_profiles import (
+    AWARD_PROFILES_FILENAME,
+    AWARD_REALITY_PROFILES,
+    AwardRealityProfile,
+)
 from core.models import Card, Offer, PointValuation, RewardRule
 from ingestion.validation import _flatten
 from welcome.models import CardAcquisitionOffer
@@ -20,10 +25,11 @@ SUPPORTED_TABLES: dict[str, tuple[str, type[BaseModel]]] = {
 
 
 # Catalogs that are reference data but not core seeds. They take part in extraction and review
-# like a seed table, and are published by their own controlled publisher (welcome/publication.py),
-# never through the core seed bundle.
+# like a seed table, and are published by their own controlled publisher (welcome/publication.py
+# or award_profile_publication.py), never through the core seed bundle.
 CATALOG_TABLES: dict[str, tuple[str, type[BaseModel]]] = {
     "card_acquisition_offers": ("card_acquisition_offers.yaml", CardAcquisitionOffer),
+    "award_reality_profiles": (AWARD_PROFILES_FILENAME, AwardRealityProfile),
 }
 
 
@@ -58,6 +64,21 @@ class SeedRowSource:
 
     def _raw_rows(self, table: str) -> list[dict[str, Any]]:
         path = self._path(table)
+        if table == "award_reality_profiles":
+            merged: dict[str, dict[str, Any]] = {
+                pid: profile.model_dump(mode="json")
+                for pid, profile in sorted(AWARD_REALITY_PROFILES.items())
+            }
+            if path.is_file():
+                raw_overlay = yaml.safe_load(path.read_bytes()) or []
+                if not isinstance(raw_overlay, list):
+                    raise SeedRowError(
+                        "current_row_missing", f"seed file is not a list: {path.name}"
+                    )
+                for item in raw_overlay:
+                    if isinstance(item, dict) and isinstance(item.get("program_id"), str):
+                        merged[item["program_id"]] = item
+            return [merged[key] for key in sorted(merged)]
         raw = yaml.safe_load(path.read_bytes())
         if not isinstance(raw, list):
             raise SeedRowError("current_row_missing", f"seed file is not a list: {path.name}")
@@ -76,7 +97,7 @@ class SeedRowSource:
                     "current_row_missing", f"invalid {table} row: {error}"
                 ) from error
             normalized = typed.model_dump(mode="json")
-            row_id = normalized.get("id")
+            row_id = normalized.get("id") or normalized.get("program_id")
             if not isinstance(row_id, str):
                 raise SeedRowError("current_row_missing", f"{table} row has no string id")
             if row_id in seen:
@@ -87,9 +108,13 @@ class SeedRowSource:
 
     def current_row(self, table: str, target_id: str) -> dict[str, Any]:
         for row in self.table_rows(table):
-            if row.get("id") == target_id:
+            if (row.get("id") or row.get("program_id")) == target_id:
                 return row
         raise SeedRowError("current_row_missing", f"missing {table} row: {target_id}")
 
     def seed_file_sha256(self, table: str) -> str:
-        return hashlib.sha256(self._path(table).read_bytes()).hexdigest()
+        path = self._path(table)
+        if table == "award_reality_profiles" and not path.is_file():
+            data = yaml.safe_dump(self.table_rows(table), sort_keys=True).encode("utf-8")
+            return hashlib.sha256(data).hexdigest()
+        return hashlib.sha256(path.read_bytes()).hexdigest()

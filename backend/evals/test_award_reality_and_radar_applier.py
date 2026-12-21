@@ -96,7 +96,7 @@ def test_all_16_reality_profiles_unverified_and_ast_pure() -> None:
         assert AWARD_REALITY_PROFILES[scarce_pid].family_of_4_business_feasible is False
 
     # AST check: zero forbidden imports and zero floats outside Provenance.confidence helper
-    forbidden = {"gateway", "agents", "api", "httpx", "requests", "urllib", "openai"}
+    forbidden = {"gateway", "ingestion", "agents", "api", "httpx", "requests", "urllib", "openai"}
     rp_file = AWARDS_DIR / "reality_profiles.py"
     tree = ast.parse(rp_file.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -147,8 +147,43 @@ def test_family_of_4_business_child_discount_and_scarcity_warnings(tmp_path: Pat
         ["chase-ur", "flying-blue", "ba-avios", "qatar-avios", "jal-mileage-bank"],
     )
 
-    # LAX->CDG is 60,000 Flying Blue Business per adult -> 2*60k + 2*45k (25% off) = 210,000!
+    # LAX->CDG is 60,000 Flying Blue Business per adult.
+    # 1) When operating_carrier="AF" and ages are established: 2*60k + 2*45k (25% off) = 210,000.
     res = find_best_point_deals(
+        DealFinderRequest(
+            origin_or_region="LAX",
+            destination_or_region="CDG",
+            cabin="business",
+            travel_date=date(2027, 4, 15),
+            booking_date=date(2026, 11, 28),
+            wallet_balances={
+                "chase-ur": 500_000,
+                "jal-mileage-bank": 500_000,
+                "ana-mileage-club": 500_000,
+            },
+            home_currency="USD",
+            travelers=4,
+            child_travelers_2_to_11=2,
+            passenger_ages=[38, 36, 9, 6],
+            operating_carrier="AF",
+            max_results=20,
+            include_buy_points=False,
+        ),
+        kb,
+    )
+    by_prog = {d.program_id: d for d in res.deals}
+
+    assert "flying-blue" in by_prog
+    fb = by_prog["flying-blue"]
+    assert fb.miles_per_adult == 60_000
+    assert fb.miles_required == 210_000
+    assert fb.child_discount_applied is True
+    assert fb.reality_profile is not None
+    assert fb.reality_profile.family_of_4_business_feasible is True
+    assert not any("FAMILY_SEAT_SCARCITY" in g for g in fb.gotchas)
+
+    # 2) Without operating_carrier, child discount is NOT silently applied (stays 240,000).
+    res_unscoped = find_best_point_deals(
         DealFinderRequest(
             origin_or_region="LAX",
             destination_or_region="CDG",
@@ -168,25 +203,22 @@ def test_family_of_4_business_child_discount_and_scarcity_warnings(tmp_path: Pat
         ),
         kb,
     )
-    by_prog = {d.program_id: d for d in res.deals}
+    by_prog_unscoped = {d.program_id: d for d in res_unscoped.deals}
+    fb_unscoped = by_prog_unscoped["flying-blue"]
+    assert fb_unscoped.miles_required == 240_000
+    assert fb_unscoped.child_discount_applied is False
+    assert fb_unscoped.eligibility_status == "eligibility_unknown"
+    assert fb_unscoped.clarifications_needed
 
-    assert "flying-blue" in by_prog
-    fb = by_prog["flying-blue"]
-    assert fb.miles_per_adult == 60_000
-    assert fb.miles_required == 210_000
-    assert fb.reality_profile is not None
-    assert fb.reality_profile.family_of_4_business_feasible is True
-    assert not any("FAMILY_SEAT_SCARCITY" in g for g in fb.gotchas)
-
-    assert "ba-avios" in by_prog
-    ba = by_prog["ba-avios"]
+    assert "ba-avios" in by_prog_unscoped
+    ba = by_prog_unscoped["ba-avios"]
     assert ba.reality_profile is not None
     assert ba.reality_profile.family_of_4_business_feasible is True
     assert not any("FAMILY_SEAT_SCARCITY" in g for g in ba.gotchas)
 
     for scarce_prog in ("qatar-avios", "jal-mileage-bank", "ana-mileage-club"):
-        assert scarce_prog in by_prog
-        deal = by_prog[scarce_prog]
+        assert scarce_prog in by_prog_unscoped
+        deal = by_prog_unscoped[scarce_prog]
         assert deal.reality_profile is not None
         assert deal.reality_profile.family_of_4_business_feasible is False
         assert any("FAMILY_SEAT_SCARCITY" in g for g in deal.gotchas)
@@ -228,6 +260,8 @@ def test_advisor_deals_and_ask_endpoints_family_and_reality(tmp_path: Path) -> N
                 "home_currency": "USD",
                 "travelers": 4,
                 "child_travelers_2_to_11": 2,
+                "passenger_ages": [38, 36, 9, 6],
+                "operating_carrier": "AF",
                 "include_buy_points": False,
             },
         )
@@ -279,19 +313,45 @@ def test_dead_route_and_2026_hype_trap_detector(tmp_path: Path) -> None:
         booking_program_id="aeroplan",
         operating_carrier="LH",
         cabin="first",
+        booking_date=date(2026, 11, 28),
     )
-    assert dead_lh_first.blocked is True
-    assert dead_lh_first.block_reason is not None
-    assert "June 1, 2026" in dead_lh_first.block_reason
+    assert dead_lh_first.blocked is False
+    assert dead_lh_first.eligibility_status == "eligibility_unknown"
+    assert any("June 1, 2026" in w for w in dead_lh_first.warnings)
 
-    ek_first_locked = check_deprecated_or_blocked_path(
+    ek_first_unknown = check_deprecated_or_blocked_path(
         booking_program_id="emirates-skywards",
         operating_carrier="EK",
         cabin="first",
+        booking_date=date(2026, 11, 28),
     )
-    assert ek_first_locked.blocked is True
-    assert ek_first_locked.block_reason is not None
-    assert "STATUS_LOCKED" in ek_first_locked.block_reason
+    assert ek_first_unknown.blocked is False
+    assert ek_first_unknown.eligibility_status == "eligibility_unknown"
+    assert ek_first_unknown.clarifications_needed
+
+    ek_first_blue = check_deprecated_or_blocked_path(
+        booking_program_id="emirates-skywards",
+        operating_carrier="EK",
+        cabin="first",
+        booking_date=date(2026, 11, 28),
+        program_statuses={"emirates-skywards": "blue"},
+        passenger_ages=[35],
+    )
+    assert ek_first_blue.blocked is True
+    assert ek_first_blue.eligibility_status == "ineligible"
+    assert ek_first_blue.block_reason is not None
+    assert "STATUS_LOCKED" in ek_first_blue.block_reason
+
+    ek_first_silver = check_deprecated_or_blocked_path(
+        booking_program_id="emirates-skywards",
+        operating_carrier="EK",
+        cabin="first",
+        booking_date=date(2026, 11, 28),
+        program_statuses={"emirates-skywards": "silver"},
+        passenger_ages=[35, 10],
+    )
+    assert ek_first_silver.blocked is False
+    assert ek_first_silver.eligibility_status == "eligible"
 
     # Verify find_best_point_deals filters out dead Chase->Emirates edge cleanly
     prov = _prov()

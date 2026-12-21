@@ -4768,6 +4768,27 @@
               }
             ],
             "title": "Booking Date"
+          },
+          "program_statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Program Statuses"
+          },
+          "passenger_ages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passenger Ages"
           }
         },
         "additionalProperties": false,
@@ -4960,6 +4981,38 @@
             "minimum": 0.0,
             "title": "Child Travelers 2 To 11",
             "default": 0
+          },
+          "program_statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Program Statuses"
+          },
+          "passenger_ages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passenger Ages"
+          },
+          "operating_carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Carrier"
           }
         },
         "additionalProperties": false,
@@ -5663,6 +5716,11 @@
             "minLength": 1,
             "title": "Program Id"
           },
+          "program_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Program Name"
+          },
           "difficulty_rating": {
             "type": "string",
             "enum": [
@@ -5675,20 +5733,30 @@
           },
           "calendar_open_days": {
             "type": "integer",
-            "exclusiveMinimum": 0.0,
+            "maximum": 400.0,
+            "minimum": 30.0,
             "title": "Calendar Open Days"
           },
           "exact_drop_time": {
             "type": "string",
+            "minLength": 1,
             "title": "Exact Drop Time"
           },
-          "partner_lag_notes": {
-            "type": "string",
-            "title": "Partner Lag Notes"
+          "partner_lag_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Lag Warning"
           },
-          "typical_saver_seats_business": {
+          "typical_business_saver_seats": {
             "type": "string",
-            "title": "Typical Saver Seats Business"
+            "minLength": 1,
+            "title": "Typical Business Saver Seats"
           },
           "family_of_4_business_feasible": {
             "type": "boolean",
@@ -5701,8 +5769,25 @@
             "title": "Child Discount Bp",
             "default": 0
           },
+          "child_discount_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChildDiscountPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sniping_warning": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sniping Warning"
           },
           "pricing_traps": {
@@ -5710,24 +5795,28 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Pricing Traps"
+            "title": "Pricing Traps",
+            "default": []
           },
           "operational_traps": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Operational Traps"
+            "title": "Operational Traps",
+            "default": []
           },
-          "workarounds": {
+          "best_workarounds": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Workarounds"
+            "title": "Best Workarounds",
+            "default": []
           },
           "blunt_reality_check": {
             "type": "string",
+            "minLength": 1,
             "title": "Blunt Reality Check"
           },
           "provenance": {
@@ -5738,18 +5827,17 @@
         "type": "object",
         "required": [
           "program_id",
+          "program_name",
           "difficulty_rating",
           "calendar_open_days",
           "exact_drop_time",
-          "partner_lag_notes",
-          "typical_saver_seats_business",
+          "typical_business_saver_seats",
           "family_of_4_business_feasible",
-          "sniping_warning",
           "blunt_reality_check",
           "provenance"
         ],
         "title": "AwardRealityProfile",
-        "description": "Operational reality profile capturing release windows, sniping, & 2026 program traps."
+        "description": "Operational seat-release & booking-trap profile for a loyalty program."
       },
       "AwardRoadmapRequest": {
         "properties": {
@@ -5949,6 +6037,38 @@
             "type": "string",
             "title": "User Home Country",
             "default": "US"
+          },
+          "program_statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Program Statuses"
+          },
+          "passenger_ages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passenger Ages"
+          },
+          "issuer_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Region"
           }
         },
         "additionalProperties": false,
@@ -6580,6 +6700,65 @@
           "pos_domestic"
         ],
         "title": "Channel"
+      },
+      "ChildDiscountPolicy": {
+        "properties": {
+          "discount_bp": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Discount Bp",
+            "default": 0
+          },
+          "min_age": {
+            "type": "integer",
+            "maximum": 17.0,
+            "minimum": 0.0,
+            "title": "Min Age",
+            "default": 2
+          },
+          "max_age": {
+            "type": "integer",
+            "maximum": 17.0,
+            "minimum": 0.0,
+            "title": "Max Age",
+            "default": 11
+          },
+          "requires_accompanying_adult": {
+            "type": "boolean",
+            "title": "Requires Accompanying Adult",
+            "default": true
+          },
+          "eligible_operating_carriers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eligible Operating Carriers",
+            "default": []
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChildDiscountPolicy",
+        "description": "Scoped child award-pricing discount rules (integer basis points, zero floats)."
       },
       "ClimateSummary": {
         "properties": {
@@ -13758,6 +13937,46 @@
                 "type": "null"
               }
             ]
+          },
+          "eligibility_status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "ineligible",
+              "eligibility_unknown",
+              "no_supported_transfer_edge"
+            ],
+            "title": "Eligibility Status",
+            "default": "eligible"
+          },
+          "availability_checked": {
+            "type": "boolean",
+            "title": "Availability Checked",
+            "default": false
+          },
+          "clarifications_needed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clarifications Needed",
+            "default": []
+          },
+          "child_discount_applied": {
+            "type": "boolean",
+            "title": "Child Discount Applied",
+            "default": false
+          },
+          "child_discount_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Discount Note"
           }
         },
         "additionalProperties": false,

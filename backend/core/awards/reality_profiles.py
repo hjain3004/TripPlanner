@@ -1,25 +1,58 @@
-"""Nov 2026 award booking reality profiles, family feasibility, & dead-route detector."""
+"""Operational award reality profiles, eligibility checks, and reviewed catalog overlay.
+
+Captures calendar release windows, typical saver seat counts, family-of-4 feasibility,
+scoped child-discount policies, date/region/status/age-aware eligibility checks, and
+operational caveats across 16 global loyalty programs.
+
+Every built-in profile carries ``verified_by="UNVERIFIED"`` and ``needs_verification=True``
+and serves only as an offline default. When ``TRIPWISE_AWARD_PROFILES_PATH`` points to a
+published catalog written by the controlled ingestion publisher, approved reviewed profiles
+automatically overlay the built-in defaults without restarting the API.
+
+Zero float money math, zero network calls, zero ``ingestion``/``gateway`` imports.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from datetime import date
+import logging
+import os
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.models import Provenance
 
 DifficultyRating = Literal["EXTREME", "HIGH", "MODERATE", "ACCESSIBLE"]
+EligibilityStatus = Literal[
+    "eligible",
+    "ineligible",
+    "eligibility_unknown",
+    "no_supported_transfer_edge",
+]
+ChildDiscountStatus = Literal[
+    "not_applicable",
+    "applied",
+    "ineligible",
+    "eligibility_unknown",
+]
 
-_PROFILE_DATE = date(2026, 11, 28)
+_REF_DATE = date(2026, 11, 28)
+AWARD_PROFILES_PATH_ENV = "TRIPWISE_AWARD_PROFILES_PATH"
+AWARD_PROFILES_FILENAME = "award_reality_profiles.yaml"
+
+_LOGGER = logging.getLogger(__name__)
 
 
-def _profile_prov(notes: str) -> Provenance:
+def _prov(source_url: str, notes: str) -> Provenance:
     return Provenance(
-        source_url="file://tripwise-ingestion-data/airline_award_reality_profiles_2026_11.json",
+        source_url=source_url,
         source_type="manual_curation",
-        last_verified=_PROFILE_DATE,
+        last_verified=_REF_DATE,
         verified_by="UNVERIFIED",
         needs_verification=True,
         confidence=0.8,
@@ -27,641 +60,1357 @@ def _profile_prov(notes: str) -> Provenance:
     )
 
 
+class ChildDiscountPolicy(BaseModel):
+    """Scoped child award-pricing discount rules (integer basis points, zero floats)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    discount_bp: int = Field(default=0, ge=0, le=10_000)
+    min_age: int = Field(default=2, ge=0, le=17)
+    max_age: int = Field(default=11, ge=0, le=17)
+    requires_accompanying_adult: bool = True
+    eligible_operating_carriers: tuple[str, ...] = ()
+    effective_from: date | None = None
+    notes: str = ""
+
+    @model_validator(mode="after")
+    def _validate_ages(self) -> ChildDiscountPolicy:
+        if self.min_age > self.max_age:
+            raise ValueError("min_age cannot exceed max_age")
+        return self
+
+
 class AwardRealityProfile(BaseModel):
-    """Operational reality profile capturing release windows, sniping, & 2026 program traps."""
+    """Operational seat-release & booking-trap profile for a loyalty program."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     program_id: str = Field(min_length=1)
+    program_name: str = Field(min_length=1)
     difficulty_rating: DifficultyRating
-    calendar_open_days: int = Field(gt=0)
-    exact_drop_time: str
-    partner_lag_notes: str
-    typical_saver_seats_business: str
+    calendar_open_days: int = Field(ge=30, le=400)
+    exact_drop_time: str = Field(min_length=1)
+    partner_lag_warning: str | None = None
+    typical_business_saver_seats: str = Field(min_length=1)
     family_of_4_business_feasible: bool
     child_discount_bp: int = Field(default=0, ge=0, le=10_000)
-    sniping_warning: str
-    pricing_traps: list[str] = Field(default_factory=list)
-    operational_traps: list[str] = Field(default_factory=list)
-    workarounds: list[str] = Field(default_factory=list)
-    blunt_reality_check: str
+    child_discount_policy: ChildDiscountPolicy | None = None
+    sniping_warning: str | None = None
+    pricing_traps: tuple[str, ...] = ()
+    operational_traps: tuple[str, ...] = ()
+    best_workarounds: tuple[str, ...] = ()
+    blunt_reality_check: str = Field(min_length=1)
     provenance: Provenance
 
 
 class PathTrapCheckResult(BaseModel):
-    """Result of deterministic dead-route, status-lock, and 2026 hype-trap evaluation."""
+    """Result of checking a transfer/booking path against date-, region-, and status-scoped rules.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    blocked: bool = False
+    blocked: bool
     block_reason: str | None = None
     warnings: list[str] = Field(default_factory=list)
+    eligibility_status: EligibilityStatus = "eligible"
+    availability_checked: bool = False
+    clarifications_needed: list[str] = Field(default_factory=list)
+
+
+class ChildDiscountEvaluation(BaseModel):
+    """Deterministic integer evaluation of scoped child award-pricing rules."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    total_miles: int = Field(ge=0)
+    applied: bool = False
+    eligible_children_applied: int = Field(default=0, ge=0)
+    discount_bp_applied: int = Field(default=0, ge=0, le=10_000)
+    status: ChildDiscountStatus = "not_applicable"
+    note: str | None = None
+    clarifications_needed: tuple[str, ...] = ()
 
 
 AWARD_REALITY_PROFILES: dict[str, AwardRealityProfile] = {
     "qatar-avios": AwardRealityProfile(
         program_id="qatar-avios",
+        program_name="Qatar Airways Privilege Club (Qsuites / Avios)",
         difficulty_rating="HIGH",
         calendar_open_days=361,
-        exact_drop_time="~03:00 Doha time reported on Reddit (00:00 UTC via BA at 355d)",
-        partner_lag_notes=(
-            "BA/Avios opens at 355d (00:00 UTC); AA 331d; Alaska Atmos 330d; "
-            "partner awards booked via Privilege Club require >=96h advance request."
+        exact_drop_time="Reported ~03:00 Doha / 00:00 UTC (unverified; BA opens T-355)",
+        partner_lag_warning=(
+            "BA Avios opens at T-355 (6d lag); AA AAdvantage at T-331 (30d lag); "
+            "Alaska Atmos at T-330 (31d lag)."
         ),
-        typical_saver_seats_business=(
-            "0-2 saver Qsuites (no guarantee; Flexi-only on peak/married segments)"
+        typical_business_saver_seats=(
+            "0-2 Saver Qsuites typical on open off-peak flights (no published guarantee)"
         ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "High competition on JFK/LHR/CDG; live alert tools accelerate sellouts."
+            "Major hubs (JFK/LHR/CDG) see heavy schedule-open competition and live-alert demand; "
+            "live availability is not checked here."
         ),
-        pricing_traps=[
-            "Unpublished peak calendar (US-DOH 70k off-peak vs ~94.5k peak Saver).",
-            "Flexi 2x pricing cliff (140k-190k+) and married-segment Flexi-only locks.",
-        ],
-        operational_traps=[
-            "June 16, 2026 'My List' restricts Burgundy/Silver to max 4 adult (18+) nominees "
-            "locked for 6 months.",
-            "Aircraft swaps out of Qsuites; Feb 28, 2026 Doha airspace disruption; 36m expiry.",
-        ],
-        workarounds=[
-            "Bridge Avios 1:1 from BA/Finnair/Iberia/Aer Lingus.",
-            "Book beyond Doha (e.g., 85k MLE with Doha stopover) or watch 5th-of-month deals.",
-            "Use AA 5-day free holds at T-331 if partner space survives.",
-        ],
+        pricing_traps=(
+            (
+                "Unpublished peak/off-peak variable pricing plus higher-priced Flexi awards "
+                "(often ~2x Saver on peak dates or married segments; verify live checkout "
+                "totals)."
+            ),
+            (
+                "Married-segment withholding can price through-itineraries at Flexi rates even "
+                "when individual legs carry Saver space."
+            ),
+        ),
+        operational_traps=(
+            (
+                "June 16, 2026 My List rule: Burgundy/Silver members can redeem for themselves, "
+                "Family & Friends (including children), or up to 4 adult (18+) Privilege Club "
+                "nominees on My List (requires account >=30 days old, nominee account/acceptance, "
+                "and 6-month removal lock)."
+            ),
+            (
+                "Equipment swaps can replace Qsuites with non-Qsuite Business cabins; verify "
+                "operating aircraft."
+            ),
+            (
+                "Cancel fees: $25 (>24h) or $100 (3-24h) for Burgundy/Silver; forfeited <3h; "
+                "Avios expire after 36 months inactivity."
+            ),
+        ),
+        best_workarounds=(
+            "Consolidate Avios 1:1 across BA, Finnair, Iberia, and Aer Lingus.",
+            (
+                "Check secondary US gateways (DFW, IAD, ORD, ATL) and beyond-Doha routings when "
+                "direct Saver space is scarce."
+            ),
+            "Monitor monthly Privilege Deals and check AA at T-331 if partner seats remain.",
+        ),
         blunt_reality_check=(
-            "Off-peak 70k Qsuites still appear via secondary US hubs and bulk drops, but "
-            "peak/married-segment Flexi cliffs and 'My List' nominee locks punish groups."
+            "HIGH difficulty: off-peak 70k Qsuites exist on select dates/gateways, but Saver "
+            "releases are typically limited to 0-2 seats per flight and peak dates often show "
+            "higher-priced Flexi rates."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: qatar-avios; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.qatarairways.com/en/Privilege-Club.html",
+            (
+                "Built-in unverified operational profile; confirm live Privilege Club rules and "
+                "availability."
+            ),
+        ),
     ),
     "ana-mileage-club": AwardRealityProfile(
         program_id="ana-mileage-club",
+        program_name="ANA Mileage Club (The Room / The Suite)",
         difficulty_rating="EXTREME",
         calendar_open_days=355,
         exact_drop_time="09:00 JST (00:00 UTC)",
-        partner_lag_notes=(
-            "Aeroplan matches 355d (357d 7:00 PM ET reported Jan 2026); United 337d (-18d); "
-            "Virgin Atlantic 330-331d (-24 to -25d)."
+        partner_lag_warning=(
+            "Aeroplan accesses ANA around T-355; United lags by 18d (T-337); "
+            "Virgin Atlantic lags by 24-25d (T-330/331) and has reported close-in Business "
+            "partner restrictions."
         ),
-        typical_saver_seats_business="1-2 seats (0 seats possible at release)",
+        typical_business_saver_seats=(
+            "1-2 Business / 0-1 First typical (0 at schedule open is common)"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Seconds to a few hours at 09:00 JST; 99% of schedule-open J/F vanishes before "
-            "Virgin Atlantic's 330d window."
+            "Schedule-open The Room / The Suite inventory is heavily contested at 09:00 JST; "
+            "unprotected 1-3 day Amex transfer lags create material sellout risk."
         ),
-        pricing_traps=[
-            "Seasonal fixed charts (The Room 50k OW low / 165k RT high; The Suite up to 300k RT).",
-            "~JPY 55,000 (~$370) fuel surcharge; one-way awards live June 24, 2025.",
-        ],
-        operational_traps=[
-            "Awards restricted to member and relatives within 2 degrees of kinship.",
-            "Amex-only US bank partner with 1-3 day lag and zero holds; 36m expiry; 96h cutoff.",
-        ],
-        workarounds=[
-            "Book via Aeroplan at 355-357d for instant transfers.",
-            "Hunt T-14 to T-21 close-in drops (verify UA phantom space directly on ANA).",
-            "Call Virgin Atlantic (800-365-9500) with 24h phone hold for surviving F.",
-        ],
+        pricing_traps=(
+            (
+                "Seasonal chart cliffs (Low vs Regular vs High Season) plus notable carrier fuel "
+                "surcharges (verify live JPY surcharge schedule)."
+            ),
+            (
+                "One-way awards replaced mandatory roundtrips on June 24, 2025 (confirm current "
+                "partner-booking rules)."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Two-degree kinship rule: awards can only be redeemed for the member and "
+                "relatives within two degrees of kinship."
+            ),
+            "Amex MR (US) transfer lag of 1-3 days with no award holds.",
+            "36-month hard mileage expiry and 96-hour close-in booking cutoff.",
+            (
+                "The Room/The Suite hardware is fitted on select 777-300ERs (verify seat map; "
+                "aircraft swaps occur)."
+            ),
+        ),
+        best_workarounds=(
+            "Check Aeroplan around T-355 using instant bank transfers when partner access is open.",
+            (
+                "Check T-14 to T-21 close-in drops on Aeroplan or United (cross-check directly on "
+                "ANA before transferring)."
+            ),
+        ),
         blunt_reality_check=(
-            "One-way rules retired dummy returns in June 2025, yet 1-3 day Amex lags, two-degree "
-            "kinship limits, and instant T-355 sellouts defeat most casual travelers."
+            "EXTREME difficulty: scarce 1-2 seat drops at 09:00 JST, unprotected Amex transfer "
+            "lag, and kinship restrictions make schedule-open booking challenging."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: ana-mileage-club; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.ana.co.jp/en/us/amc/international-flight-awards/",
+            "Built-in unverified operational profile; confirm live ANA AMC terms and availability.",
+        ),
     ),
     "jal-mileage-bank": AwardRealityProfile(
         program_id="jal-mileage-bank",
+        program_name="Japan Airlines Mileage Bank (A350-1000 / Apex Suites)",
         difficulty_rating="EXTREME",
         calendar_open_days=360,
         exact_drop_time="00:00 JST (15:00 UTC)",
-        partner_lag_notes=(
-            "Cathay Asia Miles 360d; BA/Finnair 355-361d; AA 331d (-29d); Alaska Atmos 330d (-30d)."
+        partner_lag_warning=(
+            "Cathay sees JAL around T-360; BA/Finnair around T-355-361; "
+            "AA (T-331) and Alaska (T-330) open ~29-30 days later."
         ),
-        typical_saver_seats_business="1 seat on A350/777 at T-360 (0-4 sporadic on select routes)",
+        typical_business_saver_seats=(
+            "Typically 1 Business / 1 First on flagship A350-1000 at schedule open (varies; "
+            "0-seat days occur)"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Under 20 seconds for A350-1000 Business at 00:00 JST; refundable-ticket broker "
-            "cancellation exploits dismantled."
+            "Flagship A350-1000 schedule-open Business/First seats face intense midnight-JST "
+            "demand and frequently disappear quickly after release; live availability is not "
+            "checked."
         ),
-        pricing_traps=[
-            "A350-1000 Business prices at ~100k JMB vs 55k on 777-300.",
-            "Bimonthly kerosene-indexed YQ surcharges (Reddit DPs up to ~$900); 3,100 JPY cancel.",
-        ],
-        operational_traps=[
-            "60-day new account lockout (<=7 days via Bilt/Capital One transfer seeding).",
-            "36-month hard expiry; 48h online / 24h phone cutoffs; domestic married segments.",
-        ],
-        workarounds=[
-            "Age JMB account 60+ days (or seed 1k Bilt/C1 points) and snipe 00:00 JST.",
-            "Use BA/Finnair/Cathay at 355-361d before AA opens, or hunt T-7 via AS/AA.",
-        ],
+        pricing_traps=(
+            (
+                "Flagship A350-1000 Business/First often prices at higher JMB tiers than legacy "
+                "777/787 saver rates."
+            ),
+            (
+                "Fuel surcharges recalculate every two months off the kerosene benchmark; check "
+                "live checkout taxes."
+            ),
+            (
+                "JMB awards generally require cancel (3,100 JPY fee) and rebook rather than free "
+                "date changes."
+            ),
+        ),
+        operational_traps=(
+            (
+                "60-day new-account redemption lock applies to all JMB award bookings (not "
+                "partner-only); verify any partner-transfer unlock exception directly with JAL "
+                "before transferring."
+            ),
+            (
+                "Transfer ratios differ by bank (e.g., Bilt 1:1; Capital One 2:1.5 — verify "
+                "current partner terms)."
+            ),
+            "36-month hard mileage expiry from credit date.",
+        ),
+        best_workarounds=(
+            "Open a JMB account well ahead of the 60-day lock window before planning a redemption.",
+            (
+                "Compare BA, Finnair, or Cathay around T-355-360 before North American partners "
+                "open, and check married-segment regional Japan routings."
+            ),
+        ),
         blunt_reality_check=(
-            "Sub-20-second midnight-JST sellouts on A350s and 60-day new-account locks leave "
-            "330-day AA/AS planners battling close-in scraps and 2026 AA phantom glitches."
+            "EXTREME difficulty on A350-1000: high midnight-JST competition, 60-day new-account "
+            "lock on all JMB awards, and ~30-day North American partner lag."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: jal-mileage-bank; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.jal.co.jp/jp/en/inter/award/",
+            "Built-in unverified operational profile; confirm live JMB rules and availability.",
+        ),
     ),
     "krisflyer": AwardRealityProfile(
         program_id="krisflyer",
+        program_name="Singapore Airlines KrisFlyer (Business / Suites)",
         difficulty_rating="HIGH",
         calendar_open_days=355,
-        exact_drop_time="08:00 SGT / 00:00 UTC (00:00 ET observed for JFK-SIN)",
-        partner_lag_notes=(
-            "Long-haul Business/Suites blocked to most Star Alliance partners except "
-            "Air Canada Aeroplan and Virgin Australia Velocity."
+        exact_drop_time="08:00 SGT (00:00 UTC) for SIN origins; 00:00 ET reported for JFK-SIN",
+        partner_lag_warning=(
+            "SQ restricts most long-haul Business/Suites awards to KrisFlyer (limited exceptions "
+            "via Aeroplan/Velocity)."
         ),
-        typical_saver_seats_business="Very limited at open; rapid waitlist on popular routes",
+        typical_business_saver_seats=(
+            "Limited Saver releases on peak/US routes; often flips to Waitlist quickly"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Saver Business on peak routes (e.g., SIN-TYO Nov) sells out in <5m at T-355 08:00 SGT."
+            "Peak SIN-Tokyo/Europe/US Saver Business seats face heavy T-355 demand; "
+            "waitlists rarely clear for non-elites before auto-cancellation."
         ),
-        pricing_traps=[
-            "Nov 1, 2025 devaluation hiked charts up to 18-20% (Zone 10 J +18%, F +15%).",
-            "Dynamic 'Access' tier prices dramatically higher once Saver clears out.",
-        ],
-        operational_traps=[
-            "Waitlists ranked Solitaire > PPS > Gold > Silver > Blue rarely clear for non-elites "
-            "and auto-cancel at T-14.",
-            "2026 search-activity account locks; 36-month hard expiry; connecting leg T-355 locks.",
-        ],
-        workarounds=[
-            "Book JFK-SIN nonstop separately at T-355; target Mon-Thu off-peak flights.",
-            "Target secondary Japan cities (KIX/NGO/FUK) and monitor Aeroplan for SQ J.",
-        ],
+        pricing_traps=(
+            (
+                "Nov 1, 2025 devaluation raised Saver/Advantage rates and introduced "
+                "higher-priced dynamic Access awards."
+            ),
+            "Advantage awards cost substantially more miles than Saver.",
+        ),
+        operational_traps=(
+            (
+                "Waitlist trap: uncleared waitlists auto-cancel at T-14; waitlists are "
+                "prioritized by PPS/KrisFlyer tier."
+            ),
+            "36-month hard mileage expiry with no free activity extension.",
+            "Connecting itineraries cannot be booked until T-355 of the final connecting segment.",
+        ),
+        best_workarounds=(
+            (
+                "Book at T-355 on mid-week off-peak dates where Saver seats are confirmed rather "
+                "than waitlisted."
+            ),
+            "Never transfer bank points speculatively solely for a KrisFlyer waitlist.",
+        ),
         blunt_reality_check=(
-            "Following Nov 2025 rate hikes and dynamic Access pricing, KrisFlyer Saver demands "
-            "T-355 minute-zero execution; non-elite waitlists rarely clear."
+            "HIGH difficulty (EXTREME for Suites): tight T-355 Saver availability, low non-elite "
+            "waitlist clearance, and 36-month hard expiry."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: krisflyer; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.singaporeair.com/en_UK/ppsclub-krisflyer/use-miles/",
+            (
+                "Built-in unverified operational profile; confirm live KrisFlyer terms and "
+                "availability."
+            ),
+        ),
     ),
     "flying-blue": AwardRealityProfile(
         program_id="flying-blue",
+        program_name="Air France-KLM Flying Blue",
         difficulty_rating="MODERATE",
         calendar_open_days=359,
-        exact_drop_time="00:00 CET",
-        partner_lag_notes=(
-            "Virgin Atlantic books AF metal up to 300-331d out; mixed AF/KL + partner itineraries "
-            "force higher Standard fare."
+        exact_drop_time="Reported ~00:00 CET (unverified)",
+        partner_lag_warning=(
+            "Partner flights use dynamic partner space; own AF/KL metal carries the broadest "
+            "inventory."
         ),
-        typical_saver_seats_business="Dynamic (4-8+ floor seats confirmed on single flights)",
+        typical_business_saver_seats=(
+            "Dynamic multi-seat releases (often shows multiple Business seats; live availability "
+            "not checked)"
+        ),
         family_of_4_business_feasible=True,
         child_discount_bp=2_500,
+        child_discount_policy=ChildDiscountPolicy(
+            discount_bp=2_500,
+            min_age=2,
+            max_age=11,
+            requires_accompanying_adult=True,
+            eligible_operating_carriers=("AF", "KL"),
+            effective_from=date(2022, 4, 12),
+            notes=(
+                "25% off standard award miles for children aged 2-11 accompanied by an adult "
+                "on Air France (AF) and KLM (KL)-operated flights only; partner-operated flights "
+                "excluded."
+            ),
+        ),
         sniping_warning=(
-            "Lower bot vulnerability due to dynamic multi-seat drops, though summer Promo Rewards "
-            "sell down quickly."
+            "Floor-priced Promo Rewards sell quickly on peak summer dates, though multi-seat "
+            "Business inventory is generally broader than fixed-saver Asian carriers."
         ),
-        pricing_traps=[
-            "Sept 8, 2026 Light/Standard/Flex rollout: 60k 'Light' (45k Promo) excludes lounge "
-            "access and changes/refunds; 'Standard' adds +25-30% miles (~75k+).",
-            "Dynamic peaks spike to 483,500+ miles; ~$263-$335 OW taxes/fees.",
-        ],
-        operational_traps=[
-            "La Premiere strictly locked to Platinum/Ultimate elites (max 1 seat).",
-            "24-month earning expiry rule (May 4, 2026); Sept 2026 IT/phantom Delta glitches.",
-        ],
-        workarounds=[
-            "Use the 25% child discount for kids aged 2-11 on families of 4.",
-            "Stack 25% Promo Rewards (45k) with 20% bank bonuses for 37.5k net US-Europe J.",
-            "Add free onward Europe connections from CDG/AMS.",
-        ],
+        pricing_traps=(
+            (
+                "Effective Sept 8, 2026 on AF/KL-operated flights: Business Light fares exclude "
+                "lounge access, free advance seat selection, and refunds; Business Standard adds "
+                "~20-30% miles (Platinum/Ultimate members retain exemptions; SkyTeam "
+                "partner-operated flights are not subject to AF/KL Light unbundling)."
+            ),
+            "Dynamic pricing can spike steeply above floor Saver rates on peak dates.",
+        ),
+        operational_traps=(
+            (
+                "25% child award discount applies only to AF/KL-operated flights for ages 2-11 "
+                "accompanied by an adult."
+            ),
+            (
+                "Miles expire after 24 months without qualifying earn activity (verify current "
+                "extension rules)."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "On AF/KL-operated family trips with children aged 2-11 and an adult, verify the "
+                "25% child discount and check whether Business Light vs Standard fits "
+                "lounge/refund needs."
+            ),
+            (
+                "Watch monthly Promo Rewards and bank transfer bonuses from Chase/Amex/Capital "
+                "One/Citi/Bilt/HDFC."
+            ),
+        ),
         blunt_reality_check=(
-            "Still the premier multi-seat transatlantic program for families (4-8+ J seats + 25% "
-            "child discount), though Sept 2026 Business Light strips lounge/refunds."
+            "MODERATE difficulty: generally more accessible for couples/families than fixed-saver "
+            "Asian carriers, with a 25% child discount on AF/KL metal; watch AF/KL Business Light "
+            "unbundling (effective Sept 8, 2026)."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: flying-blue; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.flyingblue.com/",
+            (
+                "Built-in unverified operational profile; confirm live Flying Blue rules and "
+                "availability."
+            ),
+        ),
     ),
     "virgin-atlantic": AwardRealityProfile(
         program_id="virgin-atlantic",
+        program_name="Virgin Atlantic Flying Club",
         difficulty_rating="MODERATE",
         calendar_open_days=331,
-        exact_drop_time="Unverified in available 2024-2026 records",
-        partner_lag_notes=(
-            "ANA access opens at 330-331d (lagging AMC/Aeroplan by 24-25d); AF books up to 300d."
+        exact_drop_time="Dynamic VS calendar ~T-331 (AF/KL ~300d; ANA ~330-331d)",
+        partner_lag_warning="Opens at T-331 — ~24-30 days after ANA/BA/JAL/Qatar schedule open.",
+        typical_business_saver_seats=(
+            "Dynamic pricing across VS Upper Class (fixed 2-seat Saver guarantee ended Oct 2024)"
         ),
-        typical_saver_seats_business="Dynamic (guaranteed 2 UC / 2 PE / 8 Y scrapped Oct 2024)",
         family_of_4_business_feasible=True,
         child_discount_bp=0,
         sniping_warning=(
-            "Dynamic pricing absorbs VS-metal rushes; 99% of schedule-open ANA space sells out "
-            "before Virgin's 330d window."
+            "Lowest Saver-tier points dates on VS metal fluctuate dynamically; ANA partner awards "
+            "via VS require checking after T-355 programs have already had access."
         ),
-        pricing_traps=[
-            "June 2025 & April 2026 fee hikes pushed US-UK Upper Class to $497-$701 OW and "
-            "UK-US to ~$970 OW; Delta One Europe carries $1,000+ OW fees.",
-            "Change/cancel doubled to $100; non-Saver dynamic Upper Class spikes sharply.",
-        ],
-        operational_traps=[
-            "ANA awards require calling 800-365-9500 (24h hold) and are blocked inside T-14 J.",
-        ],
-        workarounds=[
-            "Pair 6k Y / 29k UC Savers with 30-40% Chase/Amex transfer bonuses.",
-            "Target low-surcharge partners (Air New Zealand, LATAM); use 24h ANA phone holds.",
-        ],
+        pricing_traps=(
+            (
+                "High Upper Class carrier surcharges: field-observed ~$700 one-way US->UK and "
+                "~$970 one-way UK->US as of April 2026 (unverified; check live checkout totals "
+                "before transferring)."
+            ),
+            "Departing UK airports adds UK Air Passenger Duty (APD) on top of carrier surcharges.",
+        ),
+        operational_traps=(
+            (
+                "ANA close-in Business partner space inside ~14 days has been reported as "
+                "restricted via VS."
+            ),
+            (
+                "Always verify live taxes/YQ on virginatlantic.com before initiating irreversible "
+                "transfers."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Target low-points Saver dates on VS metal (especially East Coast -> LHR "
+                "Economy/Upper Class) paired with bank transfer bonuses."
+            ),
+            (
+                "Compare total cash outlay (points value + surcharges + UK APD) against low-YQ "
+                "programs."
+            ),
+        ),
         blunt_reality_check=(
-            "Easy dynamically and cheap in points during 30-40% transfer bonuses, but "
-            "~$1,500-$1,670 RT Upper Class cash fees turn Saver awards into cash-heavy tickets."
+            "MODERATE difficulty on VS metal (HIGH on ANA): dynamic Saver dates can offer low "
+            "point totals, but verify heavy Upper Class cash surcharges (~$700-$970 OW "
+            "field-observed)."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: virgin-atlantic; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.virginatlantic.com/flying-club",
+            (
+                "Built-in unverified operational profile; confirm live Virgin Atlantic fees and "
+                "availability."
+            ),
+        ),
     ),
     "ba-avios": AwardRealityProfile(
         program_id="ba-avios",
+        program_name="British Airways Club (Avios)",
         difficulty_rating="MODERATE",
         calendar_open_days=355,
-        exact_drop_time="00:00 UTC",
-        partner_lag_notes=(
-            "Trails Qatar/Finnair (361d) and Cathay/JAL (360d) by 5-6d; leads AA (331d) by 24d."
+        exact_drop_time=(
+            "Schedule opens around T-355 (exact UTC drop hour unverified in official T&Cs)"
         ),
-        typical_saver_seats_business="4 Club World seats guaranteed per LHR/LGW flight (2 at LCY)",
+        partner_lag_warning=(
+            "Opens 6 days after Qatar/Finnair (T-361) and 5 days after JAL/Cathay (T-360), but "
+            "ahead of AA/Alaska."
+        ),
+        typical_business_saver_seats=(
+            "Field-reported ~4 Club World seats on mainline routes around T-355 (not guaranteed "
+            "in published BA T&Cs; 0 First guaranteed)"
+        ),
         family_of_4_business_feasible=True,
         child_discount_bp=0,
         sniping_warning=(
-            "T-355 00:00 UTC sniping needed mainly for Sydney, Cape Town, Maldives, and Tokyo."
+            "Popular leisure routes (Maldives, Tokyo, Sydney) see heavy T-355 competition; live "
+            "availability is not checked."
         ),
-        pricing_traps=[
-            "Non-Avios partners (CX, AA, JL) always charge Peak pricing.",
-            "Steep BA surcharges (LHR-TYO 220k + £575 RT) and rising April 2027 UK APD (£261 J).",
-        ],
-        operational_traps=[
-            "90-day account age required for Iberia transfers; 2026 BA->Finnair verification "
-            "glitches; swaps to older A380 Club World; £35/$55 cancel fee.",
-        ],
-        workarounds=[
-            "Book 4 guaranteed Club World seats at 00:00 UTC T-355 via avios.com.",
-            "Bridge Avios 1:1 to Qatar/Finnair when cheaper; apply UK BAPP 2-4-1 vouchers.",
-        ],
+        pricing_traps=(
+            (
+                "High Reward Flight Saver cash co-pays and UK APD departing LHR (verify exact "
+                "live GBP/USD checkout fees)."
+            ),
+            "Many non-Avios partner awards price on distance bands without off-peak reductions.",
+        ),
+        operational_traps=(
+            (
+                "Transferring Avios 1:1 to Qatar or Finnair often yields lower YQ or better "
+                "partner pricing on identical flights."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Check BA mainline routes around T-355 for multi-seat Club World space, or bridge "
+                "Avios 1:1 to Iberia/Finnair/Qatar to reduce surcharges."
+            ),
+        ),
         blunt_reality_check=(
-            "Unmatched 4-seat Business guarantee at T-355 makes BA a dependable family workhorse "
-            "despite heavy UK surcharges and partner peak pricing."
+            "MODERATE difficulty: field-reported ~4 Club World seats on mainline routes around "
+            "T-355 (not an official T&C guarantee), offset by high cash fees."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: ba-avios; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.britishairways.com/content/executive-club/avios/spending-avios",
+            "Built-in unverified operational profile; confirm live BA Club terms and availability.",
+        ),
     ),
     "finnair-avios": AwardRealityProfile(
         program_id="finnair-avios",
+        program_name="Finnair Plus (Avios)",
         difficulty_rating="MODERATE",
         calendar_open_days=361,
-        exact_drop_time="Irregular hourly releases around 360d (no fixed daily timestamp)",
-        partner_lag_notes="Shares Avios pool with ba.com; AA/AS lag by 30-31 days.",
-        typical_saver_seats_business=(
-            "2 Business seats guaranteed per long-haul (shared w/ upgrades)"
+        exact_drop_time="Opens ~T-361 (reported hourly release variance; exact time unverified)",
+        partner_lag_warning=(
+            "Opens at T-361 alongside Qatar — ahead of BA (T-355) and AA/Alaska (T-330/331)."
+        ),
+        typical_business_saver_seats=(
+            "Typically 2 Business + 2 Premium Economy per long-haul AY flight (verify live "
+            "availability)"
         ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Tokyo Haneda sells rapidly; erratic hourly drops deter second-level bot sniping."
+            "2-seat Business allocations mean families of 4 typically split cabins (2 Business + "
+            "2 Premium Economy) or flights."
         ),
-        pricing_traps=[
-            "Fixed zone chart (125k RT HEL-TYO/SIN/LAX J) shares 2-seat cap with upgrades.",
-            "Large cash fee divergence between ba.com and finnair.com on identical Finnair metal.",
-        ],
-        operational_traps=[
-            "Late-2026 account locks freezing Avios and inability to confirm some space with 0 "
-            "Avios on balance; EUR 50 cancel fee; no-recline AirLounge shell seats.",
-        ],
-        workarounds=[
-            "Split families 2 Business + 2 Premium Economy; add free Nordic/Baltic feeders.",
-            "Compare ba.com vs finnair.com fees before ticketing; leverage 1:1 Avios bridge.",
-        ],
+        pricing_traps=(
+            (
+                "Finnair Business awards and upgrade requests can draw from shared award "
+                "inventory buckets."
+            ),
+        ),
+        operational_traps=(
+            (
+                "New accounts making sudden large Avios transfers or purchases can trigger "
+                "security reviews; keep account profiles consistent."
+            ),
+            "Finnair Plus serves as a key 1:1 Avios bridge to BA/Qatar/Iberia/Aer Lingus.",
+        ),
+        best_workarounds=(
+            (
+                "Use Finnair Plus 1:1 Avios transfers to BA/Qatar when bank ratios are better via "
+                "Finnair (e.g., HDFC Infinia 1:1 to Finnair vs 2:1 direct to BA/Qatar)."
+            ),
+        ),
         blunt_reality_check=(
-            "Strong 125k RT Asia pricing for couples, but strict 2-seat Business caps block "
-            "all-Business families of 4 and late-2026 account locks warrant caution."
+            "MODERATE difficulty: early T-361 window, competitive long-haul HEL rates, and a "
+            "valuable 1:1 Avios bridge; single-flight Business seats are typically limited to ~2."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: finnair-avios; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.finnair.com/en/finnair-plus/use-avios/finnair-award-flights",
+            (
+                "Built-in unverified operational profile; confirm live Finnair Plus rules and "
+                "availability."
+            ),
+        ),
     ),
     "cathay-asia-miles": AwardRealityProfile(
         program_id="cathay-asia-miles",
+        program_name="Cathay Pacific Asia Miles",
         difficulty_rating="HIGH",
         calendar_open_days=360,
-        exact_drop_time="00:00 UTC (08:00 HKT)",
-        partner_lag_notes=(
-            "29-30d ahead of AA (331d) and Alaska (330d); throttles long-haul J/F to partners."
+        exact_drop_time="00:00 UTC (irregular batch releases reported)",
+        partner_lag_warning=(
+            "Matches JAL at T-360 — well ahead of AA/Alaska — but partner inventory is "
+            "unguaranteed."
         ),
-        typical_saver_seats_business="Irregular route batches (former 2 J guarantee debunked 2026)",
+        typical_business_saver_seats="Irregular releases; no fixed per-flight Business minimum",
         family_of_4_business_feasible=False,
         child_discount_bp=0,
-        sniping_warning="High demand for 360d JAL/CX space clears dropped batches rapidly.",
-        pricing_traps=[
-            "Three devaluations (Apr 2025, May 2026, Jan 5 2027: partner awards +7.5% to +20%, "
-            "Companion Ticket scrapped).",
-            "US Amex 5:4 transfer ratio; rising 2026 fuel surcharges; $120/17k cancel fee.",
-        ],
-        operational_traps=[
-            "Jan 1, 2027 Diamond Class J perk ended; severe partner throttling; peak month skips.",
-        ],
-        workarounds=[
-            "Search YVR/SEA/SFO/LAX individually one-way.",
-            "Use oneworld Multi-Carrier Award chart for multi-stop itineraries.",
-        ],
-        blunt_reality_check=(
-            "Unpredictable batch dumps and three devaluations inside two years make multi-seat "
-            "Business across families nearly impossible."
+        sniping_warning=(
+            "Long-haul CX Business awards often release in irregular batches rather than "
+            "predictable daily T-360 drops."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: cathay-asia-miles; UNVERIFIED."),
+        pricing_traps=(
+            (
+                "Partner airline award devaluation scheduled effective Jan 5, 2027 (verify "
+                "current CX own-metal vs partner chart)."
+            ),
+            (
+                "Some bank transfer ratios are sub-1:1 (verify issuer-specific ratios before "
+                "transferring)."
+            ),
+        ),
+        operational_traps=(
+            "Frequent peak-season Saver dry spells around Lunar New Year, summer, and Christmas.",
+        ),
+        best_workarounds=(
+            (
+                "Search JAL partner awards via Cathay around T-360 before North American programs "
+                "open."
+            ),
+            (
+                "Confirm confirmed CX/partner availability before transferring irreversible bank "
+                "points."
+            ),
+        ),
+        blunt_reality_check=(
+            "HIGH difficulty: irregular CX award releases and Jan 2027 partner chart increases "
+            "require confirming live space before transferring."
+        ),
+        provenance=_prov(
+            "https://www.cathaypacific.com/cx/en_US/membership/redeem-miles.html",
+            (
+                "Built-in unverified operational profile; confirm live Asia Miles rules and "
+                "availability."
+            ),
+        ),
     ),
     "aeroplan": AwardRealityProfile(
         program_id="aeroplan",
+        program_name="Air Canada Aeroplan",
         difficulty_rating="HIGH",
         calendar_open_days=355,
-        exact_drop_time="00:00 UTC (ANA J/F reported at 357d 7:00 PM ET)",
-        partner_lag_notes=(
-            "Beats United (337d) by 18d; LH First = 0 (dead June 1, 2026); LX First = 0; "
-            "Etihad J/F = 0; EK First locked behind 35K+."
+        exact_drop_time="00:00 UTC (partner-dependent release timing)",
+        partner_lag_warning=(
+            "Accesses ANA/SQ/Star Alliance partners around T-355, subject to partner-specific "
+            "availability and blocks."
         ),
-        typical_saver_seats_business="Partner-dependent (ANA ~2 J; SQ sporadic J; EY = 0)",
+        typical_business_saver_seats=(
+            "Partner-dependent (typically 1-2 seats on Star Alliance long-haul partners; live "
+            "availability not checked)"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Broker squatting fleets and scraping competition strip prime ANA/SQ space fast."
+            "Zero-YQ partner sweet spots (SQ, NH, LH, TK) face strong competition; periodic "
+            "partner search outages occur."
         ),
-        pricing_traps=[
-            "Dynamic AC metal and Emirates/flydubai (July 2026 dynamic partner pricing).",
-            "April 25, 2026 partner rate increases + flat $39 CAD fee (zero carrier YQ).",
-        ],
-        operational_traps=[
-            "July 21, 2026 EK First restricted to Aeroplan 35K+ elites; China/HKG/MFM "
-            "fraud blocks.",
-            "Intermittent LH Group blocks; rampant TK phantom space; Family Sharing cooldowns.",
-        ],
-        workarounds=[
-            "Target ANA's 357d 7:00 PM ET drop or exploit unique SQ long-haul Business access.",
-            "Call agents for fee waivers when fraud filters block valid LH/China partner space.",
-        ],
+        pricing_traps=(
+            (
+                "Air Canada own-metal flights price dynamically; fixed distance chart applies to "
+                "eligible partner-operated flights."
+            ),
+            "Partner booking fee (~CAD 39) plus cancellation fees apply (verify live fee table).",
+        ),
+        operational_traps=(
+            (
+                "Community reports (unverified) note Emirates First via Aeroplan may require 35K+ "
+                "status and age 9+ (from July 2026); verify live eligibility."
+            ),
+            (
+                "Field reports since June 2026 note Lufthansa (LH) First partner space has "
+                "largely been absent from Star Alliance partner searches (field observation, not "
+                "an official published cutoff)."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Leverage Aeroplan's zero carrier YQ and 5,000-point one-way stopover add-on on "
+                "eligible partner awards."
+            ),
+            (
+                "Always confirm partner space is genuinely bookable on aircanada.com before "
+                "transferring bank points."
+            ),
+        ),
         blunt_reality_check=(
-            "Zero carrier YQ remains gold, yet dead Etihad/LH First pipelines, 35K locks on EK "
-            "First, and broker squatting leave prime partner routes barren."
+            "HIGH difficulty: strong partner network and zero carrier YQ, but partner-specific "
+            "inventory restrictions and periodic blocks require live verification."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: aeroplan; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.aircanada.com/ca/en/aco/home/aeroplan/partners.html",
+            (
+                "Built-in unverified operational profile; confirm live Aeroplan rules and "
+                "availability."
+            ),
+        ),
     ),
     "miles-and-more": AwardRealityProfile(
         program_id="miles-and-more",
-        difficulty_rating="EXTREME",
+        program_name="Lufthansa / SWISS Miles & More",
+        difficulty_rating="HIGH",
         calendar_open_days=360,
-        exact_drop_time="Unverified in 2024-2026 records (SWISS ~300d)",
-        partner_lag_notes=(
-            "Lufthansa First completely blocked to ALL Star Alliance partners since June 1, 2026; "
-            "SWISS First M&M Senator/HON only."
+        exact_drop_time="Own metal ~T-360 (exact release hour unverified)",
+        partner_lag_warning=(
+            "Lufthansa (LH) and SWISS (LX) First Class have distinct access rules: "
+            "LX First via M&M historically requires Senator/HON status; LH First partner "
+            "availability has been widely reported absent since June 2026 (field observation)."
         ),
-        typical_saver_seats_business="Dynamic on LH/LX/OS (fixed saver chart killed June 3, 2025)",
+        typical_business_saver_seats=(
+            "Dynamic own-metal pricing since June 2025; partner access varies"
+        ),
         family_of_4_business_feasible=False,
-        child_discount_bp=0,
+        child_discount_bp=2_500,
+        child_discount_policy=ChildDiscountPolicy(
+            discount_bp=2_500,
+            min_age=2,
+            max_age=11,
+            requires_accompanying_adult=True,
+            eligible_operating_carriers=("LH", "LX", "OS", "SN", "EN"),
+            notes=(
+                "Miles & More Child's Award Flights: 25% mileage discount for children aged 2-11 "
+                "accompanied by an adult on eligible Lufthansa Group flights; verify operating "
+                "carrier and live tariff."
+            ),
+        ),
         sniping_warning=(
-            "Partner bot sniping eliminated by June 2026 F partner cutoff and zero US bank feeds."
+            "High carrier surcharges and dynamic June 2025 own-metal pricing reduce "
+            "predictability."
         ),
-        pricing_traps=[
-            "June 3, 2025 dynamic overhaul killed fixed LH/LX charts and Mileage Bargains.",
-            "Partner EU-NA Business 125k-170k RT + $800+ OW carrier surcharges.",
-        ],
-        operational_traps=[
-            "Zero major US bank or Marriott Bonvoy transfer partners (Nov 2026).",
-            "Strict married-segment & POS pricing; 36m expiry unless FTL+ or co-brand card.",
-        ],
-        workarounds=[
-            "Earn M&M Senator for SWISS First access + 50%-off Senator Companion Award.",
-            "Price alternative European origins (e.g., BUD) to lower POS carrier surcharges.",
-        ],
+        pricing_traps=(
+            (
+                "June 2025 shift to dynamic award pricing on Lufthansa Group own-metal flights "
+                "plus high carrier surcharges (verify live checkout fees)."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Bank transfer partnerships are market- and date-dependent (e.g., Bilt launched "
+                "1:1 transfers in Dec 2026 — rely on verified transfer edges rather than static "
+                "assumptions)."
+            ),
+            (
+                "SWISS (LX) First Class awards via Miles & More historically require Senator or "
+                "HON Circle status (evaluated separately from LH)."
+            ),
+            (
+                "Child's Award Flights (25% off for ages 2-11 accompanied by an adult) apply only "
+                "on eligible Lufthansa Group flights; verify operating carrier."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Verify active bank transfer edges (such as Bilt Rewards where approved) and "
+                "check live taxes/surcharges before moving points."
+            ),
+            (
+                "For families with children aged 2-11 on Lufthansa Group metal, check Miles & "
+                "More Child's Award Flight eligibility."
+            ),
+        ),
         blunt_reality_check=(
-            "Partner Lufthansa First died June 1, 2026, leaving a surcharge-heavy dynamic "
-            "program inaccessible to major US transferable card currencies."
+            "HIGH difficulty: June 2025 dynamic pricing and high surcharges apply, while Bilt's "
+            "Dec 2026 partnership and 25% Child's Award Flights expand use cases when verified."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: miles-and-more; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.miles-and-more.com/",
+            (
+                "Built-in unverified operational profile; confirm live Miles & More terms and "
+                "availability."
+            ),
+        ),
     ),
     "emirates-skywards": AwardRealityProfile(
         program_id="emirates-skywards",
-        difficulty_rating="EXTREME",
+        program_name="Emirates Skywards",
+        difficulty_rating="HIGH",
         calendar_open_days=360,
-        exact_drop_time="Unverified in available 2024-2026 records",
-        partner_lag_notes=(
-            "Qantas (353d) and Aeroplan (355d) enforce parallel 2026 First Class status/age gates."
+        exact_drop_time="Schedule opens ~T-360 (exact release hour unverified)",
+        partner_lag_warning=(
+            "Chase UR (US) ended transfers Oct 16, 2025; other bank partners and ratios vary by "
+            "issuing market."
         ),
-        typical_saver_seats_business="Limited Classic Saver (round-trip required on most routes)",
+        typical_business_saver_seats=(
+            "Classic Saver/Flex Plus (First Class gated by status & age rules on Skywards)"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "Non-elite First Class blocked across Skywards Silver+, Qantas Silver+, Aeroplan 35K+."
+            "First Class Classic Rewards on Skywards require qualifying elite status and "
+            "passenger age >=9."
         ),
-        pricing_traps=[
-            "US bank collapse: Citi Jul 2025, Amex 5:4 Sep 2025, Chase EXITED Oct 16 2025, "
-            "Cap1 2:1.5 Jan 2026.",
-            "RT-only Business Saver (~192k + ~$1,719 RT JFK-DXB); Qantas 299.3k+A$1,847 F hike.",
-        ],
-        operational_traps=[
-            "First Class locked to Skywards Silver+ (May 2025), Qantas Silver+ & age >=9, and "
-            "Aeroplan 35K+ (Jul 2026).",
-        ],
-        workarounds=[
-            "Get Year 1 Silver via Emirates Barclays Mastercard ($99 AF) or book Business & "
-            "upgrade.",
-            "Earn Aeroplan 35K for surcharge-free EK F or book Premium Economy Classic.",
-        ],
+        pricing_traps=(
+            (
+                "Very high carrier-imposed fuel surcharges on EK-operated awards (verify live "
+                "round-trip vs one-way checkout surcharges)."
+            ),
+            (
+                "Chase UR (US) discontinued Emirates transfers on Oct 16, 2025; several other "
+                "bank transfer ratios changed in 2025-2026."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Skywards Program Rules cl. 6.13 (effective May 12, 2025): First Class Classic "
+                "Rewards via Skywards require Silver, Gold, or Platinum status AND all passengers "
+                "aged 9 or older."
+            ),
+            "36-month hard mileage expiry (end of birth month).",
+        ),
+        best_workarounds=(
+            (
+                "For Emirates First via Skywards, confirm Silver/Gold/Platinum status and that "
+                "every passenger is aged 9+ before transferring."
+            ),
+            (
+                "Compare fifth-freedom routes (JFK-MXP, EWR-ATH) and partner booking programs "
+                "(each with its own independent rules)."
+            ),
+        ),
         blunt_reality_check=(
-            "Triple-locked behind status walls across Skywards, Qantas, and Aeroplan while "
-            "Chase exited Oct 2025, US bank ratios collapsed, and RT fees topped $1,700."
+            "HIGH difficulty: Skywards First awards require Silver+ status and age >=9 (cl. "
+            "6.13); Business awards carry heavy carrier surcharges."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: emirates-skywards; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.emirates.com/english/skywards/",
+            (
+                "Built-in unverified operational profile; confirm live Skywards cl. 6.13 terms "
+                "and availability."
+            ),
+        ),
     ),
     "turkish-miles-and-smiles": AwardRealityProfile(
         program_id="turkish-miles-and-smiles",
+        program_name="Turkish Airlines Miles&Smiles",
         difficulty_rating="HIGH",
         calendar_open_days=354,
-        exact_drop_time="Unverified in available records (partner search horizon 331d)",
-        partner_lag_notes=(
-            "Partner access plagued by rampant phantom space on Aeroplan & Star Alliance portals."
+        exact_drop_time="Own metal ~T-354; partner search ~T-331",
+        partner_lag_warning=(
+            "Partner search window (~T-331) trails T-355/360 Star Alliance programs."
         ),
-        typical_saver_seats_business="Scarce Promotional ('I') seats only",
+        typical_business_saver_seats=(
+            "Limited Promotional Business seats; standard tier prices significantly higher"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
-        sniping_warning="Broken checkout flows and IT glitches routinely disrupt online ticketing.",
-        pricing_traps=[
-            "65k Promo -> 135k-140k Standard Business cliff (>2x jump); Feb 2024 per-segment "
-            "pricing.",
-            "Dec 3, 2025 domestic partner hike (+50% to +167%).",
-        ],
-        operational_traps=[
-            "Rampant phantom space and checkout payment failures unresolved by call centers.",
-            "Hard 3-calendar-year expiry (Dec 31 yr 3; $20/1k to extend); scheduled IT blackouts.",
-        ],
-        workarounds=[
-            "Book nonstop US/Asia -> IST (65k Promo) without onward connections.",
-            "Transfer Citi/Cap1/Bilt 1:1 ONLY after verifying ticketable space via call center.",
-        ],
-        blunt_reality_check=(
-            "Back-to-back 2024 and Dec 2025 devaluations gutted classic sweet spots, leaving "
-            "broken payment tech and unforgiving 3-calendar-year mileage expiry."
+        sniping_warning=(
+            "Promotional 65k Business space sells quickly; online partner checkout can require "
+            "phone or ticket-office handling."
         ),
-        provenance=_profile_prov(
-            "Nov 2026 award reality profile: turkish-miles-and-smiles; UNVERIFIED."
+        pricing_traps=(
+            (
+                "Per-segment award pricing on connecting itineraries can raise mileage costs "
+                "above nonstop promotional rates."
+            ),
+            "Standard Business awards cost roughly double Promotional rates.",
+        ),
+        operational_traps=(
+            "36-month hard mileage expiry.",
+            (
+                "Partner awards can exhibit website checkout errors requiring phone/ticket-office "
+                "booking."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Target nonstop TK Promotional Business awards and confirm live "
+                "pricing/bookability before transferring."
+            ),
+        ),
+        blunt_reality_check=(
+            "HIGH difficulty: 65k Promotional Business awards are limited, connecting segments "
+            "price separately, and miles carry a 36-month hard expiry."
+        ),
+        provenance=_prov(
+            "https://www.turkishairlines.com/en-int/miles-and-smiles/awards/",
+            (
+                "Built-in unverified operational profile; confirm live Miles&Smiles rules and "
+                "availability."
+            ),
         ),
     ),
     "etihad-guest": AwardRealityProfile(
         program_id="etihad-guest",
+        program_name="Etihad Guest",
         difficulty_rating="HIGH",
-        calendar_open_days=330,
-        exact_drop_time="Unverified in available records (330-360d tracker range)",
-        partner_lag_notes=(
-            "Zero Business/First on Aeroplan; AA blocked from Etihad J/F outside T-30."
+        calendar_open_days=360,
+        exact_drop_time="Own metal ~T-330-360 (exact drop hour unverified)",
+        partner_lag_warning=(
+            "Amex MR -> Etihad discontinuation dates vary by issuing country (e.g., US June 30, "
+            "2026; CA June 20, 2026; Middle East franchises differ). Partner access varies by "
+            "carrier."
         ),
-        typical_saver_seats_business="Limited fixed Promo/Saver seats + dynamic commercial tiers",
-        family_of_4_business_feasible=False,
-        child_discount_bp=0,
-        sniping_warning="Partner lockdowns (AC=0, AA >T-30=0) and harsh cancel fees deter casuals.",
-        pricing_traps=[
-            "Nov 13, 2025 rules: Value = 100% non-refundable (600 AED change); Comfort = 25% "
-            "miles cancel penalty; ZERO changes/cancels inside 72h on ANY fare.",
-        ],
-        operational_traps=[
-            "US Amex MR transfers ENDED June 30, 2026; 18m inactivity expiry; abrupt locks.",
-            "UAE Chauffeur excluded on Value awards; phone-only per-segment partner awards.",
-        ],
-        workarounds=[
-            "Use American AAdvantage inside T-30 for free cancellation and zero carrier fees.",
-            "Weigh Deluxe (free cancel >72h) vs Comfort's 25% forfeiture before booking direct.",
-        ],
-        blunt_reality_check=(
-            "Industry-worst cancellation penalties (zero changes inside 72h on all tiers) and the "
-            "June 30, 2026 US Amex exit make direct Etihad bookings high-stakes traps."
+        typical_business_saver_seats=(
+            "GuestSeat Saver plus dynamic commercial seats (verify live availability)"
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: etihad-guest; UNVERIFIED."),
-    ),
-    "aa-aadvantage": AwardRealityProfile(
-        program_id="aa-aadvantage",
-        difficulty_rating="HIGH",
-        calendar_open_days=331,
-        exact_drop_time="00:00 CT/EST cited (dynamic pricing often settles later)",
-        partner_lag_notes=(
-            "Trails JAL/Cathay (360d) by 29d and Qatar/Finnair (361d) by 30d; blocks partners "
-            "on AA metal inside 144h (2026)."
-        ),
-        typical_saver_seats_business="0 TPAC JL at T-331; dynamic AA Europe hits ~400k OW at open",
         family_of_4_business_feasible=False,
         child_discount_bp=0,
         sniping_warning=(
-            "T-7 JAL drops sell instantly leaving 30-60m ghost/phantom residues across AA & AS."
+            "GuestSeat Saver availability is limited; always check fare-brand refund terms before "
+            "ticketing."
         ),
-        pricing_traps=[
-            "Own-metal dynamic Europe Business ~400k OW at T-331; partner charts fixed w/ $0 YQ.",
-        ],
-        operational_traps=[
-            "Severe 2026 JAL phantom space crisis (March 2026+: checkout failures up to 30/30).",
-            "144h close-in AA partner block; Etihad T-30 block; AA-Hyatt partnership ending.",
-        ],
-        workarounds=[
-            "Cross-verify JAL space on Alaska Atmos first before trying AA checkout.",
-            "Use 5-day free Qatar holds and free award cancellation on backup speculative trips.",
-        ],
+        pricing_traps=(
+            (
+                "Refund/cancellation penalties apply across all GuestSeat fare brands (Value / "
+                "Comfort / Deluxe) per Nov 13, 2025 rules; Value fares are non-refundable and "
+                "Comfort refunds may return taxes as miles (verify exact live fare brand rules)."
+            ),
+            (
+                "Field reports (72h cutoff) and published FAQs (24h cutoff) conflict on close-in "
+                "cancellation windows — verify exact checkout terms before transferring."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Amex MR -> Etihad transfers ended in several Western markets in mid-2026 (US "
+                "June 30, 2026; CA June 20, 2026), while Middle East franchises require local "
+                "verification."
+            ),
+            "Strict mileage expiry rules without qualifying activity.",
+        ),
+        best_workarounds=(
+            (
+                "Verify your exact bank issuing market's active transfer eligibility and read the "
+                "live Value/Comfort/Deluxe refund terms before moving miles."
+            ),
+        ),
         blunt_reality_check=(
-            "Unbeatable on value, free cancellations, and 5-day QR holds—if you survive 2026's "
-            "relentless JAL phantom bugs and accept T-7 last-minute hunting."
+            "HIGH difficulty: strict Value/Comfort/Deluxe cancellation rules (with 72h vs 24h "
+            "cutoff ambiguity) and market-specific Amex transfer cutoffs."
         ),
-        provenance=_profile_prov("Nov 2026 award reality profile: aa-aadvantage; UNVERIFIED."),
+        provenance=_prov(
+            "https://www.etihadguest.com/",
+            (
+                "Built-in unverified operational profile; confirm live Etihad Guest terms and "
+                "availability."
+            ),
+        ),
+    ),
+    "aa-aadvantage": AwardRealityProfile(
+        program_id="aa-aadvantage",
+        program_name="American Airlines AAdvantage",
+        difficulty_rating="HIGH",
+        calendar_open_days=331,
+        exact_drop_time="Opens at T-331 (approx midnight CT; exact drop minute unverified)",
+        partner_lag_warning=(
+            "Opens 24-30 days after JAL/Cathay/Qatar/BA/Finnair, so schedule-open partner seats "
+            "are often claimed first."
+        ),
+        typical_business_saver_seats=(
+            "Leftover/close-in partner Saver space; dynamic pricing on AA metal"
+        ),
+        family_of_4_business_feasible=False,
+        child_discount_bp=0,
+        sniping_warning=(
+            "24-30 day calendar lag behind oneworld peers leaves limited advance long-haul "
+            "partner inventory."
+        ),
+        pricing_traps=(
+            (
+                "AA own-metal long-haul Business awards price dynamically and can spike well "
+                "above partner chart levels."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Cross-check partner award space (especially JAL/oneworld) on Alaska/BA or via AA "
+                "phone agent before transferring points or relying on search results."
+            ),
+            "Limited flexible bank transfer partners (verify active Bilt/bank partner status).",
+        ),
+        best_workarounds=(
+            (
+                "Use AA's complimentary award holds when available and cross-check partner seats "
+                "on Alaska/BA before committing."
+            ),
+        ),
+        blunt_reality_check=(
+            "HIGH difficulty: low fees and strong partner rates, but T-331 calendar lag limits "
+            "advance long-haul partner space; cross-check partner inventory before booking."
+        ),
+        provenance=_prov(
+            "https://www.aa.com/aadvantage",
+            (
+                "Built-in unverified operational profile; confirm live AAdvantage rules and "
+                "availability."
+            ),
+        ),
     ),
     "alaska-mileage-plan": AwardRealityProfile(
         program_id="alaska-mileage-plan",
+        program_name="Alaska Airlines Atmos Rewards (Mileage Plan)",
         difficulty_rating="HIGH",
         calendar_open_days=330,
-        exact_drop_time="Unverified in available 2024-2026 records",
-        partner_lag_notes="Trails JAL/Cathay (360d) by 30d and Qatar/Finnair (361d) by 31d.",
-        typical_saver_seats_business="Leftover/close-in partner seats only (CX JFK-HKG blocked)",
+        exact_drop_time="Opens at T-330 (exact drop minute unverified)",
+        partner_lag_warning="Opens 25-31 days after JAL/Cathay/Qatar/BA/Finnair.",
+        typical_business_saver_seats=(
+            "Leftover or close-in partner space on flagship Asian carriers"
+        ),
         family_of_4_business_feasible=False,
         child_discount_bp=0,
-        sniping_warning="Surviving T-14/T-7 JAL/QR seats clear rapidly among alert hunters.",
-        pricing_traps=[
-            "Aug 2025 distance-based partner charts; July 1/2 2026 $20 partner OW & $30 phone fee.",
-            "Mixed-cabin awards price entirely at the highest cabin.",
-        ],
-        operational_traps=[
-            "No holds before Bilt (1:1) / Marriott (3:1) transfers; non-US >=72h cutoff.",
-            "No direct transfers from Chase, Amex, Citi, or Capital One.",
-        ],
-        workarounds=[
-            "Build free 14-day international stopovers; split domestic feeders to avoid full "
-            "J rate.",
-            "Use Atmos Summit card to waive the $20 partner award fee.",
-        ],
+        sniping_warning=(
+            "T-330 window opens ~30 days behind oneworld partners; flagship transpacific Business "
+            "seats are mainly close-in."
+        ),
+        pricing_traps=(
+            (
+                "Mixed-cabin partner itineraries can price at the highest cabin rate even when "
+                "the long-haul leg is Economy — inspect every segment cabin."
+            ),
+            (
+                "Non-refundable partner award booking fees apply (verify current fee schedule "
+                "before ticketing)."
+            ),
+        ),
+        operational_traps=(
+            (
+                "Always verify every segment's cabin class on partner awards before confirming "
+                "checkout."
+            ),
+        ),
+        best_workarounds=(
+            (
+                "Target close-in partner drops (T-14 to T-7) and leverage complimentary one-way "
+                "stopovers on eligible partner itineraries."
+            ),
+        ),
         blunt_reality_check=(
-            "Free 14-day stopovers and $0 partner YQ remain elite, yet July 2026 booking fees, "
-            "sparse CX Business, and 330-day lag hamper advance trips."
+            "HIGH difficulty: attractive distance bands and stopovers, offset by T-330 partner "
+            "lag and mixed-cabin pricing traps."
         ),
-        provenance=_profile_prov(
-            "Nov 2026 award reality profile: alaska-mileage-plan; UNVERIFIED."
+        provenance=_prov(
+            "https://www.alaskaair.com/content/mileage-plan/use-miles/award-charts",
+            (
+                "Built-in unverified operational profile; confirm live Alaska Atmos rules and "
+                "availability."
+            ),
         ),
     ),
 }
 
-_TRAP_BY_PROGRAM: dict[str, str] = {
-    "flying-blue": (
-        "2026_TRAP (Sept 8, 2026): Flying Blue 'Business Light' excludes lounge access and "
-        "changes/refunds; 'Standard' adds +25-30% miles (~75k+)."
-    ),
-    "virgin-atlantic": (
-        "2026_TRAP (Apr 2026 fees): Upper Class carrier fees hit $497-$701 OW (US->UK) and "
-        "~$970 OW (UK->US); Delta One Europe carries $1,000+ OW fees."
-    ),
-    "etihad-guest": (
-        "2026_TRAP (Nov 2025 rules): Zero changes/cancels inside 72h on ALL tiers; Value awards "
-        "are 100% non-refundable and Comfort forfeits 25% of miles."
-    ),
-    "qatar-avios": (
-        "2026_TRAP (June 16, 2026): Qatar 'My List' restricts Burgundy/Silver accounts to 4 adult "
-        "(18+) nominees locked for 6 months; Flexi spikes 2x (140k-190k+)."
-    ),
-    "jal-mileage-bank": (
-        "2026_TRAP (Bot sniping & lock): A350-1000 midnight-JST drops sell out in <20 seconds; "
-        "new accounts face a 60-day partner lock (<=7d if seeded via Bilt/Cap1)."
-    ),
-    "aa-aadvantage": (
-        "2026_TRAP (Phantom crisis): Severe 2026 JAL phantom space glitches on AA.com — "
-        "cross-check live space on Alaska Atmos or BA/Finnair before booking."
-    ),
-    "alaska-mileage-plan": (
-        "2026_TRAP (July 2026 fees): $20 OW partner fee ($30 phone) applies; 330d window lags "
-        "JAL/Qatar by 30-31 days."
-    ),
-    "krisflyer": (
-        "2026_TRAP (Nov 2025 hikes): Saver charts hiked up to 18-20%, dynamic 'Access' spikes "
-        "higher, and non-elite waitlists rarely clear."
-    ),
-    "aeroplan": (
-        "2026_TRAP (Partner blocks): Zero LH/LX/EY First access, EK First requires 35K+ status, "
-        "and China/HKG/LH routes face intermittent blocks/phantom space."
-    ),
-    "cathay-asia-miles": (
-        "2026_TRAP (Devaluations): Three 2025-Jan 2027 hikes (+7.5-20%) and Companion Ticket "
-        "removal; irregular batch dumps limit multi-seat Business."
-    ),
-    "ba-avios": (
-        "2026_TRAP (Surcharges/APD): Guaranteed 4 Club World seats at 00:00 UTC T-355, but heavy "
-        "BA surcharges + rising UK APD increase cash co-pays."
-    ),
-    "finnair-avios": (
-        "2026_TRAP (2-seat cap): Strict 2 Business award seat cap (shared with upgrades) plus "
-        "late-2026 Avios account-audit lock risks."
-    ),
-    "turkish-miles-and-smiles": (
-        "2026_TRAP (3yr hard expiry & IT): Miles expire strictly in 3 calendar years; watch "
-        "checkout errors and 65k->135k+ Promo cliff."
-    ),
-    "ana-mileage-club": (
-        "2026_TRAP (2-degree kinship): Redemptions limited to 2-degree kinship; T-355 09:00 JST "
-        "sells out in seconds while Amex transfers take 1-3 days."
-    ),
-}
 
-_STAR_ALLIANCE_BOOKERS: frozenset[str] = frozenset(
-    {
-        "aeroplan",
-        "united-mileageplus",
-        "krisflyer",
-        "turkish-miles-and-smiles",
-        "ana-mileage-club",
+# --------------------------------------------------------------------------- #
+# Reviewed Published Operational Profile Overlay (mirrors welcome/catalog.py) #
+# --------------------------------------------------------------------------- #
+
+
+def is_approved_award_profile(profile: AwardRealityProfile) -> bool:
+    """True when the profile carries non-draft provenance reviewed by a named curator."""
+    prov = profile.provenance
+    verified_by = prov.verified_by.strip()
+    return (
+        bool((prov.source_url or "").strip())
+        and prov.source_type != "crawl_draft"
+        and bool(verified_by)
+        and verified_by.upper() != "UNVERIFIED"
+    )
+
+
+def active_award_profiles_path(catalog_path: Path | None = None) -> Path | None:
+    """Resolve the optional published operational-profiles YAML file, or None if unset."""
+    if catalog_path is not None:
+        return (
+            catalog_path / AWARD_PROFILES_FILENAME
+            if catalog_path.is_dir()
+            else catalog_path
+        )
+    configured = os.environ.get(AWARD_PROFILES_PATH_ENV, "").strip()
+    if not configured:
+        return None
+    candidate = Path(configured).expanduser()
+    return candidate / AWARD_PROFILES_FILENAME if candidate.is_dir() else candidate
+
+
+@dataclass
+class _LoadedProfiles:
+    key: tuple[str, int, int, int]
+    profiles: dict[str, AwardRealityProfile]
+
+
+_loaded_profiles: _LoadedProfiles | None = None
+_last_reload_error: str | None = None
+_failed_since: datetime | None = None
+
+
+def reload_award_reality_profiles(
+    catalog_path: Path | None = None,
+) -> dict[str, AwardRealityProfile]:
+    """Drop the cached overlay and reload from disk."""
+    global _loaded_profiles
+    _loaded_profiles = None
+    return get_award_reality_profiles(catalog_path=catalog_path)
+
+
+def award_profiles_catalog_status(catalog_path: Path | None = None) -> dict[str, object]:
+    """Report whether reviewed operational profiles are loaded or falling back to last good copy."""
+    path = active_award_profiles_path(catalog_path)
+    return {
+        "path": str(path) if path is not None else None,
+        "loaded": _loaded_profiles is not None,
+        "serving_last_good_copy": _last_reload_error is not None and _loaded_profiles is not None,
+        "last_reload_error": _last_reload_error,
+        "failing_since": None if _failed_since is None else _failed_since.isoformat(),
     }
+
+
+def _load_overlay_file(path: Path) -> dict[str, AwardRealityProfile]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        raise ValueError(f"{path.name} must be a YAML list of award reality profiles")
+    merged = dict(AWARD_REALITY_PROFILES)
+    seen_ids: set[str] = set()
+    for item in raw:
+        profile = AwardRealityProfile.model_validate(item)
+        if profile.program_id in seen_ids:
+            raise ValueError(f"duplicate program_id in {path.name}: {profile.program_id}")
+        seen_ids.add(profile.program_id)
+        if is_approved_award_profile(profile):
+            merged[profile.program_id] = profile
+    return merged
+
+
+def get_award_reality_profiles(
+    catalog_path: Path | None = None,
+) -> dict[str, AwardRealityProfile]:
+    """Return active operational award profiles, overlaying reviewed published updates on disk.
+
+    Re-checks file mtime and size on every call (one ``stat``). Unapproved or ``UNVERIFIED``
+    rows in the file are ignored. If a previously loaded file becomes unreadable or invalid,
+    serves the last good copy and logs the error without inventing data.
+    """
+    global _loaded_profiles, _last_reload_error, _failed_since
+    path = active_award_profiles_path(catalog_path)
+    if path is None:
+        _loaded_profiles = None
+        _last_reload_error = None
+        _failed_since = None
+        return dict(AWARD_REALITY_PROFILES)
+    try:
+        st = path.stat()
+        key = (str(path), st.st_ino, st.st_mtime_ns, st.st_size)
+        if _loaded_profiles is not None and _loaded_profiles.key == key:
+            _last_reload_error = None
+            _failed_since = None
+            return dict(_loaded_profiles.profiles)
+        merged = _load_overlay_file(path)
+    except (ValueError, OSError, yaml.YAMLError) as error:
+        _last_reload_error = f"{type(error).__name__}: {error}"[:300]
+        if _failed_since is None:
+            _failed_since = datetime.now(UTC)
+        if _loaded_profiles is not None and _loaded_profiles.key[0] == str(path):
+            _LOGGER.warning(
+                "award reality profiles reload failed; serving last good copy: %s",
+                _last_reload_error,
+            )
+            return dict(_loaded_profiles.profiles)
+        _LOGGER.warning(
+            "award reality profiles file unavailable; using built-in unverified defaults: %s",
+            _last_reload_error,
+        )
+        return dict(AWARD_REALITY_PROFILES)
+    _last_reload_error = None
+    _failed_since = None
+    _loaded_profiles = _LoadedProfiles(key=key, profiles=merged)
+    return dict(merged)
+
+
+def reality_profile_for_program(
+    program_id: str,
+    *,
+    catalog_path: Path | None = None,
+) -> AwardRealityProfile | None:
+    """Return the active (published-overlay or built-in) operational profile for ``program_id``."""
+    return get_award_reality_profiles(catalog_path=catalog_path).get(program_id.strip().lower())
+
+
+# --------------------------------------------------------------------------- #
+# Scoped Child-Discount Evaluator                                             #
+# --------------------------------------------------------------------------- #
+
+
+def evaluate_child_discount(
+    *,
+    program_id: str,
+    miles_per_adult: int,
+    travelers: int,
+    child_travelers_2_to_11: int = 0,
+    passenger_ages: Sequence[int] | None = None,
+    operating_carrier: str | None = None,
+    booking_date: date | None = None,
+    profiles: Mapping[str, AwardRealityProfile] | None = None,
+) -> ChildDiscountEvaluation:
+    """Apply a program's child award discount ONLY when all required conditions are established.
+
+    Integer-only math (basis points). Never silently applies a discount when operating carrier,
+    ages, accompanying adult, or effective-date requirements are unestablished or unmet.
+    """
+    prog = program_id.strip().lower()
+    active_profiles = profiles if profiles is not None else get_award_reality_profiles()
+    profile = active_profiles.get(prog)
+    base_total = miles_per_adult * travelers
+
+    policy: ChildDiscountPolicy | None = None
+    if profile is not None:
+        if profile.child_discount_policy is not None:
+            policy = profile.child_discount_policy
+        elif profile.child_discount_bp > 0:
+            policy = ChildDiscountPolicy(discount_bp=profile.child_discount_bp)
+
+    if passenger_ages:
+        ages_list = list(passenger_ages)
+        adults_count = sum(1 for a in ages_list if a >= 18)
+        min_age = policy.min_age if policy is not None else 2
+        max_age = policy.max_age if policy is not None else 11
+        children_in_window = sum(1 for a in ages_list if min_age <= a <= max_age)
+        any_minor = any(a < 18 for a in ages_list)
+    else:
+        adults_count = max(0, travelers - child_travelers_2_to_11)
+        children_in_window = child_travelers_2_to_11
+        any_minor = child_travelers_2_to_11 > 0
+
+    if not any_minor or children_in_window == 0:
+        return ChildDiscountEvaluation(
+            total_miles=base_total, applied=False, status="not_applicable"
+        )
+
+    if policy is None or policy.discount_bp <= 0:
+        return ChildDiscountEvaluation(
+            total_miles=base_total, applied=False, status="not_applicable"
+        )
+
+    if (
+        policy.effective_from is not None
+        and booking_date is not None
+        and booking_date < policy.effective_from
+    ):
+        return ChildDiscountEvaluation(
+            total_miles=base_total,
+            applied=False,
+            status="ineligible",
+            note=(
+                f"Child discount not applied: {prog} child award discount takes effect "
+                f"{policy.effective_from.isoformat()} (booking date {booking_date.isoformat()})."
+            ),
+        )
+
+    if policy.requires_accompanying_adult and adults_count < 1:
+        return ChildDiscountEvaluation(
+            total_miles=base_total,
+            applied=False,
+            status="ineligible",
+            note=(
+                f"Child discount not applied: {prog} {policy.discount_bp // 100}% child discount "
+                "requires at least one accompanying adult (18+)."
+            ),
+        )
+
+    carrier = operating_carrier.strip().upper() if operating_carrier else None
+    if policy.eligible_operating_carriers:
+        carriers_str = "/".join(policy.eligible_operating_carriers)
+        if carrier is None:
+            discounted_child = (miles_per_adult * (10_000 - policy.discount_bp)) // 10_000
+            conditional_total = (
+                (travelers - children_in_window) * miles_per_adult
+                + children_in_window * discounted_child
+            )
+            clarification = (
+                f"Confirm operating carrier ({carriers_str}) to establish {prog} "
+                f"{policy.discount_bp // 100}% child award discount eligibility "
+                f"(ages {policy.min_age}-{policy.max_age}, accompanied by an adult; "
+                f"conditional total would be {conditional_total:,} miles "
+                f"vs {base_total:,} adult rate)."
+            )
+            return ChildDiscountEvaluation(
+                total_miles=base_total,
+                applied=False,
+                status="eligibility_unknown",
+                note=(
+                    f"CHILD_DISCOUNT_ELIGIBILITY_UNKNOWN: Operating carrier unspecified; "
+                    f"{prog} {policy.discount_bp // 100}% child discount applies only to "
+                    f"{carriers_str}-operated flights (priced conservatively at full adult miles)."
+                ),
+                clarifications_needed=(clarification,),
+            )
+        if carrier not in policy.eligible_operating_carriers:
+            return ChildDiscountEvaluation(
+                total_miles=base_total,
+                applied=False,
+                status="ineligible",
+                note=(
+                    f"Child discount not applied: {prog} {policy.discount_bp // 100}% child "
+                    f"discount applies only to {carriers_str}-operated flights, not {carrier}."
+                ),
+            )
+
+    discounted_child_miles = (miles_per_adult * (10_000 - policy.discount_bp)) // 10_000
+    total_miles = (
+        (travelers - children_in_window) * miles_per_adult
+        + children_in_window * discounted_child_miles
+    )
+    carrier_label = f" on {carrier}-operated flight" if carrier else ""
+    return ChildDiscountEvaluation(
+        total_miles=total_miles,
+        applied=True,
+        eligible_children_applied=children_in_window,
+        discount_bp_applied=policy.discount_bp,
+        status="applied",
+        note=(
+            f"Applied {policy.discount_bp // 100}% child award discount for "
+            f"{children_in_window} child(ren) aged {policy.min_age}-{policy.max_age} "
+            f"accompanied by {adults_count} adult(s){carrier_label} ({prog})."
+        ),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Date-, Region-, Status-, and Age-Aware Path Restriction Checker             #
+# --------------------------------------------------------------------------- #
+
+_CHASE_EMIRATES_END = date(2025, 10, 16)
+_EMIRATES_FIRST_RULE_START = date(2025, 5, 12)
+_FLYING_BLUE_LIGHT_START = date(2026, 9, 8)
+_LH_FIRST_PARTNER_OBSERVED = date(2026, 6, 1)
+_AEROPLAN_EK_FIRST_OBSERVED = date(2026, 7, 21)
+_QANTAS_EK_FIRST_AGE_OBSERVED = date(2026, 1, 21)
+_QANTAS_EK_FIRST_STATUS_OBSERVED = date(2026, 2, 18)
+
+_AMEX_ETIHAD_CUTOFFS: dict[str, tuple[date, str]] = {
+    "US": (date(2026, 6, 30), "official issuer notice"),
+    "CA": (date(2026, 6, 20), "official issuer notice"),
+    "UK": (date(2026, 6, 22), "field-reported, unverified"),
+    "GB": (date(2026, 6, 22), "field-reported, unverified"),
+    "ICC": (date(2026, 6, 22), "field-reported, unverified"),
+    "DE": (date(2026, 6, 15), "field-reported, unverified"),
+    "IN": (date(2026, 7, 1), "field-reported, unverified"),
+}
+
+_AMEX_REGION_BY_SLUG: dict[str, str] = {
+    "amex-mr-us": "US",
+    "amex-mr-ca": "CA",
+    "amex-mr-uk": "UK",
+    "amex-mr-gb": "UK",
+    "amex-mr-icc": "ICC",
+    "amex-mr-de": "DE",
+    "amex-mr-in": "IN",
+    "amex-mr-ae": "AE",
+}
+
+_SKYWARDS_ELIGIBLE_TIERS = frozenset({"silver", "gold", "platinum"})
+_SKYWARDS_INELIGIBLE_TIERS = frozenset({"blue", "none", "member", "basic", "no_status"})
+_MM_LX_FIRST_ELIGIBLE_TIERS = frozenset({"senator", "hon", "hon-circle", "hon_circle"})
+_MM_LX_FIRST_INELIGIBLE_TIERS = frozenset(
+    {"none", "member", "basic", "ftl", "frequent-traveller", "frequent_traveller"}
+)
+_AEROPLAN_EK_ELIGIBLE_TIERS = frozenset({"35k", "50k", "75k", "super-elite", "super_elite", "se"})
+_QANTAS_EK_ELIGIBLE_TIERS = frozenset(
+    {"silver", "gold", "platinum", "platinum-one", "platinum_one"}
 )
 
+_STATIC_TRAP_WARNINGS: dict[str, str] = {
+    "virgin-atlantic": (
+        "PRICING_TRAP: Virgin Atlantic Upper Class carries high cash surcharges "
+        "(field-observed ~$700 OW US->UK and ~$970 OW UK->US as of April 2026, unverified; "
+        "verify live checkout taxes/YQ before transferring)."
+    ),
+    "etihad-guest": (
+        "OPERATIONAL_TRAP: Etihad Guest enforces cancellation rules across all fare brands "
+        "(Value/Comfort/Deluxe; Value non-refundable; Comfort may refund taxes as miles; "
+        "field 72h vs FAQ 24h cutoff discrepancy — verify live terms before transferring)."
+    ),
+    "qatar-avios": (
+        "OPERATIONAL_TRAP: Qatar Privilege Club My List restricts Burgundy/Silver nominees "
+        "to self, Family & Friends (including children), and up to 4 adult (18+) nominees "
+        "(6-month lock, >=30d account age); peak dates frequently price at higher Flexi tiers."
+    ),
+    "jal-mileage-bank": (
+        "OPERATIONAL_TRAP: JAL Mileage Bank enforces a 60-day new-account redemption lock "
+        "across all JMB awards and sees heavy midnight-JST competition on flagship A350-1000 "
+        "cabins."
+    ),
+    "aa-aadvantage": (
+        "OPERATIONAL_TRAP: AA opens at T-331 (~24-30 days after JAL/Cathay/Qatar); "
+        "cross-check partner award space on Alaska/BA or by phone before transferring points."
+    ),
+}
 
-def _norm_id(raw: str | None) -> str:
-    return (raw or "").strip().lower()
+
+def _format_human_date(d: date) -> str:
+    return d.strftime("%B %d, %Y").replace(" 0", " ")
 
 
 def check_deprecated_or_blocked_path(
@@ -669,108 +1418,399 @@ def check_deprecated_or_blocked_path(
     source_program_id: str | None = None,
     booking_program_id: str | None = None,
     operating_carrier: str | None = None,
-    cabin: str | None = None,
-    funding_path: Sequence[str] = (),
+    cabin: str = "business",
+    booking_date: date | None = None,
+    issuer_region: str | None = None,
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
+    known_edges: Sequence[tuple[str, str]] | None = None,
+    funding_path: Sequence[str] | None = None,
     travelers: int = 1,
     program_account_age_days: int | None = None,
+    profiles: Mapping[str, AwardRealityProfile] | None = None,
 ) -> PathTrapCheckResult:
-    """Detect dead 2025-2026 bank transfers, status-locked First, and operational hype traps."""
-    src = _norm_id(source_program_id)
-    tgt = _norm_id(booking_program_id)
+    """Evaluate transfer/booking restrictions with date, region, status, age, and carrier scope.
+
+    Distinguishes:
+    - ``ineligible`` (hard block backed by evidenced scope & effective date)
+    - ``no_supported_transfer_edge`` (no active edge in the supplied transfer graph)
+    - ``eligibility_unknown`` (missing status/age/region or unverified field observation)
+    - ``eligible`` (passes known restrictions; ``availability_checked`` remains ``False``)
+    """
+    src = (source_program_id or "").strip().lower()
+    dst = (booking_program_id or "").strip().lower()
     carrier = (operating_carrier or "").strip().upper()
-    cab = _norm_id(cabin)
-    path_nodes = [_norm_id(p) for p in funding_path if _norm_id(p)]
-    edges: list[tuple[str, str]] = list(zip(path_nodes, path_nodes[1:], strict=False))
-    if src and tgt:
-        edges.append((src, tgt))
-
-    # 1. Terminated 2025-2026 US bank transfer paths.
-    for u, v in edges:
-        if u == "chase-ur" and v == "emirates-skywards":
-            return PathTrapCheckResult(
-                blocked=True,
-                block_reason=(
-                    "DEAD_ROUTE (Oct 16, 2025): Chase Ultimate Rewards -> Emirates Skywards "
-                    "transfers permanently ended Oct 16, 2025."
-                ),
-            )
-        if u in {"amex-mr-us", "amex-mr"} and v == "etihad-guest":
-            return PathTrapCheckResult(
-                blocked=True,
-                block_reason=(
-                    "DEAD_ROUTE (June 30, 2026): US Amex Membership Rewards -> Etihad Guest "
-                    "transfers permanently ended June 30, 2026."
-                ),
-            )
-        if v == "miles-and-more" and u in {
-            "chase-ur",
-            "amex-mr-us",
-            "citi-typ",
-            "capital-one-miles",
-            "bilt-rewards",
-        }:
-            return PathTrapCheckResult(
-                blocked=True,
-                block_reason=(
-                    f"DEAD_ROUTE: {u} has no direct transfer partnership to Lufthansa Miles & More."
-                ),
-            )
-
-    # 2. Star Alliance Lufthansa/SWISS First Class cutoff (June 1, 2026).
-    if cab == "first" and carrier in {"LH", "LX"} and tgt in _STAR_ALLIANCE_BOOKERS:
-        return PathTrapCheckResult(
-            blocked=True,
-            block_reason=(
-                "DEAD_ROUTE (June 1, 2026): Star Alliance partner awards on Lufthansa First "
-                "(and SWISS First) ended June 1, 2026; book via Miles & More Senator/HON only."
-            ),
-        )
-
-    # 3. Non-elite Emirates First Class status gate (2025-2026).
-    if cab == "first" and (tgt == "emirates-skywards" or carrier == "EK"):
-        return PathTrapCheckResult(
-            blocked=True,
-            block_reason=(
-                "STATUS_LOCKED (2025-2026): Emirates First Class awards are status-locked across "
-                "Skywards Silver+ (May 2025), Qantas Silver+ age >=9, and Aeroplan 35K+."
-            ),
-        )
-
+    cab = cabin.strip().lower()
+    region = issuer_region.strip().upper() if issuer_region else None
+    statuses = {
+        k.strip().lower(): v.strip().lower()
+        for k, v in (program_statuses or {}).items()
+        if isinstance(v, str) and v.strip()
+    }
+    ages_seq: list[int] | None = list(passenger_ages) if passenger_ages else None
     warnings: list[str] = []
-    if tgt in _TRAP_BY_PROGRAM:
-        warnings.append(_TRAP_BY_PROGRAM[tgt])
+    clarifications: list[str] = []
+    eligibility_status: EligibilityStatus = "eligible"
 
+    # 1. Chase UR (US-only currency) -> Emirates Skywards (discontinued Oct 16, 2025)
+    if src == "chase-ur" and dst == "emirates-skywards":
+        if booking_date is None or booking_date >= _CHASE_EMIRATES_END:
+            return PathTrapCheckResult(
+                blocked=True,
+                block_reason=(
+                    "DEAD_ROUTE: Chase Ultimate Rewards (US) discontinued Emirates Skywards "
+                    "transfers on Oct 16, 2025. Use another active partner or pay cash."
+                ),
+                warnings=[],
+                eligibility_status="ineligible",
+                availability_checked=False,
+            )
+
+    # 2. Amex MR -> Etihad Guest (region- and date-scoped)
+    if dst == "etihad-guest" and (src == "amex-mr" or src in _AMEX_REGION_BY_SLUG):
+        effective_region = _AMEX_REGION_BY_SLUG.get(src) or region
+        if effective_region is None:
+            eligibility_status = "eligibility_unknown"
+            clarifications.append(
+                "Specify your American Express issuing market (e.g., US, CA, UK, DE, IN, AE): "
+                "Amex->Etihad transfer discontinuation dates vary by region and do not uniformly "
+                "apply to Middle East franchises."
+            )
+            warnings.append(
+                "ELIGIBILITY_UNKNOWN: Amex MR -> Etihad Guest transfer availability depends on "
+                "card issuing country/region; specify issuer_region before planning a transfer."
+            )
+        elif effective_region == "AE":
+            eligibility_status = "eligibility_unknown"
+            warnings.append(
+                "AMEX_REGION_VERIFY: Middle East / UAE Amex franchises were outside the mid-2026 "
+                "US/CA/EU Etihad transfer removals; verify current local transfer terms before "
+                "transferring."
+            )
+        elif effective_region in _AMEX_ETIHAD_CUTOFFS:
+            cutoff, basis = _AMEX_ETIHAD_CUTOFFS[effective_region]
+            if booking_date is None or booking_date >= cutoff:
+                return PathTrapCheckResult(
+                    blocked=True,
+                    block_reason=(
+                        f"DEAD_ROUTE: American Express Membership Rewards ({effective_region}) "
+                        f"discontinued Etihad Guest transfers on {_format_human_date(cutoff)} "
+                        f"({basis})."
+                    ),
+                    warnings=[],
+                    eligibility_status="ineligible",
+                    availability_checked=False,
+                )
+        else:
+            eligibility_status = "eligibility_unknown"
+            clarifications.append(
+                f"Verify whether American Express Membership Rewards ({effective_region}) "
+                "currently supports Etihad Guest transfers before transferring."
+            )
+            warnings.append(
+                f"AMEX_REGION_VERIFY: Amex MR ({effective_region}) -> Etihad Guest transfer "
+                "status is unverified for this issuing market; confirm live local transfer terms."
+            )
+
+    # 3. Transfer-graph check (replaces obsolete hard-coded Bilt/US -> Miles & More veto)
+    if known_edges is not None and src and dst and src != dst:
+        edge_set = {(a.strip().lower(), b.strip().lower()) for a, b in known_edges}
+        if (src, dst) not in edge_set:
+            return PathTrapCheckResult(
+                blocked=True,
+                block_reason=(
+                    f"NO_SUPPORTED_TRANSFER_EDGE: No approved, date-valid transfer edge from "
+                    f"{src} to {dst} in the active knowledge base."
+                ),
+                warnings=[],
+                eligibility_status="no_supported_transfer_edge",
+                availability_checked=False,
+            )
+
+    # 4. Emirates (EK) First Class (program-scoped; never generalize Skywards cl. 6.13 blindly)
+    if cab == "first" and (dst == "emirates-skywards" or carrier == "EK"):
+        if dst == "emirates-skywards":
+            if booking_date is None or booking_date >= _EMIRATES_FIRST_RULE_START:
+                if ages_seq is not None and any(age < 9 for age in ages_seq):
+                    return PathTrapCheckResult(
+                        blocked=True,
+                        block_reason=(
+                            "AGE_RESTRICTED: Emirates Skywards First Class Classic Rewards require "
+                            "all passengers to be aged 9 or older (Skywards Program Rules cl. "
+                            "6.13, effective May 12, 2025)."
+                        ),
+                        warnings=[],
+                        eligibility_status="ineligible",
+                        availability_checked=False,
+                    )
+                skywards_tier = (
+                    statuses.get("emirates-skywards")
+                    or statuses.get("skywards")
+                    or statuses.get("ek")
+                )
+                if skywards_tier in _SKYWARDS_INELIGIBLE_TIERS:
+                    return PathTrapCheckResult(
+                        blocked=True,
+                        block_reason=(
+                            "STATUS_LOCKED: Emirates Skywards First Class Classic Rewards require "
+                            "Silver, Gold, or Platinum tier status (Skywards Program Rules cl. "
+                            "6.13, effective May 12, 2025); Blue/non-elite members are "
+                            "ineligible."
+                        ),
+                        warnings=[],
+                        eligibility_status="ineligible",
+                        availability_checked=False,
+                    )
+                if skywards_tier in _SKYWARDS_ELIGIBLE_TIERS:
+                    if ages_seq is None:
+                        eligibility_status = "eligibility_unknown"
+                        clarifications.append(
+                            "Confirm all passengers are aged 9 or older (Emirates Skywards "
+                            "cl. 6.13 requires minimum age 9 for First Class Classic Rewards)."
+                        )
+                        warnings.append(
+                            "ELIGIBILITY_CONDITIONAL: Emirates Skywards Silver+ tier satisfies the "
+                            "status requirement, but passenger ages (>=9) and live award seat "
+                            "availability are not yet confirmed."
+                        )
+                    else:
+                        warnings.append(
+                            "AVAILABILITY_NOT_CHECKED: Emirates Skywards First Class status and "
+                            "age (>=9) criteria are met; verify live Classic Reward availability "
+                            "and carrier surcharges before transferring."
+                        )
+                else:
+                    eligibility_status = "eligibility_unknown"
+                    clarifications.append(
+                        "Provide your Emirates Skywards tier (Blue, Silver, Gold, Platinum) and "
+                        "confirm all passengers are aged 9 or older (Skywards cl. 6.13 restricts "
+                        "First Class Classic Rewards to Silver+ members and passengers aged 9+)."
+                    )
+                    warnings.append(
+                        "ELIGIBILITY_UNKNOWN: Emirates Skywards First Class Classic Rewards "
+                        "require Silver/Gold/Platinum status and all passengers aged 9+ "
+                        "(effective May 12, 2025). Live availability is not checked."
+                    )
+        elif dst == "aeroplan":
+            if booking_date is None or booking_date >= _AEROPLAN_EK_FIRST_OBSERVED:
+                ap_tier = statuses.get("aeroplan") or statuses.get("ac")
+                ages_ok = ages_seq is not None and all(age >= 9 for age in ages_seq)
+                if ages_seq is not None and any(age < 9 for age in ages_seq):
+                    eligibility_status = "eligibility_unknown"
+                    warnings.append(
+                        "PARTNER_RULE_UNVERIFIED: Community reports (unverified, July 2026) note "
+                        "Aeroplan may restrict Emirates First awards to passengers aged 9+ and "
+                        "35K+ elite members; confirm directly with Aeroplan before transferring."
+                    )
+                elif ap_tier in _AEROPLAN_EK_ELIGIBLE_TIERS and ages_ok:
+                    warnings.append(
+                        "PARTNER_RULE_UNVERIFIED: Aeroplan 35K+ and age >=9 meet "
+                        "community-reported Emirates First criteria (unverified); verify live "
+                        "Aeroplan rules and availability."
+                    )
+                else:
+                    eligibility_status = "eligibility_unknown"
+                    clarifications.append(
+                        "Confirm Aeroplan tier (community reports cite 35K+ from July 2026, "
+                        "unverified) and passenger ages (>=9) before transferring for Emirates "
+                        "First."
+                    )
+                    warnings.append(
+                        "PARTNER_RULE_UNVERIFIED: Community reports (unverified) indicate Aeroplan "
+                        "may require 35K+ status and age 9+ for Emirates First awards; verify "
+                        "live rules."
+                    )
+        elif dst in {"qantas-frequent-flyer", "qantas-ff"}:
+            if booking_date is None or booking_date >= _QANTAS_EK_FIRST_AGE_OBSERVED:
+                qf_tier = (
+                    statuses.get("qantas-frequent-flyer")
+                    or statuses.get("qantas-ff")
+                    or statuses.get("qf")
+                )
+                status_date_applies = (
+                    booking_date is None or booking_date >= _QANTAS_EK_FIRST_STATUS_OBSERVED
+                )
+                ages_ok = ages_seq is not None and all(age >= 9 for age in ages_seq)
+                tier_ok = (not status_date_applies) or (qf_tier in _QANTAS_EK_ELIGIBLE_TIERS)
+                if tier_ok and ages_ok:
+                    warnings.append(
+                        "PARTNER_RULE_UNVERIFIED: Qantas Frequent Flyer status and age >=9 meet "
+                        "field-reported Emirates First criteria (unverified); verify live rules."
+                    )
+                else:
+                    eligibility_status = "eligibility_unknown"
+                    clarifications.append(
+                        "Confirm Qantas Frequent Flyer status (Silver+ field-reported from Feb "
+                        "2026, unverified) and passenger ages (>=9) before transferring for "
+                        "Emirates First."
+                    )
+                    warnings.append(
+                        "PARTNER_RULE_UNVERIFIED: Field reports (unverified) note Qantas Frequent "
+                        "Flyer may require Silver+ status and age 9+ for Emirates First awards; "
+                        "verify live rules and availability."
+                    )
+        else:
+            eligibility_status = "eligibility_unknown"
+            warnings.append(
+                f"PARTNER_ELIGIBILITY_VERIFY: Emirates First Class booking rules through "
+                f"{dst or 'partner program'} are independent of Emirates Skywards cl. 6.13; "
+                "verify partner eligibility and live availability before transferring."
+            )
+
+    # 5. Lufthansa (LH) vs SWISS (LX) First Class — evaluated separately
+    if cab == "first" and carrier == "LH" and dst != "miles-and-more":
+        if booking_date is None or booking_date >= _LH_FIRST_PARTNER_OBSERVED:
+            eligibility_status = "eligibility_unknown"
+            warnings.append(
+                "PARTNER_ACCESS_WARNING: Field observations since June 1, 2026 report Lufthansa "
+                "(LH) First Class award space has largely been absent from Star Alliance partner "
+                "search tools (field observation, not an official published cutoff; availability "
+                "not checked). Verify live partner space or Miles & More access before "
+                "transferring."
+            )
+
+    if cab == "first" and carrier == "LX":
+        if dst == "miles-and-more":
+            mm_tier = statuses.get("miles-and-more") or statuses.get("lh") or statuses.get("lx")
+            if mm_tier in _MM_LX_FIRST_INELIGIBLE_TIERS:
+                return PathTrapCheckResult(
+                    blocked=True,
+                    block_reason=(
+                        "STATUS_LOCKED: SWISS (LX) First Class awards via Miles & More "
+                        "historically require Senator or HON Circle status (verify current "
+                        "Miles & More terms)."
+                    ),
+                    warnings=[],
+                    eligibility_status="ineligible",
+                    availability_checked=False,
+                )
+            if mm_tier in _MM_LX_FIRST_ELIGIBLE_TIERS:
+                warnings.append(
+                    "AVAILABILITY_NOT_CHECKED: Miles & More Senator/HON status satisfies "
+                    "historical SWISS (LX) First access criteria; verify live availability."
+                )
+            else:
+                eligibility_status = "eligibility_unknown"
+                clarifications.append(
+                    "Provide your Miles & More tier (SWISS First Class awards via Miles & More "
+                    "historically require Senator or HON Circle status)."
+                )
+                warnings.append(
+                    "ELIGIBILITY_UNKNOWN: SWISS (LX) First Class awards via Miles & More "
+                    "historically require Senator or HON Circle status; availability not checked."
+                )
+        else:
+            eligibility_status = "eligibility_unknown"
+            warnings.append(
+                "PARTNER_ACCESS_WARNING: SWISS (LX) First Class is historically restricted "
+                "primarily to Miles & More Senator/HON Circle members and rarely released to "
+                "Star Alliance partners; live availability is not checked."
+            )
+
+    # 6. Scoped Flying Blue Business Light warning (AF/KL metal only, effective Sept 8, 2026)
+    if dst == "flying-blue" and cab == "business":
+        fb_tier = statuses.get("flying-blue") or statuses.get("af") or statuses.get("kl")
+        if (booking_date is None or booking_date >= _FLYING_BLUE_LIGHT_START) and (
+            not carrier or carrier in {"AF", "KL"}
+        ):
+            if fb_tier not in {"platinum", "ultimate"}:
+                carrier_scope = (
+                    f"{carrier}-operated flight"
+                    if carrier in {"AF", "KL"}
+                    else "AF/KL-operated flights (partner-operated flights excluded)"
+                )
+                warnings.append(
+                    f"PRICING_TRAP: Flying Blue Business Light on {carrier_scope} (effective "
+                    "Sept 8, 2026) excludes lounge access, free advance seat selection, and "
+                    "refunds; Business Standard adds ~20-30% miles (Platinum/Ultimate exempt)."
+                )
+
+    # Check consecutive hops in multi-source / multi-hop funding_path legs
+    if funding_path and len(funding_path) >= 2:
+        for hop_from, hop_to in zip(funding_path[:-1], funding_path[1:], strict=False):
+            if hop_from.startswith("buy:") or hop_to.startswith("buy:"):
+                continue
+            hop_dst = hop_to.strip().lower()
+            if not hop_dst:
+                continue
+            for part in hop_from.split("+"):
+                part_clean = part.strip().lower()
+                if not part_clean or part_clean == hop_dst:
+                    continue
+                if part_clean == src and hop_dst == dst:
+                    continue
+                sub = check_deprecated_or_blocked_path(
+                    source_program_id=part_clean,
+                    booking_program_id=hop_dst,
+                    operating_carrier=carrier or None,
+                    cabin=cab,
+                    booking_date=booking_date,
+                    issuer_region=region,
+                    program_statuses=statuses,
+                    passenger_ages=ages_seq,
+                    known_edges=known_edges,
+                    travelers=travelers,
+                    profiles=profiles,
+                )
+                if sub.blocked:
+                    return sub
+                if sub.eligibility_status == "eligibility_unknown":
+                    eligibility_status = "eligibility_unknown"
+                for c in sub.clarifications_needed:
+                    if c not in clarifications:
+                        clarifications.append(c)
+                for w in sub.warnings:
+                    if w not in warnings:
+                        warnings.append(w)
+
+    # 7. Remaining cleaned static operational/pricing warnings
     if (
-        tgt == "jal-mileage-bank"
+        dst == "jal-mileage-bank"
         and program_account_age_days is not None
         and program_account_age_days < 60
     ):
-        warnings.append(
-            f"JAL_ACCOUNT_LOCK: Account age {program_account_age_days}d < 60-day JMB threshold "
-            "(reduced to <=7d when seeded via Bilt/Capital One)."
+        return PathTrapCheckResult(
+            blocked=True,
+            block_reason=(
+                f"ACCOUNT_AGE_LOCKED: JAL Mileage Bank enforces a 60-day new-account lock "
+                f"across all JMB awards (current account age: {program_account_age_days} days)."
+            ),
+            warnings=[],
+            eligibility_status="ineligible",
+            availability_checked=False,
         )
+    if dst in _STATIC_TRAP_WARNINGS:
+        warnings.append(_STATIC_TRAP_WARNINGS[dst])
 
-    profile = AWARD_REALITY_PROFILES.get(tgt)
+    # 8. Softened party-size seat scarcity warning (party size alone never proves impossibility)
+    active_profiles = profiles if profiles is not None else get_award_reality_profiles()
+    active_profile = active_profiles.get(dst)
     if (
-        profile is not None
-        and travelers >= 3
-        and cab == "business"
-        and not profile.family_of_4_business_feasible
+        travelers >= 3
+        and cab in {"business", "first"}
+        and active_profile is not None
+        and not active_profile.family_of_4_business_feasible
     ):
         warnings.append(
-            f"FAMILY_SEAT_SCARCITY: {tgt} typically releases "
-            f"{profile.typical_saver_seats_business} and is not feasible for a family of 4 in "
-            "Business (prefer flying-blue [4-8+ seats + 25% child discount] or ba-avios "
-            "[4 guaranteed Club World seats at T-355])."
+            f"FAMILY_SEAT_SCARCITY (availability not checked): {active_profile.program_name} "
+            f"typically releases limited saver seats per flight "
+            f"({active_profile.typical_business_saver_seats}); booking {travelers} {cab} seats "
+            "on a single flight may require splitting flights, dates, or cabins — verify live "
+            "availability before transferring."
         )
 
-    return PathTrapCheckResult(blocked=False, warnings=warnings)
+    # 9. Surface reviewed/published operational-profile trap updates dynamically
+    if active_profile is not None and is_approved_award_profile(active_profile):
+        for trap in (*active_profile.pricing_traps, *active_profile.operational_traps):
+            tagged = f"REVIEWED_PROFILE_NOTE: {trap}"
+            if tagged not in warnings:
+                warnings.append(tagged)
 
-
-__all__ = [
-    "AWARD_REALITY_PROFILES",
-    "AwardRealityProfile",
-    "DifficultyRating",
-    "PathTrapCheckResult",
-    "check_deprecated_or_blocked_path",
-]
+    return PathTrapCheckResult(
+        blocked=False,
+        block_reason=None,
+        warnings=list(dict.fromkeys(warnings)),
+        eligibility_status=eligibility_status,
+        availability_checked=False,
+        clarifications_needed=list(dict.fromkeys(clarifications)),
+    )

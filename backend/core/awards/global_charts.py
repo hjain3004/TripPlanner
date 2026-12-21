@@ -535,6 +535,9 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
             DistanceAwardBand(
                 min_miles=5_501, max_miles=9_000, cabin="business", miles_one_way=138_000
             ),
+            DistanceAwardBand(
+                min_miles=5_501, max_miles=9_000, cabin="first", miles_one_way=186_000
+            ),
         ],
         typical_yq_minor=45_000,  # Heavy Emirates carrier fuel surcharges ($450+)
         yq_currency="USD",
@@ -545,6 +548,41 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
         provenance=_unverified_prov(
             "https://www.emirates.com/english/skywards/miles-calculator/",
             "Reference Emirates Skywards mileage & YQ bands; UNVERIFIED.",
+        ),
+    ),
+    "miles-and-more": PartnerAwardChart(
+        program_id="miles-and-more",
+        program_name="Lufthansa / SWISS Miles & More",
+        pricing_model="dynamic_saver_floor",
+        operating_carriers=["LH", "LX", "OS", "SN", "EN", "UA", "AC", "SQ", "NH"],
+        bands=[
+            DistanceAwardBand(min_miles=0, max_miles=2_500, cabin="economy", miles_one_way=17_500),
+            DistanceAwardBand(min_miles=0, max_miles=2_500, cabin="business", miles_one_way=25_000),
+            DistanceAwardBand(
+                min_miles=2_501, max_miles=6_000, cabin="economy", miles_one_way=30_000
+            ),
+            DistanceAwardBand(
+                min_miles=2_501, max_miles=6_000, cabin="business", miles_one_way=56_000
+            ),
+            DistanceAwardBand(
+                min_miles=2_501, max_miles=6_000, cabin="first", miles_one_way=91_000
+            ),
+            DistanceAwardBand(
+                min_miles=6_001, max_miles=9_500, cabin="business", miles_one_way=71_000
+            ),
+            DistanceAwardBand(
+                min_miles=6_001, max_miles=9_500, cabin="first", miles_one_way=111_000
+            ),
+        ],
+        typical_yq_minor=40_000,
+        yq_currency="USD",
+        notes=(
+            "Reference Miles & More partner/own-metal floor levels (dynamic own-metal pricing "
+            "since June 2025; high carrier surcharges; verify live checkout totals)."
+        ),
+        provenance=_unverified_prov(
+            "https://www.miles-and-more.com/",
+            "Reference Miles & More mileage & YQ levels; UNVERIFIED.",
         ),
     ),
 }
@@ -781,6 +819,7 @@ _VERIFICATION_URL_BUILDERS: dict[str, str] = {
     "ana-mileage-club": "https://www.ana.co.jp/en/us/amc/international-flight-awards/",
     "emirates-skywards": "https://www.emirates.com/english/book/",
     "etihad-guest": "https://www.etihad.com/en/book",
+    "miles-and-more": "https://www.miles-and-more.com/row/en/spend/flights/flight-awards.html",
 }
 
 

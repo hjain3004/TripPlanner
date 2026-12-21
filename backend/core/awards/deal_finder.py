@@ -30,9 +30,11 @@ from core.awards.global_charts import (
     global_great_circle_distance_miles,
 )
 from core.awards.reality_profiles import (
-    AWARD_REALITY_PROFILES,
     AwardRealityProfile,
+    EligibilityStatus,
     check_deprecated_or_blocked_path,
+    evaluate_child_discount,
+    get_award_reality_profiles,
 )
 from core.awards.roadmap import _UK_APD_AIRPORTS, _min_source_for_miles
 from core.db import KnowledgeBase
@@ -72,6 +74,9 @@ class DealFinderRequest(BaseModel):
     user_home_country: str = "US"
     travelers: int = Field(default=1, ge=1, le=9)
     child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
+    operating_carrier: str | None = None
 
     @field_validator("baseline_valuations_micro")
     @classmethod
@@ -83,11 +88,27 @@ class DealFinderRequest(BaseModel):
                 )
         return v
 
+    @field_validator("passenger_ages")
+    @classmethod
+    def _validate_passenger_ages(cls, v: list[int] | None) -> list[int] | None:
+        if v is None:
+            return None
+        if not v or len(v) > 9:
+            raise ValueError("passenger_ages must contain between 1 and 9 ages when provided")
+        for age in v:
+            if isinstance(age, bool) or age < 0 or age > 120:
+                raise ValueError(f"invalid passenger age: {age!r}")
+        return v
+
     @model_validator(mode="after")
     def _validate_child_travelers(self) -> DealFinderRequest:
         if self.child_travelers_2_to_11 > self.travelers:
             raise ValueError(
                 "child_travelers_2_to_11 cannot exceed total travelers"
+            )
+        if self.passenger_ages is not None and len(self.passenger_ages) != self.travelers:
+            raise ValueError(
+                "len(passenger_ages) must equal travelers when passenger_ages is supplied"
             )
         return self
 
@@ -133,6 +154,11 @@ class RankedPointDeal(BaseModel):
     child_travelers_2_to_11: int = 0
     miles_per_adult: int = 0
     reality_profile: AwardRealityProfile | None = None
+    eligibility_status: EligibilityStatus = "eligible"
+    availability_checked: bool = False
+    clarifications_needed: tuple[str, ...] = ()
+    child_discount_applied: bool = False
+    child_discount_note: str | None = None
 
 
 class DealFinderResult(BaseModel):
@@ -345,6 +371,10 @@ def find_best_point_deals(
     ] = {}
     buy_cache: dict[tuple[str, int, int], tuple[list[str], int, int, list[str]] | None] = {}
 
+    active_profiles = get_award_reality_profiles()
+    requested_carrier = (
+        request.operating_carrier.strip().upper() if request.operating_carrier else None
+    )
     raw_candidates: list[tuple[tuple[int, int, int, str, str, str], RankedPointDeal]] = []
     fx_skipped_programs: set[str] = set()
     blocked_notes: list[str] = []
@@ -357,18 +387,30 @@ def find_best_point_deals(
             pairs_checked += 1
             dist = global_great_circle_distance_miles(orig, dst)
             for prog_id, chart in sorted(charts.items()):
+                chart_carriers = [c.strip().upper() for c in chart.operating_carriers]
+                if requested_carrier is not None and requested_carrier not in chart_carriers:
+                    continue
                 band = lookup_partner_award_band(chart, dist, request.cabin)
                 if band is None:
                     continue
                 base_miles_req = band.miles_one_way
-                reality = AWARD_REALITY_PROFILES.get(prog_id)
-                adults_count = request.travelers - request.child_travelers_2_to_11
-                child_disc_bp = reality.child_discount_bp if reality is not None else 0
-                child_miles_each = (base_miles_req * (10_000 - child_disc_bp)) // 10_000
-                miles_req = (
-                    adults_count * base_miles_req
-                    + request.child_travelers_2_to_11 * child_miles_each
+                reality = active_profiles.get(prog_id)
+                effective_carrier = (
+                    requested_carrier
+                    if requested_carrier is not None
+                    else (chart_carriers[0] if len(chart_carriers) == 1 else None)
                 )
+                child_eval = evaluate_child_discount(
+                    program_id=prog_id,
+                    miles_per_adult=base_miles_req,
+                    travelers=request.travelers,
+                    child_travelers_2_to_11=request.child_travelers_2_to_11,
+                    passenger_ages=request.passenger_ages,
+                    operating_carrier=effective_carrier,
+                    booking_date=check_date,
+                    profiles=active_profiles,
+                )
+                miles_req = child_eval.total_miles
                 try:
                     unit_yq_minor = _convert_minor(
                         chart.typical_yq_minor, chart.yq_currency, home_ccy, fx_map
@@ -685,9 +727,6 @@ def find_best_point_deals(
                         )
 
                 # Emit ranked deals for each valid funding option on this (origin, dst, program).
-                lead_carrier = (
-                    chart.operating_carriers[0] if chart.operating_carriers else None
-                )
                 for mode, f_path, src_used, b_bp, opp_cost, buy_cash, opt_warns in prog_options:
                     src_for_check = (
                         f_path[0]
@@ -697,16 +736,35 @@ def find_best_point_deals(
                     trap_check = check_deprecated_or_blocked_path(
                         source_program_id=src_for_check,
                         booking_program_id=prog_id,
-                        operating_carrier=lead_carrier,
+                        operating_carrier=effective_carrier,
                         cabin=request.cabin,
+                        booking_date=check_date,
+                        issuer_region=request.user_home_country,
+                        program_statuses=request.program_statuses,
+                        passenger_ages=request.passenger_ages,
                         funding_path=f_path,
                         travelers=request.travelers,
+                        profiles=active_profiles,
                     )
                     if trap_check.blocked:
                         if trap_check.block_reason:
                             blocked_notes.append(trap_check.block_reason)
                         continue
-                    deal_gotchas = tuple(dict.fromkeys([*gotchas, *trap_check.warnings]))
+                    extra_gotchas: list[str] = [*gotchas, *trap_check.warnings]
+                    if child_eval.note:
+                        extra_gotchas.append(child_eval.note)
+                    deal_gotchas = tuple(dict.fromkeys(extra_gotchas))
+                    deal_clarifications = tuple(
+                        dict.fromkeys(
+                            [*trap_check.clarifications_needed, *child_eval.clarifications_needed]
+                        )
+                    )
+                    deal_elig: EligibilityStatus = trap_check.eligibility_status
+                    if (
+                        deal_elig == "eligible"
+                        and child_eval.status == "eligibility_unknown"
+                    ):
+                        deal_elig = "eligibility_unknown"
                     total_src = sum(src_used.values())
                     eff_cost = opp_cost + buy_cash + yq_minor
                     cash_bm = request.cash_benchmark_minor
@@ -765,6 +823,11 @@ def find_best_point_deals(
                         child_travelers_2_to_11=request.child_travelers_2_to_11,
                         miles_per_adult=base_miles_req,
                         reality_profile=reality,
+                        eligibility_status=deal_elig,
+                        availability_checked=trap_check.availability_checked,
+                        clarifications_needed=deal_clarifications,
+                        child_discount_applied=child_eval.applied,
+                        child_discount_note=child_eval.note,
                     )
                     sort_key = (
                         eff_cost,
@@ -793,8 +856,26 @@ def find_best_point_deals(
 
     notes: list[str] = []
     if not final_deals:
+        if wallet and not blocked_notes:
+            chart_ids = set(charts)
+            wallet_reaches_chart = any(
+                e.to_id in chart_ids
+                for src in wallet
+                for e in edges_from_wallet.get(src, ())
+            ) or any(
+                any((e.to_id, cid) in all_edges_by_pair for cid in chart_ids)
+                for src in wallet
+                for e in edges_from_wallet.get(src, ())
+            )
+            if not wallet_reaches_chart and not any(src in chart_ids for src in wallet):
+                notes.append(
+                    "NO_SUPPORTED_TRANSFER_EDGE: No approved, date-valid transfer edge connects "
+                    f"wallet currencies ({', '.join(sorted(wallet))}) to matching award programs "
+                    "in the active knowledge base."
+                )
         notes.append(
-            "No eligible deals matched the route, cabin, wallet balances, and points budget."
+            "No eligible deals matched the route, cabin, wallet balances, and points budget "
+            "(live seat availability is not checked by offline chart ranking)."
         )
     elif budget is not None:
         notes.append(f"Filtered wallet redemptions to <= {budget:,} source points.")

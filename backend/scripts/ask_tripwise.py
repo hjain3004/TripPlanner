@@ -79,6 +79,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Override today's evaluation date (YYYY-MM-DD)",
     )
     parser.add_argument(
+        "--statuses",
+        action="append",
+        default=[],
+        help="Loyalty program elite tiers as program=tier (e.g. emirates-skywards=silver)",
+    )
+    parser.add_argument(
+        "--ages",
+        default=None,
+        help="Comma-separated passenger ages (e.g. 35,33,8,6)",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit full structured JSON result after summary",
@@ -89,6 +100,23 @@ def main(argv: list[str] | None = None) -> int:
     for raw in args.cards:
         cards.extend(part.strip() for part in raw.split(",") if part.strip())
     balances = _parse_balances(args.balances)
+    statuses: dict[str, str] = {}
+    for item in args.statuses:
+        for chunk in item.split(","):
+            piece = chunk.strip()
+            if not piece:
+                continue
+            if "=" not in piece:
+                raise SystemExit(
+                    f"Invalid --statuses entry {piece!r}; expected program=tier"
+                )
+            key, val = piece.split("=", 1)
+            statuses[key.strip()] = val.strip()
+    ages: list[int] | None = (
+        [int(x.strip()) for x in args.ages.split(",") if x.strip()]
+        if args.ages
+        else None
+    )
     eval_date = date.fromisoformat(args.date) if args.date else date.today()
 
     kb_ctx = load_advisor_kb_context(card_bank_path=args.card_bank)
@@ -108,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
         llm=llm_client,
         kb_ctx=kb_ctx,
         today=eval_date,
+        program_statuses=statuses,
+        passenger_ages=ages,
     )
 
     bank_status = (
@@ -150,7 +180,19 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"     {idx}. {dstep}")
             for gotcha in deal.get("gotchas", []):
                 if isinstance(gotcha, str) and gotcha.startswith(
-                    ("FAMILY_SEAT_SCARCITY", "2026_TRAP", "DEAD_ROUTE")
+                    (
+                        "FAMILY_SEAT_SCARCITY",
+                        "2026_TRAP",
+                        "PRICING_TRAP",
+                        "OPERATIONAL_TRAP",
+                        "PARTNER_",
+                        "ELIGIBILITY_",
+                        "CHILD_DISCOUNT_",
+                        "REVIEWED_PROFILE_NOTE",
+                        "AMEX_REGION_VERIFY",
+                        "AVAILABILITY_NOT_CHECKED",
+                        "DEAD_ROUTE",
+                    )
                 ):
                     print(f"     ! {gotcha}")
 

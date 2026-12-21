@@ -9,6 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from core.awards.reality_profiles import AwardRealityProfile
 from core.models import (
     Card,
     FxRate,
@@ -39,6 +40,7 @@ TARGET_MODELS: dict[str, type[BaseModel]] = {
     "transfer_bonuses": TransferBonus,
     "transfer_edges": TransferEdge,
     "card_acquisition_offers": CardAcquisitionOffer,
+    "award_reality_profiles": AwardRealityProfile,
 }
 
 
@@ -278,6 +280,18 @@ def validate_extraction(
         raise ProposalValidationError("current row identity does not match the requested target")
     if "id" in parsed.proposed_row and parsed.proposed_row.get("id") != target_id:
         raise ProposalValidationError("proposed row identity does not match the requested target")
+    if (
+        "program_id" in current_row
+        and "id" not in current_row
+        and current_row.get("program_id") != target_id
+    ):
+        raise ProposalValidationError("current row identity does not match the requested target")
+    if (
+        "program_id" in parsed.proposed_row
+        and "id" not in parsed.proposed_row
+        and parsed.proposed_row.get("program_id") != target_id
+    ):
+        raise ProposalValidationError("proposed row identity does not match the requested target")
     model = TARGET_MODELS.get(target_table)
     if model is None:
         raise ProposalValidationError(f"unsupported financial target table: {target_table}")
@@ -297,7 +311,7 @@ def validate_extraction(
         expected = _get(current_row, path)
         if path not in current_flat:
             raise ProposalValidationError(f"field path is not permitted: {path}")
-        if path == "id":
+        if path == "id" or (target_table == "award_reality_profiles" and path == "program_id"):
             raise ProposalValidationError("target identity is not an extractable field")
         if path not in proposed_flat:
             raise ProposalValidationError(f"field path missing from proposed row: {path}")

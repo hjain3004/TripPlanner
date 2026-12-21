@@ -42,10 +42,11 @@ def canonical_value(value: Any) -> str:
 
 
 def required_fact_paths(row: Mapping[str, Any]) -> tuple[str, ...]:
+    identity_keys = {"id"} if "id" in row else {"program_id"}
     return tuple(
         path
         for path, value in sorted(flatten_row(dict(row)).items())
-        if path != "id" and not path.startswith("provenance.") and value is not None
+        if path not in identity_keys and not path.startswith("provenance.") and value is not None
     )
 
 

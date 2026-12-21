@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from agents.concierge import (
     AdvisorKBContext,
@@ -42,6 +42,7 @@ from core.awards import (
 from core.awards.buy_points import FX_RATE_MICRO
 from core.awards.contracts import CabinClass
 from core.loyalty import (
+    AVIOS_BRIDGE_EDGES,
     FreeNightCertOption,
     HeldCardPointsConfig,
     HotelSplitStayEvaluation,
@@ -343,6 +344,20 @@ class AwardRoadmapRequest(BaseModel):
     fx_rates: dict[str, int] = Field(default_factory=dict)
     program_account_age_days: int | None = Field(default=None, ge=0)
     user_home_country: str = "US"
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
+    issuer_region: str | None = None
+
+    @field_validator("passenger_ages")
+    @classmethod
+    def _validate_passenger_ages(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("passenger_ages must be non-empty when provided")
+        if any(age < 0 or age > 120 for age in value):
+            raise ValueError("passenger_ages values must be between 0 and 120")
+        return value
 
 
 class AwardRoadmapResponse(BaseModel):
@@ -379,6 +394,8 @@ def post_award_roadmap(
             if payload.transfer_bonus_bp is not None
             else kb_bonus.bonus_bp
         )
+        kb_edges: list[TransferEdge] = list(getattr(ctx.kb, "_transfer_edges", ()))
+        known_edges = [(e.from_id, e.to_id) for e in (*kb_edges, *AVIOS_BRIDGE_EDGES)]
         roadmap = build_award_booking_roadmap(
             origin=payload.origin,
             destination=payload.destination,
@@ -403,6 +420,10 @@ def post_award_roadmap(
             fx_rates=fx_merged,
             program_account_age_days=payload.program_account_age_days,
             user_home_country=payload.user_home_country,
+            program_statuses=payload.program_statuses,
+            passenger_ages=payload.passenger_ages,
+            issuer_region=payload.issuer_region,
+            known_edges=known_edges,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             charts=REFERENCE_PARTNER_CHARTS,
         )
@@ -506,6 +527,19 @@ class AdvisorAskRequest(BaseModel):
     home_currency: str = "USD"
     use_llm: bool = False
     booking_date: date | None = None
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
+
+    @field_validator("passenger_ages")
+    @classmethod
+    def _validate_passenger_ages(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("passenger_ages must be non-empty when provided")
+        if any(age < 0 or age > 120 for age in value):
+            raise ValueError("passenger_ages values must be between 0 and 120")
+        return value
 
 
 class AdvisorAskResponse(BaseModel):
@@ -539,6 +573,8 @@ def post_advisor_ask(
             llm=llm if payload.use_llm else None,
             kb_ctx=ctx,
             today=payload.booking_date or default_date,
+            program_statuses=payload.program_statuses,
+            passenger_ages=payload.passenger_ages,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -580,11 +616,21 @@ class AdvisorDealsRequest(BaseModel):
     user_home_country: str | None = None
     travelers: int = Field(default=1, ge=1, le=9)
     child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
+    operating_carrier: str | None = None
 
     @model_validator(mode="after")
     def _validate_child_count(self) -> AdvisorDealsRequest:
         if self.child_travelers_2_to_11 > self.travelers:
             raise ValueError("child_travelers_2_to_11 cannot exceed travelers")
+        if self.passenger_ages is not None:
+            if len(self.passenger_ages) != self.travelers:
+                raise ValueError(
+                    "len(passenger_ages) must equal travelers when passenger_ages is supplied"
+                )
+            if any(age < 0 or age > 120 for age in self.passenger_ages):
+                raise ValueError("passenger_ages values must be between 0 and 120")
         return self
 
 
@@ -776,6 +822,9 @@ def post_advisor_deals(
                 user_home_country=country,
                 travelers=payload.travelers,
                 child_travelers_2_to_11=payload.child_travelers_2_to_11,
+                program_statuses=payload.program_statuses,
+                passenger_ages=payload.passenger_ages,
+                operating_carrier=payload.operating_carrier,
             ),
             ctx.kb,
         )

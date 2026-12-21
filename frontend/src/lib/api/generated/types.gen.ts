@@ -402,6 +402,16 @@ export type AdvisorAskRequest = {
      * Booking Date
      */
     booking_date?: string | null;
+    /**
+     * Program Statuses
+     */
+    program_statuses?: {
+        [key: string]: string;
+    };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
 };
 
 /**
@@ -512,6 +522,20 @@ export type AdvisorDealsRequest = {
      * Child Travelers 2 To 11
      */
     child_travelers_2_to_11?: number;
+    /**
+     * Program Statuses
+     */
+    program_statuses?: {
+        [key: string]: string;
+    };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
+    /**
+     * Operating Carrier
+     */
+    operating_carrier?: string | null;
 };
 
 /**
@@ -873,13 +897,17 @@ export type AwardClaimExplanation = {
 /**
  * AwardRealityProfile
  *
- * Operational reality profile capturing release windows, sniping, & 2026 program traps.
+ * Operational seat-release & booking-trap profile for a loyalty program.
  */
 export type AwardRealityProfile = {
     /**
      * Program Id
      */
     program_id: string;
+    /**
+     * Program Name
+     */
+    program_name: string;
     /**
      * Difficulty Rating
      */
@@ -893,13 +921,13 @@ export type AwardRealityProfile = {
      */
     exact_drop_time: string;
     /**
-     * Partner Lag Notes
+     * Partner Lag Warning
      */
-    partner_lag_notes: string;
+    partner_lag_warning?: string | null;
     /**
-     * Typical Saver Seats Business
+     * Typical Business Saver Seats
      */
-    typical_saver_seats_business: string;
+    typical_business_saver_seats: string;
     /**
      * Family Of 4 Business Feasible
      */
@@ -908,10 +936,11 @@ export type AwardRealityProfile = {
      * Child Discount Bp
      */
     child_discount_bp?: number;
+    child_discount_policy?: ChildDiscountPolicy | null;
     /**
      * Sniping Warning
      */
-    sniping_warning: string;
+    sniping_warning?: string | null;
     /**
      * Pricing Traps
      */
@@ -921,9 +950,9 @@ export type AwardRealityProfile = {
      */
     operational_traps?: Array<string>;
     /**
-     * Workarounds
+     * Best Workarounds
      */
-    workarounds?: Array<string>;
+    best_workarounds?: Array<string>;
     /**
      * Blunt Reality Check
      */
@@ -1029,6 +1058,20 @@ export type AwardRoadmapRequest = {
      * User Home Country
      */
     user_home_country?: string;
+    /**
+     * Program Statuses
+     */
+    program_statuses?: {
+        [key: string]: string;
+    };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
+    /**
+     * Issuer Region
+     */
+    issuer_region?: string | null;
 };
 
 /**
@@ -1409,6 +1452,42 @@ export type CardProductOut = {
  * Channel
  */
 export type Channel = 'direct_airline' | 'direct_hotel' | 'direct_car_rental' | 'ota_generic' | 'bank_portal' | 'pos_abroad' | 'pos_domestic';
+
+/**
+ * ChildDiscountPolicy
+ *
+ * Scoped child award-pricing discount rules (integer basis points, zero floats).
+ */
+export type ChildDiscountPolicy = {
+    /**
+     * Discount Bp
+     */
+    discount_bp?: number;
+    /**
+     * Min Age
+     */
+    min_age?: number;
+    /**
+     * Max Age
+     */
+    max_age?: number;
+    /**
+     * Requires Accompanying Adult
+     */
+    requires_accompanying_adult?: boolean;
+    /**
+     * Eligible Operating Carriers
+     */
+    eligible_operating_carriers?: Array<string>;
+    /**
+     * Effective From
+     */
+    effective_from?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string;
+};
 
 /**
  * ClimateSummary
@@ -5210,6 +5289,26 @@ export type RankedPointDeal = {
      */
     miles_per_adult?: number;
     reality_profile?: AwardRealityProfile | null;
+    /**
+     * Eligibility Status
+     */
+    eligibility_status?: 'eligible' | 'ineligible' | 'eligibility_unknown' | 'no_supported_transfer_edge';
+    /**
+     * Availability Checked
+     */
+    availability_checked?: boolean;
+    /**
+     * Clarifications Needed
+     */
+    clarifications_needed?: Array<string>;
+    /**
+     * Child Discount Applied
+     */
+    child_discount_applied?: boolean;
+    /**
+     * Child Discount Note
+     */
+    child_discount_note?: string | null;
 };
 
 /**
