@@ -984,23 +984,31 @@ class FinancialIngestionStore:
         return {**json.loads(row[0]), "recorded_at": row[1]}
 
     def record_publication_event(
-        self, *, publication_id: str, event_type: str, payload: dict[str, Any]
+        self,
+        *,
+        publication_id: str,
+        event_type: str,
+        payload: dict[str, Any],
+        entity_type: str = "welcome_publication",
     ) -> None:
-        """Insert-only history of welcome-catalog publications and rollbacks."""
+        """Insert-only history of controlled catalog publications and rollbacks."""
         with self._connect() as connection:
             self._audit(
                 connection,
-                entity_type="welcome_publication",
+                entity_type=entity_type,
                 entity_id=publication_id,
                 event_type=event_type,
                 payload=json.dumps(payload, sort_keys=True, default=str),
             )
 
-    def list_publication_events(self) -> list[dict[str, Any]]:
+    def list_publication_events(
+        self, *, entity_type: str = "welcome_publication"
+    ) -> list[dict[str, Any]]:
         with self._connect() as connection:
             rows = connection.execute(
                 "SELECT entity_id, event_type, payload, created_at FROM audit_events "
-                "WHERE entity_type = 'welcome_publication' ORDER BY rowid"
+                "WHERE entity_type = ? ORDER BY rowid",
+                (entity_type,),
             ).fetchall()
         return [
             {

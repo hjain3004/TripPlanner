@@ -29,6 +29,13 @@ import yaml
 
 from ingestion.acquisition_control import AcquisitionControlLimits, DurableAcquisitionControl
 from ingestion.artifacts import ContentAddressedStore
+from ingestion.award_profile_publication import (
+    PUBLICATION_ENTITY_TYPE as AWARD_PROFILE_ENTITY_TYPE,
+)
+from ingestion.award_profile_publication import (
+    AwardProfilePublisher,
+    init_award_profile_catalog,
+)
 from ingestion.extraction_runtime import ExtractionMode, ExtractionRuntimeConfig
 from ingestion.firecrawl_transport import HTML_SCRAPE_CREDITS, JSON_EXTRACTION_EXTRA_CREDITS
 from ingestion.review_rows import SeedRowError, SeedRowSource
@@ -181,6 +188,19 @@ def _add_commands(sub: Any) -> None:
     raise_cap.add_argument("--new-cap", type=int, required=True)
     raise_cap.add_argument("--operator", required=True)
     raise_cap.add_argument("--note", required=True)
+    init_awp = sub.add_parser("init-award-profiles-catalog")
+    init_awp.add_argument("--data-dir", default=None)
+    init_awp.add_argument("--catalog-dir", required=True)
+    pub_awp = sub.add_parser("publish-award-profile")
+    pub_awp.add_argument("--data-dir", default=None)
+    pub_awp.add_argument("--catalog-dir", required=True)
+    pub_awp.add_argument("--proposal-id", required=True)
+    rb_awp = sub.add_parser("rollback-award-profile")
+    rb_awp.add_argument("--data-dir", default=None)
+    rb_awp.add_argument("--catalog-dir", required=True)
+    rb_awp.add_argument("--publication-id", required=True)
+    hist_awp = sub.add_parser("award-profile-history")
+    hist_awp.add_argument("--data-dir", default=None)
 
 
 WELCOME_COMMANDS = frozenset(
@@ -194,6 +214,10 @@ WELCOME_COMMANDS = frozenset(
         "source-status",
         "credit-status",
         "raise-lifetime-cap",
+        "init-award-profiles-catalog",
+        "publish-award-profile",
+        "rollback-award-profile",
+        "award-profile-history",
     }
 )
 
@@ -318,6 +342,25 @@ def run_welcome_command(
             return 0
         if args.command == "welcome-history":
             say(store.list_publication_events())
+            return 0
+        if args.command == "init-award-profiles-catalog":
+            say({"catalog": str(init_award_profile_catalog(Path(args.catalog_dir)))})
+            return 0
+        if args.command in {"publish-award-profile", "rollback-award-profile"}:
+            awp_publisher = AwardProfilePublisher(
+                store=store,
+                artifacts=artifacts,
+                catalog_dir=Path(args.catalog_dir),
+                state_dir=data_dir / "award_profile_publisher",
+                now=now,
+            )
+            if args.command == "publish-award-profile":
+                say(awp_publisher.publish(args.proposal_id).to_dict())
+            else:
+                say(awp_publisher.rollback(args.publication_id).to_dict())
+            return 0
+        if args.command == "award-profile-history":
+            say(store.list_publication_events(entity_type=AWARD_PROFILE_ENTITY_TYPE))
             return 0
         if args.command == "incomplete-drafts":
             rows = store.list_incomplete_extractions()

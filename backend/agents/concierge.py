@@ -39,6 +39,7 @@ from core.awards import (
 from core.awards.contracts import CabinClass
 from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
 from core.loyalty import (
+    AVIOS_BRIDGE_EDGES,
     CardBankUnavailableError,
     FreeNightCertOption,
     HeldCardPointsConfig,
@@ -387,6 +388,9 @@ def execute_find_deals_for_origins(
     user_home_country: str | None = None,
     travelers: int = 1,
     child_travelers_2_to_11: int = 0,
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
+    operating_carrier: str | None = None,
 ) -> DealFinderResult:
     """Run ``find_best_point_deals`` across one or more origin regions/IATAs and merge ranks."""
     unique_origins: list[str] = []
@@ -428,6 +432,9 @@ def execute_find_deals_for_origins(
                 user_home_country=country,
                 travelers=travelers,
                 child_travelers_2_to_11=child_travelers_2_to_11,
+                program_statuses=dict(program_statuses or {}),
+                passenger_ages=list(passenger_ages) if passenger_ages is not None else None,
+                operating_carrier=operating_carrier,
             ),
             kb,
         )
@@ -454,6 +461,9 @@ def execute_find_deals_for_origins(
                 user_home_country=orig_country,
                 travelers=travelers,
                 child_travelers_2_to_11=child_travelers_2_to_11,
+                program_statuses=dict(program_statuses or {}),
+                passenger_ages=list(passenger_ages) if passenger_ages is not None else None,
+                operating_carrier=operating_carrier,
             ),
             kb,
         )
@@ -545,6 +555,8 @@ class ConciergeIntent(BaseModel):
     currency: str = "USD"
     travelers: int = Field(default=1, ge=1, le=9)
     child_travelers_2_to_11: int = Field(default=0, ge=0, le=8)
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
     notes: list[str] = Field(default_factory=list)
 
 
@@ -830,6 +842,11 @@ def _detect_program_and_carrier(question: str) -> tuple[str | None, str | None]:
         ("qatar", "qatar-avios"),
         ("qsuites", "qatar-avios"),
         ("british airways", "ba-avios"),
+        ("miles & more", "miles-and-more"),
+        ("miles and more", "miles-and-more"),
+        ("emirates skywards", "emirates-skywards"),
+        ("skywards", "emirates-skywards"),
+        ("emirates", "emirates-skywards"),
     ):
         if phrase in lower:
             program_id = pid
@@ -844,13 +861,16 @@ def _detect_program_and_carrier(question: str) -> tuple[str | None, str | None]:
         ("virgin", "VS"),
         ("klm", "KL"),
         ("etihad", "EY"),
+        ("lufthansa", "LH"),
+        ("swiss", "LX"),
+        ("emirates", "EK"),
     ):
         if phrase in lower:
             carrier = code
             break
 
     if carrier is None:
-        m_carrier = re.search(r"\b(AF|VS|VN|QR|BA|AY|KL|JL|EY|SQ)\b", question.upper())
+        m_carrier = re.search(r"\b(AF|VS|VN|QR|BA|AY|KL|JL|EY|SQ|LH|LX|EK)\b", question.upper())
         if m_carrier:
             carrier = m_carrier.group(1)
 
@@ -1125,6 +1145,8 @@ def execute_concierge_intent(
     points_balances: Mapping[str, int] | None = None,
     home_currency: str = "USD",
     today: date | None = None,
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Run deterministic loyalty/award evaluators against ``kb_ctx.kb``."""
     ref_today = today or date.today()
@@ -1171,6 +1193,12 @@ def execute_concierge_intent(
         return audit.model_dump(mode="json"), sorted(warnings)
 
     if intent.intent_kind == "reverse_engineer":
+        effective_statuses = {**intent.program_statuses, **dict(program_statuses or {})}
+        effective_ages = (
+            list(passenger_ages)
+            if passenger_ages is not None
+            else intent.passenger_ages
+        )
         expl = reverse_engineer_award_claim(
             intent.origin or "LAX",
             intent.destination or "CDG",
@@ -1179,6 +1207,9 @@ def execute_concierge_intent(
             claimed_miles=intent.claimed_miles,
             claimed_cash_total_minor=intent.claimed_cash_total_minor,
             currency=intent.currency or home_currency,
+            booking_date=ref_today,
+            program_statuses=effective_statuses,
+            passenger_ages=effective_ages,
             buy_offers=DEFAULT_BUY_POINTS_OFFERS,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             fx_rates=fx_map,
@@ -1263,6 +1294,12 @@ def execute_concierge_intent(
         ):
             merged_wallet[intent.source_program_id] = intent.source_points_available
         origins = [intent.origin or "USA", *intent.alt_origins]
+        effective_statuses = {**intent.program_statuses, **dict(program_statuses or {})}
+        effective_ages = (
+            list(passenger_ages)
+            if passenger_ages is not None
+            else intent.passenger_ages
+        )
         deal_res = execute_find_deals_for_origins(
             origins=origins,
             destination=intent.destination or "EUROPE",
@@ -1276,6 +1313,9 @@ def execute_concierge_intent(
             user_home_country=intent.user_home_country,
             travelers=intent.travelers,
             child_travelers_2_to_11=intent.child_travelers_2_to_11,
+            program_statuses=effective_statuses,
+            passenger_ages=effective_ages,
+            operating_carrier=intent.operating_carrier,
         )
         for deal in deal_res.deals:
             warnings.update(deal.provenance_warnings)
@@ -1307,6 +1347,13 @@ def execute_concierge_intent(
         intent.transfer_bonus_bp if intent.transfer_bonus_bp is not None else active_bonus.bonus_bp
     )
 
+    effective_statuses = {**intent.program_statuses, **dict(program_statuses or {})}
+    effective_ages = (
+        list(passenger_ages)
+        if passenger_ages is not None
+        else intent.passenger_ages
+    )
+    known_edges = [(e.from_id, e.to_id) for e in (*all_edges, *AVIOS_BRIDGE_EDGES)]
     roadmap = build_award_booking_roadmap(
         origin=intent.origin or "USA",
         destination=intent.destination or "EUROPE",
@@ -1329,6 +1376,9 @@ def execute_concierge_intent(
         fx_rates=fx_map,
         program_account_age_days=intent.program_account_age_days,
         user_home_country=intent.user_home_country,
+        program_statuses=effective_statuses,
+        passenger_ages=effective_ages,
+        known_edges=known_edges,
         operational_rules=DEFAULT_OPERATIONAL_RULES,
         charts=REFERENCE_PARTNER_CHARTS,
     )
@@ -1340,7 +1390,10 @@ def execute_concierge_intent(
 # Step 3: Grounded Synthesis & Numeric Groundedness Gate                      #
 # --------------------------------------------------------------------------- #
 
-_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])([0-9][0-9,]*(?:\.[0-9]+)?)(?![A-Za-z])")
+_NUMBER_RE = re.compile(
+    r"(?<![A-Za-z0-9_])([0-9][0-9,]*(?:\.[0-9]+)?)"
+    r"(?![0-9_])(?:(?=[kKdDhHxX](?![A-Za-z0-9_]))|(?![A-Za-z]))"
+)
 
 
 def _normalize_num_token(raw: str) -> str:
@@ -1437,8 +1490,24 @@ def _deterministic_render_summary(
             if deal.get("steps"):
                 lines.append(f"   - {deal['steps'][0]}")
             for g in deal.get("gotchas", []):
-                if g.startswith(("FAMILY_SEAT_SCARCITY", "2026_TRAP", "DEAD_ROUTE")):
+                if g.startswith(
+                    (
+                        "FAMILY_SEAT_SCARCITY",
+                        "2026_TRAP",
+                        "PRICING_TRAP",
+                        "OPERATIONAL_TRAP",
+                        "PARTNER_",
+                        "ELIGIBILITY_",
+                        "CHILD_DISCOUNT_",
+                        "REVIEWED_PROFILE_NOTE",
+                        "AMEX_REGION_VERIFY",
+                        "AVAILABILITY_NOT_CHECKED",
+                        "DEAD_ROUTE",
+                    )
+                ):
                     lines.append(f"   - Warning: {g}")
+            for clar in deal.get("clarifications_needed", []):
+                lines.append(f"   - Clarification needed: {clar}")
         return "\n".join(lines)
 
     if intent_kind == "award_roadmap":
@@ -1577,6 +1646,8 @@ def run_concierge(
     llm: LLMClient | None = None,
     kb_ctx: AdvisorKBContext | None = None,
     today: date | None = None,
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
 ) -> ConciergeResult:
     """Run all 3 Concierge steps (parse -> deterministic execute -> grounded summary)."""
     resolved_ctx = kb_ctx or load_advisor_kb_context()
@@ -1595,6 +1666,8 @@ def run_concierge(
         points_balances=points_balances,
         home_currency=home_currency,
         today=today,
+        program_statuses=program_statuses,
+        passenger_ages=passenger_ages,
     )
     summary_md, grounded_ok, synth_warns = render_grounded_summary(
         intent.intent_kind,

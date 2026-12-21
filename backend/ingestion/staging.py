@@ -76,7 +76,7 @@ from ingestion.insert_validation import (
 from ingestion.parsing import UnresolvedValueError, parse_field_value
 from ingestion.pdf_isolation import PdfPageOutOfRange, get_default_runner
 from ingestion.preflight import SourcePreflight
-from ingestion.review_rows import SUPPORTED_TABLES, SeedRowError, SeedRowSource
+from ingestion.review_rows import CATALOG_TABLES, SUPPORTED_TABLES, SeedRowError, SeedRowSource
 from ingestion.snapshots import SnapshotService
 from ingestion.storage import (
     ConflictingWriteError,
@@ -103,6 +103,9 @@ ATOMICITY = (
     "re-running the same command completes an interrupted run without duplicating anything."
 )
 _DOCUMENT_CLASSES = {PageKind.CARD_PAGE, PageKind.OFFER_PAGE, PageKind.TNC_PDF}
+_STAGEABLE_TABLES = set(SUPPORTED_TABLES) | {
+    name for name in CATALOG_TABLES if name == "award_reality_profiles"
+}
 
 
 class StageRefusalCode(StrEnum):
@@ -690,6 +693,7 @@ def stage_capture(
     aggregator_domains: Iterable[str] = (),
     captured_at: datetime | None = None,
     existing_snapshot_id: str | None = None,
+    catalog_dir: Path | None = None,
 ) -> StageOutcome:
     """Stage one local capture and its curator-authored extraction. See the module docstring.
 
@@ -728,7 +732,7 @@ def stage_capture(
                 "captured_at must be a timezone-aware time that is not in the future",
             )
         )
-    rows = SeedRowSource(seeds_dir)
+    rows = SeedRowSource(seeds_dir, catalog_dir=catalog_dir)
     current: dict[tuple[str, str], dict[str, Any]] = {}
     insert_specs: dict[tuple[str, str], InsertRow] = {}
     existing_ids: dict[str, set[str]] = {}
@@ -744,11 +748,11 @@ def stage_capture(
                 )
             )
             continue
-        if spec.table not in SUPPORTED_TABLES:
+        if spec.table not in _STAGEABLE_TABLES:
             refusals.append(
                 _refusal(
                     StageRefusalCode.UNSUPPORTED_TABLE,
-                    f"unsupported table {spec.table!r}; supported: {sorted(SUPPORTED_TABLES)}",
+                    f"unsupported table {spec.table!r}; supported: {sorted(_STAGEABLE_TABLES)}",
                     table=spec.table,
                     row_id=spec.id,
                 )
@@ -756,7 +760,9 @@ def stage_capture(
             continue
         if spec.table not in existing_ids:
             try:
-                existing_ids[spec.table] = {str(r["id"]) for r in rows.table_rows(spec.table)}
+                existing_ids[spec.table] = {
+                    str(r.get("id") or r.get("program_id")) for r in rows.table_rows(spec.table)
+                }
             except SeedRowError as error:
                 refusals.append(
                     _refusal(
@@ -794,11 +800,11 @@ def stage_capture(
         key = (record.table, record.id)
         if key in current or key in insert_specs:
             continue
-        if record.table not in SUPPORTED_TABLES:
+        if record.table not in _STAGEABLE_TABLES:
             refusals.append(
                 _refusal(
                     StageRefusalCode.UNSUPPORTED_TABLE,
-                    f"unsupported table {record.table!r}; supported: {sorted(SUPPORTED_TABLES)}",
+                    f"unsupported table {record.table!r}; supported: {sorted(_STAGEABLE_TABLES)}",
                     index=position,
                     record=record,
                 )

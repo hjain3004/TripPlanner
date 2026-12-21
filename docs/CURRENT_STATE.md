@@ -1,8 +1,12 @@
 # Current state
 
-**Evidence date:** 2026-10-30 (FI3 review dry-run, held-card welcome-status backend slice and PDF
+**Latest backend update (2026-12-20, `feat/financial-data-usability-and-fixes` off `origin/main` `9a17e73`):**
+- **Financial ingestion & controlled publication:** Beyond the older FI0/FI3 notes below, `main` now includes Firecrawl Local change detection, selective Firecrawl `/v2/parse` PDF parsing, newsletter-lead import (`import-newsletter-leads`, carrying zero facts), curator staging (`stage-capture`), durable lifetime credit accounting (`credit-status`), and controlled out-of-repo publication with rollback (`publish-welcome`/`rollback-welcome` -> `TRIPWISE_WELCOME_OFFERS_PATH`, and `publish-award-profile`/`rollback-award-profile` -> `TRIPWISE_AWARD_PROFILES_PATH`). See `reports/firecrawl_ingestion_upgrade.md` and `reports/financial_data_usability_and_fixes.md`.
+- **Advisor & operational award recommendations:** `/advisor/deals`, `/advisor/award-roadmap`, `/advisor/ask`, and `scripts/ask_tripwise.py` now evaluate booking-date, issuer-region, membership-status, passenger-age, and operating-carrier context; distinguish `eligible`, `ineligible`, `eligibility_unknown`, `no_supported_transfer_edge`, and `availability_checked=False`; scope child award discounts (`flying-blue` AF/KL metal, `miles-and-more` LH Group metal); and automatically reload reviewed operational award profiles from `TRIPWISE_AWARD_PROFILES_PATH`. Real financial facts remain pending human owner approval (private packets outside Git); shipped welcome catalog remains empty.
+
+**Historical evidence date (2026-10-30):** FI3 review dry-run, held-card welcome-status backend slice and PDF
 real-library compatibility integrated; D1 deployment foundation was added 2026-10-21, see
-`docs/DEPLOYMENT.md` and `reports/d1_deployment_foundation.md`)
+`docs/DEPLOYMENT.md` and `reports/d1_deployment_foundation.md`.
 **Latest integration (2026-10-30):** `codex/integrate-fi3-welcome-pdf`, based on `origin/main`
 `6f0859b`, merges three branches with real merge commits: FI3 (`codex/fi3-review-dry-run`),
 spec 18 Case A welcome-status (`codex/held-card-welcome-status`) and the PDF compatibility closure
@@ -87,7 +91,7 @@ separates shipped code, disabled experiments, and plans.
 | Gondola adapter and MCP transport | `backend/gateway/travel/adapters/gondola/`, PR #12, G3.1/G3.2 reports | code and fixtures shipped; registry-disabled by default; `/plan` not wired |
 | Tripadvisor Terra | `backend/gateway/places/adapters/tripadvisor/`, I8A.2.1 report | fixture path shipped; live transport disabled and activation pending |
 | Open-Meteo weather context | `backend/gateway/weather/`, G4 report | third-party `community_mcp`; disabled by default; contextual evidence only; not wired to `/plan`, OpenAPI or the UI; one bounded anonymous forecast probe, sanitized capture committed |
-| Financial ingestion | `backend/ingestion/`, FI0 report, `docs/superpowers/plans/2026-10-07-robust-financial-ingestion.md` | FI0 offline contracts, policy, SQLite queue and audit only; no crawler, network, scheduler or extraction LLM; FI1 not started |
+| Financial ingestion | `backend/ingestion/`, `reports/firecrawl_ingestion_upgrade.md`, `reports/financial_data_usability_and_fixes.md` | Curator staging, Firecrawl Local change checks, selective `/v2/parse` PDF parsing, newsletter-lead import, review queue, controlled welcome/award-profile publication & rollback shipped; real financial facts await owner approval |
 
 Gondola's live work is not equivalent to production activation. The report records verified tool
 argument shapes, safety boundaries, and a repeated unstructured response; it explicitly does not

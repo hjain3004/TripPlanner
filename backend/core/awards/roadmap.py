@@ -26,8 +26,8 @@ from core.awards.distance_charts import (
     lookup_partner_award_band,
 )
 from core.awards.reality_profiles import (
-    AWARD_REALITY_PROFILES,
     check_deprecated_or_blocked_path,
+    get_award_reality_profiles,
 )
 
 _EAST_COAST_GATEWAYS: tuple[str, ...] = ("JFK", "BOS", "IAD")
@@ -143,6 +143,10 @@ def build_award_booking_roadmap(
     fx_rates: Mapping[tuple[str, str], int] | None = None,
     program_account_age_days: int | None = None,
     user_home_country: str = "US",
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
+    issuer_region: str | None = None,
+    known_edges: Sequence[tuple[str, str]] | None = None,
     operational_rules: Mapping[str, ProgramOperationalRules] = DEFAULT_OPERATIONAL_RULES,
     charts: Mapping[str, PartnerAwardChart] = REFERENCE_PARTNER_CHARTS,
 ) -> AwardBookingRoadmap:
@@ -212,7 +216,59 @@ def build_award_booking_roadmap(
     # Opportunity cost of using existing points: points * micro_major_per_point // 10_000
     opp_cost_minor = (src_needed * source_baseline_value_micro) // BASIS_POINTS
     transfer_effective_outlay = resolved_yq + opp_cost_minor
-    transfer_possible = (held_target >= resolved_miles) or (held_src >= src_needed)
+    home_ccy_country = user_home_country.strip().upper()
+    active_profiles = get_award_reality_profiles()
+
+    edge_supported = True
+    if (
+        known_edges is not None
+        and src_prog
+        and src_prog != "transfer-partner"
+        and src_prog != resolved_program
+    ):
+        edge_set = {(a.strip().lower(), b.strip().lower()) for a, b in known_edges}
+        edge_supported = (src_prog.strip().lower(), resolved_program.strip().lower()) in edge_set
+
+    check_src_candidate: str | None = (
+        src_prog
+        if (
+            src_prog
+            and src_prog != "transfer-partner"
+            and src_prog != resolved_program
+            and (source_program_id is not None or held_target < resolved_miles)
+        )
+        else None
+    )
+    check_carrier: str | None = (
+        operating_carrier.strip().upper()
+        if operating_carrier
+        else (resolved_carrier if booking_program_id is None else None)
+    )
+    trap_check = check_deprecated_or_blocked_path(
+        source_program_id=check_src_candidate,
+        booking_program_id=resolved_program,
+        operating_carrier=check_carrier,
+        cabin=cabin,
+        booking_date=booking_date,
+        issuer_region=issuer_region or home_ccy_country,
+        program_statuses=program_statuses,
+        passenger_ages=passenger_ages,
+        known_edges=known_edges,
+        program_account_age_days=program_account_age_days,
+        profiles=active_profiles,
+    )
+    transfer_leg_blocked = bool(
+        trap_check.blocked
+        and trap_check.block_reason
+        and trap_check.block_reason.startswith(("DEAD_ROUTE", "NO_SUPPORTED_TRANSFER_EDGE"))
+    )
+    booking_program_blocked = bool(trap_check.blocked and not transfer_leg_blocked)
+    if transfer_leg_blocked:
+        edge_supported = False
+
+    transfer_possible = (not booking_program_blocked) and (
+        (held_target >= resolved_miles) or (edge_supported and held_src >= src_needed)
+    )
 
     buy_eval = evaluate_buy_points_path(
         target_program_id=resolved_program,
@@ -230,9 +286,15 @@ def build_award_booking_roadmap(
         held_src * transfer_ratio_to * (BASIS_POINTS + transfer_bonus_bp)
         // transfer_ratio_from
         // BASIS_POINTS
+        if edge_supported and not booking_program_blocked
+        else 0
     )
     hybrid_eval = None
-    if 0 < held_target + held_dest_from_src < resolved_miles:
+    if (
+        not booking_program_blocked
+        and edge_supported
+        and 0 < held_target + held_dest_from_src < resolved_miles
+    ):
         deficit = resolved_miles - (held_target + held_dest_from_src)
         he = evaluate_buy_points_path(
             target_program_id=resolved_program,
@@ -248,12 +310,16 @@ def build_award_booking_roadmap(
             warnings.update(he.provenance_warnings)
 
     # Select best funding mode
-    if transfer_possible and (
-        not buy_eval.feasible or transfer_effective_outlay <= buy_eval.total_cash_outlay_minor
-    ) and transfer_effective_outlay < cash_fare_minor:
+    if booking_program_blocked:
         funding_mode: Literal[
             "TRANSFER_EXISTING", "BUY_POINTS", "CASH", "HYBRID_TOP_UP"
-        ] = "TRANSFER_EXISTING"
+        ] = "CASH"
+        effective_outlay = cash_fare_minor
+        reported_src = 0
+    elif transfer_possible and (
+        not buy_eval.feasible or transfer_effective_outlay <= buy_eval.total_cash_outlay_minor
+    ) and transfer_effective_outlay < cash_fare_minor:
+        funding_mode = "TRANSFER_EXISTING"
         effective_outlay = (
             resolved_yq if held_target >= resolved_miles else transfer_effective_outlay
         )
@@ -279,6 +345,10 @@ def build_award_booking_roadmap(
         funding_mode = "CASH"
         effective_outlay = cash_fare_minor
         reported_src = 0
+    elif not edge_supported and held_target < resolved_miles:
+        funding_mode = "CASH"
+        effective_outlay = cash_fare_minor
+        reported_src = 0
     else:
         funding_mode = "TRANSFER_EXISTING"
         effective_outlay = transfer_effective_outlay
@@ -287,7 +357,6 @@ def build_award_booking_roadmap(
     net_savings = cash_fare_minor - effective_outlay
 
     # 2. Directional UK APD, account-age lock, horizon lag, and Saver-vs-Flexi risks
-    home_ccy_country = user_home_country.strip().upper()
     days_until_travel = (travel_date - booking_date).days
     if days_until_travel < 0:
         risks.append("Travel date is earlier than booking date.")
@@ -348,17 +417,14 @@ def build_award_booking_roadmap(
             f"({resolved_miles:,} miles) vs higher Flexi pricing on live booking screen."
         )
 
-    trap_check = check_deprecated_or_blocked_path(
-        source_program_id=src_prog if reported_src > 0 else None,
-        booking_program_id=resolved_program,
-        operating_carrier=resolved_carrier,
-        cabin=cabin,
-        program_account_age_days=program_account_age_days,
-    )
     if trap_check.blocked and trap_check.block_reason:
         risks.append(f"BLOCKED PATH: {trap_check.block_reason}")
     risks.extend(w for w in trap_check.warnings if w not in risks)
-    reality = AWARD_REALITY_PROFILES.get(resolved_program)
+    for clar in trap_check.clarifications_needed:
+        note = f"CLARIFICATION_NEEDED: {clar}"
+        if note not in risks:
+            risks.append(note)
+    reality = active_profiles.get(resolved_program)
     if reality is not None:
         risks.append(
             f"Reality [{reality.difficulty_rating}] T-{reality.calendar_open_days}d "
@@ -486,6 +552,9 @@ def reverse_engineer_award_claim(
     claimed_miles: int | None = None,
     claimed_cash_total_minor: int | None = None,
     currency: str = "USD",
+    booking_date: date | None = None,
+    program_statuses: Mapping[str, str] | None = None,
+    passenger_ages: Sequence[int] | None = None,
     charts: Sequence[PartnerAwardChart] | None = None,
     buy_offers: Sequence[BuyPointsOffer] = DEFAULT_BUY_POINTS_OFFERS,
     operational_rules: Mapping[str, ProgramOperationalRules] = DEFAULT_OPERATIONAL_RULES,
@@ -559,7 +628,7 @@ def reverse_engineer_award_claim(
                 if rules is not None and rules.min_account_age_days > 0:
                     hidden_catches.append(
                         f"{chart.program_id} enforces a {rules.min_account_age_days}-day "
-                        "minimum account age lock before partner redemptions."
+                        "minimum account age lock across award redemptions."
                     )
 
         # 2. Check cash-total claim match via buy-points / 1:1 bridge promos
@@ -654,10 +723,17 @@ def reverse_engineer_award_claim(
             booking_program_id=top.program_id,
             operating_carrier=carrier,
             cabin=cabin,
+            booking_date=booking_date,
+            program_statuses=program_statuses,
+            passenger_ages=passenger_ages,
         )
         if top_trap.blocked and top_trap.block_reason:
             hidden_catches.append(top_trap.block_reason)
         hidden_catches.extend(w for w in top_trap.warnings if w not in hidden_catches)
+        for clar in top_trap.clarifications_needed:
+            note = f"CLARIFICATION_NEEDED: {clar}"
+            if note not in hidden_catches:
+                hidden_catches.append(note)
     else:
         best_expl = (
             f"No reference chart or buy-points bridge explained the claimed deal on "

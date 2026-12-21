@@ -858,6 +858,7 @@ def run_stage_capture(
         aggregator_domains=aggregator_domains,
         captured_at=args.captured_at,
         existing_snapshot_id=getattr(args, "existing_snapshot_id", None),
+        catalog_dir=Path(args.catalog_dir) if getattr(args, "catalog_dir", None) else None,
     )
     print(outcome.model_dump_json(indent=2))
     if outcome.status != "staged":
@@ -1437,6 +1438,7 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
     stage = sub.add_parser("stage-capture")
     stage.add_argument("--data-dir", default=None)
     stage.add_argument("--seeds-dir", default=None)
+    stage.add_argument("--catalog-dir", default=None)
     stage.add_argument("--capture", default=None)
     stage.add_argument("--existing-snapshot-id", default=None)
     stage.add_argument("--source-policy", required=True)
