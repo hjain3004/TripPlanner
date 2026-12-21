@@ -14,6 +14,8 @@ Zero float money math, zero network calls, zero ``ingestion``/``gateway`` import
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 from collections.abc import Mapping, Sequence
@@ -44,6 +46,9 @@ ChildDiscountStatus = Literal[
 _REF_DATE = date(2026, 11, 28)
 AWARD_PROFILES_PATH_ENV = "TRIPWISE_AWARD_PROFILES_PATH"
 AWARD_PROFILES_FILENAME = "award_reality_profiles.yaml"
+AWARD_PROFILES_MANIFEST_FILENAME = "award_reality_profiles.manifest.json"
+AWARD_PROFILES_MANIFEST_SCHEMA = "tripwise.award-profile-manifest/v1"
+_SYNTHETIC_VERIFIER_PREFIX = "SYNTHETIC_"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1067,15 +1072,27 @@ AWARD_REALITY_PROFILES: dict[str, AwardRealityProfile] = {
 # --------------------------------------------------------------------------- #
 
 
+def canonical_award_profile_sha256(profile: AwardRealityProfile) -> str:
+    """Deterministic SHA-256 over a serialized ``AwardRealityProfile``."""
+    payload = json.dumps(
+        profile.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def is_approved_award_profile(profile: AwardRealityProfile) -> bool:
-    """True when the profile carries non-draft provenance reviewed by a named curator."""
+    """True only when the profile carries official published provenance and lineage."""
     prov = profile.provenance
     verified_by = prov.verified_by.strip()
+    notes = prov.notes or ""
     return (
         bool((prov.source_url or "").strip())
-        and prov.source_type != "crawl_draft"
+        and prov.source_type in {"official_page", "tnc_pdf"}
         and bool(verified_by)
         and verified_by.upper() != "UNVERIFIED"
+        and not verified_by.upper().startswith(_SYNTHETIC_VERIFIER_PREFIX)
+        and "published from proposal:" in notes
+        and " after approval " in notes
     )
 
 
@@ -1096,7 +1113,7 @@ def active_award_profiles_path(catalog_path: Path | None = None) -> Path | None:
 
 @dataclass
 class _LoadedProfiles:
-    key: tuple[str, int, int, int]
+    key: tuple[str, int, int, int, int, int, int]
     profiles: dict[str, AwardRealityProfile]
 
 
@@ -1127,7 +1144,30 @@ def award_profiles_catalog_status(catalog_path: Path | None = None) -> dict[str,
 
 
 def _load_overlay_file(path: Path) -> dict[str, AwardRealityProfile]:
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw_bytes = path.read_bytes()
+    actual_catalog_sha = hashlib.sha256(raw_bytes).hexdigest()
+    manifest_path = path.parent / AWARD_PROFILES_MANIFEST_FILENAME
+    if not manifest_path.is_file():
+        raise ValueError(
+            f"missing publication manifest {AWARD_PROFILES_MANIFEST_FILENAME}; "
+            "operational profiles must be written by the controlled publisher"
+        )
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"malformed {AWARD_PROFILES_MANIFEST_FILENAME}: {exc}") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema") != AWARD_PROFILES_MANIFEST_SCHEMA:
+        raise ValueError(f"invalid schema in {AWARD_PROFILES_MANIFEST_FILENAME}")
+    if manifest.get("catalog_sha256") != actual_catalog_sha:
+        raise ValueError(
+            f"{path.name} hash mismatch against {AWARD_PROFILES_MANIFEST_FILENAME}; "
+            "refusing unverified or hand-edited overlay"
+        )
+    manifest_profiles = manifest.get("profiles")
+    if not isinstance(manifest_profiles, dict):
+        raise ValueError(f"invalid profiles map in {AWARD_PROFILES_MANIFEST_FILENAME}")
+
+    raw = yaml.safe_load(raw_bytes)
     if raw is None:
         raw = []
     if not isinstance(raw, list):
@@ -1139,8 +1179,37 @@ def _load_overlay_file(path: Path) -> dict[str, AwardRealityProfile]:
         if profile.program_id in seen_ids:
             raise ValueError(f"duplicate program_id in {path.name}: {profile.program_id}")
         seen_ids.add(profile.program_id)
-        if is_approved_award_profile(profile):
-            merged[profile.program_id] = profile
+        if not is_approved_award_profile(profile):
+            raise ValueError(
+                f"unapproved or non-published profile row in {path.name}: {profile.program_id}"
+            )
+        entry = manifest_profiles.get(profile.program_id)
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"profile {profile.program_id} missing from {AWARD_PROFILES_MANIFEST_FILENAME}"
+            )
+        expected_sha = entry.get("row_sha256")
+        curator_id = entry.get("curator_id")
+        proposal_id = entry.get("proposal_id")
+        decision_id = entry.get("decision_id")
+        if (
+            not isinstance(expected_sha, str)
+            or expected_sha != canonical_award_profile_sha256(profile)
+            or not isinstance(curator_id, str)
+            or curator_id != profile.provenance.verified_by
+            or not isinstance(proposal_id, str)
+            or not isinstance(decision_id, str)
+            or f"published from {proposal_id} after approval {decision_id};"
+            not in (profile.provenance.notes or "")
+        ):
+            raise ValueError(
+                f"publication manifest lineage mismatch for {profile.program_id}"
+            )
+        merged[profile.program_id] = profile
+    if set(manifest_profiles) != seen_ids:
+        raise ValueError(
+            f"{AWARD_PROFILES_MANIFEST_FILENAME} profile keys do not match {path.name}"
+        )
     return merged
 
 
@@ -1149,9 +1218,9 @@ def get_award_reality_profiles(
 ) -> dict[str, AwardRealityProfile]:
     """Return active operational award profiles, overlaying reviewed published updates on disk.
 
-    Re-checks file mtime and size on every call (one ``stat``). Unapproved or ``UNVERIFIED``
-    rows in the file are ignored. If a previously loaded file becomes unreadable or invalid,
-    serves the last good copy and logs the error without inventing data.
+    Re-checks catalog and manifest stat metadata on every call. Hand-edited files, missing or
+    mismatched manifests, or unapproved rows fail visibly and preserve the last good copy
+    (or built-in unverified defaults when no good copy exists).
     """
     global _loaded_profiles, _last_reload_error, _failed_since
     path = active_award_profiles_path(catalog_path)
@@ -1162,7 +1231,16 @@ def get_award_reality_profiles(
         return dict(AWARD_REALITY_PROFILES)
     try:
         st = path.stat()
-        key = (str(path), st.st_ino, st.st_mtime_ns, st.st_size)
+        mst = (path.parent / AWARD_PROFILES_MANIFEST_FILENAME).stat()
+        key = (
+            str(path),
+            st.st_ino,
+            st.st_mtime_ns,
+            st.st_size,
+            mst.st_ino,
+            mst.st_mtime_ns,
+            mst.st_size,
+        )
         if _loaded_profiles is not None and _loaded_profiles.key == key:
             _last_reload_error = None
             _failed_since = None

@@ -113,3 +113,5 @@ An independent read-only review of the completed changes identified zero critica
 - Added `Miles & More` canonical alias mappings in `core.loyalty.program_aliases`.
 - Hardened `is_approved_award_profile` (rejecting blank curator/source URLs), included inode in the stat cache key, isolated last-good-copy fallback by path, and cleared cache on env unset.
 - Restored unit-suffixed numeric token checks (`99k`, `10x`, `24h`) in `agents.concierge.verify_numeric_groundedness` without reintroducing `T-355d` backtracking, and rejected empty/out-of-range `passenger_ages` lists on advisor endpoints.
+- Added atomic publication manifest verification (`award_reality_profiles.manifest.json`) between `AwardProfilePublisher` and `core.awards.reality_profiles.get_award_reality_profiles` so hand-edited YAML files with arbitrary curator strings fail visibly instead of claiming approval, while preserving the last good copy on tamper.
+- Moved `build_award_booking_roadmap` path/eligibility checks ahead of funding selection and gated hybrid top-up on `edge_supported` so dead routes, missing edges, and status/age-blocked cabins never recommend `TRANSFER_EXISTING` or `HYBRID_TOP_UP`.

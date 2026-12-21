@@ -42,6 +42,7 @@ from core.awards.global_charts import (
 )
 from core.awards.reality_profiles import (
     AWARD_PROFILES_FILENAME,
+    AWARD_PROFILES_MANIFEST_FILENAME,
     AWARD_PROFILES_PATH_ENV,
     AWARD_REALITY_PROFILES,
     AwardRealityProfile,
@@ -52,6 +53,7 @@ from core.awards.reality_profiles import (
     EligibilityStatus,
     PathTrapCheckResult,
     award_profiles_catalog_status,
+    canonical_award_profile_sha256,
     check_deprecated_or_blocked_path,
     evaluate_child_discount,
     get_award_reality_profiles,
@@ -63,6 +65,7 @@ from core.awards.roadmap import build_award_booking_roadmap, reverse_engineer_aw
 
 __all__ = [
     "AWARD_PROFILES_FILENAME",
+    "AWARD_PROFILES_MANIFEST_FILENAME",
     "AWARD_PROFILES_PATH_ENV",
     "AWARD_REALITY_PROFILES",
     "AirportCoord",
@@ -98,6 +101,7 @@ __all__ = [
     "REGION_GATEWAYS",
     "award_profiles_catalog_status",
     "build_award_booking_roadmap",
+    "canonical_award_profile_sha256",
     "build_award_verification_url",
     "check_deprecated_or_blocked_path",
     "evaluate_buy_points_path",

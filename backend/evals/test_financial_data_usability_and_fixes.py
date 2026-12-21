@@ -18,6 +18,8 @@ from core.awards import (
     AWARD_PROFILES_PATH_ENV,
     AWARD_REALITY_PROFILES,
     DealFinderRequest,
+    award_profiles_catalog_status,
+    build_award_booking_roadmap,
     check_deprecated_or_blocked_path,
     evaluate_child_discount,
     find_best_point_deals,
@@ -898,7 +900,7 @@ def test_review_hardening_regressions(tmp_path: Path, monkeypatch: object) -> No
     finally:
         app.dependency_overrides.clear()
 
-    # 5. Overlay rejects blank verified_by and isolates last-good-copy across paths
+    # 5. Overlay rejects arbitrary curator strings, hand-edited YAML, and isolates paths
     base_fb = AWARD_REALITY_PROFILES["flying-blue"]
     blank_curator = base_fb.model_copy(
         update={
@@ -908,32 +910,88 @@ def test_review_hardening_regressions(tmp_path: Path, monkeypatch: object) -> No
     )
     assert is_approved_award_profile(blank_curator) is False
 
-    good_file = tmp_path / "good_profiles.yaml"
-    approved_fb = base_fb.model_copy(
+    # Arbitrary curator string without controlled publication lineage or manifest MUST fail
+    hand_edited = base_fb.model_copy(
         update={
-            "calendar_open_days": 365,
+            "calendar_open_days": 366,
             "provenance": base_fb.provenance.model_copy(
-                update={"verified_by": "demo-synthetic-curator", "needs_verification": False}
+                update={
+                    "source_type": "official_page",
+                    "verified_by": "random-unregistered-person",
+                    "needs_verification": False,
+                }
             ),
         }
     )
-    good_file.write_text(
-        yaml.safe_dump([approved_fb.model_dump(mode="json")], sort_keys=False),
+    assert is_approved_award_profile(hand_edited) is False
+
+    unverified_file = tmp_path / "hand_edited_profiles.yaml"
+    unverified_file.write_text(
+        yaml.safe_dump([hand_edited.model_dump(mode="json")], sort_keys=False),
         encoding="utf-8",
     )
     try:
-        loaded_days = get_award_reality_profiles(catalog_path=good_file)[
-            "flying-blue"
-        ].calendar_open_days
-        assert loaded_days == 365
-        missing_other = tmp_path / "other_missing.yaml"
+        reload_award_reality_profiles()
         assert (
-            get_award_reality_profiles(catalog_path=missing_other)["flying-blue"].calendar_open_days
+            get_award_reality_profiles(catalog_path=unverified_file)[
+                "flying-blue"
+            ].calendar_open_days
             == 359
         )
+        status = award_profiles_catalog_status(catalog_path=unverified_file)
+        assert status["last_reload_error"] is not None
     finally:
         monkeypatch.delenv(AWARD_PROFILES_PATH_ENV, raising=False)
         reload_award_reality_profiles()
+
+    # 5b. Blocked / unsupported-edge roadmaps never recommend TRANSFER_EXISTING or HYBRID_TOP_UP
+    dead_rm = build_award_booking_roadmap(
+        origin="JFK",
+        destination="DXB",
+        cabin="business",
+        travel_date=date(2027, 4, 15),
+        booking_date=date(2026, 12, 20),
+        cash_fare_minor=400_000,
+        booking_program_id="emirates-skywards",
+        miles_required=90_000,
+        source_program_id="chase-ur",
+        wallet_source_balances={"chase-ur": 90_000},
+    )
+    assert dead_rm.recommended_funding_mode not in {"TRANSFER_EXISTING", "HYBRID_TOP_UP"}
+    assert any("DEAD_ROUTE" in r for r in dead_rm.risks_and_gotchas)
+
+    hybrid_no_edge_rm = build_award_booking_roadmap(
+        origin="JFK",
+        destination="DOH",
+        cabin="business",
+        travel_date=date(2027, 4, 15),
+        booking_date=date(2026, 12, 20),
+        cash_fare_minor=550_000,
+        booking_program_id="qatar-avios",
+        miles_required=70_000,
+        source_program_id="bilt-rewards",
+        wallet_source_balances={"bilt-rewards": 30_000},
+        known_edges=[],
+    )
+    assert hybrid_no_edge_rm.recommended_funding_mode != "HYBRID_TOP_UP"
+    assert any("NO_SUPPORTED_TRANSFER_EDGE" in r for r in hybrid_no_edge_rm.risks_and_gotchas)
+
+    blue_ek_rm = build_award_booking_roadmap(
+        origin="JFK",
+        destination="DXB",
+        cabin="first",
+        travel_date=date(2027, 4, 15),
+        booking_date=date(2026, 12, 20),
+        cash_fare_minor=1_200_000,
+        operating_carrier="EK",
+        booking_program_id="emirates-skywards",
+        miles_required=163_500,
+        wallet_source_balances={"emirates-skywards": 200_000},
+        program_statuses={"emirates-skywards": "blue"},
+        passenger_ages=[35],
+    )
+    assert blue_ek_rm.recommended_funding_mode == "CASH"
+    assert any("STATUS_LOCKED" in r for r in blue_ek_rm.risks_and_gotchas)
 
     # 6. verify_numeric_groundedness catches hallucinated unit-suffixed numbers & allows T-355d
     artifact = {
@@ -1046,3 +1104,35 @@ def test_review_hardening_regressions(tmp_path: Path, monkeypatch: object) -> No
         )
         publisher.publish(pid)
     assert read_award_profile_rows(seq_cat)["flying-blue"]["calendar_open_days"] == 370
+
+    # 8. Tampering with published YAML fails visibly, preserves last good copy, and isolates paths
+    published_yaml = seq_cat / AWARD_CATALOG_FILE
+    try:
+        reload_award_reality_profiles()
+        assert (
+            get_award_reality_profiles(catalog_path=published_yaml)[
+                "flying-blue"
+            ].calendar_open_days
+            == 370
+        )
+        # Tamper with YAML without updating controlled manifest -> last good copy preserved
+        published_yaml.write_text(
+            published_yaml.read_text(encoding="utf-8").replace("370", "999"),
+            encoding="utf-8",
+        )
+        assert (
+            get_award_reality_profiles(catalog_path=published_yaml)[
+                "flying-blue"
+            ].calendar_open_days
+            == 370
+        )
+        assert award_profiles_catalog_status(catalog_path=published_yaml)["serving_last_good_copy"]
+        # Unrelated missing path must NOT inherit seq_cat's last good copy
+        missing_other = tmp_path / "other_missing.yaml"
+        assert (
+            get_award_reality_profiles(catalog_path=missing_other)["flying-blue"].calendar_open_days
+            == 359
+        )
+    finally:
+        monkeypatch.delenv(AWARD_PROFILES_PATH_ENV, raising=False)
+        reload_award_reality_profiles()

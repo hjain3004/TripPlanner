@@ -24,8 +24,11 @@ from pydantic import ValidationError
 
 from core.awards.reality_profiles import (
     AWARD_PROFILES_FILENAME,
+    AWARD_PROFILES_MANIFEST_FILENAME,
+    AWARD_PROFILES_MANIFEST_SCHEMA,
     AWARD_REALITY_PROFILES,
     AwardRealityProfile,
+    canonical_award_profile_sha256,
 )
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import ProposalStatus, ReviewDecisionStatus
@@ -37,6 +40,7 @@ from ingestion.verification import canonical_value, evaluate_row
 from ingestion.welcome_publication import PublicationRefused
 
 CATALOG_FILE = AWARD_PROFILES_FILENAME
+MANIFEST_FILE = AWARD_PROFILES_MANIFEST_FILENAME
 TARGET_TABLE = "award_reality_profiles"
 PUBLICATION_ENTITY_TYPE = "award_profile_publication"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -85,20 +89,47 @@ def _validate_catalog_dir(
     return resolved
 
 
+def _render_manifest(
+    catalog_bytes: bytes, entries: dict[str, dict[str, Any]]
+) -> bytes:
+    payload = {
+        "schema": AWARD_PROFILES_MANIFEST_SCHEMA,
+        "catalog_sha256": hashlib.sha256(catalog_bytes).hexdigest(),
+        "profiles": {key: entries[key] for key in sorted(entries)},
+    }
+    return (json.dumps(payload, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+
+def _read_manifest_entries(catalog_dir: Path) -> dict[str, dict[str, Any]]:
+    path = catalog_dir / MANIFEST_FILE
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or raw.get("schema") != AWARD_PROFILES_MANIFEST_SCHEMA:
+        raise PublicationRefused("invalid_manifest", f"{path} has invalid manifest schema")
+    profiles = raw.get("profiles")
+    if not isinstance(profiles, dict):
+        raise PublicationRefused("invalid_manifest", f"{path} has invalid profiles map")
+    return {str(k): dict(v) for k, v in profiles.items() if isinstance(v, dict)}
+
+
 def init_award_profile_catalog(
     catalog_dir: Path,
     *,
     protected_roots: tuple[Path, ...] = (_REPO_ROOT,),
 ) -> Path:
-    """Create an empty published operational-profiles catalog; refuses unsafe destinations."""
+    """Create an empty published operational-profiles catalog and manifest; refuses unsafe paths."""
     resolved = _validate_catalog_dir(catalog_dir, protected_roots=protected_roots)
     path = resolved / CATALOG_FILE
-    if path.is_symlink():
-        raise PublicationRefused("catalog_is_symlink", f"{path} is a symbolic link")
-    if path.exists():
+    manifest_path = resolved / MANIFEST_FILE
+    if path.is_symlink() or manifest_path.is_symlink():
+        raise PublicationRefused("catalog_is_symlink", f"{resolved} contains a symbolic link")
+    if path.exists() or manifest_path.exists():
         raise PublicationRefused("catalog_exists", f"{path} already exists")
     resolved.mkdir(parents=True, exist_ok=True)
-    path.write_text(_HEADER + "[]\n", encoding="utf-8")
+    initial_bytes = (_HEADER + "[]\n").encode("utf-8")
+    path.write_bytes(initial_bytes)
+    manifest_path.write_bytes(_render_manifest(initial_bytes, {}))
     return path
 
 
@@ -143,12 +174,13 @@ class AwardProfilePublisher:
             self.catalog_dir, protected_roots=self.protected_roots
         )
         target = resolved / CATALOG_FILE
-        if target.is_symlink():
-            raise PublicationRefused("catalog_is_symlink", f"{target} is a symbolic link")
-        if not target.is_file():
+        manifest = resolved / MANIFEST_FILE
+        if target.is_symlink() or manifest.is_symlink():
+            raise PublicationRefused("catalog_is_symlink", f"{resolved} contains a symbolic link")
+        if not target.is_file() or not manifest.is_file():
             raise PublicationRefused(
                 "no_catalog",
-                f"{target} does not exist; run init-award-profiles-catalog first",
+                f"{target} or {manifest} does not exist; run init-award-profiles-catalog first",
             )
         return resolved
 
@@ -186,7 +218,9 @@ class AwardProfilePublisher:
 
         catalog_dir = self._check_destination()
         rows = read_award_profile_rows(catalog_dir)
+        manifest_entries = _read_manifest_entries(catalog_dir)
         before_sha = sha256_file(catalog_dir / CATALOG_FILE)
+        manifest_before_sha = sha256_file(catalog_dir / MANIFEST_FILE)
 
         evidenced: dict[str, str] = {}
         fidelities: set[str] = set()
@@ -262,13 +296,25 @@ class AwardProfilePublisher:
             "pub-awp-"
             + hashlib.sha256(f"{proposal_id}:{decision.decision_id}".encode()).hexdigest()[:18]
         )
+        manifest_entries[program_id] = {
+            "publication_id": publication_id,
+            "proposal_id": proposal_id,
+            "decision_id": decision.decision_id,
+            "curator_id": decision.reviewer_id,
+            "row_sha256": canonical_award_profile_sha256(typed),
+            "published_at": self.now().isoformat(),
+        }
+        manifest_bytes = _render_manifest(content, manifest_entries)
         try:
             self.writer.apply(
                 seeds_dir=catalog_dir,
                 apply_id=publication_id,
-                bundle_sha256=hashlib.sha256(content).hexdigest(),
-                contents={CATALOG_FILE: content},
-                expected_priors={CATALOG_FILE: before_sha},
+                bundle_sha256=hashlib.sha256(content + manifest_bytes).hexdigest(),
+                contents={CATALOG_FILE: content, MANIFEST_FILE: manifest_bytes},
+                expected_priors={
+                    CATALOG_FILE: before_sha,
+                    MANIFEST_FILE: manifest_before_sha,
+                },
             )
         except SeedWriteError as error:
             raise PublicationRefused(error.code, str(error)) from error
@@ -289,6 +335,8 @@ class AwardProfilePublisher:
             entity_type=PUBLICATION_ENTITY_TYPE,
             payload={
                 **record.to_dict(),
+                "manifest_sha256_before": manifest_before_sha,
+                "manifest_sha256_after": sha256_file(catalog_dir / MANIFEST_FILE),
                 "decision_id": decision.decision_id,
                 "published_at": self.now().isoformat(),
                 "row": rows[program_id],
@@ -335,7 +383,11 @@ class AwardProfilePublisher:
         ):
             raise PublicationRefused("already_rolled_back", "this publication was rolled back")
         catalog_dir = self._check_destination()
-        if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"]:
+        expected_manifest_after = published.get("manifest_sha256_after")
+        if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"] or (
+            isinstance(expected_manifest_after, str)
+            and sha256_file(catalog_dir / MANIFEST_FILE) != expected_manifest_after
+        ):
             raise PublicationRefused(
                 "catalog_changed",
                 "the catalog changed after this publication; roll back later ones first",
