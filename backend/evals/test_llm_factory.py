@@ -66,11 +66,11 @@ def test_anthropic_provider_honored_only_for_pipeline_role(tmp_path: Path) -> No
     auth_client = build_llm_client("pipeline", user_id="u123", env=env)
     assert isinstance(auth_client, AnthropicMessagesClient)
 
-    # Paid scope = all allows anonymous users
+    # There is no setting that lets a signed-out visitor reach a paid model.
     all_client = build_llm_client(
         "pipeline", user_id=None, env={**env, "TRIPWISE_LLM_PAID_SCOPE": "all"}
     )
-    assert isinstance(all_client, AnthropicMessagesClient)
+    assert isinstance(all_client, RefusalLLMClient)
 
     # Missing no-overage confirmation fails closed with typed refusal
     no_attest_env = dict(env)

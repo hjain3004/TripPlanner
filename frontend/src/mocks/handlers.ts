@@ -1897,7 +1897,22 @@ export const handlers = [
     };
     return HttpResponse.json(res, { status: 200 });
   }),
+
+  // Account controls. "wrong-password" stands for any password that is not the person's own.
+  http.post("*/account/export", () =>
+    HttpResponse.json({ user: { id: "msw-user-001", email: "traveler@example.com", created_at: "2026-10-01T00:00:00Z", status: "active" }, wallet_entries: [], trips: [], exported_at: new Date().toISOString() }),
+  ),
+  http.post("*/account/password", async ({ request }) => {
+    const body = (await request.json()) as { current_password: string };
+    return body.current_password === "wrong-password" ? HttpResponse.json(WRONG_PASSWORD, { status: 403 }) : new HttpResponse(null, { status: 204 });
+  }),
+  http.post("*/account/delete", async ({ request }) => {
+    const body = (await request.json()) as { password: string };
+    return body.password === "wrong-password" ? HttpResponse.json(WRONG_PASSWORD, { status: 403 }) : new HttpResponse(null, { status: 204 });
+  }),
 ];
+
+const WRONG_PASSWORD = { detail: { code: "PASSWORD_INCORRECT", message: "That password is not correct, or too many attempts were made. After 10 wrong attempts, wait 15 minutes." } };
 
 export const fixtureHandlers = {
   clarification: http.get("*/plan/:jobId", () => {

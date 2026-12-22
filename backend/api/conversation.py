@@ -35,6 +35,7 @@ from agents.interview_assistant import INTERPRETABLE_QUESTIONS, get_interview_ll
 from agents.llm import LLMClient
 from agents.models import FinalReport, JobError, PlanJobStatus
 from agents.pipeline import build_region_capability
+from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.interview_assistance import (
     AssistanceIdempotencyConflict,
@@ -45,6 +46,7 @@ from api.interview_assistance import (
     run_adaptive_review,
 )
 from api.job_manager import job_manager
+from api.limits import PLANNING_LIMIT_RESPONSES, RATE_LIMIT_RESPONSES, planning_slot
 from core.models import UserWallet
 from core.trip_models import ItineraryEdit
 from planning.answers import (
@@ -637,7 +639,13 @@ def remove_preferences(
     return PreferenceOut(profile=profile)
 
 
-@router.post("/sessions", response_model=SessionOut, status_code=201)
+@router.post(
+    "/sessions",
+    response_model=SessionOut,
+    status_code=201,
+    responses=RATE_LIMIT_RESPONSES,
+    dependencies=[Depends(limited("sessions"))],
+)
 def create_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
@@ -785,7 +793,12 @@ def skip_session(
     return answer_session(session_id, body_as_answer, request, user, store, llm)
 
 
-@router.post("/sessions/{session_id}/interpret", response_model=SessionOut)
+@router.post(
+    "/sessions/{session_id}/interpret",
+    response_model=SessionOut,
+    responses=RATE_LIMIT_RESPONSES,
+    dependencies=[Depends(limited("model"))],
+)
 def interpret_session(
     session_id: str,
     body: InterpretRequest,
@@ -975,7 +988,12 @@ def _start_legacy_job(session: PlanningSession, job_id: str) -> None:
     start_confirmed_job(session, job_id)
 
 
-@router.post("/sessions/{session_id}/confirm", response_model=ConfirmOut, status_code=202)
+@router.post(
+    "/sessions/{session_id}/confirm",
+    response_model=ConfirmOut,
+    status_code=202,
+    responses=PLANNING_LIMIT_RESPONSES,
+)
 def confirm_session(
     session_id: str,
     body: ConfirmRequest,
@@ -1001,92 +1019,106 @@ def confirm_session(
             and session.status is not PlanningSessionStatus.FAILED
         ):
             raise _error(409, "CONFIRMATION_IN_PROGRESS", "Confirmation is already being processed")
-        try:
-            if session.status is PlanningSessionStatus.FAILED and session.confirmed_briefs:
-                if body.expected_version != session.version:
-                    raise StaleSessionVersionError("Session version is stale")
-                existing_json = session.confirmed_briefs[-1].brief.model_dump_json()
-                if body.brief.model_dump_json() != existing_json:
-                    raise BriefMismatchError("brief does not match the confirmed snapshot")
-                confirmed = session.model_copy(
-                    update={"version": session.version + 1, "updated_at": now_utc()}
-                )
-            else:
-                confirmed = confirm_trip_brief(
-                    session,
-                    body.brief,
-                    expected_version=body.expected_version,
-                    now=now_utc(),
-                )
-            job_id = uuid4().hex
-            confirmed = confirmed.model_copy(
-                update={
-                    "status": PlanningSessionStatus.PLANNING,
-                    "planning_job_id": job_id,
-                    "planning_error": None,
-                    "processed_event_ids": (
-                        confirmed.processed_event_ids
-                        if body.client_event_id in confirmed.processed_event_ids
-                        else [*confirmed.processed_event_ids, body.client_event_id]
+        job_id = uuid4().hex
+        with planning_slot(request, job_id, user_id=user.id):
+            return _confirm_and_start(repo, session, body, user=user, store=store, job_id=job_id)
+
+
+def _confirm_and_start(
+    repo: PlanningSessionRepository,
+    session: PlanningSession,
+    body: ConfirmRequest,
+    *,
+    user: User,
+    store: AccountStore,
+    job_id: str,
+) -> ConfirmOut:
+    """Record the confirmation and start its worker. The session's confirm lock is held."""
+    try:
+        if session.status is PlanningSessionStatus.FAILED and session.confirmed_briefs:
+            if body.expected_version != session.version:
+                raise StaleSessionVersionError("Session version is stale")
+            existing_json = session.confirmed_briefs[-1].brief.model_dump_json()
+            if body.brief.model_dump_json() != existing_json:
+                raise BriefMismatchError("brief does not match the confirmed snapshot")
+            confirmed = session.model_copy(
+                update={"version": session.version + 1, "updated_at": now_utc()}
+            )
+        else:
+            confirmed = confirm_trip_brief(
+                session,
+                body.brief,
+                expected_version=body.expected_version,
+                now=now_utc(),
+            )
+        confirmed = confirmed.model_copy(
+            update={
+                "status": PlanningSessionStatus.PLANNING,
+                "planning_job_id": job_id,
+                "planning_error": None,
+                "processed_event_ids": (
+                    confirmed.processed_event_ids
+                    if body.client_event_id in confirmed.processed_event_ids
+                    else [*confirmed.processed_event_ids, body.client_event_id]
+                ),
+                "updated_at": now_utc(),
+                "events": [
+                    *confirmed.events,
+                    ConversationEvent(
+                        id=f"event:{body.client_event_id}",
+                        kind="system_progress",
+                        text="Trip confirmed. Planning has started.",
+                        created_at=now_utc(),
                     ),
-                    "updated_at": now_utc(),
-                    "events": [
-                        *confirmed.events,
-                        ConversationEvent(
-                            id=f"event:{body.client_event_id}",
-                            kind="system_progress",
-                            text="Trip confirmed. Planning has started.",
-                            created_at=now_utc(),
-                        ),
-                    ],
-                }
-            )
-            confirmed = PlanningSession.model_validate(confirmed.model_dump())
-            repo.save(confirmed, expected_version=session.version)
-        except (BriefNotReadyError, BriefMismatchError) as exc:
-            raise _error(422, "BRIEF_NOT_READY", str(exc)) from None
-        except BriefAlreadyConfirmedError as exc:
-            raise _error(409, "ALREADY_CONFIRMED", str(exc)) from None
-        except StaleSessionVersionError as exc:
-            raise _error(409, "STALE_SESSION", str(exc)) from None
-        except StalePlanningSessionError as exc:
-            raise _error(409, "STALE_SESSION", str(exc)) from None
+                ],
+            }
+        )
+        confirmed = PlanningSession.model_validate(confirmed.model_dump())
+        repo.save(confirmed, expected_version=session.version)
+    except (BriefNotReadyError, BriefMismatchError) as exc:
+        raise _error(422, "BRIEF_NOT_READY", str(exc)) from None
+    except BriefAlreadyConfirmedError as exc:
+        raise _error(409, "ALREADY_CONFIRMED", str(exc)) from None
+    except StaleSessionVersionError as exc:
+        raise _error(409, "STALE_SESSION", str(exc)) from None
+    except StalePlanningSessionError as exc:
+        raise _error(409, "STALE_SESSION", str(exc)) from None
+    try:
+        # The job row is committed (queued) before anything is dispatched, so a restart
+        # at any later point leaves a record that says what happened.
+        job_manager.create_job(job_id, owner_id=user.id, session_id=session.id, store=store)
+        _start_legacy_job(confirmed, job_id)
+    except Exception:
+        # No worker will ever run this job: close its row (a no-op if it was never created).
+        job_manager.complete(
+            job_id,
+            "failed",
+            error={
+                "code": "PLANNING_START_FAILED",
+                "message": "Planning job could not be started; retry confirmation.",
+                "trace_id": "",
+            },
+        )
+        failed = confirmed.model_copy(
+            update={
+                "status": PlanningSessionStatus.FAILED,
+                "planning_job_id": None,
+                "planning_error": "Planning job could not be started; retry confirmation.",
+                "version": confirmed.version + 1,
+                "updated_at": now_utc(),
+            }
+        )
+        failed = PlanningSession.model_validate(failed.model_dump())
         try:
-            # The job row is committed (queued) before anything is dispatched, so a restart
-            # at any later point leaves a record that says what happened.
-            job_manager.create_job(job_id, owner_id=user.id, session_id=session_id, store=store)
-            _start_legacy_job(confirmed, job_id)
-        except Exception:
-            # No worker will ever run this job: close its row (a no-op if it was never created).
-            job_manager.complete(
-                job_id,
-                "failed",
-                error={
-                    "code": "PLANNING_START_FAILED",
-                    "message": "Planning job could not be started; retry confirmation.",
-                    "trace_id": "",
-                },
-            )
-            failed = confirmed.model_copy(
-                update={
-                    "status": PlanningSessionStatus.FAILED,
-                    "planning_job_id": None,
-                    "planning_error": "Planning job could not be started; retry confirmation.",
-                    "version": confirmed.version + 1,
-                    "updated_at": now_utc(),
-                }
-            )
-            failed = PlanningSession.model_validate(failed.model_dump())
-            try:
-                repo.save(failed, expected_version=confirmed.version)
-            except StalePlanningSessionError:
-                pass
-            raise _error(
-                503,
-                "PLANNING_START_FAILED",
-                failed.planning_error or "Planning job could not be started",
-            ) from None
-        return ConfirmOut(**_session_out(confirmed).model_dump(), job_id=job_id)
+            repo.save(failed, expected_version=confirmed.version)
+        except StalePlanningSessionError:
+            pass
+        raise _error(
+            503,
+            "PLANNING_START_FAILED",
+            failed.planning_error or "Planning job could not be started",
+        ) from None
+    return ConfirmOut(**_session_out(confirmed).model_dump(), job_id=job_id)
 
 
 # How long a confirmed session may say "planning" with no job record before that is reported
@@ -1179,7 +1211,12 @@ def _owned_job_report(
     return state, state.report
 
 
-@router.post("/sessions/{session_id}/recompute", response_model=FinalReport)
+@router.post(
+    "/sessions/{session_id}/recompute",
+    response_model=FinalReport,
+    responses=RATE_LIMIT_RESPONSES,
+    dependencies=[Depends(limited("compute"))],
+)
 def recompute_confirmed_session(
     session_id: str,
     body: ConfirmedEditRequest,
@@ -1250,7 +1287,12 @@ def get_kb_for_conversation() -> Any:
     return get_kb()
 
 
-@router.post("/sessions/{session_id}/refresh-prose", response_model=FinalReport)
+@router.post(
+    "/sessions/{session_id}/refresh-prose",
+    response_model=FinalReport,
+    responses=RATE_LIMIT_RESPONSES,
+    dependencies=[Depends(limited("model"))],
+)
 def refresh_confirmed_session_prose(
     session_id: str,
     body: ConfirmedProseRequest,

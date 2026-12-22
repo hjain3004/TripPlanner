@@ -335,7 +335,9 @@ DECLARED_ERRORS: dict[tuple[str, str], set[str]] = {
         "401", "403", "404", "409", "410", "413", "422", "503",
     },
     ("GET", "/account/trips/{trip_id}/revisions/{revision}"): {"401", "404", "422", "503"},
-    ("POST", "/account/trips/{trip_id}/reruns"): {"401", "403", "404", "409", "422", "503"},
+    ("POST", "/account/trips/{trip_id}/reruns"): {
+        "401", "403", "404", "409", "422", "429", "503",
+    },
     ("GET", "/account/trips/{trip_id}/reruns/{job_id}"): {"401", "404", "422", "503"},
 }
 
@@ -357,7 +359,7 @@ def test_declared_failure_bodies_use_the_real_error_shapes() -> None:
     # The code field is a closed enum, so a generated client can switch on it.
     code = schemas["ApiErrorBody"]["properties"]["code"]
     assert set(code["enum"]) == set(typing.get_args(saved_trips.SavedTripErrorCode))
-    assert len(code["enum"]) == 19
+    assert len(code["enum"]) == 22
     for (method, path) in DECLARED_ERRORS:
         for status, response in _declared(method, path).items():
             ref = str(response["content"]["application/json"]["schema"])

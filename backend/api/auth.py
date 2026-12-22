@@ -66,7 +66,9 @@ def require_csrf(request: Request) -> None:
     """Double-submit check. Call on every state-changing request."""
     cookie = request.cookies.get(CSRF_COOKIE)
     header = request.headers.get(CSRF_HEADER)
-    if not cookie or not header or not secrets.compare_digest(cookie, header):
+    if not cookie or not header or not secrets.compare_digest(
+        cookie.encode(), header.encode()
+    ):
         raise HTTPException(status_code=403, detail="CSRF check failed")
 
 

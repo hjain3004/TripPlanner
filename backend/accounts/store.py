@@ -60,6 +60,7 @@ from accounts.models import (
     PostPlanResult,
     PostPlanWorkspaceSnapshot,
     SavedTrip,
+    SignIn,
     TravelPreferenceProfile,
     TripMutationEvent,
     TripRevision,
@@ -339,6 +340,7 @@ UNSET = _Unset()
 MAX_FAILED_ATTEMPTS = 10
 LOCKOUT_DURATION = timedelta(minutes=15)
 SESSION_TTL = timedelta(days=14)
+LAST_SEEN_PRECISION = timedelta(minutes=1)  # one write a minute, not one per request
 
 
 def hash_token(token: str) -> str:
@@ -371,7 +373,10 @@ class AccountStore:
             session.add(
                 UserRow(id=user.id, email=user.email, payload=user.model_dump_json())
             )
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError as exc:  # a concurrent registration of the same address won
+                raise DuplicateEmailError(f"email already registered: {user.email}") from exc
         return user
 
     def get_user(self, user_id: str) -> User | None:
@@ -386,6 +391,10 @@ class AccountStore:
             return None if row is None else User.model_validate_json(row.payload)
 
     def _require_user(self, session: Session, user_id: str) -> UserRow:
+        # Every caller goes on to write a row this user owns. Holding the write lock from the
+        # check to the commit is what stops a concurrent account deletion leaving it behind.
+        if not session.in_transaction():
+            self._begin_write(session)
         row = session.get(UserRow, user_id)
         if row is None:
             raise UnknownUserError(f"no such user: {user_id}")
@@ -2689,6 +2698,20 @@ class AccountStore:
             items = [PostPlanOperation.model_validate_json(r.payload) for r in rows]
         return sorted(items, key=lambda o: (o.session_id, o.created_at, o.operation_id))
 
+    def _sign_ins(self, user_id: str) -> list[SignIn]:
+        with Session(self._engine) as db:
+            rows = db.scalars(select(SessionRow).where(SessionRow.user_id == user_id)).all()
+            records = [SessionRecord.model_validate_json(r.payload) for r in rows]
+        return [
+            SignIn(
+                created_at=r.created_at,
+                last_seen_at=r.last_seen_at,
+                expires_at=r.expires_at,
+                revoked_at=r.revoked_at,
+            )
+            for r in sorted(records, key=lambda r: (r.created_at, r.id))
+        ]
+
     def export_user(self, user_id: str, *, now: datetime) -> UserExport:
         """Every row held about a user, in the layer's deterministic order."""
         user = self.get_user(user_id)
@@ -2712,6 +2735,7 @@ class AccountStore:
             travel_preferences=self.get_travel_preferences(user_id),
             planning_sessions=self.planning_session_snapshots(user_id),
             planning_jobs=self.planning_jobs(user_id),
+            sign_ins=self._sign_ins(user_id),
             exported_at=now,
         )
 
@@ -2816,32 +2840,38 @@ class AccountStore:
         hash, so the caller cannot distinguish the cases by response time.
         """
         user = self.get_user_by_email(email)
-        if user is None:
+        credential = None if user is None else self.get_credential(user.id)
+        if (
+            user is None
+            or credential is None
+            or (credential.locked_until is not None and now < credential.locked_until)
+        ):
             passwords.dummy_verify(plaintext)
             return None
 
+        ok = passwords.verify_password(plaintext, credential.password_hash)
         with Session(self._engine) as session:
+            # Re-read under the write lock: guesses sent in parallel must each be counted,
+            # and none may succeed once another has locked the account or changed the password.
+            self._begin_write(session)
             row = session.get(UserCredentialRow, user.id)
             if row is None:
-                passwords.dummy_verify(plaintext)
                 return None
-
-            credential = UserCredential.model_validate_json(row.payload)
-            if credential.locked_until is not None and now < credential.locked_until:
-                passwords.dummy_verify(plaintext)
+            current = UserCredential.model_validate_json(row.payload)
+            if current.password_hash != credential.password_hash or (
+                current.locked_until is not None and now < current.locked_until
+            ):
                 return None
-
-            ok = passwords.verify_password(plaintext, credential.password_hash)
             if ok:
-                updated = credential.model_copy(
+                updated = current.model_copy(
                     update={"failed_attempts": 0, "locked_until": None}
                 )
             else:
-                attempts = credential.failed_attempts + 1
+                attempts = current.failed_attempts + 1
                 locked = (
                     now + LOCKOUT_DURATION if attempts >= MAX_FAILED_ATTEMPTS else None
                 )
-                updated = credential.model_copy(
+                updated = current.model_copy(
                     update={"failed_attempts": attempts, "locked_until": locked}
                 )
             row.payload = updated.model_dump_json()
@@ -2899,10 +2929,17 @@ class AccountStore:
             record = SessionRecord.model_validate_json(row.payload)
             if not record.is_valid_at(now):
                 return None
-            record = record.model_copy(update={"last_seen_at": now})
-            row.payload = record.model_dump_json()
-            session.commit()
-        return record
+            seen = record.model_copy(update={"last_seen_at": now})
+            if now - record.last_seen_at >= LAST_SEEN_PRECISION:
+                # Only if the row is unchanged since it was read: a plain overwrite could
+                # undo a sign-out or password change that landed in between.
+                session.execute(
+                    update(SessionRow)
+                    .where(SessionRow.id == record.id, SessionRow.payload == row.payload)
+                    .values(payload=seen.model_dump_json())
+                )
+                session.commit()
+        return seen
 
     def revoke_session(self, session_id: str, *, now: datetime) -> None:
         with Session(self._engine) as session:

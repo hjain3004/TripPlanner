@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from api.access import SOLVER_RESPONSES, open_route, solver_turn
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.explain.audit import (
     AlwaysOnExplanation,
@@ -48,6 +49,13 @@ router = APIRouter(prefix="/opt", tags=["optimization-v2"])
 def get_kb() -> KnowledgeBase:
     """Load seeded KnowledgeBase, seeding locally from YAML if SQLite is absent."""
     return load_seeded_kb(DB_PATH)
+
+
+def _unsolved() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="No proven answer in the time allowed. Try fewer trip lines, cards or milestones.",
+    )
 
 
 def get_opt_date() -> date:
@@ -94,7 +102,12 @@ class PooledTransferRequest(BaseModel):
         return UserWallet(card_ids=[], points_balances=dict(self.points_balances or {}))
 
 
-@router.post("/transfers/pooled", response_model=TransferAdvice)
+@router.post(
+    "/transfers/pooled",
+    response_model=TransferAdvice,
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
+)
 def post_pooled_transfers(
     payload: PooledTransferRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -113,6 +126,8 @@ def post_pooled_transfers(
             allow_pooling=True,
             pooling_config=payload.pooling_config,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -209,7 +224,12 @@ def _build_point_floors(
     return out
 
 
-@router.post("/optimize-v2", response_model=OptimizeV2Response)
+@router.post(
+    "/optimize-v2",
+    response_model=OptimizeV2Response,
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
+)
 def post_optimize_v2(
     payload: OptimizeV2Request,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -228,6 +248,8 @@ def post_optimize_v2(
             point_values=point_values or None,
             prefs=payload.prefs,
         )
+    except RuntimeError as exc:  # the solver ran out of time before proving an answer
+        raise _unsolved() from exc
     except (ValueError, OverflowError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -319,7 +341,12 @@ class ExplainAuditResponse(BaseModel):
     audit_certificate: DecisionAuditCertificate
 
 
-@router.post("/explain-audit", response_model=ExplainAuditResponse)
+@router.post(
+    "/explain-audit",
+    response_model=ExplainAuditResponse,
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
+)
 def post_explain_audit(
     payload: ExplainAuditRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -342,6 +369,8 @@ def post_explain_audit(
             line_mccs=payload.line_mccs,
             gamma=payload.gamma,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -387,7 +416,12 @@ DiagnoseInfeasibilityRequest = Annotated[
 ]
 
 
-@router.post("/diagnose-infeasibility", response_model=InfeasibilityCoreResult)
+@router.post(
+    "/diagnose-infeasibility",
+    response_model=InfeasibilityCoreResult,
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
+)
 def post_diagnose_infeasibility(
     payload: DiagnoseInfeasibilityRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -414,6 +448,8 @@ def post_diagnose_infeasibility(
             total_budget_cap_minor=payload.total_budget_cap_minor,
             card_spend_caps_minor=payload.card_spend_caps_minor,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
