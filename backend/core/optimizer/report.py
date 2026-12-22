@@ -16,8 +16,9 @@ from core.models import (
     SpendLineItem,
     UserWallet,
 )
-from core.optimizer.allocate import AllocationResult, Option
+from core.optimizer.allocate import AllocationResult, OnDateFn, Option, _on_date_fn
 from core.optimizer.money import savings_pct_bp
+from core.optimizer.rules import expired_candidates, matching_rules
 
 
 def _rupees(minor: int) -> str:
@@ -47,8 +48,34 @@ def _explanation(line: SpendLineItem, opt: Option) -> list[str]:
             f"Forex fee {_rupees(opt.forex_fee_minor)} on {_rupees(opt.post_amount_minor)} "
             f"(POS abroad)"
         )
-    atoms.extend(opt.expired_notes)
+    atoms.extend(opt.notes)
     return atoms
+
+
+def _expired_rule_notes(
+    kb: KnowledgeBase, line: SpendLineItem, wallet: UserWallet, on_date_fn: OnDateFn
+) -> list[str]:
+    """Name every rule on the traveler's cards that ended too early for this line (spec 02 §9.7).
+
+    Covers the whole wallet, not just the chosen card: when an expiry moves the payment to a
+    different card, the chosen card has nothing expired on it to explain the change.
+    """
+    notes: dict[str, str] = {}
+    for card_id in wallet.card_ids:
+        if not kb.has_card(card_id):
+            continue
+        card = kb.card(card_id)
+        dated = [(channel, on_date_fn(channel)) for channel in line.available_channels]
+        # In-person and online payments are dated differently, so a rule can be over for one
+        # channel and still count on another. That rule is not expired for this line.
+        usable = {r.id for ch, day in dated for r in matching_rules(kb, line, card, ch, day)}
+        for channel, day in dated:
+            for rule in expired_candidates(kb, line, card, channel, day):
+                if rule.id not in usable:
+                    notes[rule.id] = (
+                        f"Not counted for {card.name}: {rule.description} (expired {rule.valid_to})"
+                    )
+    return list(notes.values())
 
 
 def _runner_up(chosen: Option, runner: Option | None) -> RunnerUp | None:
@@ -67,7 +94,9 @@ def _runner_up(chosen: Option, runner: Option | None) -> RunnerUp | None:
     )
 
 
-def _assignment(line: SpendLineItem, opt: Option, runner: Option | None) -> LineAssignment:
+def _assignment(
+    line: SpendLineItem, opt: Option, runner: Option | None, expired_notes: list[str]
+) -> LineAssignment:
     return LineAssignment(
         line=line,
         card_id=opt.card_id,
@@ -78,7 +107,7 @@ def _assignment(line: SpendLineItem, opt: Option, runner: Option | None) -> Line
         assumed_redemption=opt.assumed_redemption,
         forex_fee_minor=opt.forex_fee_minor,
         benefit_minor=opt.benefit_minor,
-        explanation=_explanation(line, opt),
+        explanation=_explanation(line, opt) + expired_notes,
         provenance_flags=opt.provenance_flags,
         runner_up=_runner_up(opt, runner),
     )
@@ -92,9 +121,11 @@ def build_result(
     prefs: OptimizationPrefs,
 ) -> OptimizerResult:
     assignments: list[LineAssignment] = []
+    on_date_fn = _on_date_fn(trip)
     for line in alloc.lines:
         opt = alloc.chosen[line.id]
-        assignments.append(_assignment(line, opt, alloc.runner_ups.get(line.id)))
+        expired = _expired_rule_notes(kb, line, wallet, on_date_fn)
+        assignments.append(_assignment(line, opt, alloc.runner_ups.get(line.id), expired))
 
     gross = sum(line.amount_minor for line in alloc.lines)
     discounts = sum(alloc.chosen[line.id].discount_minor for line in alloc.lines)

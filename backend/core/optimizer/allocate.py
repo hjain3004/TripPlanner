@@ -31,7 +31,6 @@ from core.optimizer.rules import (
     POS_CHANNELS,
     EarnSegment,
     earn_schedule,
-    expired_candidates,
     matching_rules,
     pool_key,
 )
@@ -54,7 +53,7 @@ class Option:
     pool_draws: dict[str, int]
     uses_offers: list[tuple[str, int]]  # (offer_id, uses_per_card limit)
     segments: list[EarnSegment]
-    expired_notes: list[str]
+    notes: list[str]
     provenance_flags: list[str]
     min_confidence: float
 
@@ -154,9 +153,6 @@ def compute_option(
     )
     benefit = discount + pv - fee
 
-    expired = expired_candidates(kb, line, card, channel, on_date)
-    notes = [f"Rule {r.id} ignored (expired {r.valid_to})" for r in expired if r.valid_to]
-
     contributing = {seg.source for seg in earn.segments}
     tagged: list[tuple[str, str, object]] = [("card", card.id, card.provenance)]
     for off in subset:
@@ -188,7 +184,7 @@ def compute_option(
         pool_draws=dict(earn.pool_draws),
         uses_offers=[(o.id, o.uses_per_card) for o in subset if o.uses_per_card is not None],
         segments=earn.segments,
-        expired_notes=notes,
+        notes=[],
         provenance_flags=prov_flags,
         min_confidence=min_conf,
     )
@@ -210,7 +206,7 @@ def _cash_only_option(line: SpendLineItem) -> Option:
         pool_draws={},
         uses_offers=[],
         segments=[],
-        expired_notes=["No valid cards available; treated as cash-only with no rewards."],
+        notes=["No valid cards available; treated as cash-only with no rewards."],
         provenance_flags=[],
         min_confidence=1.0,
     )
