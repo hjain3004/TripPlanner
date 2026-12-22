@@ -1,5 +1,5 @@
 catalog_id: nyc-core
-catalog_release: 2026-08-15.0
+catalog_release: 2026-11-18.0
 max_places: 80000
 bbox:
   min_lon: -74.05
@@ -10,10 +10,10 @@ centroid_lat: 40.7128
 centroid_lon: -74.0060
 sources:
 - source_id: overture_nyc
-  source_url: s3://overturemaps-us-west-2/release/2026-07-22.0/
+  source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
-  source_release: 2026-07-22.0
-  checksum: c0861fa4c1cd2a9c40987ba0c549ad541aac6015fa8605b8e2e5c63abefb080c
+  source_release: 2026-11-18.0
+  checksum: d43cb36d9bcacc00cf68864b4c58028ed21c81ca77edec73e55d0b6384e79029
   max_bytes: 200000000
   geographic_scope: US-NY
   allowed_purpose: non-commercial student prototype
