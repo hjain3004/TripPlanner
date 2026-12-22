@@ -234,7 +234,7 @@ test.describe("@phase1 fresh stack", () => {
       expect(response?.ok()).toBeTruthy();
       expect((await appPlanningCall).ok()).toBeTruthy();
       await expect(page.getByText(/Where are you headed/i).first()).toBeVisible();
-      await expect(page.getByText(/Sign in to start your trip consultation/i)).toHaveCount(0);
+      await expect(page.getByText(/Sign in to continue/i)).toHaveCount(0);
     });
 
     let jobId: string;

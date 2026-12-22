@@ -29,6 +29,10 @@ import type {
   WelcomeStatusIn,
   WelcomeWindowReport,
 } from "@/lib/api";
+import { accountHandlers } from "./areas/account";
+import { advisorHandlers } from "./areas/advisor";
+import { tripsHandlers } from "./areas/trips";
+import { workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
 
 const SPEED_MULTIPLIER = 1;
@@ -912,6 +916,10 @@ export function acquisitionIncompleteTermsHandler() {
 }
 
 export const handlers = [
+  ...accountHandlers,
+  ...tripsHandlers,
+  ...workspaceHandlers,
+  ...advisorHandlers,
   http.post("*/auth/register", async ({ request }) => {
     const body = (await request.json()) as CredentialsIn;
     const user: UserOut = {

@@ -186,7 +186,7 @@ export function WalletPanel() {
         <AlertTitle>Sign in to see your wallet</AlertTitle>
         <AlertDescription>
           Your cards and points balances are saved to your account.{" "}
-          <Link href="/plan" className="border-b border-primary text-primary">
+          <Link href="/sign-in?next=/wallet" className="border-b border-primary text-primary">
             Sign in to continue
           </Link>
         </AlertDescription>

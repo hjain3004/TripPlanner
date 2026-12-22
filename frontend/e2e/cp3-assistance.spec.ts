@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.use({ serviceWorkers: "block" });
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/auth/me", (route) => route.fulfill({ json: { id: "msw-user-001", email: "student@example.com", status: "active" } }));
+});
 const id = "cp3-browser-session";
 const flight = { id: "flight_preferences", prompt: "Which cabin suits your overnight flight?", phase: "core", answer_kind: "flight", required: false, allow_delegate: true, control: { type: "flight", allow_skip: true, options: [{ value: "economy", label: "Economy" }, { value: "business", label: "Business" }] } };
 const rhythm = { ...flight, id: "daily_rhythm", answer_kind: "rhythm", prompt: "What pace feels right?", control: { type: "rhythm", allow_skip: true, options: [{ value: "relaxed", label: "Relaxed" }, { value: "packed", label: "Packed" }] } };

@@ -4,6 +4,10 @@ const BASE = "http://localhost:3000";
 
 test.use({ serviceWorkers: "block" });
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/auth/me", (route) => route.fulfill({ json: { id: "msw-user-001", email: "student@example.com", status: "active" } }));
+});
+
 function profile(cabin: "business" | null = "business") {
   const leaf = (value: unknown) => value === null ? null : { value, source: "user_profile_edit", updated_at: "2026-08-29T00:00:00Z" };
   return {
