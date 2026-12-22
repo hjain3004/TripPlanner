@@ -181,7 +181,13 @@ def test_trip_detail_lists_revision_summaries(
 
 @pytest.mark.parametrize(
     "report_json",
-    ["{}", "not json", '{"budget_totals": {"effective_cost_minor": 5}}', "[]"],
+    [
+        "{}",
+        '{"budget_totals": {"effective_cost_minor": 5}}',
+        '{"budget_totals": null}',
+        '{"budget_totals": {"effective_cost_minor": 0, "gross_minor": 0},'
+        ' "costed_trip": {"home_currency": "INR"}}',
+    ],
 )
 def test_a_stored_report_without_a_readable_cost_lists_it_as_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, report_json: str

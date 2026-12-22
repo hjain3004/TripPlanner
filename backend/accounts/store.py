@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import Engine, case, delete, func, select, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -231,12 +231,16 @@ def trip_event_fingerprint(
 
 
 _COST_PATH = "$.budget_totals.effective_cost_minor"
+_GROSS_PATH = "$.budget_totals.gross_minor"
 _CURRENCY_PATH = "$.costed_trip.home_currency"
 
 
-def _checked_cost(cost: object, currency: object) -> tuple[int | None, str | None]:
-    """An amount is only stated together with the currency it is in."""
-    if type(cost) is int and isinstance(currency, str) and currency:
+def _checked_cost(
+    cost: object, gross: object, currency: object
+) -> tuple[int | None, str | None]:
+    """The amount with its currency, or nothing. A zero gross means no line had a price,
+    so the zero effective cost beside it is "unknown", not "free"."""
+    if type(cost) is int and type(gross) is int and gross > 0 and isinstance(currency, str):
         return cost, currency
     return None, None
 
@@ -246,6 +250,7 @@ def _headline_cost(report_json: str) -> tuple[int | None, str | None]:
         report = json.loads(report_json)
         return _checked_cost(
             report["budget_totals"]["effective_cost_minor"],
+            report["budget_totals"]["gross_minor"],
             report["costed_trip"]["home_currency"],
         )
     except (ValueError, KeyError, TypeError):
@@ -260,8 +265,8 @@ class RevisionMeta:
     trace_id: str
     schema_version: str
     created_at: datetime
-    # The headline figure exactly as the stored report states it; both ``None`` when an
-    # older or partial report does not carry it. Never recomputed or defaulted to zero.
+    # The headline figure exactly as the stored report states it; both ``None`` when the
+    # report carries none or priced nothing. Never recomputed or defaulted to zero.
     effective_cost_minor: int | None = None
     currency: str | None = None
 
@@ -1555,7 +1560,6 @@ class AccountStore:
         if not trip_ids:
             return {}
         report = func.json_extract(TripRevisionRow.payload, "$.report_json")
-        readable = func.json_valid(report) == 1
         rows = session.execute(
             select(
                 TripRevisionRow.trip_id,
@@ -1563,13 +1567,14 @@ class AccountStore:
                 func.json_extract(TripRevisionRow.payload, "$.trace_id"),
                 func.json_extract(TripRevisionRow.payload, "$.schema_version"),
                 func.json_extract(TripRevisionRow.payload, "$.created_at"),
-                case((readable, func.json_extract(report, _COST_PATH))),
-                case((readable, func.json_extract(report, _CURRENCY_PATH))),
+                func.json_extract(report, _COST_PATH),
+                func.json_extract(report, _GROSS_PATH),
+                func.json_extract(report, _CURRENCY_PATH),
             ).where(TripRevisionRow.trip_id.in_(trip_ids))
         ).all()
         grouped: dict[str, list[RevisionMeta]] = {trip_id: [] for trip_id in trip_ids}
-        for trip_id, number, trace_id, schema_version, created_at, cost, currency in rows:
-            effective_cost_minor, home_currency = _checked_cost(cost, currency)
+        for trip_id, number, trace_id, schema_version, created_at, cost, gross, currency in rows:
+            effective_cost_minor, home_currency = _checked_cost(cost, gross, currency)
             grouped[trip_id].append(
                 RevisionMeta(
                     revision=int(number),
