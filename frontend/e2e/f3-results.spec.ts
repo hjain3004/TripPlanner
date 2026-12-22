@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { makePlan } from "./quick-form";
 import path from "path";
 
 const BASE = "http://localhost:3000";
-const PLAN_URL = BASE + "/plan";
+const PLAN_URL = BASE + "/plan?quick=1";
 const REFS_DIR = path.resolve(__dirname, "../design/refs/f3");
 
 function redeemScreenshotReport() {
@@ -29,23 +30,7 @@ test.describe("F3 results page: happy path", () => {
   test("complete flow shows verdict header, itinerary, budget, and plan another trip", async ({ page }) => {
     await page.goto(PLAN_URL);
 
-    // Fill all 5 steps and submit
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.fill("#card-ids", "hdfc-infinia");
-    await page.fill("#points", "voyager-prime:140000");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.fill("#interests", "nature, food");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     // Wait for results
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
@@ -58,16 +43,7 @@ test.describe("F3 results page: happy path", () => {
 test.describe("F3 results page: sections", () => {
   test("itinerary timeline renders with day numbers and dates", async ({ page }) => {
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("heading", { name: "Itinerary" })).toBeVisible();
@@ -76,16 +52,7 @@ test.describe("F3 results page: sections", () => {
 
   test("budget section renders cost rows", async ({ page }) => {
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("heading", { name: "Budget" })).toBeVisible();
@@ -181,16 +148,7 @@ test.describe("F3 results page: sections", () => {
       );
     });
 
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByText("Points & transfers")).toBeVisible();
@@ -267,16 +225,7 @@ test.describe("F3 results page: fallback badge", () => {
       );
     });
 
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByText("Best-effort itinerary")).toBeVisible();
@@ -292,16 +241,7 @@ test.describe("F3 results page: accessibility", () => {
     test.skip(testInfo.project.name !== "chromium", "aXe only in chromium");
 
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(2000); // let GSAP entrance animation settle
 
@@ -320,16 +260,7 @@ test.describe("F3 results page: reduced motion", () => {
     test.skip(testInfo.project.name !== "reduced-motion", "reduced-motion assertions only in reduced-motion project");
 
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
 
     // Assert every [data-motion] element has opacity >= 0.99 (animations
@@ -367,19 +298,7 @@ test.describe("F3 results page: screenshots", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.fill("#card-ids", "hdfc-infinia");
-    await page.fill("#points", "voyager-prime:140000");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.fill("#interests", "nature, food");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     // Let all animations/renders settle
     await page.waitForTimeout(1200);
@@ -439,16 +358,7 @@ test.describe("F3 results page: screenshots", () => {
       );
     }, reportData);
 
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1200);
 

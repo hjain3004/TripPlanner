@@ -75,7 +75,7 @@ export function CityPicker({ id, label, options, value, onChange, error, disable
         value={text}
         disabled={disabled}
         onChange={(event) => type(event.target.value)}
-        onFocus={(event) => { setOpen(true); event.target.select(); }}
+        onFocus={(event) => event.target.select()}
         onClick={() => setOpen(true)}
         onBlur={() => {
           setOpen(false);

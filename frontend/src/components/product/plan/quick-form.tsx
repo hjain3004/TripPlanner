@@ -99,7 +99,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
         {STEPS.map((label, index) => {
           const number = index + 1;
           return (
-            <li key={label} aria-current={number === step ? "step" : undefined} className={cn("flex-1 border-t-4 pt-2 text-[13px]", number <= step ? "border-primary text-text" : "border-border text-text-muted", number === step ? "font-semibold" : "")}>{label}</li>
+            <li key={label} aria-current={number === step ? "step" : undefined} className={cn("flex-1 border-t-4 pt-2 text-[13px]", number <= step ? "border-primary text-text" : "border-accent-2 text-text-muted", number === step ? "font-semibold" : "")}>{label}</li>
           );
         })}
       </ol>
@@ -123,7 +123,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
 
       {status === "signed-out" ? (
         <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">
-          Plans made here can&rsquo;t be saved or changed later. <Link href={signInHref("/plan")} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> to keep your cards and trips.
+          Plans made here can&rsquo;t be saved. <Link href={signInHref("/plan")} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> to keep your cards and trips.
         </p>
       ) : null}
     </div>

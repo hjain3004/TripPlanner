@@ -1,127 +1,86 @@
 import { test, expect } from "@playwright/test";
+import { fillTrip, makePlan, nextStep } from "./quick-form";
 
-const BASE = "http://localhost:3000";
-const PLAN_URL = BASE + "/plan";
+const PLAN_URL = "http://localhost:3000/plan?quick=1";
 
-test.describe("F2 wizard: happy path", () => {
-  test("full 5-step flow submits and renders report", async ({ page }) => {
+test.describe("Quick form", () => {
+  test("goes from a city name to a finished plan with its own address", async ({ page }) => {
     await page.goto(PLAN_URL);
-
-    // Step 1 — Trip basics
     await expect(page.locator("h1")).toContainText("Where are you going?");
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 2 — Wallet
-    await expect(page.locator("h1")).toContainText("Your cards and points");
-    await page.fill("#card-ids", "hdfc-infinia");
-    await page.fill("#points", "voyager-prime:140000");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 3 — Preferences
+    await fillTrip(page);
+    await nextStep(page);
+    await expect(page.locator("h1:focus")).toHaveText("Your cards and points");
+    await nextStep(page);
     await expect(page.locator("h1")).toContainText("Trip preferences");
-    await page.fill("#interests", "nature, food");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 4 — Review
+    await page.getByText("Nature", { exact: true }).click();
+    await nextStep(page);
     await expect(page.locator("h1")).toContainText("Review your trip");
-    await expect(page.locator("#raw-preview")).toBeVisible();
-    await expect(page.locator("#raw-preview")).not.toBeEmpty();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 5 — Submit
-    await expect(page.locator("h1")).toContainText("Ready to generate");
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
-
-    // Wait for report to render (MSW mock returns quickly in production)
+    await expect(page.getByText("Delhi to Singapore")).toBeVisible();
+    await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
-    await expect(page.locator("h1")).toContainText(/Your.*plan/);
+    await expect(page).toHaveURL(/\/plan\?job=/);
+    // The mock forgets its plans on reload, exactly as the server does once one has expired.
+    await page.reload();
+    await expect(page.getByText("This plan is no longer here")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "Start again" }).click();
+    await expect(page.locator("h1")).toContainText("Where are you going?");
   });
-});
 
-test.describe("F2 wizard: clarification loop", () => {
-  test("intercepted clarification returns user to step 4", async ({ page }) => {
+  test("says what is wrong with a trip it cannot plan, and moves to the first problem", async ({ page }) => {
     await page.goto(PLAN_URL);
+    await page.fill("#origin", "del");
+    await page.fill("#destination", "Paris");
+    await page.fill("#start-date", "2020-01-01");
+    await page.fill("#end-date", "2020-01-02");
+    await page.fill("#travelers", "40");
+    await nextStep(page);
+    await expect(page.locator("#destination")).toBeFocused();
+    await expect(page.getByText(/don't have places for Paris yet/)).toBeVisible();
+    await expect(page.getByText("That day has passed. Choose a later one.")).toBeVisible();
+    await expect(page.getByText("We plan trips of 3 to 7 nights. This one is 1.")).toBeVisible();
+    await expect(page.getByText("We can plan for up to 20 travelers.")).toBeVisible();
+    await page.fill("#destination", "Tokyo");
+    await expect(page.getByText("We don’t cover Tokyo yet.")).toBeVisible();
+  });
 
-    // Override MSW's GET /plan/:jobId to return clarification instead of completing
+  test("a city can be picked with the keyboard alone", async ({ page }) => {
+    await page.goto(PLAN_URL);
+    await page.locator("#destination").focus();
+    await page.keyboard.type("lond");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#destination")).toHaveValue("London (LON)");
+  });
+
+  test("questions from planning come back to the filled-in form", async ({ page }) => {
+    await page.goto(PLAN_URL);
     await page.waitForFunction(() => !!(globalThis as unknown as Record<string, unknown>).__msw);
     await page.evaluate(() => {
       const msw = (globalThis as unknown as Record<string, unknown>).__msw as {
         worker: { use: (...h: unknown[]) => void };
         http: { get: (p: string, h: () => unknown) => unknown };
-        HttpResponse: { json: (d: unknown, s?: { status?: number }) => unknown };
+        HttpResponse: { json: (d: unknown) => unknown };
       };
-      msw.worker.use(
-        msw.http.get("http://localhost:8000/plan/:jobId", () => {
-          return msw.HttpResponse.json({
-            job_id: "clarify-001",
-            status: "needs_clarification",
-            stage: null,
-            stage_index: null,
-            stages_total: 6,
-            unresolved: ["origin city unclear", "travel dates needed"],
-          });
-        })
-      );
+      msw.worker.use(msw.http.get("http://localhost:8000/plan/:jobId", () => msw.HttpResponse.json({
+        job_id: "clarify-001", status: "needs_clarification", stage: null, stage_index: null, stages_total: 6,
+        unresolved: ["Which city are you leaving from?"],
+      })));
     });
-
-    // Fill steps 1-4 quickly
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "1");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Submit
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
-
-    // Clarification UI
+    await makePlan(page);
     await expect(page.getByText("A few details needed")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("origin city unclear")).toBeVisible();
-    await expect(page.getByText("travel dates needed")).toBeVisible();
-
-    // Return to review
-    await page.locator("button").filter({ hasText: "Return to review" }).click();
-    await expect(page.locator("h1")).toContainText("Review & fix details");
+    await page.getByRole("button", { name: "Fix these details" }).click();
+    await expect(page.getByText("Which city are you leaving from?")).toBeVisible();
+    await expect(page.getByText("Delhi to Singapore")).toBeVisible();
   });
-});
 
-test.describe("F2 wizard: focus management", () => {
-  test("focus moves to heading on step transition", async ({ page }) => {
-    await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    const focused = page.locator("h1:focus");
-    await expect(focused).toHaveText("Your cards and points");
-  });
-});
-
-test.describe("F2 wizard: accessibility", () => {
-  test("no aXe violations on wizard plan page", async ({ page }, testInfo) => {
+  test("no aXe violations on the trip and cards steps", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "aXe only in chromium");
     const AxeBuilder = (await import("@axe-core/playwright")).default;
     await page.goto(PLAN_URL);
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations).toEqual([]);
+    await fillTrip(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await nextStep(page);
+    await expect(page.locator("h1")).toContainText("Your cards and points");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 });

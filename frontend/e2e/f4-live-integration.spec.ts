@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { makePlan } from "./quick-form";
 
 const BASE = "http://localhost:3000";
-const PLAN_URL = BASE + "/plan";
+const PLAN_URL = BASE + "/plan?quick=1";
 
 test.describe("F4 live integration", () => {
   test("wizard submits to live backend and receives structured error", async ({ page }) => {
@@ -10,38 +11,11 @@ test.describe("F4 live integration", () => {
 
     await page.goto(PLAN_URL);
 
-    // Step 1 — Trip basics
-    await expect(page.locator("h1")).toContainText("Where are you going?");
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 2 — Wallet
-    await expect(page.locator("h1")).toContainText("Your cards and points");
-    await page.fill("#card-ids", "hdfc-infinia");
-    await page.fill("#points", "voyager-prime:140000");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 3 — Preferences
-    await expect(page.locator("h1")).toContainText("Trip preferences");
-    await page.fill("#interests", "nature, food");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 4 — Review
-    await expect(page.locator("h1")).toContainText("Review your trip");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    // Step 5 — Submit
-    await expect(page.locator("h1")).toContainText("Ready to generate");
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     // The request goes to the real backend, which returns 202 with a job_id.
-    // The pipeline then fails because HostedFreeTier raises LLMCallError.
-    // The UI should reach "failed" or "polling" state.
-    await expect(page.getByText("Something went wrong").or(page.getByTestId("stage-tracker"))).toBeVisible({ timeout: 15000 });
+    // Whether planning completes depends on the backend's model setting; the page must say which.
+    await expect(page.getByTestId("results-view").or(page.getByTestId("plan-stopped"))).toBeVisible({ timeout: 15000 });
   });
 
   test("API health endpoint responds correctly", async ({ request }) => {

@@ -17,6 +17,8 @@ interface ReviewTripBriefProps {
    * use, not what the account happens to hold right now.
    */
   wallet: UserWallet;
+  /** Card names by id, for the cards above. */
+  cardNames?: Record<string, string>;
   isReady: boolean;
   readinessMessage?: string;
   onAmend: (sectionId: string) => void;
@@ -55,6 +57,7 @@ function ProfileChangeRow({ change, onApprove, disabled }: { change: PendingProf
 export function ReviewTripBrief({
   brief,
   wallet,
+  cardNames = {},
   isReady,
   readinessMessage,
   onAmend,
@@ -70,7 +73,6 @@ export function ReviewTripBrief({
   return (
     <section className="mx-auto w-full max-w-4xl space-y-8" aria-labelledby="trip-brief-heading">
       <header className="space-y-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-4">Your trip brief</p>
         <h1 id="trip-brief-heading" className="font-display text-h1 leading-[1.04] tracking-[-0.025em] text-primary">{brief.title ?? "A clear brief for a better trip"}</h1>
         <p className="max-w-2xl text-sm leading-6 text-text-muted">{brief.subtitle ?? "Check the details, amend anything that feels off, then confirm when you’re ready."}</p>
       </header>
@@ -85,8 +87,8 @@ export function ReviewTripBrief({
                   {section.description ? <p className="mt-1 text-xs leading-5 text-text-muted">{section.description}</p> : null}
                 </div>
                 {section.amendable !== false ? (
-                  <Button type="button" variant="ghost" size="sm" className="min-h-[44px]" onClick={() => onAmend(section.id)} aria-label={`Amend ${section.title}`} disabled={actionsDisabled || confirming}>
-                    <Pencil aria-hidden="true" /> Amend
+                  <Button type="button" variant="ghost" size="sm" className="min-h-[44px]" onClick={() => onAmend(section.id)} aria-label={`Change ${section.title}`} disabled={actionsDisabled || confirming}>
+                    <Pencil aria-hidden="true" /> Change
                   </Button>
                 ) : null}
               </div>
@@ -95,7 +97,7 @@ export function ReviewTripBrief({
                   <div key={item.id} className="grid gap-2 py-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-start">
                     <dt className="text-xs font-medium uppercase tracking-[0.06em] text-text-muted">{item.label}</dt>
                     <dd className="space-y-2 text-sm text-text">
-                      <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.value}</span><SourceTag source={item.source} delegated={item.source === "delegated"} /></div>
+                      <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.value}</span>{item.source !== "trip" ? <SourceTag source={item.source} delegated={item.source === "delegated"} /> : null}</div>
                       {item.detail ? <p className="text-xs leading-5 text-text-muted">{item.detail}</p> : null}
                     </dd>
                   </div>
@@ -129,7 +131,7 @@ export function ReviewTripBrief({
           <div className="flex items-start gap-3">
             {isReady ? <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-success-text" /> : <CircleAlert aria-hidden="true" className="h-5 w-5 shrink-0 text-warning-text" />}
             <div>
-              <h2 className="font-semibold text-text">{isReady ? "Ready to build" : "One more detail needed"}</h2>
+              <h2 className="font-semibold text-text">{isReady ? "Ready to plan" : "Not ready yet"}</h2>
               <p className="mt-1 text-sm leading-5 text-text-muted">{readinessMessage ?? (isReady ? "This is the last review before planning starts." : "Complete the required answers before planning can start.")}</p>
             </div>
           </div>
@@ -143,7 +145,7 @@ export function ReviewTripBrief({
               </p>
             ) : (
               <>
-                <p className="mt-1 text-sm leading-5 text-text" data-testid="session-wallet-cards">{wallet.card_ids.join(", ")}</p>
+                <p className="mt-1 text-sm leading-5 text-text" data-testid="session-wallet-cards">{wallet.card_ids.map((id) => cardNames[id] ?? "A saved card").join(", ")}</p>
                 <p className="mt-1 text-xs text-text-muted" data-testid="session-wallet-points">{balanceSummary(wallet.points_balances ?? {})}</p>
                 <Link href="/wallet" className="mt-1 inline-block text-xs border-b border-primary text-primary">Manage your wallet</Link>
               </>
@@ -153,7 +155,7 @@ export function ReviewTripBrief({
           <Button type="button" size="lg" className="mt-5 min-h-[48px] w-full" disabled={!isReady || confirming || actionsDisabled} onClick={onConfirm}>
             {confirming ? "Confirming…" : "Build my trip"}
           </Button>
-          <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.07em] text-text-muted">Planning starts only after confirmation</p>
+          <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.07em] text-text-muted">Nothing is booked</p>
         </aside>
       </div>
     </section>

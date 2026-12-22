@@ -1196,7 +1196,8 @@ def session_job(
     else:
         status = state.to_status(session.planning_job_id)
     if (
-        status.status == "failed"
+        # Unanswered questions stop a confirmed plan too: reopen the review so it can be fixed.
+        status.status in ("failed", "needs_clarification")
         and session.status is PlanningSessionStatus.PLANNING
         and session.saved_trip_id is None  # a saved trip's session is retained, not failed
     ):
@@ -1208,7 +1209,11 @@ def session_job(
             | {
                 "status": PlanningSessionStatus.FAILED,
                 "planning_job_id": None,
-                "planning_error": status.error.message if status.error else "Planning failed.",
+                "planning_error": (
+                    status.error.message
+                    if status.error
+                    else " ".join(status.unresolved or []) or "Planning failed."
+                ),
                 "version": session.version + 1,
                 "updated_at": now_utc(),
             }

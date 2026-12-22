@@ -13,7 +13,9 @@ export function exactPlace(options: PlaceOption[], text: string): PlaceOption | 
 
 export function matchingPlaces(options: PlaceOption[], text: string): PlaceOption[] {
   const wanted = clean(text);
-  if (!wanted || exactPlace(options, text)) return options;
+  if (!wanted) return options;
+  const exact = exactPlace(options, text);
+  if (exact) return [exact];
   return options.filter((place) =>
     clean(place.name).includes(wanted) || [place.code, ...place.airports].some((code) => clean(code).startsWith(wanted)),
   );

@@ -252,7 +252,7 @@ test("interpreting an affected review answer preserves typed state until explici
   };
   const answers = Object.fromEntries(Object.entries(payloads).map(([question_id, payload]) => [question_id, { question_id, payload, delegated: false }]));
   const requests = await fixture(page, session({ status: "reviewing", current_question: null, answers, brief: { flight_preferences: payloads.flight_preferences, assumptions: [], applied_profile_sections: [] }, interview_llm_calls: 1 }));
-  await page.getByRole("button", { name: "Amend Flight Preferences" }).click();
+  await page.getByRole("button", { name: "Change Flights" }).click();
   await page.getByLabel("Describe your preference").fill("An aisle seat on a quiet morning flight");
   await page.getByRole("button", { name: "Interpret preference", exact: true }).click();
   await expect(page.getByRole("region", { name: "Suggested answer" })).toContainText("aisle");
@@ -287,13 +287,13 @@ for (const status of ["interviewing", "reviewing"] as const) {
       await expect(page.getByRole("button", { name: "Interpret preference", exact: true })).toBeDisabled();
     } else {
       await expect(page.getByRole("button", { name: "Build my trip" })).toBeDisabled();
-      await expect(page.getByRole("button", { name: "Amend Flight Preferences" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Change Flights" })).toBeDisabled();
     }
     await expect.poll(() => reads).toBeGreaterThan(1);
     recovered = true;
     await expect(page.getByRole("region", { name: "Assistance in progress" })).not.toBeVisible();
     await expect(page.getByText("An assistance request was interrupted.", { exact: true })).toHaveCount(1);
-    if (status === "reviewing") await page.getByRole("button", { name: "Amend Flight Preferences" }).click();
+    if (status === "reviewing") await page.getByRole("button", { name: "Change Flights" }).click();
     await page.getByRole("radio", { name: "Business", exact: true }).press("Space");
     await page.getByRole("button", { name: status === "reviewing" ? "Save answer" : "Continue", exact: true }).click();
     if (status === "reviewing") await expect(page.getByRole("button", { name: "Build my trip" })).toBeEnabled();
