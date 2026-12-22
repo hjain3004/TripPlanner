@@ -35,6 +35,11 @@ run "free_plan_defaults" {
   command = apply
 
   assert {
+    condition     = aws_budgets_budget.this["tripwise-daily-usage"].time_unit == "DAILY" && !aws_budgets_budget.this["tripwise-daily-usage"].cost_types[0].include_credit
+    error_message = "Unplanned use of credit must raise an alert within a day."
+  }
+
+  assert {
     condition     = aws_instance.app.metadata_options[0].http_tokens == "required" && aws_instance.app.metadata_options[0].http_put_response_hop_limit == 1
     error_message = "Containers must not be able to obtain the instance's credentials."
   }

@@ -71,6 +71,9 @@ if the installed version supports it. Choose one and record it.
 
 ## 2. Budget and credit notifications (D2)
 
+Terraform creates these. The daily one emails when a day's usage passes $2 before credits; the planned setup uses
+about $0.70. **If it arrives:** open Billing → Bills, find the service that grew, and delete what you did not plan.
+
 1. **Notification budgets** (Billing → Budgets):
    - Monthly cost budget on spend **net of credits**, alert at $0.01 actual.
    - Monthly cost budget on **gross** spend, forecast alert at the planned monthly figure.
