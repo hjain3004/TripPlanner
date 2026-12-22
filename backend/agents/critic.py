@@ -9,9 +9,18 @@ from agents.llm import (
     LLMCallError,
     LLMClient,
     LLMInvalidResponse,
+    ModelNotUsed,
     complete_with_repair,
 )
-from agents.models import CriticResult, CriticVerdict, DraftItinerary, EstimatorResult, TripSpec
+from agents.models import (
+    CriticResult,
+    CriticVerdict,
+    DraftItinerary,
+    EstimatorResult,
+    RetrievalContext,
+    TripSpec,
+)
+from agents.no_model import check_without_model
 from agents.retrieval import resolve_destination_city
 from core.db import KnowledgeBase
 
@@ -69,6 +78,7 @@ def run_critic(
     estimate: EstimatorResult,
     kb: KnowledgeBase,
     llm: LLMClient,
+    retrieval: RetrievalContext | None = None,
 ) -> CriticResult:
     try:
         verdict = complete_with_repair(
@@ -81,6 +91,8 @@ def run_critic(
             max_tokens=1024,
             timeout_s=20,
         )
+    except ModelNotUsed:
+        return check_without_model(spec, itinerary, estimate, retrieval)
     except LLMBudgetExceeded:
         return _skipped("budget")
     except (LLMInvalidResponse, ValidationError, json.JSONDecodeError):

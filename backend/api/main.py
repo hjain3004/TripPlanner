@@ -66,12 +66,18 @@ from api.limits import (
     planning_slot,
 )
 from api.opt_v2 import router as opt_v2_router
+from api.plan_options import router as plan_options_router
+from api.planning_messages import (
+    CONFIRMED_ERROR_MESSAGE,
+    clarification_messages,
+    job_error_message,
+)
 from api.post_plan import router as post_plan_router
 from api.runtime_config import assert_valid_runtime_config
 from api.saved_trips import router as saved_trips_router
 from api.wallet import router as wallet_router
 from api.welcome import router as welcome_router
-from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.runtime_paths import state_path
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
@@ -192,6 +198,7 @@ app = FastAPI(
 )
 app.include_router(account_router)
 app.include_router(conversation_router)
+app.include_router(plan_options_router)
 app.include_router(wallet_router)
 app.include_router(saved_trips_router)
 app.include_router(welcome_router)
@@ -240,9 +247,7 @@ async def _invalid_request(_request: Request, exc: RequestValidationError) -> JS
 
 
 def get_kb() -> KnowledgeBase:
-    if not DB_PATH.exists():
-        seed_database()
-    return load_kb(DB_PATH)
+    return load_seeded_kb(DB_PATH)
 
 
 def get_llm() -> LLMClient:
@@ -399,7 +404,11 @@ def recompute_plan(
             previous_freshness=request.previous_freshness,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        logger.warning("recompute refused: %s", exc)
+        raise HTTPException(
+            status_code=400,
+            detail="That change does not fit your current plan, so nothing was changed.",
+        ) from exc
 
 
 @app.post("/plan/refresh-prose", response_model=FinalReport, responses=OPEN_ROUTE_RESPONSES)
@@ -421,9 +430,10 @@ def refresh_prose_plan(
             previous_freshness=request.previous_freshness,
         )
     except Exception as exc:
-        logger.exception("prose refresh failed")
+        logger.exception("refresh-prose failed")
         raise HTTPException(
-            status_code=400, detail="The explanation could not be refreshed."
+            status_code=400,
+            detail="The summary could not be refreshed. Your plan has not changed.",
         ) from exc
 
 
@@ -511,14 +521,20 @@ def _run_job(
             wallet_override=request.wallet,
         )
         if result.status == PipelineStatus.NEEDS_CLARIFICATION:
-            job_manager.complete(job_id, "needs_clarification", unresolved=result.unresolved)
+            job_manager.complete(
+                job_id,
+                "needs_clarification",
+                unresolved=clarification_messages(result.unresolved),
+            )
         elif result.status == PipelineStatus.ERROR:
+            code = result.error_code or "PIPELINE_ERROR"
+            logger.warning("job %s failed (%s): %s", job_id, code, result.error)
             job_manager.complete(
                 job_id,
                 "failed",
                 error={
-                    "code": result.error_code or "PIPELINE_ERROR",
-                    "message": result.error or "Unknown pipeline error",
+                    "code": code,
+                    "message": job_error_message(code, result.error),
                     "trace_id": result.trace_id,
                 },
             )
@@ -530,30 +546,15 @@ def _run_job(
         if owner_id is not None:
             forget_spend(owner_id)
     except Exception as exc:
-        logger.exception("planning job %s failed", job_id)
+        logger.exception("job %s failed", job_id)
         code = llm_error_code(exc)
-        exc_str = str(exc)
-        if (
-            "HostedFreeTier is not configured" in exc_str
-            or "No model provider is configured" in exc_str
-        ):
-            code = "LLM_NOT_CONFIGURED"
-            safe_message = "No model provider is configured; planning is unavailable."
-        elif code.startswith("LLM_"):
-            safe_message = str(exc)
-        elif code == "PIPELINE_ERROR" and not isinstance(exc, LLMCallError):
+        if code == "PIPELINE_ERROR" and not isinstance(exc, LLMCallError):
             code = "INTERNAL_ERROR"
-            safe_message = (
-                "Confirmed planning failed; retry confirmation or review the saved brief."
-                if confirmed_input is not None
-                else str(exc)
-            )
-        else:
-            safe_message = (
-                "Confirmed planning failed; retry confirmation or review the saved brief."
-                if confirmed_input is not None
-                else str(exc)
-            )
+        safe_message = (
+            CONFIRMED_ERROR_MESSAGE
+            if confirmed_input is not None and not code.startswith("LLM_")
+            else job_error_message(code, None)
+        )
         job_manager.complete(
             job_id,
             "failed",

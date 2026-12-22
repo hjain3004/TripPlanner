@@ -18,10 +18,7 @@ from core.models import (
 )
 from core.optimizer.allocate import AllocationResult, Option
 from core.optimizer.money import savings_pct_bp
-
-
-def _rupees(minor: int) -> str:
-    return f"₹{minor // 100:,}"
+from core.optimizer.wording import card_name, redemption, rupees, where
 
 
 def _explanation(line: SpendLineItem, opt: Option) -> list[str]:
@@ -29,45 +26,48 @@ def _explanation(line: SpendLineItem, opt: Option) -> list[str]:
     for applied in opt.applied:
         atoms.append(
             f"Applied offer {applied.offer_id} ({applied.stacking_class}): "
-            f"-{_rupees(applied.discount_minor)} on running amount"
+            f"-{rupees(applied.discount_minor)} on running amount"
         )
     if opt.discount_minor:
         atoms.append(
-            f"Points base reduced to {_rupees(opt.post_amount_minor)} after instant discount"
+            f"Points base reduced to {rupees(opt.post_amount_minor)} after instant discount"
         )
     for seg in opt.segments:
-        atoms.append(f"{seg.description}: +{seg.points} pts on {_rupees(seg.amount_minor)}")
+        atoms.append(f"{seg.description}: +{seg.points} pts on {rupees(seg.amount_minor)}")
     if opt.points_value_minor:
         atoms.append(
-            f"{opt.points} pts valued at {_rupees(opt.points_value_minor)} "
-            f"(assumes redemption via {opt.assumed_redemption.value})"
+            f"{opt.points} pts valued at {rupees(opt.points_value_minor)} "
+            f"(assumes this use: {redemption(opt.assumed_redemption)})"
         )
     if opt.forex_fee_minor:
         atoms.append(
-            f"Forex fee {_rupees(opt.forex_fee_minor)} on {_rupees(opt.post_amount_minor)} "
-            f"(POS abroad)"
+            f"Forex fee {rupees(opt.forex_fee_minor)} on {rupees(opt.post_amount_minor)} "
+            f"(paid abroad)"
         )
     atoms.extend(opt.expired_notes)
     return atoms
 
 
-def _runner_up(chosen: Option, runner: Option | None) -> RunnerUp | None:
+def _runner_up(kb: KnowledgeBase, chosen: Option, runner: Option | None) -> RunnerUp | None:
     if runner is None:
         return None
     delta = chosen.benefit_minor - runner.benefit_minor
+    runner_name = card_name(kb.card(runner.card_id)) if kb.has_card(runner.card_id) else "No card"
     return RunnerUp(
         card_id=runner.card_id,
         channel=runner.channel,
         benefit_minor=runner.benefit_minor,
         delta_minor=delta,
         summary=(
-            f"{runner.card_id} via {runner.channel.value} "
-            f"(benefit {_rupees(runner.benefit_minor)}, -{_rupees(delta)} vs chosen)"
+            f"{runner_name} {where(runner.channel)} "
+            f"(worth {rupees(runner.benefit_minor)}, {rupees(delta)} less than the chosen option)"
         ),
     )
 
 
-def _assignment(line: SpendLineItem, opt: Option, runner: Option | None) -> LineAssignment:
+def _assignment(
+    kb: KnowledgeBase, line: SpendLineItem, opt: Option, runner: Option | None
+) -> LineAssignment:
     return LineAssignment(
         line=line,
         card_id=opt.card_id,
@@ -80,7 +80,7 @@ def _assignment(line: SpendLineItem, opt: Option, runner: Option | None) -> Line
         benefit_minor=opt.benefit_minor,
         explanation=_explanation(line, opt),
         provenance_flags=opt.provenance_flags,
-        runner_up=_runner_up(opt, runner),
+        runner_up=_runner_up(kb, opt, runner),
     )
 
 
@@ -94,7 +94,7 @@ def build_result(
     assignments: list[LineAssignment] = []
     for line in alloc.lines:
         opt = alloc.chosen[line.id]
-        assignments.append(_assignment(line, opt, alloc.runner_ups.get(line.id)))
+        assignments.append(_assignment(kb, line, opt, alloc.runner_ups.get(line.id)))
 
     gross = sum(line.amount_minor for line in alloc.lines)
     discounts = sum(alloc.chosen[line.id].discount_minor for line in alloc.lines)
@@ -128,19 +128,19 @@ def build_result(
 
 
 def _assumptions(assignments: list[LineAssignment]) -> list[str]:
-    out = [
-        "Points valued at each card's best available redemption path (MVP: max valuation).",
-        "Cap pools assume one statement cycle covers the booking window.",
-        "Forex fee = markup x (1 + GST) applied only to POS-abroad lines; "
-        "always choose local currency at POS (DCC out of scope).",
-        "Annual fees are treated as sunk for owned cards and excluded from optimization.",
-    ]
-    paths = sorted({a.assumed_redemption.value for a in assignments})
-    if paths:
-        out.append("Assumed redemption paths in use: " + ", ".join(paths) + ".")
     if assignments and all(a.card_id == "cash_only" for a in assignments):
-        out.append(
-            "No valid cards were available in the wallet; budget lines use cash-only "
-            "payment with zero card rewards, zero offers, and no inferred card benefits."
-        )
+        return [
+            "No valid cards were available, so every amount is shown without card rewards, "
+            "offers or card fees."
+        ]
+    out = [
+        "Points are valued at the best use on record for each card.",
+        "Monthly reward limits assume that you make all the bookings in one card statement period.",
+        "Foreign currency fees, with the tax on them, are counted only for payments made abroad. "
+        "When you pay abroad, choose to be charged in the local currency.",
+        "Annual fees of the cards you already hold are not counted.",
+    ]
+    paths = sorted({redemption(a.assumed_redemption) for a in assignments if a.points_earned})
+    if paths:
+        out.append("The value of the points assumes these uses: " + ", ".join(paths) + ".")
     return out

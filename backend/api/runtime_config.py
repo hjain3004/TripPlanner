@@ -24,6 +24,10 @@ from urllib.parse import urlparse
 ENV_NAME = "TRIPWISE_ENV"
 _ENVIRONMENTS = frozenset({"development", "production"})
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
+# "deterministic" plans by fixed rules: no model, no credential, no network, no cost.
+_LLM_PROVIDERS = frozenset(
+    {"deterministic", "scripted", "replay", "openai_compatible", "anthropic"}
+)
 # (provider id, enable flag, kill switch) for every provider that could ever be made live.
 LIVE_PROVIDER_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("gondola", "TRIPWISE_GONDOLA_LIVE_ENABLED", "TRIPWISE_GONDOLA_KILL_SWITCH"),
@@ -146,6 +150,13 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
             issues.append(ConfigIssue(name, "must be a positive integer"))
 
     llm_provider = source.get("TRIPWISE_LLM_PROVIDER", "").strip().lower()
+    if llm_provider and llm_provider not in _LLM_PROVIDERS:
+        # A typo must not silently become a different mode.
+        issues.append(
+            ConfigIssue(
+                "TRIPWISE_LLM_PROVIDER", "must be one of: " + ", ".join(sorted(_LLM_PROVIDERS))
+            )
+        )
     if llm_provider == "anthropic":
         if not source.get("ANTHROPIC_API_KEY", "").strip():
             issues.append(

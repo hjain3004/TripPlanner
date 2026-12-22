@@ -1,15 +1,16 @@
 export interface WizardData {
+  /** Place codes, or "" while nothing is chosen. */
   origin: string;
   destination: string;
   startDate: string;
   endDate: string;
-  travelers: number;
+  /** null while the box is empty. */
+  travelers: number | null;
   cardIds: string[];
   pointsBalances: Record<string, number>;
   budgetStyle: "budget" | "balanced" | "luxury";
   pace: "relaxed" | "moderate" | "packed";
   interests: string[];
-  editedRawRequest?: string;
 }
 
 export const EMPTY_WIZARD: WizardData = {

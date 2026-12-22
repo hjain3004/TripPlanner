@@ -4,6 +4,10 @@ const BASE = "http://localhost:3000";
 
 test.use({ serviceWorkers: "block" });
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/auth/me", (route) => route.fulfill({ json: { id: "msw-user-001", email: "student@example.com", status: "active" } }));
+});
+
 function profile(cabin: "business" | null = "business") {
   const leaf = (value: unknown) => value === null ? null : { value, source: "user_profile_edit", updated_at: "2026-08-29T00:00:00Z" };
   return {
@@ -93,6 +97,7 @@ test.describe("CP2 profile preferences", () => {
     test.skip(testInfo.project.name !== "chromium", "aXe only in chromium");
     await mockProfile(page);
     await page.goto(`${BASE}/profile`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const AxeBuilder = (await import("@axe-core/playwright")).default;
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });

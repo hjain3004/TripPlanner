@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from agents.llm import LLMClient, complete_with_repair
+from agents.llm import LLMClient, ModelNotUsed, complete_with_repair
 from agents.models import (
     BudgetTotals,
     DraftItinerary,
@@ -18,12 +18,25 @@ from agents.models import (
     SelectedHotelArea,
     TripSpec,
 )
-from core.models import LineAssignment, OptimizerResult, TransferAdvice
+from agents.no_model import NO_MODEL_CAVEAT, explain_without_model
+from core.db import KnowledgeBase
+from core.models import (
+    Channel,
+    LineAssignment,
+    OptimizerResult,
+    SpendCategory,
+    TransferAdvice,
+)
+from core.optimizer.wording import card_name, group_indian, rupees, where
 
+_BOOKABLE = frozenset(
+    {SpendCategory.FLIGHTS, SpendCategory.HOTELS, SpendCategory.CAR_RENTAL}
+)
 RUPEE_RE = re.compile(r"₹\s?[0-9][0-9,]*")
 
 
-def _rupees(minor: int) -> str:
+def _prompt_rupees(minor: int) -> str:
+    """The one spelling the model must copy; ``_display_amounts`` turns it into the page's."""
     return f"₹{minor // 100:,}"
 
 
@@ -40,20 +53,39 @@ def _totals(result: OptimizerResult) -> BudgetTotals:
     )
 
 
-def _payment_sentence(assignment: LineAssignment) -> str:
-    line = assignment.line
-    offer_text = ""
-    if assignment.offers_applied:
-        offer_text = " after applying " + ", ".join(
-            offer.offer_id for offer in assignment.offers_applied
-        )
-    return (
-        f"Pay {_rupees(line.amount_minor)} for {line.label} with "
-        f"{assignment.card_id} via {assignment.channel.value}{offer_text}."
+def _display_amounts(text: str) -> str:
+    """Regroup the digits of amounts that already passed the groundedness check."""
+    return RUPEE_RE.sub(
+        lambda match: "₹" + group_indian(re.sub(r"[^0-9]", "", match.group(0)))
+        + ("," if match.group(0).endswith(",") else ""),
+        text,
     )
 
 
-def _payment_rows(assignments: list[LineAssignment]) -> list[PaymentStrategyRow]:
+def _card_name(card_id: str, kb: KnowledgeBase | None) -> str:
+    return card_name(kb.card(card_id)) if kb is not None and kb.has_card(card_id) else card_id
+
+
+def _payment_sentence(assignment: LineAssignment, kb: KnowledgeBase | None) -> str:
+    line = assignment.line
+    has_card = assignment.card_id != "cash_only"
+    card = _card_name(assignment.card_id, kb)
+    if line.amount_minor == 0:
+        return f"No price is listed for {line.label}, so there is nothing to compare cards on."
+    if not has_card:
+        return f"Pay {rupees(line.amount_minor)} for {line.label} {where(assignment.channel)}."
+    titles = {offer.id: offer.title for offer in kb.offers()} if kb is not None else {}
+    offers = [titles.get(offer.offer_id, offer.offer_id) for offer in assignment.offers_applied]
+    offer_text = f", using the offer: {'; '.join(offers)}" if offers else ""
+    return (
+        f"Pay {rupees(line.amount_minor)} for {line.label} with "
+        f"{card}, {where(assignment.channel)}{offer_text}."
+    )
+
+
+def _payment_rows(
+    assignments: list[LineAssignment], kb: KnowledgeBase | None
+) -> list[PaymentStrategyRow]:
     return [
         PaymentStrategyRow(
             line_id=assignment.line.id,
@@ -61,28 +93,42 @@ def _payment_rows(assignments: list[LineAssignment]) -> list[PaymentStrategyRow]
             card_id=assignment.card_id,
             channel=assignment.channel.value,
             offers=[offer.offer_id for offer in assignment.offers_applied],
-            action_sentence=_payment_sentence(assignment),
+            action_sentence=_payment_sentence(assignment, kb),
         )
         for assignment in sorted(assignments, key=lambda row: row.line.id)
     ]
 
 
 def _checklist(
-    assignments: list[LineAssignment], transfer_advice: TransferAdvice | None
+    assignments: list[LineAssignment],
+    transfer_advice: TransferAdvice | None,
+    kb: KnowledgeBase | None,
 ) -> list[str]:
-    out = ["Verify all sample prices, award availability, and card/offer terms before paying."]
+    # A recommended points plan comes first, because its own first step is the blocking
+    # "see the award seats before you transfer" check (spec 07 §5).
+    points_steps = [
+        step
+        for plan in (transfer_advice.plans if transfer_advice is not None else [])
+        if transfer_advice is not None and plan.id == transfer_advice.recommendation.plan_id
+        for step in plan.checklist_steps
+    ]
+    out = [
+        *points_steps,
+        "Verify all sample prices, and the card and offer terms, before you pay.",
+    ]
     for assignment in sorted(assignments, key=lambda row: row.line.id):
-        out.append(
-            f"Book {assignment.line.label} via {assignment.channel.value} using "
-            f"{assignment.card_id}; do not transfer points until availability is verified."
-        )
-    if transfer_advice is not None:
-        out.extend(
-            step
-            for plan in transfer_advice.plans
-            if plan.id == transfer_advice.recommendation.plan_id
-            for step in plan.checklist_steps
-        )
+        line = assignment.line
+        ticket = line.id.startswith("poi:") and line.category is not SpendCategory.DINING
+        if line.amount_minor == 0 or not (ticket or line.category in _BOOKABLE):
+            continue  # Meals, daily spending and places without a price are not booked.
+        action = f"{'Buy tickets for' if ticket else 'Book'} {line.label}"
+        if assignment.channel is not Channel.POS_ABROAD:
+            action += f" {where(assignment.channel)}"
+        if assignment.card_id != "cash_only":
+            action += f" with {_card_name(assignment.card_id, kb)}"
+        if points_steps and line.category is SpendCategory.FLIGHTS:
+            action = f"If you do not use the points plan above: {action[0].lower()}{action[1:]}"
+        out.append(f"{action}.")
     return out
 
 
@@ -124,17 +170,24 @@ def _footer(estimate: EstimatorResult, transfer: TransferAdvice | None) -> str:
     )
 
 
+def _public_caveat(caveat: str) -> str:
+    """The planner caveat carries the raw failure for the trace; travelers see what happened."""
+    if caveat.startswith("Planner fallback used:"):
+        return "Planner fallback used: the built-in scheduler arranged the days."
+    return caveat
+
+
 def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> SelectedHotelArea:
     if estimate.hotel is not None:
         return SelectedHotelArea(
             id=estimate.hotel.area,
             name=estimate.hotel.area.replace("_", " ").title(),
-            reason=f"Selected from the {estimate.hotel.style} sample hotel fixture.",
+            reason=f"The {estimate.hotel.style} sample hotel in this plan is here.",
         )
     return SelectedHotelArea(
         id=itinerary.hotel_area_id,
         name=itinerary.hotel_area_id.replace("_", " ").title(),
-        reason="Selected by the itinerary planner; no matching sample hotel was available.",
+        reason="Close to the places in this plan. No sample hotel is listed for it.",
     )
 
 
@@ -142,12 +195,12 @@ def _template_explainer(kernel: KernelResult) -> ExplainerOutput:
     totals = kernel.optimizer_result
     return ExplainerOutput(
         summary=(
-            f"Estimated gross trip cost is {_rupees(totals.gross_minor)}; effective cost after "
+            f"Estimated gross trip cost is {rupees(totals.gross_minor)}; effective cost after "
             f"computed discounts, rewards value, and forex fees is "
-            f"{_rupees(totals.effective_cost_minor)}."
+            f"{rupees(totals.effective_cost_minor)}."
         ),
-        itinerary_overview="The itinerary is assembled from curated sample POIs only.",
-        payment_overview="Payment guidance is generated from deterministic optimizer assignments.",
+        itinerary_overview="The itinerary uses only places listed on this site.",
+        payment_overview="Each cost is matched with the card and offer worth the most to you.",
     )
 
 
@@ -172,7 +225,7 @@ def _allowed_currency_strings(estimate: EstimatorResult, kernel: KernelResult) -
                     plan.savings_vs_cash_minor,
                 }
             )
-    return {_rupees(value) for value in values if value >= 0}
+    return {_prompt_rupees(value) for value in values if value >= 0}
 
 
 def _is_grounded(output: ExplainerOutput, estimate: EstimatorResult, kernel: KernelResult) -> bool:
@@ -220,11 +273,11 @@ def _explainer_user(
     }
 
     budget_summary = {
-        "gross_cost": _rupees(opt.gross_minor),
-        "discounts": _rupees(opt.discounts_minor),
-        "rewards_value": _rupees(opt.rewards_value_minor),
-        "forex_fees": _rupees(opt.forex_fees_minor),
-        "effective_cost": _rupees(opt.effective_cost_minor),
+        "gross_cost": _prompt_rupees(opt.gross_minor),
+        "discounts": _prompt_rupees(opt.discounts_minor),
+        "rewards_value": _prompt_rupees(opt.rewards_value_minor),
+        "forex_fees": _prompt_rupees(opt.forex_fees_minor),
+        "effective_cost": _prompt_rupees(opt.effective_cost_minor),
         "savings_bp": opt.savings_pct_bp,
     }
 
@@ -249,9 +302,10 @@ def build_final_report(
     trace_id: str,
     region_capability: RegionCapability | None = None,
     freshness: SectionFreshness | None = None,
+    kb: KnowledgeBase | None = None,
 ) -> FinalReport:
     optimizer = kernel.optimizer_result
-    caveats = [*critic_caveats, *explainer.caveats]
+    caveats = [*map(_public_caveat, critic_caveats), *explainer.caveats]
     
     # Enrich itinerary items with rendering data
     poi_map = {p.id: p for p in retrieval.pois}
@@ -278,11 +332,9 @@ def build_final_report(
         costed_trip=estimate.costed_trip,
         optimizer_result=optimizer,
         budget_totals=_totals(optimizer),
-        payment_strategy=_payment_rows(optimizer.assignments),
+        payment_strategy=_payment_rows(optimizer.assignments, kb),
         transfer_advice=kernel.transfer_advice,
-        booking_checklist=_checklist(
-            optimizer.assignments, kernel.transfer_advice
-        ),
+        booking_checklist=_checklist(optimizer.assignments, kernel.transfer_advice, kb),
         assumptions=[*estimate.assumptions, *optimizer.assumptions],
         provenance_warnings=_provenance_warnings(
             estimate, optimizer, kernel.transfer_advice
@@ -311,6 +363,7 @@ def run_explainer(
     llm: LLMClient,
     region_capability: RegionCapability | None = None,
     freshness: SectionFreshness | None = None,
+    kb: KnowledgeBase | None = None,
 ) -> FinalReport:
     caveats = list(critic_caveats)
     try:
@@ -332,6 +385,19 @@ def run_explainer(
                 " deterministic prose fallback used."
             )
             explainer = _template_explainer(kernel)
+        else:
+            explainer = ExplainerOutput(
+                summary=_display_amounts(explainer.summary),
+                itinerary_overview=_display_amounts(explainer.itinerary_overview),
+                payment_overview=_display_amounts(explainer.payment_overview),
+                caveats=[_display_amounts(caveat) for caveat in explainer.caveats],
+            )
+    except ModelNotUsed:
+        explainer = explain_without_model(
+            spec, itinerary, estimate, kernel, _template_explainer(kernel)
+        )
+        # First in the list, and once: a refresh starts from the plan's existing caveats.
+        caveats = [NO_MODEL_CAVEAT, *(c for c in caveats if c != NO_MODEL_CAVEAT)]
     except Exception:
         caveats.append(
             "Explainer unavailable;"
@@ -349,4 +415,5 @@ def run_explainer(
         trace_id=trace_id,
         region_capability=region_capability,
         freshness=freshness,
+        kb=kb,
     )

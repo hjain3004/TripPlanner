@@ -22,6 +22,20 @@ def default_catalog_root() -> Path:
     return Path(__file__).resolve().parent.parent / "catalogs"
 
 
+def destinations_with_places(kb: KnowledgeBase) -> list[str]:
+    """Supported destinations this installation can fill, as "City (IATA)"."""
+    from gateway.catalog.activate import active_catalog_summary
+    from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
+
+    root = default_catalog_root()
+    return [
+        f"{region.city_name} ({code})"
+        for code, region in load_regions(DEFAULT_REGIONS_PATH).items()
+        if kb.pois(region.city_name)
+        or active_catalog_summary(root, catalog_id=region.catalog_id) is not None
+    ]
+
+
 def geo_cell_area_id(region: Region, lat: float | None, lon: float | None) -> str:
     if lat is None or lon is None:
         return "Unknown"

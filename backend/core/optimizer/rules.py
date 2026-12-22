@@ -13,6 +13,7 @@ from functools import cmp_to_key
 
 from core.db import KnowledgeBase
 from core.models import Card, Channel, EarnRate, RewardRule, SpendLineItem
+from core.optimizer.wording import rupees
 
 # POS channels use the trip-start date for rule validity; others use booking date.
 POS_CHANNELS: frozenset[Channel] = frozenset({Channel.POS_ABROAD, Channel.POS_DOMESTIC})
@@ -169,7 +170,7 @@ def earn_schedule(
                 source=rule.id,
                 description=(
                     f"{_rule_desc(rule)}; cap pool '{key}' exhausted after "
-                    f"{_rupees(consumed)}, remainder falls through"
+                    f"{rupees(consumed)}, remainder falls through"
                 ),
                 points=pts,
                 amount_minor=consumed,
@@ -186,7 +187,7 @@ def earn_schedule(
             EarnSegment(
                 source="base",
                 description=(
-                    f"Base earn {base_earn.points} pts per {_rupees(base_earn.per_amount_minor)}"
+                    f"Base earn {base_earn.points} pts per {rupees(base_earn.per_amount_minor)}"
                 ),
                 points=pts,
                 amount_minor=remaining,
@@ -198,10 +199,5 @@ def earn_schedule(
 
 def _rule_desc(rule: RewardRule) -> str:
     return (
-        f"Matched rule {rule.id} ({rule.earn.points} pts per {_rupees(rule.earn.per_amount_minor)})"
+        f"Matched rule {rule.id} ({rule.earn.points} pts per {rupees(rule.earn.per_amount_minor)})"
     )
-
-
-def _rupees(minor: int) -> str:
-    # Display helper only (never used in money math): ₹ major with thousands sep.
-    return f"₹{minor // 100:,}"

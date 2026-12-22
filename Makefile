@@ -9,9 +9,13 @@ FRONTEND := frontend
 PY ?= $(if $(wildcard $(BACKEND)/.venv/bin/python),.venv/bin/python,python3)
 # Interpreter used only to create the venv in `make setup` (the lockfiles target 3.14).
 PYTHON ?= python3
+# `make dev-api` settings. LLM_PROVIDER=deterministic plans trips by fixed rules, without a model.
+API_PORT ?= 8000
+WEB_ORIGIN ?= http://localhost:3000
+LLM_PROVIDER ?= deterministic
 COMPOSE := docker compose -p tripwise-d1 -f deploy/compose.yaml
 
-.PHONY: help install seed demo demo-check test test-optimizer test-transfer \
+.PHONY: help install seed dev-api demo demo-check test test-optimizer test-transfer \
         determinism typecheck typecheck-m2 lint float-audit gate-m1 gate-m1b \
         test-m2 test-m3 typecheck-m3 gate-m2 gate-m3 clean gate-f1 fe-lint \
         fe-typecheck fe-token-lint fe-contrast fe-build fe-gate-shots \
@@ -26,6 +30,10 @@ install: ## Install backend package + dev deps
 
 seed: ## Build & seed the local SQLite knowledge base from core/seeds/*.yaml
 	cd $(BACKEND) && $(PY) -m core.db seed
+
+dev-api: seed ## Run the API locally with no AI model, key or cost (http://localhost:8000; API_PORT=, WEB_ORIGIN=)
+	cd $(BACKEND) && TRIPWISE_LLM_PROVIDER=$(LLM_PROVIDER) TRIPWISE_CORS_ORIGINS=$(WEB_ORIGIN) \
+	  $(PY) -m uvicorn api.main:app --port $(API_PORT)
 
 demo: ## Print the worked-example optimizer report (02 §8)
 	cd $(BACKEND) && $(PY) -m core.optimizer demo

@@ -22,7 +22,7 @@ from core.transfer.arithmetic import (
     opportunity_cost_minor,
     redemption_value_micro,
 )
-from core.transfer.checklist import build_checklist
+from core.transfer.checklist import build_checklist, point_names
 from core.transfer.pooling import (
     PoolingConfig,
     effective_valuation_map,
@@ -312,6 +312,7 @@ def find_transfer_plans(
     plans: list[TransferPlan] = []
     infeasible: list[InfeasiblePlan] = []
     checklist_bonus_rows: dict[str, TransferBonus] = {}
+    names = point_names(kb)
     plan_baselines: dict[str, int] = {}
 
     for award in sorted(awards, key=lambda row: row.id):
@@ -361,7 +362,9 @@ def find_transfer_plans(
                 explanation=[f"Existing {award.program_id} balance covers {total_miles} miles."],
             )
             plans.append(
-                plan.model_copy(update={"checklist_steps": build_checklist(plan, program, {})})
+                plan.model_copy(
+                    update={"checklist_steps": build_checklist(plan, program, {}, names)}
+                )
             )
             continue
 
@@ -508,7 +511,7 @@ def find_transfer_plans(
         }
         completed.append(
             plan.model_copy(
-                update={"checklist_steps": build_checklist(plan, program, plan_bonuses)}
+                update={"checklist_steps": build_checklist(plan, program, plan_bonuses, names)}
             )
         )
     return TransferAdvice(

@@ -296,17 +296,10 @@ test.describe("A3: the authenticated wallet journey", () => {
   });
 
   test("the header links to the wallet", async ({ page }, testInfo) => {
-    // The header nav block is `max-[960px]:hidden` in the approved composition,
-    // so "Your wallet" is only reachable from the header at desktop widths.
-    // That is a pre-existing navigation limitation, not something A3 changed:
-    // every other test in this file passes at 390px and 768px, so the wallet
-    // *page* is responsive -- it simply has no mobile header entry point yet.
-    // Logged in DEVIATIONS.md rather than papered over here.
     const width = testInfo.project.use.viewport?.width ?? 0;
-    test.skip(width < 960, "header nav is hidden below 960px by design");
-
     await mockWallet(page);
     await page.goto(`${BASE}/`);
+    if (width <= 960) await page.getByRole("button", { name: "Open menu" }).click();
     const link = page.getByRole("link", { name: "Your wallet" });
     await expect(link).toBeVisible();
     await link.click();

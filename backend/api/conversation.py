@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
@@ -53,6 +53,7 @@ from planning.answers import (
     AnswerPayload,
     InterviewAnswer,
     QuestionId,
+    TripEssentialsPayload,
 )
 from planning.assistance import AnswerCandidate, AssistanceDiagnostic, InterviewContradiction
 from planning.brief import (
@@ -307,6 +308,21 @@ class SessionOut(BaseModel):
     planning_job_id: str | None = None
     planning_error: str | None = None
     question_catalog: list[QuestionOut] = Field(default_factory=list)
+
+
+class SessionSummaryOut(BaseModel):
+    """Enough to recognise a trip and pick it up again; never the answers themselves."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    status: PlanningSessionStatus
+    updated_at: datetime
+    origin: str | None = None
+    destination: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    answered: int
+    saved_trip_id: str | None = None
 
 
 class PreferenceOut(BaseModel):
@@ -674,6 +690,44 @@ def create_session(
     )
     _repo(store).create(session)
     return _session_out(session)
+
+
+# A planner's list, not a history: older sessions stay reachable by their own link.
+_LISTED_SESSIONS = 10
+
+
+@router.get("/sessions", response_model=list[SessionSummaryOut])
+def list_sessions(
+    user: Annotated[User, Depends(current_user)],
+    store: Annotated[AccountStore, Depends(get_store)],
+) -> list[SessionSummaryOut]:
+    """The caller's started trips, most recent first, so one can be picked up again."""
+    now = now_utc()
+    started = [
+        session
+        for session in _repo(store).list_for_user(user.id)
+        if session.answers and (session.expires_at > now or session.saved_trip_id is not None)
+    ]
+    started.sort(key=lambda session: (session.updated_at, session.id), reverse=True)
+    summaries: list[SessionSummaryOut] = []
+    for session in started[:_LISTED_SESSIONS]:
+        answer = session.answers.get(QuestionId.TRIP_ESSENTIALS)
+        trip = answer.payload if answer is not None else None
+        essentials = trip if isinstance(trip, TripEssentialsPayload) else None
+        summaries.append(
+            SessionSummaryOut(
+                id=session.id,
+                status=session.status,
+                updated_at=session.updated_at,
+                origin=essentials.origin if essentials else None,
+                destination=essentials.destination if essentials else None,
+                start_date=essentials.start_date if essentials else None,
+                end_date=essentials.end_date if essentials else None,
+                answered=len(session.answers),
+                saved_trip_id=session.saved_trip_id,
+            )
+        )
+    return summaries
 
 
 @router.get("/sessions/{session_id}", response_model=SessionOut)
@@ -1174,7 +1228,8 @@ def session_job(
     else:
         status = state.to_status(session.planning_job_id)
     if (
-        status.status == "failed"
+        # Unanswered questions stop a confirmed plan too: reopen the review so it can be fixed.
+        status.status in ("failed", "needs_clarification")
         and session.status is PlanningSessionStatus.PLANNING
         and session.saved_trip_id is None  # a saved trip's session is retained, not failed
     ):
@@ -1186,7 +1241,11 @@ def session_job(
             | {
                 "status": PlanningSessionStatus.FAILED,
                 "planning_job_id": None,
-                "planning_error": status.error.message if status.error else "Planning failed.",
+                "planning_error": (
+                    status.error.message
+                    if status.error
+                    else " ".join(status.unresolved or []) or "Planning failed."
+                ),
                 "version": session.version + 1,
                 "updated_at": now_utc(),
             }
@@ -1344,6 +1403,7 @@ def refresh_confirmed_session_prose(
             report.trip_spec.destination_city, Path("catalogs")
         ),
         freshness=report.freshness,
+        kb=get_kb(),
     )
     refreshed = refreshed.model_copy(update={"travel_inventory": report.travel_inventory})
     _persist_edit(store, session, user, refreshed, report.travel_inventory.inventory_revision)

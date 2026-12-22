@@ -5,6 +5,7 @@ import type {
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
+  PlanOptionsOut,
   RecomputeRequest,
   RefreshProseRequest,
   RerunStatusOut,
@@ -29,6 +30,10 @@ import type {
   WelcomeStatusIn,
   WelcomeWindowReport,
 } from "@/lib/api";
+import { accountHandlers } from "./areas/account";
+import { advisorHandlers } from "./areas/advisor";
+import { tripsHandlers } from "./areas/trips";
+import { workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
 
 const SPEED_MULTIPLIER = 1;
@@ -911,7 +916,36 @@ export function acquisitionIncompleteTermsHandler() {
   });
 }
 
+const PLAN_OPTIONS: PlanOptionsOut = {
+  origins: [
+    { code: "DEL", name: "Delhi", country_code: "IN", airports: [], available: true, prices_available: true },
+    { code: "BOM", name: "Mumbai", country_code: "IN", airports: [], available: true, prices_available: true },
+  ],
+  destinations: [
+    { code: "SIN", name: "Singapore", country_code: "SG", airports: [], available: true, prices_available: true },
+    { code: "LON", name: "London", country_code: "GB", airports: ["LGW", "LHR"], available: true, prices_available: false },
+    { code: "PAR", name: "Paris", country_code: "FR", airports: ["CDG", "ORY"], available: false, prices_available: false },
+  ],
+  cards: [
+    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", is_eligible: true },
+    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", is_eligible: true },
+  ],
+  points_programs: [
+    { program_id: "voyager-prime", display_name: "Voyager Prime", needs_verification: true },
+  ],
+  min_nights: 3,
+  max_nights: 7,
+  max_travelers: 20,
+};
+
 export const handlers = [
+  ...accountHandlers,
+  ...tripsHandlers,
+  ...workspaceHandlers,
+  ...advisorHandlers,
+  http.get("*/planning/options", () => HttpResponse.json(PLAN_OPTIONS)),
+  http.get("*/planning/sessions", () => HttpResponse.json([])),
+
   http.post("*/auth/register", async ({ request }) => {
     const body = (await request.json()) as CredentialsIn;
     const user: UserOut = {

@@ -38,7 +38,7 @@ from accounts.store import (
     WalletIdempotencyConflictError,
 )
 from api.auth import current_user, get_store, now_utc, require_csrf
-from core.db import DB_PATH, KnowledgeBase, load_kb
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.models import UserWallet
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -54,7 +54,7 @@ def get_kb() -> KnowledgeBase:
     Declared here rather than imported from ``api.main`` because ``main``
     imports this router, and importing back would be circular.
     """
-    return load_kb(DB_PATH)
+    return load_seeded_kb(DB_PATH)
 
 
 MAX_WALLET_ENTRIES = 50

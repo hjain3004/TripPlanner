@@ -4509,6 +4509,38 @@ export type PaymentTimingIn = {
 export type PipelineStatus = 'needs_clarification' | 'ok' | 'error';
 
 /**
+ * PlaceOption
+ *
+ * A city a trip can start from or go to. ``airports`` are other codes that mean it.
+ */
+export type PlaceOption = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Country Code
+     */
+    country_code: string | null;
+    /**
+     * Airports
+     */
+    airports: Array<string>;
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Prices Available
+     */
+    prices_available: boolean;
+};
+
+/**
  * PlaceProviderDiagnostic
  */
 export type PlaceProviderDiagnostic = {
@@ -4639,6 +4671,40 @@ export type PlanJobStatus = {
     unresolved?: Array<string> | null;
     report?: FinalReport | null;
     error?: JobError | null;
+};
+
+/**
+ * PlanOptionsOut
+ */
+export type PlanOptionsOut = {
+    /**
+     * Origins
+     */
+    origins: Array<PlaceOption>;
+    /**
+     * Destinations
+     */
+    destinations: Array<PlaceOption>;
+    /**
+     * Cards
+     */
+    cards: Array<CardProductOut>;
+    /**
+     * Points Programs
+     */
+    points_programs: Array<PointsProgramOption>;
+    /**
+     * Min Nights
+     */
+    min_nights: number;
+    /**
+     * Max Nights
+     */
+    max_nights: number;
+    /**
+     * Max Travelers
+     */
+    max_travelers: number;
 };
 
 /**
@@ -4796,6 +4862,24 @@ export type PlanningSessionSnapshot = {
  * PlanningSessionStatus
  */
 export type PlanningSessionStatus = 'interviewing' | 'awaiting_assistant' | 'reviewing' | 'confirmed' | 'planning' | 'complete' | 'failed' | 'abandoned';
+
+/**
+ * PointsProgramOption
+ */
+export type PointsProgramOption = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+};
 
 /**
  * PooledTransferRequest
@@ -6502,6 +6586,47 @@ export type SessionOut = {
      * Question Catalog
      */
     question_catalog?: Array<QuestionOut>;
+};
+
+/**
+ * SessionSummaryOut
+ *
+ * Enough to recognise a trip and pick it up again; never the answers themselves.
+ */
+export type SessionSummaryOut = {
+    /**
+     * Id
+     */
+    id: string;
+    status: PlanningSessionStatus;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Origin
+     */
+    origin?: string | null;
+    /**
+     * Destination
+     */
+    destination?: string | null;
+    /**
+     * Start Date
+     */
+    start_date?: string | null;
+    /**
+     * End Date
+     */
+    end_date?: string | null;
+    /**
+     * Answered
+     */
+    answered: number;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
 };
 
 /**
@@ -8737,6 +8862,24 @@ export type RemovePreferencesPlanningPreferencesSectionDeleteResponses = {
 
 export type RemovePreferencesPlanningPreferencesSectionDeleteResponse = RemovePreferencesPlanningPreferencesSectionDeleteResponses[keyof RemovePreferencesPlanningPreferencesSectionDeleteResponses];
 
+export type ListSessionsPlanningSessionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/planning/sessions';
+};
+
+export type ListSessionsPlanningSessionsGetResponses = {
+    /**
+     * Response List Sessions Planning Sessions Get
+     *
+     * Successful Response
+     */
+    200: Array<SessionSummaryOut>;
+};
+
+export type ListSessionsPlanningSessionsGetResponse = ListSessionsPlanningSessionsGetResponses[keyof ListSessionsPlanningSessionsGetResponses];
+
 export type CreateSessionPlanningSessionsPostData = {
     body?: never;
     path?: never;
@@ -9145,6 +9288,22 @@ export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePos
 };
 
 export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponse = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses];
+
+export type PlanOptionsPlanningOptionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/planning/options';
+};
+
+export type PlanOptionsPlanningOptionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanOptionsOut;
+};
+
+export type PlanOptionsPlanningOptionsGetResponse = PlanOptionsPlanningOptionsGetResponses[keyof PlanOptionsPlanningOptionsGetResponses];
 
 export type GetCardProductsAccountCardProductsGetData = {
     body?: never;
