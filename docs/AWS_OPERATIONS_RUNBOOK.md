@@ -15,7 +15,7 @@ links to it rather than repeating it.
 
 - Placeholders: `<account-id>`, `<your-domain>`, `<owner>/<repo>`, `<instance-id>`, `<digest>`,
   `<STAMP>`, `<bucket>`, `<elastic-ip>`. Never write a real value into this repository.
-- Region: `us-east-1` unless stated.
+- Region: `us-east-2` unless stated.
 - **Secrets:** no command may print, persist, or commit a secret. Never run
   `aws ssm get-parameter --with-decryption` in a terminal or an SSM session. Never pass a secret as a
   command-line argument. Enter secret values in the AWS or Anthropic console.
@@ -32,6 +32,20 @@ links to it rather than repeating it.
 
 ## 1. Account bootstrap (D2)
 
+**The owner's account uses the new AWS experience, so most of this section does not apply.** Read on 2026-12-22 from
+AWS's [account guide](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html):
+
+- The project's region is `us-east-2` and cannot be changed. AWS refuses the server, buckets and topics elsewhere.
+- People sign in through the browser with `aws login --region us-east-2`; there are no access keys. AWS manages
+  their permissions, and an IAM administrator with a password cannot be created. Skip steps 1 and 4 below and the
+  guardrail attachment.
+- **Do not activate advanced features.** That permanently removes the option of a spend limit.
+- See the plan, credit and end date without changing anything: `aws freetier get-account-plan-state --region us-east-1`.
+- On the Paid plan, set a **spend limit** first (AWS Settings → Billing, minimum $20 a month). AWS pauses the project
+  when it is reached, and deletes the project's data if nobody acts within 90 days.
+
+The steps below are for an account opened through "Sign up for AWS (advanced)".
+
 Prerequisite: the human has chosen Profile P or F
 ([plan § 4](AWS_DEPLOYMENT_PLAN.md#4-spend-controls-and-account-profiles)) and, for P, recorded the
 approval and the accepted residual risk in `DEVIATIONS.md`.
@@ -44,7 +58,7 @@ approval and the accepted residual risk in `DEVIATIONS.md`.
    address the human monitors.
 4. **Administrator:** one IAM user with console access only, MFA required, no access keys, the AWS
    managed `AdministratorAccess` policy plus the guardrail deny policy (plan § 4.2).
-5. **Encryption:** in `us-east-1`, turn on EBS encryption by default.
+5. **Encryption:** in `us-east-2`, turn on EBS encryption by default.
 6. Profile P: redeem the promotional credit on the Billing console's Credits page. Profile F: note the
    plan end date shown on the Billing home page.
 
@@ -72,6 +86,8 @@ up to three times a day, so an alert can arrive hours after the spend. A budget 
 
 ## 3. Terraform state bootstrap (D2)
 
+`infra/terraform/setup.sh plan` does this section. The manual steps are kept for reference.
+
 1. Create the state bucket `<bucket>-tfstate` once, outside Terraform: Block Public Access on,
    versioning on, SSE-S3 default encryption, a policy that denies non-TLS requests and allows only the
    administrator.
@@ -82,7 +98,7 @@ terraform {
   backend "s3" {
     bucket       = "<bucket>-tfstate"
     key          = "tripwise/prod.tfstate"
-    region       = "us-east-1"
+    region       = "us-east-2"
     encrypt      = true
     use_lockfile = true
   }
@@ -281,8 +297,8 @@ scaling trigger (plan § 25).
 **Rotation (scheduled, or on any suspicion):**
 
 1. Create a new key in the Anthropic Console, in the TripWise workspace.
-2. Update `/tripwise/prod/anthropic_api_key` in the Parameter Store console.
-3. Redeploy the current digests (§ 9) so the stack reads the new value.
+2. Update `/tripwise/prod/env/ANTHROPIC_API_KEY` in the Parameter Store console.
+3. Deploy the current commit again (§ 9) so the stack reads the new value.
 4. Run one bounded live plan and confirm a new ledger row.
 5. Disable the old key in the Console.
 
@@ -291,17 +307,28 @@ switch (§ 17), then rotate. Compare the Console's usage page with the ledger fo
 
 **Verify:** the old key is no longer active in the Console; the ledger shows calls only after the redeploy.
 
-## 17. Anthropic kill switch
+## 17. Turning Claude on and off
 
-Two independent stops:
+**On** (needs the owner's approval to spend the credit): in the Parameter Store console, create `SecureString`
+parameters under `/tripwise/prod/env/`, then deploy the current commit (§ 9). `deploy/.env.example` lists the
+names: `TRIPWISE_LLM_PROVIDER` = `anthropic`, `ANTHROPIC_API_KEY`, the prepaid confirmation, and the five
+limits. The backend refuses to start if any is missing, and the deploy then rolls back. While the provider
+is set, the deploy also starts the relay in `deploy/compose.claude.yaml`, the backend's only way out, which
+reaches `api.anthropic.com` and nothing else.
 
-1. **Application:** set the LLM kill-switch flag (its name is fixed in L1) under the parameter path and
-   redeploy the current digests. LLM-backed routes return the typed degraded response (deterministic
-   planner plus template explanation).
-2. **Provider:** disable the API key in the Anthropic Console. With auto-reload off, a zero balance stops
-   calls the same way.
+**Off**, two independent ways:
 
-**Verify:** a test plan completes in degraded mode; the ledger shows no new rows.
+1. **Provider (immediate):** disable the API key in the Anthropic Console. With auto-reload off, a zero balance
+   stops calls the same way.
+2. **Application:** delete the `TRIPWISE_LLM_PROVIDER` parameter and deploy the current commit. The relay is
+   removed too, so the backend has no route out even if the key is still present.
+
+With Claude off, new plans fail with a clear "not configured" message. There is no degraded plan without a
+model today.
+
+**Verify (off):** `docker ps` on the host shows no `egress` container; the ledger shows no new rows.
+**Verify (on):** the `/tripwise/egress` log shows only `name="api.anthropic.com"`. Any other name is something
+in the backend trying to reach another site: treat it as § 21.
 
 ## 18. Disk pressure
 

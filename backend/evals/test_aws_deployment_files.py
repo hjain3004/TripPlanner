@@ -70,3 +70,18 @@ def test_backups_cover_accounts_and_the_claude_spend_ledger() -> None:
     for script in ("scripts/d1-backup.sh", "deploy/aws/backup-s3.sh"):
         text = (ROOT / script).read_text()
         assert "accounts.sqlite" in text and "llm_spend.sqlite3" in text, script
+
+
+def test_only_the_relay_gets_out_and_only_to_claude() -> None:
+    overlay = yaml.safe_load((ROOT / "deploy" / "compose.claude.yaml").read_text())
+    assert set(overlay["services"]["backend"]) == {"depends_on"}  # stays on the internal network
+    relay = overlay["services"]["egress"]
+    assert relay["networks"]["internal"]["aliases"] == ["api.anthropic.com"]
+    assert relay["read_only"] is True and relay["cap_drop"] == ["ALL"] and "ports" not in relay
+
+    base = yaml.safe_load((ROOT / "deploy" / "compose.yaml").read_text())
+    assert relay["image"] == base["services"]["proxy"]["image"]
+
+    conf = (ROOT / "deploy" / "egress" / "nginx.conf").read_text()
+    assert re.findall(r"[\w.-]+:443", conf) == ["api.anthropic.com:443"]
+    assert re.findall(r"proxy_pass\s+(\S+);", conf) == ["$destination"]

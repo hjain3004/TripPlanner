@@ -1,6 +1,6 @@
 # AWS deployment plan (planned — not provisioned)
 
-**Status:** PLANNED. No AWS account, resource, credential, domain, DNS record, certificate, or
+**Status:** PLANNED. The owner has an AWS account (§ 0). No AWS resource, credential, domain, DNS record, certificate, or
 Anthropic API key exists for this plan. Nothing in this document has been executed against AWS or
 Anthropic. It is not a production-readiness claim, and none of its phases has started.
 
@@ -21,11 +21,17 @@ The files for D2 and D3 now exist: [infra/terraform/](../infra/terraform/README.
 `deploy/compose.aws.yaml` and `.github/workflows/deploy-aws.yml`. **Nothing has been applied to AWS.** The rest
 of this document is the design as written on 2026-10-22, except where this list corrects it:
 
+- **The region is `us-east-2`, not `us-east-1`** as written below. The owner already has an account in the new AWS
+  experience, where a project's region is fixed ([runbook § 1](AWS_OPERATIONS_RUNBOOK.md#1-account-bootstrap-d2)).
+  Its Free plan is active with $100 of credit and ends on 2027-04-23 (read from AWS on 2026-12-22).
+- **The owner chose the Free account plan (Profile F)** on 2026-12-22. It cannot charge. At about $20 a month running
+  all the time, four months cost about $82, so the credit covers it. The account closes on the end date: export the
+  data before then ([runbook](AWS_OPERATIONS_RUNBOOK.md)). `infra/terraform/setup.sh` refuses a Paid account.
 - **The repository is public**, so its workflow logs are too. The deploy prints step names only (§ 14). It also
   means GitHub's required reviewers are available, which § 14 assumed they were not: use them.
 - **A native Claude client and a durable spend ledger exist** (§§ 2 and 22 say they do not). The ledger enforces
-  the lifetime limit, so it is backed up with the accounts (§ 13). The egress proxy (§ 19) is still not built, so
-  the deployed backend cannot reach Claude.
+  the lifetime limit, so it is backed up with the accounts (§ 13). The route to
+  Claude (§ 19) is a relay for one address instead of a general proxy: `deploy/compose.claude.yaml`.
 - **The place catalogs are not in the images.** They are installed on the data volume once (runbook § 8).
 - **No Elastic IP before D5.** An automatic address is free while staging is stopped.
 - **The smoke check creates no account**, because the API has no way to delete one.

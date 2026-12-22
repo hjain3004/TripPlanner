@@ -18,7 +18,7 @@ STAGING_DIR="$TRIPWISE_HOME/backup-staging"
 LOG_DIR="${TRIPWISE_LOG_DIR:-/var/log/tripwise}"
 CATALOGS_DIR="${TRIPWISE_HOST_CATALOGS_DIR:-$TRIPWISE_HOME/data/catalogs}"
 PROJECT="${COMPOSE_PROJECT:-tripwise-d1}"
-export AWS_REGION="${AWS_REGION:-us-east-1}"
+export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_DEFAULT_REGION="$AWS_REGION"
 
 mkdir -p "$STATE_DIR" "$RELEASES_DIR" "$STAGING_DIR" "$LOG_DIR"
@@ -36,6 +36,10 @@ release_compose() {
     TRIPWISE_CATALOGS_DIR="$(readlink -f "$CATALOGS_DIR/current")"
     export TRIPWISE_CATALOGS_DIR
     extra+=(-f "$dir/deploy/compose.catalogs.yaml")
+  fi
+  # Read on every call, so a rollback that puts the old configuration back also puts back its route.
+  if grep -qix "TRIPWISE_LLM_PROVIDER='anthropic'" "${TRIPWISE_APP_ENV_FILE:-$STATE_DIR/app.env}" 2>/dev/null; then
+    extra+=(-f "$dir/deploy/compose.claude.yaml")
   fi
   # An extra overlay lets a rehearsal replace the CloudWatch log driver; unset on the host.
   if [ -n "${TRIPWISE_EXTRA_COMPOSE_FILE:-}" ]; then extra+=(-f "$TRIPWISE_EXTRA_COMPOSE_FILE"); fi

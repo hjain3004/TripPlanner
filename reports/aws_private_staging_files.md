@@ -32,6 +32,22 @@ fix could not be deployed while the site was down.
 
 Terraform validates against the real AWS provider schema, and its guards run against a mocked provider.
 
+## Route to Claude
+
+Off unless Parameter Store configures the Claude provider. Rehearsed with a fake Claude server that had its
+own certificate; no real call was made.
+
+| Attempt from the backend | Result |
+|---|---|
+| The application's own Claude client, signed-in user, real `/plan` request | Reached the fake server; its error came back as a clear planning failure |
+| A server with an untrusted certificate | Refused by the client |
+| Another site by name or address, or another name through the relay | Blocked |
+| The instance's metadata address | Blocked |
+| Provider setting removed, then a deploy | Relay gone, no route out |
+
+The relay asks the VPC's own name server for the address; the rehearsal had to use Docker's, so that one line
+is unproven until it runs on AWS.
+
 ## Not proven
 
 - **Anything that needs AWS:** IAM policies, the first-boot script on Amazon Linux, CloudWatch, budgets, OIDC.
@@ -41,6 +57,6 @@ Terraform validates against the real AWS provider schema, and its guards run aga
 
 ## Still missing before the site is useful or public
 
-1. **Claude access (L1):** the backend has no route out. It needs the allowlisted egress proxy.
+1. **Claude access:** the route exists (below) but is off, and has never reached the real Claude.
 2. **Public readiness (D4):** sign-in screen, rate limits, and authentication on `/plan` and `/places/search`.
 3. **The public address (D5):** domain, CloudFront, certificates. Needs the owner's explicit approval.

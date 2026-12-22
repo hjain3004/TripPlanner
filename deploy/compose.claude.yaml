@@ -1,0 +1,46 @@
+# Adds the one outbound route the Claude client needs. deploy/aws/common.sh includes this file only
+# while Parameter Store sets TRIPWISE_LLM_PROVIDER to anthropic; without it the backend has no way out.
+#
+# The backend stays on the internal network. Only this relay has an outbound route, and it reaches
+# api.anthropic.com alone.
+services:
+  egress:
+    # Same image as the proxy in compose.yaml.
+    image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./egress/nginx.conf:/etc/nginx/nginx.conf:ro
+    pids_limit: 32
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "443"   # listen on 443 without any capability
+    networks:
+      egress: {}
+      internal:
+        aliases: [api.anthropic.com]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -w 2 127.0.0.1 8081 </dev/null | grep -q ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-us-east-2}
+        awslogs-group: /tripwise/egress
+        mode: non-blocking
+        max-buffer-size: 1m
+
+  backend:
+    depends_on:
+      egress:
+        condition: service_healthy
+
+networks:
+  egress: {}   # deliberately not internal

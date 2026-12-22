@@ -28,7 +28,7 @@ services:
     logging:
       driver: awslogs
       options: &log-options
-        awslogs-region: ${AWS_REGION:-us-east-1}
+        awslogs-region: ${AWS_REGION:-us-east-2}
         awslogs-group: /tripwise/backend
         # Never let a CloudWatch outage block the application; drop log lines instead.
         mode: non-blocking
