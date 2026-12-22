@@ -22,7 +22,7 @@
   channels: [direct_airline, direct_hotel]
   excluded_categories: []
   cap: { max_points: 250000, period: calendar_month, shared_cap_group: null }
-  valid_to: 2026-12-31
+  valid_to: null                   # no end date known; the former 2026-12-31 was a placeholder
   provenance:
     source_type: manual_curation
     last_verified: 2026-07-07

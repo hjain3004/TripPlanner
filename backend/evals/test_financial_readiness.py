@@ -18,6 +18,7 @@ from core.models import UserWallet
 from core.optimizer import optimize
 from core.optimizer.demo_data import demo_trip
 from evals.test_card_bank_cli import FEE, FX, Workspace, cli, extraction, js, rec, seed_hashes
+from ingestion.review_rows import SeedRowSource
 
 NOW = datetime(2026, 11, 6, 12, 0, tzinfo=UTC)
 
@@ -480,3 +481,13 @@ def test_a_scratch_apply_is_recorded_then_confirmed_then_rolled_back(
     # a rolled-back apply's evidence no longer counts
     after = fact_state(readiness(*data(ws), *seeds), "forex_markup_bp")
     assert after == "approved_not_applied"
+
+
+def test_atlas_travel_rate_continues_after_the_placeholder_expiry() -> None:
+    """Owner decision 2026-12-22: only the Atlas travel rule lost its unevidenced end date."""
+    rules = {row["id"]: row for row in SeedRowSource(SEEDS_DIR).table_rows("reward_rules")}
+    assert rules["atlas-travel"]["valid_to"] is None
+    assert rules["atlas-travel"]["provenance"]["needs_verification"] is True
+    assert all(
+        str(row["valid_to"]) == "2026-12-31" for key, row in rules.items() if key != "atlas-travel"
+    )
