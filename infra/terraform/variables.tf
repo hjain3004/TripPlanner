@@ -1,7 +1,7 @@
 variable "region" {
-  description = "The only region used."
+  description = "The only region used. A project in the new AWS experience can create resources in its own region only."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 variable "account_profile" {

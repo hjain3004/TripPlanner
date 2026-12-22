@@ -21,6 +21,10 @@ The files for D2 and D3 now exist: [infra/terraform/](../infra/terraform/README.
 `deploy/compose.aws.yaml` and `.github/workflows/deploy-aws.yml`. **Nothing has been applied to AWS.** The rest
 of this document is the design as written on 2026-10-22, except where this list corrects it:
 
+- **The region is `us-east-2`, not `us-east-1`** as written below. The owner already has an account in the new AWS
+  experience, where a project's region is fixed ([runbook § 1](AWS_OPERATIONS_RUNBOOK.md#1-account-bootstrap-d2)).
+  Its plan and credit are not confirmed yet. If it is on the Paid plan, AWS now offers a monthly spend limit that
+  pauses the project, which § 4 did not know about; using that plan still needs the owner's approval.
 - **The owner chose the Free account plan (Profile F)** on 2026-12-22. Its $100 sign-up credit does not cover the
   whole six-month schedule (about $111), so keep staging stopped when unused, or earn activity credits
   ([cost document § 3.2](AWS_COST_AND_CAPACITY.md#32-aws-credit-allocation-125-promotional-credit)). The six

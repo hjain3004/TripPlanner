@@ -32,7 +32,7 @@ services:
     logging:
       driver: awslogs
       options:
-        awslogs-region: ${AWS_REGION:-us-east-1}
+        awslogs-region: ${AWS_REGION:-us-east-2}
         awslogs-group: /tripwise/egress
         mode: non-blocking
         max-buffer-size: 1m

@@ -18,7 +18,7 @@ STAGING_DIR="$TRIPWISE_HOME/backup-staging"
 LOG_DIR="${TRIPWISE_LOG_DIR:-/var/log/tripwise}"
 CATALOGS_DIR="${TRIPWISE_HOST_CATALOGS_DIR:-$TRIPWISE_HOME/data/catalogs}"
 PROJECT="${COMPOSE_PROJECT:-tripwise-d1}"
-export AWS_REGION="${AWS_REGION:-us-east-1}"
+export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_DEFAULT_REGION="$AWS_REGION"
 
 mkdir -p "$STATE_DIR" "$RELEASES_DIR" "$STAGING_DIR" "$LOG_DIR"

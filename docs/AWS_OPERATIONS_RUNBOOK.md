@@ -15,7 +15,7 @@ links to it rather than repeating it.
 
 - Placeholders: `<account-id>`, `<your-domain>`, `<owner>/<repo>`, `<instance-id>`, `<digest>`,
   `<STAMP>`, `<bucket>`, `<elastic-ip>`. Never write a real value into this repository.
-- Region: `us-east-1` unless stated.
+- Region: `us-east-2` unless stated.
 - **Secrets:** no command may print, persist, or commit a secret. Never run
   `aws ssm get-parameter --with-decryption` in a terminal or an SSM session. Never pass a secret as a
   command-line argument. Enter secret values in the AWS or Anthropic console.
@@ -32,6 +32,20 @@ links to it rather than repeating it.
 
 ## 1. Account bootstrap (D2)
 
+**The owner's account uses the new AWS experience, so most of this section does not apply.** Read on 2026-12-22 from
+AWS's [account guide](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html):
+
+- The project's region is `us-east-2` and cannot be changed. AWS refuses the server, buckets and topics elsewhere.
+- People sign in through the browser with `aws login --region us-east-2`; there are no access keys. AWS manages
+  their permissions, and an IAM administrator with a password cannot be created. Skip steps 1 and 4 below and the
+  guardrail attachment.
+- **Do not activate advanced features.** That permanently removes the option of a spend limit.
+- See the plan, credit and end date without changing anything: `aws freetier get-account-plan-state --region us-east-1`.
+- On the Paid plan, set a **spend limit** first (AWS Settings → Billing, minimum $20 a month). AWS pauses the project
+  when it is reached, and deletes the project's data if nobody acts within 90 days.
+
+The steps below are for an account opened through "Sign up for AWS (advanced)".
+
 Prerequisite: the human has chosen Profile P or F
 ([plan § 4](AWS_DEPLOYMENT_PLAN.md#4-spend-controls-and-account-profiles)) and, for P, recorded the
 approval and the accepted residual risk in `DEVIATIONS.md`.
@@ -44,7 +58,7 @@ approval and the accepted residual risk in `DEVIATIONS.md`.
    address the human monitors.
 4. **Administrator:** one IAM user with console access only, MFA required, no access keys, the AWS
    managed `AdministratorAccess` policy plus the guardrail deny policy (plan § 4.2).
-5. **Encryption:** in `us-east-1`, turn on EBS encryption by default.
+5. **Encryption:** in `us-east-2`, turn on EBS encryption by default.
 6. Profile P: redeem the promotional credit on the Billing console's Credits page. Profile F: note the
    plan end date shown on the Billing home page.
 
@@ -82,7 +96,7 @@ terraform {
   backend "s3" {
     bucket       = "<bucket>-tfstate"
     key          = "tripwise/prod.tfstate"
-    region       = "us-east-1"
+    region       = "us-east-2"
     encrypt      = true
     use_lockfile = true
   }

@@ -7,7 +7,7 @@ and nothing here is a capacity promise.** L1 and D5 replace the estimates with m
 | | |
 |---|---|
 | Pricing research date | 2026-10-22 |
-| Region assumption | US East (N. Virginia), `us-east-1`; Anthropic default global routing |
+| Region assumption | US East (N. Virginia), `us-east-1`; Anthropic default global routing. **The project is in `us-east-2` (Ohio): recheck these prices there.** |
 | Month | 730 hours |
 | Labels | **Exact** = the rate is quoted for this region or globally · **Estimated** = AWS shows only an example rate, or the figure depends on an assumption stated beside it · **Free-Tier-dependent** = $0 only within an allowance · **Usage-dependent** = scales with traffic |
 

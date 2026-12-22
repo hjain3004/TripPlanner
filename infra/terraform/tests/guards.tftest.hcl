@@ -8,7 +8,7 @@ mock_provider "aws" {
     defaults = { account_id = "000000000000" }
   }
   mock_data "aws_availability_zones" {
-    defaults = { names = ["us-east-1a"] }
+    defaults = { names = ["us-east-2a"] }
   }
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::000000000000:role/mock" }
@@ -20,7 +20,7 @@ mock_provider "aws" {
     defaults = { arn = "arn:aws:iam::000000000000:oidc-provider/mock" }
   }
   mock_resource "aws_sns_topic" {
-    defaults = { arn = "arn:aws:sns:us-east-1:000000000000:mock" }
+    defaults = { arn = "arn:aws:sns:us-east-2:000000000000:mock" }
   }
 }
 

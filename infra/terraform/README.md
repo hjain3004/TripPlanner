@@ -36,7 +36,8 @@ releases.hashicorp.com and run `export TF_DATA_DIR=/tmp/tripwise-terraform` firs
 2. `terraform init -backend-config="bucket=<bucket>-tfstate"`, then `terraform plan -out=first.tfplan`.
    Read the plan, then `terraform apply first.tfplan`.
 3. Confirm the alert subscription from the email AWS sends.
-4. Attach the policy in the `guardrail_policy_arn` output to the administrator user.
+4. Attach the policy in the `guardrail_policy_arn` output to the administrator user (not possible, and not needed,
+   in the new AWS experience: AWS manages the owner's permissions).
 5. In GitHub, create the environment `production`, allow only `main`, add yourself as a required
    reviewer, and set its variable `AWS_DEPLOY_ROLE_ARN` from the `deploy_role_arn` output.
 6. Run the **Deploy to AWS** workflow from `main`.
