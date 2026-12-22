@@ -11,7 +11,7 @@ from gateway.catalog.cache import TileCacheManager
 from gateway.catalog.regions import get_region
 
 _DEFAULT_MANIFEST_DIR = Path(__file__).parent / "fixtures"
-_DEFAULT_RAW_DIR = Path(__file__).parent.parent.parent.parent / "raw_data"
+_DEFAULT_RAW_DIR = Path(__file__).parent.parent.parent / "raw_overture"
 _DEFAULT_CATALOG_ROOT = Path(__file__).parent.parent.parent / "catalogs"
 
 

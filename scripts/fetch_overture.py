@@ -50,13 +50,19 @@ COLUMNS = [
     "geometry",
     "confidence",
     "names.primary",
-    "names.common",
-    "addresses",
     "operating_status",
-    "basic_category",
     "taxonomy",
     "sources",
 ]
+# Top-level taxonomy groups a traveler could visit. Other named places are kept as a name and a
+# point only: the build counts how often the places around a sight mention it.
+VISITABLE = {
+    "food_and_drink",
+    "arts_and_entertainment",
+    "cultural_and_historic",
+    "geographic_entities",
+    "sports_and_recreation",
+}
 S3 = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
 
@@ -118,38 +124,36 @@ def place_files(client: httpx.Client, release: str) -> list[tuple[str, int]]:
     )
 
 
-def _slim(row: dict[str, Any], lon: float, lat: float) -> dict[str, Any]:
-    """The fields the catalog build uses, plus the per-record licence of each contributor."""
-    names = {"primary": (row["names"] or {}).get("primary")}
-    english = dict((row["names"] or {}).get("common") or []).get("en")
-    if english and english != names["primary"]:
-        names["en"] = english
-    address = (row["addresses"] or [{}])[0] or {}
-    slim = {
+def _slim(row: dict[str, Any], lon: float, lat: float) -> str | None:
+    """One canonical JSON line with the fields the catalog build uses, or None if unnamed."""
+    name = (row["names"] or {}).get("primary")
+    if not name:
+        return None
+    slim: dict[str, Any] = {
         "id": row["id"],
-        "names": names,
-        "taxonomy": row["taxonomy"],
-        "basic_category": row["basic_category"],
-        "geometry": {"lat": lat, "lon": lon},
-        "confidence": row["confidence"],
-        "operating_status": row["operating_status"],
-        "address": {k: address.get(k) for k in ("locality", "postcode", "region", "country")},
-        "sources": sorted(
-            {(s["dataset"] or "", s["license"] or "") for s in row["sources"] or []}
-        ),
+        "names": {"primary": name},
+        "geometry": {"lat": round(lat, 6), "lon": round(lon, 6)},
     }
-    return {k: v for k, v in slim.items() if v is not None}
+    hierarchy = (row["taxonomy"] or {}).get("hierarchy") or []
+    if hierarchy and hierarchy[0] in VISITABLE:
+        slim["taxonomy"] = hierarchy
+        slim["confidence"] = round(row["confidence"] or 0.0, 3)
+        slim["operating_status"] = row["operating_status"]
+        slim["sources"] = sorted(
+            {(s["dataset"] or "", s["license"] or "") for s in row["sources"] or []}
+        )
+    return json.dumps(slim, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _read_file(
     client: httpx.Client, key: str, size: int, boxes: dict[str, dict[str, float]]
-) -> dict[str, list[dict[str, Any]]]:
+) -> dict[str, list[tuple[str, str]]]:
     import pyarrow.parquet as pq
 
     parquet = pq.ParquetFile(RemoteFile(client, key, size), pre_buffer=True)
     meta = parquet.metadata
     column = {meta.schema.column(i).path: i for i in range(meta.num_columns)}
-    found: dict[str, list[dict[str, Any]]] = {region: [] for region in boxes}
+    found: dict[str, list[tuple[str, str]]] = {region: [] for region in boxes}
     for group in range(meta.num_row_groups):
         stats = {
             edge: meta.row_group(group).column(column[f"bbox.{edge}"]).statistics
@@ -181,18 +185,15 @@ def _read_file(
         columns = [name for name in COLUMNS if name != "geometry"]
         table = parquet.read_row_group(group, columns=columns).take([i[0] for i in inside])
         for row, (_, region, lon, lat) in zip(table.to_pylist(), inside, strict=True):
-            found[region].append(_slim(row, lon, lat))
+            line = _slim(row, lon, lat)
+            if line is not None:
+                found[region].append((row["id"], line))
     return found
 
 
-def write_extract(rows: Iterable[dict[str, Any]], path: Path) -> str:
-    """Write the canonical archive and return its SHA-256."""
-    ordered = sorted(rows, key=lambda row: str(row["id"]))
-    lines = (
-        json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        for row in ordered
-    )
-    body = "[" + ",\n".join(lines) + "]"
+def write_extract(rows: Iterable[tuple[str, str]], path: Path) -> str:
+    """Write (id, JSON line) rows as the canonical archive and return its SHA-256."""
+    body = "[" + ",\n".join(line for _, line in sorted(rows)) + "]"
     entry = zipfile.ZipInfo("places.json", date_time=(1980, 1, 1, 0, 0, 0))
     entry.create_system = 3
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -255,7 +256,7 @@ def main() -> int:
                 )
                 return 1
             print(f"reading {', '.join(boxes)} from Overture {release} ...", flush=True)
-            rows: dict[str, list[dict[str, Any]]] = {region: [] for region in boxes}
+            rows: dict[str, list[tuple[str, str]]] = {region: [] for region in boxes}
             with ThreadPoolExecutor(4) as pool:
                 for part in pool.map(lambda f: _read_file(client, *f, boxes), files):
                     for region, found in part.items():

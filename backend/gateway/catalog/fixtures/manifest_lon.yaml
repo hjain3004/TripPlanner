@@ -13,7 +13,7 @@ sources:
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 099ba216c014c4b49378f4a12177093cee30c60b4199ee287636b320af9e3a5b
+  checksum: fc4a9e23a37474fc81e253ef1cfbd8284db0e84e13a5dcbe900a901cdc54b0a1
   max_bytes: 200000000
   geographic_scope: GB-LND
   allowed_purpose: non-commercial student prototype
