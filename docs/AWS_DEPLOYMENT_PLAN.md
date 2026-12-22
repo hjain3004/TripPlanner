@@ -21,6 +21,11 @@ The files for D2 and D3 now exist: [infra/terraform/](../infra/terraform/README.
 `deploy/compose.aws.yaml` and `.github/workflows/deploy-aws.yml`. **Nothing has been applied to AWS.** The rest
 of this document is the design as written on 2026-10-22, except where this list corrects it:
 
+- **The owner chose the Free account plan (Profile F)** on 2026-12-22. Its $100 sign-up credit does not cover the
+  whole six-month schedule (about $111), so keep staging stopped when unused, or earn activity credits
+  ([cost document § 3.2](AWS_COST_AND_CAPACITY.md#32-aws-credit-allocation-125-promotional-credit)). The six
+  months start when the account is created. Two facts re-read on 2026-12-22 ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)):
+  anyone who has, or ever had, an AWS account is not eligible; activities now earn $20 each, for up to five.
 - **The repository is public**, so its workflow logs are too. The deploy prints step names only (§ 14). It also
   means GitHub's required reviewers are available, which § 14 assumed they were not: use them.
 - **A native Claude client and a durable spend ledger exist** (§§ 2 and 22 say they do not). The ledger enforces
