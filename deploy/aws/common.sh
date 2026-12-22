@@ -37,6 +37,10 @@ release_compose() {
     export TRIPWISE_CATALOGS_DIR
     extra+=(-f "$dir/deploy/compose.catalogs.yaml")
   fi
+  # Read on every call, so a rollback that puts the old configuration back also puts back its route.
+  if grep -qix "TRIPWISE_LLM_PROVIDER='anthropic'" "${TRIPWISE_APP_ENV_FILE:-$STATE_DIR/app.env}" 2>/dev/null; then
+    extra+=(-f "$dir/deploy/compose.claude.yaml")
+  fi
   # An extra overlay lets a rehearsal replace the CloudWatch log driver; unset on the host.
   if [ -n "${TRIPWISE_EXTRA_COMPOSE_FILE:-}" ]; then extra+=(-f "$TRIPWISE_EXTRA_COMPOSE_FILE"); fi
   docker compose -p "$PROJECT" --env-file "$state" \

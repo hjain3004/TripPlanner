@@ -24,8 +24,8 @@ of this document is the design as written on 2026-10-22, except where this list 
 - **The repository is public**, so its workflow logs are too. The deploy prints step names only (§ 14). It also
   means GitHub's required reviewers are available, which § 14 assumed they were not: use them.
 - **A native Claude client and a durable spend ledger exist** (§§ 2 and 22 say they do not). The ledger enforces
-  the lifetime limit, so it is backed up with the accounts (§ 13). The egress proxy (§ 19) is still not built, so
-  the deployed backend cannot reach Claude.
+  the lifetime limit, so it is backed up with the accounts (§ 13). The route to
+  Claude (§ 19) is a relay for one address instead of a general proxy: `deploy/compose.claude.yaml`.
 - **The place catalogs are not in the images.** They are installed on the data volume once (runbook § 8).
 - **No Elastic IP before D5.** An automatic address is free while staging is stopped.
 - **The smoke check creates no account**, because the API has no way to delete one.

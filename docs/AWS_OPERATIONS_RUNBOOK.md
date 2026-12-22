@@ -281,8 +281,8 @@ scaling trigger (plan § 25).
 **Rotation (scheduled, or on any suspicion):**
 
 1. Create a new key in the Anthropic Console, in the TripWise workspace.
-2. Update `/tripwise/prod/anthropic_api_key` in the Parameter Store console.
-3. Redeploy the current digests (§ 9) so the stack reads the new value.
+2. Update `/tripwise/prod/env/ANTHROPIC_API_KEY` in the Parameter Store console.
+3. Deploy the current commit again (§ 9) so the stack reads the new value.
 4. Run one bounded live plan and confirm a new ledger row.
 5. Disable the old key in the Console.
 
@@ -291,17 +291,28 @@ switch (§ 17), then rotate. Compare the Console's usage page with the ledger fo
 
 **Verify:** the old key is no longer active in the Console; the ledger shows calls only after the redeploy.
 
-## 17. Anthropic kill switch
+## 17. Turning Claude on and off
 
-Two independent stops:
+**On** (needs the owner's approval to spend the credit): in the Parameter Store console, create `SecureString`
+parameters under `/tripwise/prod/env/`, then deploy the current commit (§ 9). `deploy/.env.example` lists the
+names: `TRIPWISE_LLM_PROVIDER` = `anthropic`, `ANTHROPIC_API_KEY`, the prepaid confirmation, and the five
+limits. The backend refuses to start if any is missing, and the deploy then rolls back. While the provider
+is set, the deploy also starts the relay in `deploy/compose.claude.yaml`, the backend's only way out, which
+reaches `api.anthropic.com` and nothing else.
 
-1. **Application:** set the LLM kill-switch flag (its name is fixed in L1) under the parameter path and
-   redeploy the current digests. LLM-backed routes return the typed degraded response (deterministic
-   planner plus template explanation).
-2. **Provider:** disable the API key in the Anthropic Console. With auto-reload off, a zero balance stops
-   calls the same way.
+**Off**, two independent ways:
 
-**Verify:** a test plan completes in degraded mode; the ledger shows no new rows.
+1. **Provider (immediate):** disable the API key in the Anthropic Console. With auto-reload off, a zero balance
+   stops calls the same way.
+2. **Application:** delete the `TRIPWISE_LLM_PROVIDER` parameter and deploy the current commit. The relay is
+   removed too, so the backend has no route out even if the key is still present.
+
+With Claude off, new plans fail with a clear "not configured" message. There is no degraded plan without a
+model today.
+
+**Verify (off):** `docker ps` on the host shows no `egress` container; the ledger shows no new rows.
+**Verify (on):** the `/tripwise/egress` log shows only `name="api.anthropic.com"`. Any other name is something
+in the backend trying to reach another site: treat it as § 21.
 
 ## 18. Disk pressure
 

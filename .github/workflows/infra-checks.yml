@@ -47,4 +47,4 @@ jobs:
           TRIPWISE_BACKEND_IMAGE: example/backend@sha256:0000000000000000000000000000000000000000000000000000000000000000
           TRIPWISE_FRONTEND_IMAGE: example/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000000
           TRIPWISE_APP_ENV_FILE: /dev/null
-        run: docker compose -f deploy/compose.yaml -f deploy/compose.aws.yaml config --quiet
+        run: docker compose -f deploy/compose.yaml -f deploy/compose.aws.yaml -f deploy/compose.claude.yaml config --quiet
