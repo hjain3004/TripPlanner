@@ -9,6 +9,8 @@ interface VerdictHeaderProps {
   destination: string;
   days: number;
   confidence?: number;
+  /** Inside a page that already has its own h1. */
+  embedded?: boolean;
 }
 
 function confidenceLabel(score?: number): string {
@@ -18,15 +20,16 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, confidence, embedded = false }: VerdictHeaderProps) {
   useReducedMotionSafe();
+  const Heading = embedded ? "h2" : "h1";
 
   return (
     <div className="text-center py-12 border-b-2 border-border" data-motion="verdict">
-      <h1 className="font-display display-hero text-h1 mb-4">
+      <Heading className={embedded ? "text-[24px] font-semibold mb-4" : "font-display display-hero text-h1 mb-4"}>
         Your {days}-day {destination} plan
-      </h1>
-      <div className="flex flex-wrap justify-center gap-8 text-sm">
+      </Heading>
+      {totals.gross_minor === 0 ? <p className="text-sm text-text">No prices for this trip yet</p> : <div className="flex flex-wrap justify-center gap-8 text-sm">
         <div>
           <span className="block text-xs text-text-muted">Gross cost</span>
           <span className="block text-2xl font-ui tabular-nums">
@@ -45,7 +48,7 @@ export function VerdictHeader({ totals, destination, days, confidence }: Verdict
             <CountUp valueMinor={totals.gross_minor - totals.effective_cost_minor} />
           </span>
         </div>
-      </div>
+      </div>}
       {confidence != null && (
         <p className="text-xs text-text-muted mt-2">
           Confidence: <span className="font-medium">{confidenceLabel(confidence)}</span>

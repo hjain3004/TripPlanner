@@ -75,9 +75,12 @@ interface ItineraryTimelineProps {
       | ({ op: "replace_item" } & ReplaceItem)
   ) => void;
   isRecomputing?: boolean;
+  /** Show the days without any way to change them. */
+  readOnly?: boolean;
 }
 
 interface SortableTimelineItemProps {
+  readOnly?: boolean;
   item: ItineraryItemOutput;
   dayIndex: number;
   itemIndex: number;
@@ -94,6 +97,7 @@ interface SortableTimelineItemProps {
 }
 
 function SortableTimelineItem({
+  readOnly = false,
   item,
   dayIndex,
   itemIndex,
@@ -110,7 +114,7 @@ function SortableTimelineItem({
 }: SortableTimelineItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `${dayIndex}:${item.poi_id}`,
-    disabled: isRecomputing,
+    disabled: isRecomputing || readOnly,
   });
 
   const style = {
@@ -141,7 +145,7 @@ function SortableTimelineItem({
 
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-          <button
+          {!readOnly && <button
             type="button"
             {...attributes}
             {...listeners}
@@ -151,7 +155,7 @@ function SortableTimelineItem({
             title="Drag to reorder"
           >
             <GripVertical className="w-4 h-4" />
-          </button>
+          </button>}
 
           <span className="text-text font-medium text-sm truncate">{item.name || item.poi_id}</span>
 
@@ -175,7 +179,7 @@ function SortableTimelineItem({
           )}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 ml-auto flex-wrap">
+        {!readOnly && <div className="flex items-center gap-1 shrink-0 ml-auto flex-wrap">
           {itemIndex > 0 && (
             <button
               type="button"
@@ -249,7 +253,7 @@ function SortableTimelineItem({
           >
             <Trash2 className="w-4 h-4" />
           </button>
-        </div>
+        </div>}
       </div>
 
       {isPayable && assignment && (
@@ -302,6 +306,7 @@ export function ItineraryTimeline({
   destination = "SIN",
   onEdit,
   isRecomputing,
+  readOnly = false,
 }: ItineraryTimelineProps) {
   const dndContextId = useId();
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -539,6 +544,7 @@ export function ItineraryTimeline({
                               totalItemsInDay={day.items?.length ?? 0}
                               assignment={assignment}
                               isRecomputing={isRecomputing}
+                              readOnly={readOnly}
                               onMoveWithinDay={handleMoveWithinDay}
                               onMoveBetweenDays={handleMoveBetweenDays}
                               onRemove={handleRemove}
