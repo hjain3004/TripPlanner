@@ -1,0 +1,41 @@
+/* Scoped to the full-screen globe and Japan film. */
+.journey {
+  --jr-ink: #263437;
+  --jr-paper: #fffdfa;
+  --jr-page: #f6f2ea;
+  --jr-accent: #a83e32;
+  --jr-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --jr-stage: #3c7fc4;
+  --jr-paper-glass: rgba(255, 253, 250, 0.86);
+  --jr-button-text: #fff;
+  --jr-button-hover: #8c3127;
+  --jr-pin: #ffb547;
+  --jr-pin-muted: #c9ced6;
+  --jr-track: #ffd68c;
+  --jr-control-radius: 8px;
+  --jr-control-shadow: 0 4px 18px rgb(20 30 50 / 12%);
+  --jr-on-globe: #fff;
+  --jr-on-globe-shadow: 0 2px 22px rgb(6 30 70 / 55%), 0 1px 3px rgb(6 30 70 / 45%);
+  --jr-press: 160ms;
+  --jr-intro: 420ms;
+  --jr-ticket: 620ms;
+  /* The words beside the bill (room3d preview). */
+  --jr-cue-ink: #2b2018;
+  --jr-cue-halo: rgb(255 226 176 / 70%);
+  --jr-cue-hover: 180ms;
+  --jr-cue-in: 600ms;
+  --jr-cue-wait: 500ms;
+  --jr-ticket-land: 130ms;
+  /* The live 3D city: sky, haze, and the plain test blocks. */
+  --jr-city-haze: #d5e2ef;
+  --jr-city-sky: #4c8fdc;
+  --jr-city-glow: #ffe3c0;
+  --jr-block: #dedad2;
+  --jr-block-ground: #c9c6bf;
+  --jr-block-garden: #7f9c69;
+  --jr-block-sun: #ffe2bd;
+  --jr-block-shade: #a99f90;
+}
+
+.control, .pins button span { border-radius: var(--jr-control-radius); }
+.dot, .pins button::before { border-radius: var(--radius-full); }

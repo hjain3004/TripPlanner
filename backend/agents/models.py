@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from agents.japan_sample_contract import JapanSampleContext
 from core.models import (
     CostedTrip,
     OptimizerResult,
@@ -145,6 +146,7 @@ class FinalReport(BaseModel):
     optimizer_result: OptimizerResult
     budget_totals: BudgetTotals
     payment_strategy: list[PaymentStrategyRow]
+    japan_sample: JapanSampleContext | None = None
     transfer_advice: TransferAdvice | None = None
     booking_checklist: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)

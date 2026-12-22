@@ -753,6 +753,16 @@
             "type": "array",
             "title": "Payment Strategy"
           },
+          "japan_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JapanSampleContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "transfer_advice": {
             "anyOf": [
               {
@@ -1182,6 +1192,144 @@
           "poi_id"
         ],
         "title": "ItineraryItem"
+      },
+      "JapanFactEvidence": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sample_price",
+              "card",
+              "earning_rule",
+              "valuation",
+              "offer",
+              "forex"
+            ],
+            "title": "Kind"
+          },
+          "fact_id": {
+            "type": "string",
+            "title": "Fact Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "fact_id",
+          "description",
+          "provenance"
+        ],
+        "title": "JapanFactEvidence"
+      },
+      "JapanSampleContext": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "wallet_card_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Wallet Card Ids"
+          },
+          "optimization_objective": {
+            "type": "string",
+            "title": "Optimization Objective"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/JapanSampleStop"
+            },
+            "type": "array",
+            "title": "Stops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "wallet_card_ids",
+          "optimization_objective",
+          "currency",
+          "stops"
+        ],
+        "title": "JapanSampleContext"
+      },
+      "JapanSampleStop": {
+        "properties": {
+          "stop_id": {
+            "type": "string",
+            "title": "Stop Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "itinerary_poi_id": {
+            "type": "string",
+            "title": "Itinerary Poi Id"
+          },
+          "payment_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Line Id"
+          },
+          "payment_state": {
+            "type": "string",
+            "enum": [
+              "payable",
+              "included",
+              "free",
+              "cash_only",
+              "guidance_unavailable"
+            ],
+            "title": "Payment State"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/JapanFactEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop_id",
+          "date",
+          "title",
+          "place",
+          "itinerary_poi_id",
+          "payment_state"
+        ],
+        "title": "JapanSampleStop"
       },
       "JobError": {
         "properties": {

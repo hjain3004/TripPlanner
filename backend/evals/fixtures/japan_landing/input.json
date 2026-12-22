@@ -1,0 +1,113 @@
+{
+  "label": "Illustrative Japan demonstration — sample prices, not live quotes",
+  "booking_date": "2026-12-16",
+  "start_date": "2026-12-20",
+  "end_date": "2026-12-24",
+  "currency": "INR",
+  "wallet_card_ids": [
+    "hdfc-infinia",
+    "axis-atlas"
+  ],
+  "objective": "max_savings",
+  "stops": [
+    {
+      "id": "japan-flight",
+      "date": "2026-12-20",
+      "title": "Fly from Delhi to Tokyo",
+      "place": "Tokyo",
+      "payment": {
+        "id": "japan:flight",
+        "label": "Illustrative return flight for two",
+        "category": "flights",
+        "amount_minor": 8200000,
+        "channels": [
+          "direct_airline",
+          "bank_portal"
+        ]
+      }
+    },
+    {
+      "id": "tokyo-stay",
+      "date": "2026-12-20",
+      "title": "Check in for four nights",
+      "place": "Tokyo",
+      "payment": {
+        "id": "japan:stay",
+        "label": "Illustrative four-night stay total",
+        "category": "hotels",
+        "amount_minor": 6400000,
+        "channels": [
+          "direct_hotel",
+          "bank_portal"
+        ]
+      }
+    },
+    {
+      "id": "tokyo-dining",
+      "date": "2026-12-21",
+      "title": "Dinner in Tokyo",
+      "place": "Tokyo",
+      "payment": {
+        "id": "japan:dining-tokyo",
+        "label": "Illustrative Tokyo dining",
+        "category": "dining",
+        "amount_minor": 600000,
+        "channels": [
+          "pos_abroad"
+        ]
+      }
+    },
+    {
+      "id": "kawaguchiko-transit",
+      "date": "2026-12-22",
+      "title": "Travel to Lake Kawaguchiko",
+      "place": "Tokyo to Kawaguchiko",
+      "payment": {
+        "id": "japan:transit",
+        "label": "Illustrative local transport for two",
+        "category": "transit",
+        "amount_minor": 900000,
+        "channels": [
+          "pos_abroad"
+        ]
+      }
+    },
+    {
+      "id": "kawaguchiko-lakeshore",
+      "date": "2026-12-22",
+      "title": "Walk by the lakeshore",
+      "place": "Lake Kawaguchiko",
+      "payment": null
+    },
+    {
+      "id": "kawaguchiko-dining",
+      "date": "2026-12-22",
+      "title": "Dinner near the lake",
+      "place": "Lake Kawaguchiko",
+      "payment": {
+        "id": "japan:dining-lake",
+        "label": "Illustrative Kawaguchiko dining",
+        "category": "dining",
+        "amount_minor": 500000,
+        "channels": [
+          "pos_abroad"
+        ]
+      }
+    },
+    {
+      "id": "tokyo-final-walk",
+      "date": "2026-12-23",
+      "title": "Explore Tokyo on foot",
+      "place": "Tokyo",
+      "payment": null
+    },
+    {
+      "id": "japan-return",
+      "date": "2026-12-24",
+      "title": "Return from Tokyo to Delhi",
+      "place": "Tokyo to Delhi",
+      "payment": null,
+      "included_in": "japan:flight"
+    }
+  ]
+}
