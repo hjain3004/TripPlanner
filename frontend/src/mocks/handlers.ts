@@ -641,6 +641,11 @@ function sessionFailure(sessionId: string) {
   }
 }
 
+function mswCost(report: Record<string, unknown>): RevisionOut["cost"] {
+  const { budget_totals, costed_trip } = report as unknown as FinalReport;
+  return { effective_cost_minor: budget_totals.effective_cost_minor, currency: costed_trip.home_currency ?? "INR" };
+}
+
 function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
   return {
     revision: n,
@@ -648,6 +653,7 @@ function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
     trace_id: `msw-trace-${n}`,
     schema_version: "1",
     is_current_schema: true,
+    cost: mswCost(report),
     report,
   };
 }
@@ -664,6 +670,7 @@ function refreshSummary(record: MswTripRecord): void {
     revision_count: record.revisions.length,
     latest_revision: latest.revision,
     latest_computed_at: latest.computed_at,
+    latest_cost: latest.cost,
   };
 }
 
@@ -676,6 +683,7 @@ function mswTripDetail(record: MswTripRecord): TripDetailOut {
       trace_id: r.trace_id,
       schema_version: r.schema_version,
       is_current_schema: r.is_current_schema,
+      cost: r.cost,
     })),
   };
 }
@@ -1500,6 +1508,7 @@ export const handlers = [
         revision_count: 1,
         latest_revision: 1,
         latest_computed_at: revision.computed_at,
+        latest_cost: revision.cost,
       },
       revisions: [revision],
       sessionId: body.session_id,

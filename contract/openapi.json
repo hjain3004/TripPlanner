@@ -7711,6 +7711,17 @@
             ],
             "title": "Planning Error"
           },
+          "saved_trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Trip Id"
+          },
           "question_catalog": {
             "items": {
               "$ref": "#/components/schemas/QuestionOut"
@@ -10115,6 +10126,26 @@
           "has_constraints"
         ],
         "title": "HardConstraintsPayload"
+      },
+      "HeadlineCostOut": {
+        "properties": {
+          "effective_cost_minor": {
+            "type": "integer",
+            "title": "Effective Cost Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "effective_cost_minor",
+          "currency"
+        ],
+        "title": "HeadlineCostOut",
+        "description": "The effective cost a stored report states, copied from it and never recomputed."
       },
       "HeldCardPointsConfig": {
         "properties": {
@@ -16047,6 +16078,16 @@
             "type": "boolean",
             "title": "Is Current Schema"
           },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "report": {
             "additionalProperties": true,
             "type": "object",
@@ -16087,6 +16128,16 @@
           "is_current_schema": {
             "type": "boolean",
             "title": "Is Current Schema"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -16848,6 +16899,17 @@
               }
             ],
             "title": "Planning Error"
+          },
+          "saved_trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Trip Id"
           },
           "question_catalog": {
             "items": {
@@ -18291,6 +18353,16 @@
             "type": "string",
             "title": "Latest Computed At"
           },
+          "latest_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "revisions": {
             "items": {
               "$ref": "#/components/schemas/RevisionSummaryOut"
@@ -18783,6 +18855,16 @@
           "latest_computed_at": {
             "type": "string",
             "title": "Latest Computed At"
+          },
+          "latest_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadlineCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

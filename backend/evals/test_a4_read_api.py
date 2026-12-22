@@ -117,7 +117,14 @@ def test_the_list_is_summaries_newest_first_without_report_bodies(
         "revision_count",
         "latest_revision",
         "latest_computed_at",
+        "latest_cost",
     }
+    stored = second["revision"]["report"]
+    assert items[0]["latest_cost"] == {
+        "effective_cost_minor": stored["budget_totals"]["effective_cost_minor"],
+        "currency": stored["costed_trip"]["home_currency"],
+    }
+    assert second["trip"]["latest_cost"] == items[0]["latest_cost"]
     assert items[0]["title"] == "Second trip"
     assert items[0]["revision_count"] == items[0]["latest_revision"] == 1
     assert "report" not in listing.text
@@ -166,9 +173,41 @@ def test_trip_detail_lists_revision_summaries(
         "trace_id",
         "schema_version",
         "is_current_schema",
+        "cost",
     }
     assert body["revisions"][0]["is_current_schema"] is True
     assert "report" not in detail.text
+
+
+@pytest.mark.parametrize(
+    "report_json",
+    [
+        "{}",
+        '{"budget_totals": {"effective_cost_minor": 5}}',
+        '{"budget_totals": null}',
+        '{"budget_totals": {"effective_cost_minor": 0, "gross_minor": 0},'
+        ' "costed_trip": {"home_currency": "INR"}}',
+    ],
+)
+def test_a_stored_report_without_a_readable_cost_lists_it_as_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, report_json: str
+) -> None:
+    client, store, _kit, _session, created = _saved(tmp_path, monkeypatch)
+    trip_id = created["trip"]["id"]
+    user_id = client.get("/auth/me").json()["id"]
+    store.add_revision(
+        user_id=user_id,
+        trip_id=trip_id,
+        trace_id="older",
+        report_json=report_json,
+        now=datetime.now(UTC),
+    )
+
+    listing = client.get("/account/trips").json()
+    revisions = client.get(f"/account/trips/{trip_id}").json()["revisions"]
+
+    assert listing[0]["latest_cost"] is None
+    assert revisions[0]["cost"] is not None and revisions[1]["cost"] is None
 
 
 # --- one revision, verbatim ----------------------------------------------------------- #

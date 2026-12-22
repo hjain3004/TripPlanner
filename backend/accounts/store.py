@@ -230,6 +230,33 @@ def trip_event_fingerprint(
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+_COST_PATH = "$.budget_totals.effective_cost_minor"
+_GROSS_PATH = "$.budget_totals.gross_minor"
+_CURRENCY_PATH = "$.costed_trip.home_currency"
+
+
+def _checked_cost(
+    cost: object, gross: object, currency: object
+) -> tuple[int | None, str | None]:
+    """The amount with its currency, or nothing. A zero gross means no line had a price,
+    so the zero effective cost beside it is "unknown", not "free"."""
+    if type(cost) is int and type(gross) is int and gross > 0 and isinstance(currency, str):
+        return cost, currency
+    return None, None
+
+
+def _headline_cost(report_json: str) -> tuple[int | None, str | None]:
+    try:
+        report = json.loads(report_json)
+        return _checked_cost(
+            report["budget_totals"]["effective_cost_minor"],
+            report["budget_totals"]["gross_minor"],
+            report["costed_trip"]["home_currency"],
+        )
+    except (ValueError, KeyError, TypeError):
+        return None, None
+
+
 @dataclass(frozen=True)
 class RevisionMeta:
     """A revision without its report: what a list or detail view needs."""
@@ -238,14 +265,21 @@ class RevisionMeta:
     trace_id: str
     schema_version: str
     created_at: datetime
+    # The headline figure exactly as the stored report states it; both ``None`` when the
+    # report carries none or priced nothing. Never recomputed or defaulted to zero.
+    effective_cost_minor: int | None = None
+    currency: str | None = None
 
     @classmethod
     def of(cls, revision: TripRevision) -> RevisionMeta:
+        cost, currency = _headline_cost(revision.report_json)
         return cls(
             revision=revision.revision,
             trace_id=revision.trace_id,
             schema_version=revision.schema_version,
             created_at=revision.created_at,
+            effective_cost_minor=cost,
+            currency=currency,
         )
 
 
@@ -1525,6 +1559,7 @@ class AccountStore:
         """
         if not trip_ids:
             return {}
+        report = func.json_extract(TripRevisionRow.payload, "$.report_json")
         rows = session.execute(
             select(
                 TripRevisionRow.trip_id,
@@ -1532,16 +1567,22 @@ class AccountStore:
                 func.json_extract(TripRevisionRow.payload, "$.trace_id"),
                 func.json_extract(TripRevisionRow.payload, "$.schema_version"),
                 func.json_extract(TripRevisionRow.payload, "$.created_at"),
+                func.json_extract(report, _COST_PATH),
+                func.json_extract(report, _GROSS_PATH),
+                func.json_extract(report, _CURRENCY_PATH),
             ).where(TripRevisionRow.trip_id.in_(trip_ids))
         ).all()
         grouped: dict[str, list[RevisionMeta]] = {trip_id: [] for trip_id in trip_ids}
-        for trip_id, number, trace_id, schema_version, created_at in rows:
+        for trip_id, number, trace_id, schema_version, created_at, cost, gross, currency in rows:
+            effective_cost_minor, home_currency = _checked_cost(cost, gross, currency)
             grouped[trip_id].append(
                 RevisionMeta(
                     revision=int(number),
                     trace_id=str(trace_id),
                     schema_version=str(schema_version),
                     created_at=datetime.fromisoformat(str(created_at)),
+                    effective_cost_minor=effective_cost_minor,
+                    currency=home_currency,
                 )
             )
         for metas in grouped.values():

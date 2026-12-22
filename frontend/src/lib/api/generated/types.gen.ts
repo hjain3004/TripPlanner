@@ -1640,6 +1640,10 @@ export type ConfirmOut = {
      */
     planning_error?: string | null;
     /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+    /**
      * Question Catalog
      */
     question_catalog?: Array<QuestionOut>;
@@ -2825,6 +2829,22 @@ export type HardConstraintsPayload = {
      * Immovable Events
      */
     immovable_events?: Array<string>;
+};
+
+/**
+ * HeadlineCostOut
+ *
+ * The effective cost a stored report states, copied from it and never recomputed.
+ */
+export type HeadlineCostOut = {
+    /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
 };
 
 /**
@@ -6118,6 +6138,7 @@ export type RevisionOut = {
      * Is Current Schema
      */
     is_current_schema: boolean;
+    cost?: HeadlineCostOut | null;
     /**
      * Report
      */
@@ -6150,6 +6171,7 @@ export type RevisionSummaryOut = {
      * Is Current Schema
      */
     is_current_schema: boolean;
+    cost?: HeadlineCostOut | null;
 };
 
 /**
@@ -6582,6 +6604,10 @@ export type SessionOut = {
      * Planning Error
      */
     planning_error?: string | null;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
     /**
      * Question Catalog
      */
@@ -7364,6 +7390,7 @@ export type TripDetailOut = {
      * Latest Computed At
      */
     latest_computed_at: string;
+    latest_cost?: HeadlineCostOut | null;
     /**
      * Revisions
      */
@@ -7673,6 +7700,7 @@ export type TripSummaryOut = {
      * Latest Computed At
      */
     latest_computed_at: string;
+    latest_cost?: HeadlineCostOut | null;
 };
 
 /**

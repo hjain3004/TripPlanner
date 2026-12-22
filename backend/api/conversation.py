@@ -307,6 +307,8 @@ class SessionOut(BaseModel):
     brief: TripBrief | None = None
     planning_job_id: str | None = None
     planning_error: str | None = None
+    # The saved trip this session's plan was stored as, so a reloaded page knows it is saved.
+    saved_trip_id: str | None = None
     question_catalog: list[QuestionOut] = Field(default_factory=list)
 
 
@@ -503,6 +505,7 @@ def _session_out(session: PlanningSession) -> SessionOut:
         brief=brief,
         planning_job_id=session.planning_job_id,
         planning_error=session.planning_error,
+        saved_trip_id=session.saved_trip_id,
         question_catalog=catalog,
     )
 
