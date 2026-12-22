@@ -25,8 +25,7 @@ ENV NEXT_PUBLIC_API_MODE=${NEXT_PUBLIC_API_MODE} \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Note: next/font downloads and self-hosts the Google fonts at build time, so the BUILD
-# (not the runtime container) needs outbound network access.
+# Fonts are bundled (src/fonts), so this step needs no outbound network access.
 RUN npm run build
 
 FROM ${NODE_IMAGE} AS runtime
