@@ -7,6 +7,11 @@ locals {
       limit  = 1, unit = "MONTHLY", after_credits = true
       alerts = [{ type = "ACTUAL", kind = "ABSOLUTE_VALUE", at = 0.01 }]
     }
+    # The fast one. The planned setup uses about $0.70 a day; $2 means something unplanned is running.
+    tripwise-daily-usage = {
+      limit  = 2, unit = "DAILY", after_credits = false
+      alerts = [{ type = "ACTUAL", kind = "PERCENTAGE", at = 100 }]
+    }
     tripwise-monthly-usage = {
       limit  = var.monthly_budget_usd, unit = "MONTHLY", after_credits = false
       alerts = [{ type = "FORECASTED", kind = "PERCENTAGE", at = 100 }]
