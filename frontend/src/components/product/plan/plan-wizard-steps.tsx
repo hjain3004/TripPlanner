@@ -1,191 +1,242 @@
 "use client";
 
-import { useState } from "react";
-import { Alert } from "@/components/ui/alert";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CityPicker } from "@/components/product/plan/city-picker";
+import type { PlanOptionsOut, UserWallet } from "@/lib/api";
+import { addDays, formatDay, nightsBetween, today } from "@/lib/plan/dates";
+import { placeName } from "@/lib/plan/places";
 import type { WizardData } from "@/lib/wizard/types";
+import type { BasicsErrors } from "@/lib/wizard/validate";
+import { cn } from "@/lib/utils";
 
-export const STEPS = [
-  { num: 1, label: "Trip basics" },
-  { num: 2, label: "Wallet" },
-  { num: 3, label: "Preferences" },
-  { num: 4, label: "Review" },
-  { num: 5, label: "Submit" },
-];
+export const STEPS = ["Trip", "Cards", "Preferences", "Review"] as const;
 
-export function StepTripBasics({ wizard, update }: { wizard: WizardData; update: (p: Partial<WizardData>) => void }) {
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="origin">Origin</Label>
-          <Input id="origin" placeholder="e.g. DEL" value={wizard.origin} onChange={(e) => update({ origin: e.target.value })} aria-label="Origin airport code" />
-        </div>
-        <div>
-          <Label htmlFor="destination">Destination</Label>
-          <Input id="destination" placeholder="e.g. SIN" value={wizard.destination} onChange={(e) => update({ destination: e.target.value })} aria-label="Destination airport code" />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="start-date">Start date</Label>
-          <Input id="start-date" type="date" value={wizard.startDate} onChange={(e) => update({ startDate: e.target.value })} aria-label="Trip start date" />
-        </div>
-        <div>
-          <Label htmlFor="end-date">End date</Label>
-          <Input id="end-date" type="date" value={wizard.endDate} onChange={(e) => update({ endDate: e.target.value })} aria-label="Trip end date" />
-        </div>
-      </div>
-      <div>
-        <Label htmlFor="travelers">Travelers</Label>
-        <Input id="travelers" type="number" min={1} max={9} value={String(wizard.travelers)} onChange={(e) => update({ travelers: Math.max(1, parseInt(e.target.value) || 1) })} aria-label="Number of travelers" />
-      </div>
-    </div>
-  );
+type Update = (patch: Partial<WizardData>) => void;
+
+/** The signed-in visitor's saved cards; `null` means nobody is signed in. */
+export type SavedWallet =
+  | { state: "loading" }
+  | { state: "error"; retry: () => void }
+  | { state: "ready"; wallet: UserWallet };
+
+const FIELD = "h-12 rounded-none bg-surface text-base md:text-base";
+const LABEL = "mb-1.5 block text-[13px] font-semibold text-text";
+
+function FieldError({ id, children }: { id: string; children?: string }) {
+  return children ? <p id={id} role="alert" className="mt-1.5 text-[13px] text-danger">{children}</p> : null;
 }
 
-export function StepWallet({ wizard, update }: { wizard: WizardData; update: (p: Partial<WizardData>) => void }) {
-  const [cardInput, setCardInput] = useState(wizard.cardIds.join(", "));
-  const [programInput, setProgramInput] = useState(
-    Object.entries(wizard.pointsBalances).map(([k, v]) => `${k}:${v}`).join(", ")
-  );
-  return (
-    <div className="space-y-4">
-      <div>
-        <Label htmlFor="card-ids">Your cards</Label>
-        <Input id="card-ids" placeholder="e.g. hdfc-infinia, amex-platinum" value={cardInput}
-          onChange={(e) => setCardInput(e.target.value)}
-          onBlur={() => update({ cardIds: cardInput.split(",").map((s) => s.trim()).filter(Boolean) })}
-          aria-label="Credit card IDs (comma-separated)" />
-        <p className="text-xs text-text mt-1">Comma-separated card IDs. Leave empty to use demo wallet.</p>
-      </div>
-      <div>
-        <Label htmlFor="points">Points balances</Label>
-        <Input id="points" placeholder="e.g. voyager-prime:140000, star-alliance:50000" value={programInput}
-          onChange={(e) => setProgramInput(e.target.value)}
-          onBlur={() => {
-            const balances: Record<string, number> = {};
-            for (const pair of programInput.split(",").map((s) => s.trim()).filter(Boolean)) {
-              const [k, v] = pair.split(":");
-              if (k && v) balances[k.trim()] = parseInt(v.trim()) || 0;
-            }
-            update({ pointsBalances: balances });
-          }}
-          aria-label="Points balances (program:amount)" />
-        <p className="text-xs text-text mt-1">Format: program:amount, comma-separated.</p>
-      </div>
-    </div>
-  );
-}
-
-export function StepPreferences({ wizard, update }: { wizard: WizardData; update: (p: Partial<WizardData>) => void }) {
-  const [interestInput, setInterestInput] = useState(wizard.interests.join(", "));
-  return (
-    <div className="space-y-4">
-      <div>
-        <Label htmlFor="budget-style">Budget style</Label>
-        <Select value={wizard.budgetStyle} onValueChange={(v: "budget" | "balanced" | "luxury") => update({ budgetStyle: v })}>
-          <SelectTrigger id="budget-style" aria-label="Budget style"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="budget">Budget</SelectItem>
-            <SelectItem value="balanced">Balanced</SelectItem>
-            <SelectItem value="luxury">Luxury</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label htmlFor="pace">Pace</Label>
-        <Select value={wizard.pace} onValueChange={(v: "relaxed" | "moderate" | "packed") => update({ pace: v })}>
-          <SelectTrigger id="pace" aria-label="Trip pace"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="relaxed">Relaxed</SelectItem>
-            <SelectItem value="moderate">Moderate</SelectItem>
-            <SelectItem value="packed">Packed</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label htmlFor="interests">Interests</Label>
-        <Input id="interests" placeholder="e.g. nature, food, shopping" value={interestInput}
-          onChange={(e) => setInterestInput(e.target.value)}
-          onBlur={() => update({ interests: interestInput.split(",").map((s) => s.trim()).filter(Boolean) })}
-          aria-label="Interests (comma-separated)" />
-      </div>
-    </div>
-  );
-}
-
-export function StepReview({ wizard, update, composeRawRequest: compose, unresolvedList }: {
-  wizard: WizardData; update: (p: Partial<WizardData>) => void;
-  composeRawRequest: (d: WizardData) => string;
-  unresolvedList: string[];
+export function StepTripBasics({ wizard, update, options, errors }: {
+  wizard: WizardData; update: Update; options: PlanOptionsOut; errors: BasicsErrors;
 }) {
-  const composed = wizard.editedRawRequest ?? compose(wizard);
+  const now = today();
+  const nights = nightsBetween(wizard.startDate, wizard.endDate);
   return (
-    <div className="space-y-4">
-      {unresolvedList.length > 0 && (
-        <Alert>
-          <p className="text-xs font-medium">The following details need attention:</p>
-          <ul className="list-disc list-inside text-xs mt-1">
-            {unresolvedList.map((q, i) => <li key={i}>{q}</li>)}
-          </ul>
-        </Alert>
-      )}
-      <div>
-        <Label htmlFor="raw-preview">Request that will be sent</Label>
-        <textarea
-          id="raw-preview"
-          /* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values (ring-primary/30, bg-primary/30, etc.) compile to direct CSS values, not class names */
-          className="h-24 w-full rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-primary/30 placeholder:text-text-muted resize-none"
-          value={wizard.editedRawRequest ?? composed}
-          onChange={(e) => update({ editedRawRequest: e.target.value })}
-          aria-label="Request preview — edit if needed"
-        />
-        <p className="text-xs text-text mt-1">Edit the text directly if the auto-composed request needs adjustment.</p>
+    <div className="space-y-6">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <CityPicker id="origin" label="Leaving from" options={options.origins} value={wizard.origin} onChange={(origin) => update({ origin })} error={errors.origin} />
+        <CityPicker id="destination" label="Going to" options={options.destinations} value={wizard.destination} onChange={(destination) => update({ destination })} error={errors.destination} />
       </div>
-      <div className="text-sm space-y-1">
-        <h2 className="font-medium text-sm">Wallet summary</h2>
-        {wizard.cardIds.length > 0 ? (
-          <p className="text-text">Cards: {wizard.cardIds.join(", ")}</p>
-        ) : (
-          <p className="text-text">No cards specified — demo wallet will be used.</p>
-        )}
-        {Object.keys(wizard.pointsBalances).length > 0 && (
-          <p className="text-text">Points: {Object.entries(wizard.pointsBalances).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(", ")}</p>
-        )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="start-date" className={LABEL}>Leave on</label>
+          <Input id="start-date" type="date" min={now} value={wizard.startDate} onChange={(event) => update({ startDate: event.target.value })} aria-invalid={errors.startDate ? true : undefined} aria-describedby={errors.startDate ? "start-date-note" : undefined} className={FIELD} />
+          <FieldError id="start-date-note">{errors.startDate}</FieldError>
+        </div>
+        <div>
+          <label htmlFor="end-date" className={LABEL}>Come back on</label>
+          <Input
+            id="end-date"
+            type="date"
+            min={wizard.startDate ? addDays(wizard.startDate, options.min_nights) : now}
+            max={wizard.startDate ? addDays(wizard.startDate, options.max_nights) : undefined}
+            value={wizard.endDate}
+            onChange={(event) => update({ endDate: event.target.value })}
+            aria-invalid={errors.endDate ? true : undefined}
+            aria-describedby="end-date-note"
+            className={FIELD}
+          />
+          {errors.endDate ? <FieldError id="end-date-note">{errors.endDate}</FieldError> : (
+            <p id="end-date-note" className="mt-1.5 text-[13px] text-text-muted">
+              {nights !== null && nights > 0 ? `${nights} nights` : `${options.min_nights} to ${options.max_nights} nights`}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="sm:w-1/2 sm:pr-2.5">
+        <label htmlFor="travelers" className={LABEL}>Travelers</label>
+        <Input id="travelers" type="number" inputMode="numeric" min={1} max={options.max_travelers} value={wizard.travelers ?? ""} onChange={(event) => update({ travelers: event.target.value === "" ? null : Number(event.target.value) })} aria-invalid={errors.travelers ? true : undefined} aria-describedby={errors.travelers ? "travelers-note" : undefined} className={FIELD} />
+        <FieldError id="travelers-note">{errors.travelers}</FieldError>
       </div>
     </div>
   );
 }
 
-export function StepSubmit({ wizard, composeRawRequest: compose }: { wizard: WizardData; composeRawRequest: (d: WizardData) => string }) {
-  const raw = wizard.editedRawRequest ?? compose(wizard);
+const count = (value: number) => value.toLocaleString("en-IN");
+const cardName = (options: PlanOptionsOut, id: string) => options.cards.find((card) => card.card_id === id)?.display_name ?? "A card we no longer list";
+const programName = (options: PlanOptionsOut, id: string) => options.points_programs.find((program) => program.program_id === id)?.display_name ?? id.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+function WalletSummary({ cards, points, options }: { cards: string[]; points: Record<string, number>; options: PlanOptionsOut }) {
+  const balances = Object.entries(points).filter(([, balance]) => balance > 0);
+  if (cards.length === 0 && balances.length === 0) return <p className="text-[15px] text-text">No cards or points. Your plan will show cash prices.</p>;
   return (
-    <div className="space-y-4 text-sm">
-      <p>You are about to submit this trip plan request:</p>
-      {/* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values compile to direct CSS values, not class names */}
-      <div className="rounded-lg border border-border bg-accent-2/30 p-3">
-        <p className="font-mono text-xs">{raw}</p>
-        {wizard.cardIds.length > 0 && (
-          <p className="text-xs text-text-muted mt-2">Wallet: {wizard.cardIds.join(", ")}</p>
-        )}
+    <ul className="space-y-1 text-[15px] text-text">
+      {cards.map((id) => <li key={id}>{cardName(options, id)}</li>)}
+      {balances.map(([id, balance]) => <li key={id} className="text-text-muted">{count(balance)} {programName(options, id)} points</li>)}
+    </ul>
+  );
+}
+
+export function StepWallet({ wizard, update, options, saved }: {
+  wizard: WizardData; update: Update; options: PlanOptionsOut; saved: SavedWallet | null;
+}) {
+  if (saved) {
+    if (saved.state === "loading") return <div role="status" aria-label="Loading your wallet"><Skeleton className="h-24 w-full" /></div>;
+    if (saved.state === "error") {
+      return (
+        <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4 text-text">
+          <p>We couldn&rsquo;t load your wallet, so this plan would leave your cards out.</p>
+          <Button className="mt-4 min-h-11" variant="outline" onClick={saved.retry}>Try again</Button>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4">
+        <p className="text-[15px] text-text-muted">We&rsquo;ll use the wallet saved in your account.</p>
+        <div className="border-2 border-border bg-surface p-5">
+          <WalletSummary cards={saved.wallet.card_ids ?? []} points={saved.wallet.points_balances ?? {}} options={options} />
+        </div>
+        <Link href="/wallet" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline underline-offset-4">Change your wallet</Link>
       </div>
+    );
+  }
+  const toggle = (id: string) => update({ cardIds: wizard.cardIds.includes(id) ? wizard.cardIds.filter((card) => card !== id) : [...wizard.cardIds, id] });
+  const setPoints = (id: string, raw: string) => {
+    const next = { ...wizard.pointsBalances };
+    const amount = Number(raw.replace(/[^\d]/g, ""));
+    if (amount > 0) next[id] = amount; else delete next[id];
+    update({ pointsBalances: next });
+  };
+  return (
+    <div className="space-y-8">
+      <fieldset>
+        <legend className={LABEL}>Cards you hold</legend>
+        <p className="mb-3 text-[13px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {options.cards.map((card) => (
+            <label key={card.card_id} className={cn("flex min-h-14 cursor-pointer items-center gap-3 border-2 px-4 py-2 focus-within:border-primary", wizard.cardIds.includes(card.card_id) ? "border-primary bg-accent-2" : "border-border bg-surface")}>
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={wizard.cardIds.includes(card.card_id)} onChange={() => toggle(card.card_id)} />
+              <span><span className="block text-[15px] font-semibold text-text">{card.display_name}</span><span className="block text-[13px] text-text-muted">{card.issuer}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {options.points_programs.length > 0 ? (
+        <fieldset>
+          <legend className={LABEL}>Points you have</legend>
+          <p className="mb-3 text-[13px] text-text-muted">Leave a box empty if you have none or don&rsquo;t know.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {options.points_programs.map((program) => (
+              <div key={program.program_id}>
+                <label htmlFor={`points-${program.program_id}`} className="mb-1 block text-[13px] text-text">{program.display_name}</label>
+                <Input id={`points-${program.program_id}`} inputMode="numeric" value={wizard.pointsBalances[program.program_id] ? count(wizard.pointsBalances[program.program_id] ?? 0) : ""} onChange={(event) => setPoints(program.program_id, event.target.value)} className={FIELD} />
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
     </div>
   );
 }
 
-export function stepHeading(step: number, unresolved: string[]): string {
+const STYLES = [["budget", "Keep it cheap"], ["balanced", "Balanced"], ["luxury", "Treat ourselves"]] as const;
+const PACES = [["relaxed", "Relaxed"], ["moderate", "Steady"], ["packed", "Packed"]] as const;
+const INTERESTS = [["food", "Food"], ["culture", "Culture"], ["nature", "Nature"], ["landmark", "Famous sights"]] as const;
+
+function Choices({ legend, name, type, options, selected, onPick }: {
+  legend: string; name: string; type: "radio" | "checkbox"; options: ReadonlyArray<readonly [string, string]>;
+  selected: (value: string) => boolean; onPick: (value: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className={LABEL}>{legend}</legend>
+      <div className="flex flex-wrap gap-3">
+        {options.map(([value, label]) => (
+          <label key={value} className={cn("flex min-h-12 cursor-pointer items-center gap-2.5 border-2 px-4 text-[15px] font-medium text-text focus-within:border-primary", selected(value) ? "border-primary bg-accent-2" : "border-border bg-surface")}>
+            <input type={type} name={name} value={value} checked={selected(value)} onChange={() => onPick(value)} className="size-4 accent-primary" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function StepPreferences({ wizard, update }: { wizard: WizardData; update: Update }) {
+  return (
+    <div className="space-y-8">
+      <Choices legend="Spending" name="budget-style" type="radio" options={STYLES} selected={(value) => wizard.budgetStyle === value} onPick={(value) => update({ budgetStyle: value as WizardData["budgetStyle"] })} />
+      <Choices legend="Pace" name="pace" type="radio" options={PACES} selected={(value) => wizard.pace === value} onPick={(value) => update({ pace: value as WizardData["pace"] })} />
+      <Choices legend="What you enjoy (pick any)" name="interests" type="checkbox" options={INTERESTS} selected={(value) => wizard.interests.includes(value)} onPick={(value) => update({ interests: wizard.interests.includes(value) ? wizard.interests.filter((item) => item !== value) : [...wizard.interests, value] })} />
+    </div>
+  );
+}
+
+function ReviewRow({ label, onEdit, children }: { label: string; onEdit: () => void; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-border py-4 last:border-b-0">
+      <div className="min-w-0">
+        <dt className="text-[13px] text-text-muted">{label}</dt>
+        <dd className="mt-1 text-[15px] text-text">{children}</dd>
+      </div>
+      <button type="button" onClick={onEdit} aria-label={`Change ${label.toLowerCase()}`} className="min-h-11 shrink-0 px-2 text-[14px] font-semibold text-primary underline underline-offset-4">Change</button>
+    </div>
+  );
+}
+
+const labelOf = (options: ReadonlyArray<readonly [string, string]>, value: string) => options.find(([key]) => key === value)?.[1] ?? value;
+
+export function StepReview({ wizard, options, saved, questions, goTo }: {
+  wizard: WizardData; options: PlanOptionsOut; saved: SavedWallet | null; questions: string[]; goTo: (step: number) => void;
+}) {
+  const nights = nightsBetween(wizard.startDate, wizard.endDate);
+  const destination = options.destinations.find((place) => place.code === wizard.destination);
+  const wallet = saved?.state === "ready" ? saved.wallet : null;
+  return (
+    <div className="space-y-6">
+      {questions.length > 0 ? (
+        <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px] text-text">
+          <p className="font-semibold">We need these before we can plan:</p>
+          <ul className="mt-2 list-inside list-disc space-y-1">{questions.map((question) => <li key={question}>{question}</li>)}</ul>
+        </div>
+      ) : null}
+      <dl className="border-2 border-border bg-surface px-5">
+        <ReviewRow label="Trip" onEdit={() => goTo(1)}>
+          <span className="block font-semibold">{placeName(options.origins, wizard.origin)} to {destination?.name ?? wizard.destination}</span>
+          {formatDay(wizard.startDate)} to {formatDay(wizard.endDate, true)}{nights ? `, ${nights} nights` : ""}, {wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`}
+        </ReviewRow>
+        <ReviewRow label="Cards and points" onEdit={() => goTo(2)}>
+          <WalletSummary cards={wallet ? wallet.card_ids ?? [] : wizard.cardIds} points={wallet ? wallet.points_balances ?? {} : wizard.pointsBalances} options={options} />
+        </ReviewRow>
+        <ReviewRow label="Preferences" onEdit={() => goTo(3)}>
+          {labelOf(STYLES, wizard.budgetStyle)}, {labelOf(PACES, wizard.pace).toLowerCase()} pace{wizard.interests.length > 0 ? `, ${wizard.interests.map((value) => labelOf(INTERESTS, value).toLowerCase()).join(", ")}` : ""}
+        </ReviewRow>
+      </dl>
+      {destination && !destination.prices_available ? (
+        <p className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px] text-text">We have places to visit in {destination.name}, but no prices yet. Your plan will have an itinerary without a budget.</p>
+      ) : null}
+      <p className="text-[13px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
+    </div>
+  );
+}
+
+export function stepHeading(step: number, hasQuestions: boolean): string {
   if (step === 1) return "Where are you going?";
   if (step === 2) return "Your cards and points";
   if (step === 3) return "Trip preferences";
-  if (step === 4) return unresolved.length > 0 ? "Review & fix details" : "Review your trip";
-  return "Ready to generate";
+  return hasQuestions ? "A few details needed" : "Review your trip";
 }
