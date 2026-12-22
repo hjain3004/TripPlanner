@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  STEPS, StepPreferences, StepReview, StepTripBasics, StepWallet, stepHeading, type SavedWallet,
+} from "@/components/product/plan/plan-wizard-steps";
+import { getWalletProjectionAccountWalletProjectionGet, planPlanPost, type PlanOptionsOut } from "@/lib/api";
+import { apiClient, csrfHeaders } from "@/lib/api/client-config";
+import { failureFrom, unwrap } from "@/lib/api/failure";
+import { signInHref } from "@/lib/auth/safe-next";
+import { useSession } from "@/lib/auth/use-session";
+import { today } from "@/lib/plan/dates";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
+import type { WizardData } from "@/lib/wizard/types";
+import { basicsErrors, type BasicsErrors } from "@/lib/wizard/validate";
+import { cn } from "@/lib/utils";
+
+interface QuickFormProps {
+  wizard: WizardData;
+  onChange: (next: WizardData) => void;
+  /** What planning asked for last time, if it came back with questions. */
+  questions: string[];
+  onStarted: (jobId: string) => void;
+}
+
+function useSavedWallet(signedIn: boolean): SavedWallet | null {
+  const wallet = useQuery({
+    queryKey: ["wallet-projection"],
+    enabled: signedIn,
+    queryFn: async () => unwrap(await getWalletProjectionAccountWalletProjectionGet({ client: apiClient })),
+  });
+  if (!signedIn) return null;
+  if (wallet.data) return { state: "ready", wallet: wallet.data };
+  return wallet.isError ? { state: "error", retry: () => void wallet.refetch() } : { state: "loading" };
+}
+
+export function QuickForm(props: QuickFormProps) {
+  const options = usePlanOptions();
+  if (options.isPending) {
+    return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
+  }
+  if (options.isError) {
+    return (
+      <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4">
+        <p>We couldn&rsquo;t load the list of cities and cards. {failureFrom(options.error).code === "network" ? "The server could not be reached." : ""}</p>
+        <Button variant="outline" className="mt-4 min-h-11" onClick={() => void options.refetch()}>Try again</Button>
+      </div>
+    );
+  }
+  return <Steps {...props} options={options.data} />;
+}
+
+function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormProps & { options: PlanOptionsOut }) {
+  const { status } = useSession();
+  const saved = useSavedWallet(status === "signed-in");
+  const [step, setStep] = useState(questions.length > 0 ? STEPS.length : 1);
+  const [errors, setErrors] = useState<BasicsErrors>({});
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  useEffect(() => { if (moved.current) headingRef.current?.focus(); }, [step]);
+
+  const submit = useMutation({
+    mutationFn: async () => unwrap(await planPlanPost({
+      client: apiClient,
+      headers: csrfHeaders(),
+      body: { raw_request: composeRawRequest(wizard), wallet: saved?.state === "ready" ? saved.wallet : parseWallet(wizard) },
+    })),
+    onSuccess: ({ job_id }) => { if (job_id) onStarted(job_id); },
+  });
+
+  const update = (patch: Partial<WizardData>) => {
+    onChange({ ...wizard, ...patch });
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
+  };
+  const goTo = (next: number) => { moved.current = true; setStep(next); };
+  const next = () => {
+    if (step === 1) {
+      const found = basicsErrors(wizard, options, today());
+      setErrors(found);
+      const first = (["origin", "destination", "startDate", "endDate", "travelers"] as const).find((field) => found[field]);
+      if (first) {
+        document.getElementById({ origin: "origin", destination: "destination", startDate: "start-date", endDate: "end-date", travelers: "travelers" }[first])?.focus();
+        return;
+      }
+    }
+    goTo(step + 1);
+  };
+  const last = step === STEPS.length;
+  const walletBlocked = saved !== null && saved.state !== "ready" && step >= 2;
+
+  return (
+    <div>
+      <ol aria-label="Steps" className="mb-8 flex gap-2">
+        {STEPS.map((label, index) => {
+          const number = index + 1;
+          return (
+            <li key={label} aria-current={number === step ? "step" : undefined} className={cn("flex-1 border-t-4 pt-2 text-[13px]", number <= step ? "border-primary text-text" : "border-accent-2 text-text-muted", number === step ? "font-semibold" : "")}>{label}</li>
+          );
+        })}
+      </ol>
+      <h1 ref={headingRef} tabIndex={-1} className="mb-7 font-display display-hero text-h1 outline-none">{stepHeading(step, questions.length > 0)}</h1>
+
+      <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) submit.mutate(); else next(); }}>
+        {step === 1 ? <StepTripBasics wizard={wizard} update={update} options={options} errors={errors} />
+          : step === 2 ? <StepWallet wizard={wizard} update={update} options={options} saved={saved} />
+          : step === 3 ? <StepPreferences wizard={wizard} update={update} />
+          : <StepReview wizard={wizard} options={options} saved={saved} questions={questions} goTo={goTo} />}
+        {submit.isError ? (
+          <p role="alert" className="mt-6 border-2 border-warning bg-accent-2 px-5 py-4 text-[15px]">Your plan was not started. {failureFrom(submit.error).message}</p>
+        ) : null}
+        <div className="mt-9 flex items-center justify-between gap-4">
+          {step > 1 ? <Button type="button" variant="outline" className="min-h-12 px-6 text-[15px]" onClick={() => goTo(step - 1)}>Back</Button> : <span />}
+          <Button type="submit" className="min-h-12 px-6 text-[15px]" disabled={submit.isPending || walletBlocked}>
+            {last ? submit.isPending ? "Starting…" : "Make my plan" : "Next"}
+          </Button>
+        </div>
+      </form>
+
+      {status === "signed-out" ? (
+        <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">
+          Plans made here can&rsquo;t be saved. <Link href={signInHref("/plan")} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> to keep your cards and trips.
+        </p>
+      ) : null}
+    </div>
+  );
+}

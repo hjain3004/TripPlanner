@@ -6,6 +6,11 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/auth/me", (route) => route.fulfill({ json: { id: "msw-user-001", email: "student@example.com", status: "active" } }));
+  const place = (code: string, name: string) => ({ code, name, country_code: null, airports: [], available: true, prices_available: true });
+  await page.route("**/planning/options", (route) => route.fulfill({ json: {
+    origins: [place("DEL", "Delhi")], destinations: [place("SIN", "Singapore")], cards: [], points_programs: [],
+    min_nights: 3, max_nights: 7, max_travelers: 20,
+  } }));
 });
 
 function session(overrides: Record<string, unknown> = {}) {
