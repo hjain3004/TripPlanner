@@ -183,7 +183,7 @@ def test_notes_document_synthetic_timing_and_incomplete_price(tmp_path: Path) ->
         )
     )
     notes_text = " ".join(quotes[0].evidence.notes).casefold()
-    assert "synthetic" in notes_text
+    assert "not a real schedule" in notes_text
     assert quotes[0].evidence.completeness == "taxes_uncertain"
 
 

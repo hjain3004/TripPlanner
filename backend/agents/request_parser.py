@@ -385,6 +385,10 @@ _WIZARD_WORDS = frozenset(
 )
 
 
+def _is_diet(part: str) -> bool:
+    return any(re.fullmatch(p, part, re.IGNORECASE) for p in _DIETS.values())
+
+
 def _is_wizard_text(text: str) -> bool:
     """"DEL to SIN, 2027-02-10 to 2027-02-15, ...": the shape composeRequest.ts produces."""
     parts = [part.strip() for part in text.split(",")]
@@ -399,8 +403,10 @@ def _read_interests(text: str) -> list[str]:
     interests: dict[str, None] = {}
     if _is_wizard_text(text):
         # Everything after the known fields is the traveler's own interest list.
-        for part in (value.strip() for value in text.split(",")[2:]):
-            known = part.casefold() in _WIZARD_WORDS or _PARTY.fullmatch(part)
+        for part in (
+            value.strip() for value in re.split(r",|\band\b|&", ",".join(text.split(",")[2:]))
+        ):
+            known = part.casefold() in _WIZARD_WORDS or _PARTY.fullmatch(part) or _is_diet(part)
             if part and not known and len(part) <= 40:
                 interests.setdefault(part, None)
         return list(interests)

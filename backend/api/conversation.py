@@ -1302,6 +1302,7 @@ def refresh_confirmed_session_prose(
             report.trip_spec.destination_city, Path("catalogs")
         ),
         freshness=report.freshness,
+        kb=get_kb(),
     )
     refreshed = refreshed.model_copy(update={"travel_inventory": report.travel_inventory})
     _persist_edit(store, session, user, refreshed, report.travel_inventory.inventory_revision)

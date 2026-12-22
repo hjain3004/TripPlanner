@@ -292,6 +292,9 @@ class KnowledgeBase:
 
     # -- offers ------------------------------------------------------------- #
 
+    def offers(self) -> list[Offer]:
+        return list(self._offers)
+
     def offers_matching(
         self,
         merchant: str | None,

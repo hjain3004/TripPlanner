@@ -92,13 +92,13 @@ class SampleAdapter:
         )
         segments = [segment]
         notes = [
-            f"Sample fixture models {flight.stops} stop(s) as a single normalized segment; "
-            "intermediate routing not available.",
-            "Departure/arrival times and flight number are synthetic (not a real schedule).",
-            "Tax/fee breakdown not available in sample fixture; total price only.",
+            "The flight is a sample: its times and flight number are not a real schedule.",
+            "The sample flight price is a total; taxes and fees are not listed separately.",
         ]
+        if flight.stops:
+            notes.append(f"The sample flight has {flight.stops} stop(s); where is not listed.")
         if flight.notes:
-            notes.append(f"Seed note: {flight.notes}")
+            notes.append(f"About the sample flight: {flight.notes}")
         return FlightQuote(
             id=flight_quote_id(segments, travelers, fare_brand=None),
             segments=segments,
@@ -134,9 +134,8 @@ class SampleAdapter:
     def _map_hotel(self, hotel: SampleHotel, request: HotelSearchRequest) -> HotelQuote:
         nights = (request.check_out - request.check_in).days
         notes = [
-            "Sample fixture provides one all-in nightly rate; tax/fee breakdown not available.",
-            f"total_minor is the unconverted seed nightly rate x {nights} nights "
-            "(synthetic packaging, not a live quote).",
+            f"The hotel price is a sample nightly rate for {nights} nights, not a live price; "
+            "taxes and fees are not listed separately.",
         ]
         return HotelQuote(
             id=hotel_quote_id(hotel.id, request.check_in, request.check_out, None, None),

@@ -353,6 +353,7 @@ def run_pipeline(
         trace_id=trace_id,
         llm=llm,
         region_capability=region_cap,
+        kb=kb,
     )
     if intake.assumptions:
         report = report.model_copy(
