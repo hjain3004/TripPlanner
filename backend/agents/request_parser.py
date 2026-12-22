@@ -1,0 +1,542 @@
+"""Rule-based reading of a trip request: intake when no AI model is connected.
+
+Reads the text the trip wizard composes (``frontend/src/lib/wizard/composeRequest.ts``) and
+ordinary one-line requests. A required fact that is missing, ambiguous or unsupported comes
+back as a question for the traveler; it is never filled in. Optional preferences that were not
+stated get the product's normal defaults, and each default is reported as an assumption.
+
+Nothing here calls a model, the network or the clock (``today`` is an argument).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Literal
+
+from agents.retrieval import destinations_with_places
+from core.db import KnowledgeBase
+from core.models import UserWallet
+from core.travel_taxonomy import TravelCategory, canonical_travel_category
+from core.trip_models import TripSpec
+from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
+
+Style = Literal["budget", "balanced", "luxury"]
+Pace = Literal["relaxed", "moderate", "packed"]
+
+MIN_NIGHTS, MAX_NIGHTS = 3, 7
+MAX_REQUEST_CHARS = 2000
+DATE_EXAMPLE = "for example 10 Feb 2027 to 15 Feb 2027"
+
+ORIGIN_NAMES: dict[str, str] = {"DEL": "Delhi", "BOM": "Mumbai"}
+DESTINATION_NAMES: dict[str, str] = {
+    code: region.city_name for code, region in load_regions(DEFAULT_REGIONS_PATH).items()
+}
+PLACE_NAMES: dict[str, str] = {**ORIGIN_NAMES, **DESTINATION_NAMES}
+_PLACE_WORDS: dict[str, str] = {
+    **{name.casefold(): code for code, name in PLACE_NAMES.items()},
+    "new delhi": "DEL",
+    "bombay": "BOM",
+    "new york": "NYC",
+}
+_PLACE_CODES: dict[str, str] = {
+    **{code: code for code in PLACE_NAMES},
+    **{code: "LON" for code in ("LHR", "LGW", "STN", "LCY", "LTN")},
+    **{code: "NYC" for code in ("JFK", "EWR", "LGA")},
+    **{code: "PAR" for code in ("CDG", "ORY")},
+    "DWC": "DXB",
+}
+
+
+@dataclass
+class ParsedRequest:
+    spec: TripSpec | None = None
+    unresolved: list[str] = field(default_factory=list)
+    assumptions: list[str] = field(default_factory=list)
+
+
+def supported_route_text(kb: KnowledgeBase) -> str:
+    """Where trips can start and go. Names only destinations this installation has places for."""
+    origins = " or ".join(f"{name} ({code})" for code, name in ORIGIN_NAMES.items())
+    places = ", ".join(
+        destinations_with_places(kb)
+        or [f"{name} ({code})" for code, name in DESTINATION_NAMES.items()]
+    )
+    return f"Trips can start from {origins} and go to: {places}."
+
+
+# --------------------------------------------------------------------------- #
+# Dates                                                                        #
+# --------------------------------------------------------------------------- #
+
+_MONTHS = {
+    name: index + 1
+    for index, name in enumerate(
+        "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    )
+}
+_MONTH = (
+    r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
+)
+_DAY = r"(\d{1,2})(?:st|nd|rd|th)?(?!\d)"
+_YEAR = r"(?:,?\s+(\d{4})\b)?"
+_TO = r"\s*(?:-|–|—|to|until|till|through)\s*"
+
+# One pattern, alternatives tried in order: ISO; "10-15 Feb 2027"; "Feb 10-15 2027";
+# "10 Feb 2027"; "Feb 10 2027"; and numeric "10/02/2027", which is recognised only to ask.
+_DATES = re.compile(
+    r"(?P<iso>\b\d{4}-\d{1,2}-\d{1,2}\b)"
+    rf"|(?P<dd>\b{_DAY}{_TO}{_DAY}\s+(?:of\s+)?{_MONTH}{_YEAR})"
+    rf"|(?P<mdd>\b{_MONTH}\s+{_DAY}{_TO}{_DAY}(?!\s*{_MONTH}\b){_YEAR})"
+    rf"|(?P<dm>\b{_DAY}\s+(?:of\s+)?{_MONTH}{_YEAR})"
+    rf"|(?P<md>\b{_MONTH}\s+{_DAY}{_YEAR})"
+    r"|(?P<numeric>\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b)",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class _RawDate:
+    day: int
+    month: int
+    year: int | None
+
+
+def _month(text: str) -> int:
+    return _MONTHS[text[:3].casefold()]
+
+
+def _raw_dates(match: re.Match[str]) -> list[_RawDate]:
+    text = match.group(0)
+    if match.group("iso"):
+        year, month, day = (int(part) for part in text.split("-"))
+        return [_RawDate(day, month, year)]
+    month_match = re.search(rf"\b{_MONTH}", text, re.IGNORECASE)
+    if month_match is None:  # pragma: no cover - every remaining form names a month
+        return []
+    month = _month(month_match.group(1))
+    year_match = re.search(r"\b(\d{4})\b", text)
+    year_value = int(year_match.group(1)) if year_match else None
+    rest = text if year_match is None else text[: year_match.start()]
+    return [_RawDate(int(day), month, year_value) for day in re.findall(r"\d{1,2}", rest)]
+
+
+def _build(raw: _RawDate, year: int) -> date | None:
+    try:
+        return date(year, raw.month, raw.day)
+    except ValueError:
+        return None
+
+
+def _read_dates(text: str, today: date) -> tuple[date | None, date | None, list[str], list[str]]:
+    """(start, end, problems, assumptions); a missing date is None without a problem."""
+    raws: list[_RawDate] = []
+    for match in _DATES.finditer(text):
+        if match.group("numeric"):
+            return None, None, [
+                f'the date "{match.group(0)}" can be read two ways; '
+                f"write the month as a word, {DATE_EXAMPLE}"
+            ], []
+        for raw in _raw_dates(match):
+            if raw not in raws:
+                raws.append(raw)
+    if not raws:
+        return None, None, [], []
+    if len(raws) > 2:
+        return None, None, [
+            f"more than two dates were given; state one start date and one end date, {DATE_EXAMPLE}"
+        ], []
+
+    assumptions: list[str] = []
+    first, last = raws[0], raws[-1]
+    known = last.year or first.year
+    if first.year is not None:
+        start = _build(first, first.year)
+    elif last.year is not None:
+        start = _build(first, last.year)
+        end_probe = _build(last, last.year)
+        if start and end_probe and start > end_probe:  # "28 Dec to 2 Jan 2027"
+            start = _build(first, last.year - 1)
+    else:
+        start = _build(first, today.year)
+        if start is None or start < today:
+            start = _build(first, today.year + 1) or start
+    end: date | None = None
+    if len(raws) == 2 and start is not None:
+        end = _build(last, last.year or start.year)
+        if end is not None and last.year is None and end < start:
+            end = _build(last, start.year + 1)
+    if start is None or (len(raws) == 2 and end is None):
+        return None, None, [f"one of the dates does not exist; check the dates, {DATE_EXAMPLE}"], []
+    if known is None:
+        assumptions.append(
+            f"No year was stated, so the next upcoming date was used: {start.isoformat()}."
+        )
+    return start, end, [], assumptions
+
+
+# --------------------------------------------------------------------------- #
+# Small numbers, party and money                                               #
+# --------------------------------------------------------------------------- #
+
+_WORD_NUMBERS = {
+    word: value
+    for value, word in enumerate(
+        "one two three four five six seven eight nine ten eleven twelve".split(), start=1
+    )
+}
+_NUMBER = r"(\d{1,3}|" + "|".join(_WORD_NUMBERS) + r")"
+_PARTY = re.compile(
+    rf"\b{_NUMBER}\s*(?:x\s*)?"
+    r"(?:travell?ers?|people|persons?|passengers?|pax|guests?|friends)\b",
+    re.IGNORECASE,
+)
+_PARTY_PART = re.compile(
+    rf"\b{_NUMBER}\s*(?:adults?|child(?:ren)?|kids?|infants?|bab(?:y|ies)|toddlers?|seniors?)\b",
+    re.IGNORECASE,
+)
+_PARTY_OF = re.compile(rf"\b(?:family|group|party)\s+of\s+{_NUMBER}\b", re.IGNORECASE)
+_SOLO = re.compile(r"\b(?:solo|alone|just me|by myself)\b", re.IGNORECASE)
+_COUPLE = re.compile(r"\b(?:couple|my (?:wife|husband|partner)|honeymoon)\b", re.IGNORECASE)
+_FOR_N = re.compile(rf"\bfor\s+{_NUMBER}\b(?!\s*(?:nights?|days?|weeks?))", re.IGNORECASE)
+_LENGTH = re.compile(rf"\b{_NUMBER}[\s-]*(nights?|days?)\b", re.IGNORECASE)
+_WEEK = re.compile(r"\b(?:a|one|1)[\s-]week\b", re.IGNORECASE)
+
+
+def _number(text: str) -> int:
+    return _WORD_NUMBERS.get(text.casefold()) or int(text)
+
+
+def _read_travelers(text: str) -> int | None:
+    parts = [_number(m.group(1)) for m in _PARTY_PART.finditer(text)]
+    if parts:
+        return sum(parts)
+    for pattern in (_PARTY, _PARTY_OF):
+        match = pattern.search(text)
+        if match:
+            return _number(match.group(1))
+    if _SOLO.search(text):
+        return 1
+    if _COUPLE.search(text):
+        return 2
+    match = _FOR_N.search(text)
+    return _number(match.group(1)) if match else None
+
+
+_CURRENCIES = {"₹": "INR", "rs": "INR", "inr": "INR", "rupees": "INR", "$": "USD", "usd": "USD"}
+_MONEY = re.compile(
+    r"(?P<pre>₹|\$|\brs\.?|\binr|\busd)?\s*(?P<number>\d[\d,]*(?:\.\d+)?)\s*"
+    r"(?P<unit>lakhs?|lacs?|k|thousand|crores?)?\b\s*(?P<post>rupees|inr|usd)?",
+    re.IGNORECASE,
+)
+_UNITS = {"lakh": 100_000, "lac": 100_000, "k": 1_000, "thousand": 1_000, "crore": 10_000_000}
+
+
+def _read_budget(text: str) -> tuple[int, str] | None:
+    """A stated amount as (minor units, currency); a bare number needs the word 'budget' by it."""
+    for match in _MONEY.finditer(text):
+        before = text[max(0, match.start() - 24) : match.start()].casefold()
+        after = text[match.end() : match.end() + 12].casefold()
+        marked = match.group("pre") or match.group("post") or match.group("unit")
+        near = re.search(r"\bbudget[\s:=-]*(?:(?:of|is|around|about|under|up to)\s*)*$", before)
+        if not (marked and (near or "budget" in after or match.group("pre"))) and not near:
+            continue
+        unit = (match.group("unit") or "").casefold().rstrip("s")
+        symbol = (match.group("pre") or match.group("post") or "₹").casefold().rstrip(".")
+        amount = Decimal(match.group("number").replace(",", "")) * _UNITS.get(unit, 1)
+        return int(amount * 100), _CURRENCIES[symbol]
+    return None
+
+
+# --------------------------------------------------------------------------- #
+# Route                                                                        #
+# --------------------------------------------------------------------------- #
+
+_PLACE = re.compile(
+    r"\b(" + "|".join(sorted(_PLACE_WORDS, key=len, reverse=True)) + r")\b", re.IGNORECASE
+)
+_CODE = re.compile(r"\b(" + "|".join(sorted(_PLACE_CODES)) + r")\b")
+_STOP = (
+    r"(?=\s*(?:[,.;|()]|$|\s(?:from|to|for|in|on|and|with|via|between|during|starting|leaving"
+    r"|next|this|budget|trip|under|at)\b))"
+)
+_NAME = r"([a-z][a-z'’ -]{1,40}?)"
+_PAIR = re.compile(
+    rf"(?:^|[,.;|]|\bfrom\b|\b(?:trip|travel|fly|go)\b)\s*{_NAME}\s+to\s+{_NAME}{_STOP}", re.I
+)
+_FROM = re.compile(rf"\b(?:from|leaving|departing)\s+{_NAME}{_STOP}", re.IGNORECASE)
+_GOING = re.compile(rf"\b(?:to|in|visit|visiting|explore|see|around)\s+{_NAME}{_STOP}", re.I)
+_NOT_PLACES = re.compile(
+    r"^(?:the|a|an|my|our|we|i|me|see|do|go|travel|eat|be|have|visit|plan|book|spend|get|total"
+    r"|trip|flight|flights|fly|holiday|vacation|journey|going|want|like|days?|nights?"
+    r"|advance|business|economy|style|general|peace|home|january|february|march|april|may|june"
+    r"|july|august|september|october|november|december|spring|summer|autumn|winter)\b",
+    re.IGNORECASE,
+)
+
+
+def _resolve(name: str) -> str | None:
+    cleaned = " ".join(name.split())
+    known = _PLACE.fullmatch(cleaned)
+    if known:
+        return _PLACE_WORDS[known.group(1).casefold()]
+    return _PLACE_CODES.get(cleaned.upper()) if len(cleaned) == 3 else None
+
+
+def _label(name: str) -> str:
+    cleaned = " ".join(name.split())
+    return cleaned.upper() if len(cleaned) == 3 else cleaned.title()
+
+
+def _read_route(
+    text: str, kb: KnowledgeBase
+) -> tuple[str | None, str | None, list[str]]:
+    """(origin code, destination code, problems). Unknown places are named, never guessed."""
+    origin_name: str | None = None
+    destination_name: str | None = None
+    for pair in _PAIR.finditer(text):
+        first, second = re.sub(r"^from\s+", "", pair.group(1), flags=re.I), pair.group(2)
+        if not _NOT_PLACES.match(first) and not _NOT_PLACES.match(second):
+            origin_name, destination_name = first, second
+            break
+    if origin_name is None:
+        for match in _FROM.finditer(text):
+            if not _NOT_PLACES.match(match.group(1)):
+                origin_name = match.group(1)
+                break
+
+    origin = _resolve(origin_name) if origin_name else None
+    if origin_name and origin is None:
+        # "from Delhi airport": a known place inside the phrase is still that place.
+        inside = _PLACE.search(origin_name)
+        origin = _PLACE_WORDS[inside.group(1).casefold()] if inside else None
+
+    found: list[str] = []
+    for match in sorted([*_PLACE.finditer(text), *_CODE.finditer(text)], key=lambda m: m.start()):
+        token = match.group(1)
+        code = _PLACE_WORDS.get(token.casefold()) or _PLACE_CODES[token]
+        if code != origin and code not in found:
+            found.append(code)
+    destination = _resolve(destination_name) if destination_name else None
+    if destination is not None and destination not in found and destination != origin:
+        found.append(destination)
+    if destination_name is not None and destination is None and not _PLACE.search(destination_name):
+        found = []  # "Delhi to Tokyo via Dubai": the named destination is Tokyo, not Dubai
+    elif destination_name is None and not found:
+        for match in _GOING.finditer(text):
+            name = match.group(1)
+            if not _NOT_PLACES.match(name) and _resolve(name) is None:
+                destination_name = name
+                break
+
+    problems: list[str] = []
+    if len(found) > 1:
+        names = " and ".join(PLACE_NAMES[code] for code in found)
+        problems.append(f"one destination per trip: you mentioned {names}; choose one")
+    elif found:
+        destination = found[0]
+    elif destination is not None and destination == origin:
+        problems.append("origin and destination are the same place; choose a different destination")
+    elif destination_name:
+        problems.append(
+            f'unsupported destination: "{_label(destination_name)}". {supported_route_text(kb)}'
+        )
+    else:
+        problems.append(f"missing destination. {supported_route_text(kb)}")
+
+    if origin is None:
+        problems.append(
+            f'unsupported starting city: "{_label(origin_name)}". {supported_route_text(kb)}'
+            if origin_name
+            else "missing starting city: say where you leave from, for example from Delhi"
+        )
+    return origin, destination, problems
+
+
+# --------------------------------------------------------------------------- #
+# Preferences                                                                  #
+# --------------------------------------------------------------------------- #
+
+_LUXURY = re.compile(r"\b(?:luxury|luxurious|premium|five[- ]star|5[- ]star)\b", re.IGNORECASE)
+_BUDGET_STYLE = re.compile(
+    r"(?:^|,)\s*budget\s*(?=,|$)|\b(?:on a (?:tight |small )?budget(?!\s+of\b)|cheap(?:ly)?"
+    r"|low[- ]cost|budget[- ](?:trip|travel|style|friendly|hotels?|stay)|backpack(?:ing|er)?)\b",
+    re.IGNORECASE,
+)
+_RELAXED = re.compile(r"\b(?:relaxed|relaxing|slow|easy|leisurely)\b", re.IGNORECASE)
+_PACKED = re.compile(r"\b(?:packed|fast|busy|action[- ]packed)\b", re.IGNORECASE)
+_DIETS = {
+    "vegetarian": r"\bvegetarian\b|\bveg food\b",
+    "vegan": r"\bvegan\b",
+    "jain": r"\bjain\b",
+    "halal": r"\bhalal\b",
+    "kosher": r"\bkosher\b",
+    "gluten-free": r"\bgluten[- ]free\b",
+}
+_EXTRA_INTERESTS = (
+    "shopping", "nightlife", "beaches", "beach", "adventure", "theme parks", "family", "kids",
+    "wildlife", "zoo", "music", "sports",
+)  # fmt: skip
+_WIZARD_WORDS = frozenset(
+    {"budget", "balanced", "luxury", "relaxed pace", "moderate pace", "packed pace"}
+)
+
+
+def _is_wizard_text(text: str) -> bool:
+    """"DEL to SIN, 2027-02-10 to 2027-02-15, ...": the shape composeRequest.ts produces."""
+    parts = [part.strip() for part in text.split(",")]
+    return (
+        len(parts) >= 2
+        and re.fullmatch(r"[^,]+ to [^,]+", parts[0]) is not None
+        and re.fullmatch(r"\d{4}-\d{2}-\d{2}(?: to \d{4}-\d{2}-\d{2})?", parts[1]) is not None
+    )
+
+
+def _read_interests(text: str) -> list[str]:
+    interests: dict[str, None] = {}
+    if _is_wizard_text(text):
+        # Everything after the known fields is the traveler's own interest list.
+        for part in (value.strip() for value in text.split(",")[2:]):
+            known = part.casefold() in _WIZARD_WORDS or _PARTY.fullmatch(part)
+            if part and not known and len(part) <= 40:
+                interests.setdefault(part, None)
+        return list(interests)
+    lowered = text.casefold()
+    for word in re.findall(r"[a-zé]+", lowered):
+        if canonical_travel_category(word) is not TravelCategory.OTHER:
+            interests.setdefault(word, None)
+    for phrase in _EXTRA_INTERESTS:
+        if re.search(rf"\b{phrase}\b", lowered):
+            interests.setdefault(phrase, None)
+    return list(interests)
+
+
+def _read_wallet(text: str, kb: KnowledgeBase) -> tuple[UserWallet, list[str]]:
+    """Cards named in the text, by catalog id or full 'bank + card' name only."""
+    lowered = text.casefold()
+    card_ids: list[str] = []
+    for card in kb.cards():
+        bank = card.issuer.casefold().replace(" bank", "").replace(" card", "")
+        name = card.name.casefold()
+        short = name.split()[0]
+        if any(
+            re.search(rf"\b{re.escape(value)}\b", lowered)
+            for value in {card.id.casefold(), f"{bank} {name}", f"{bank} {short}"}
+        ):
+            card_ids.append(card.id)
+    notes: list[str] = []
+    if not card_ids and re.search(r"\b(?:credit card|my .{0,20}card)\b", lowered):
+        notes.append(
+            "Your request mentions a card that could not be matched, so no card benefit is "
+            "included. Add the card to your wallet to include it."
+        )
+    if re.search(r"\d\s.{0,30}\b(?:points|miles)\b", lowered):
+        notes.append(
+            "Points balances written in the request text are not used. Add them to your wallet to "
+            "include them."
+        )
+    return UserWallet(card_ids=card_ids), notes
+
+
+# --------------------------------------------------------------------------- #
+# Entry point                                                                  #
+# --------------------------------------------------------------------------- #
+
+
+def parse_trip_request(
+    raw_request: str, kb: KnowledgeBase, *, today: date, wallet_supplied: bool = False
+) -> ParsedRequest:
+    text = " ".join(raw_request.split())
+    if len(text) > MAX_REQUEST_CHARS:
+        return ParsedRequest(
+            unresolved=[f"the request is too long; keep it under {MAX_REQUEST_CHARS} characters"]
+        )
+    problems: list[str] = []
+    assumptions: list[str] = []
+
+    without_dates = _DATES.sub(" | ", text)
+    without_dates = re.sub(r"\|\s*(?:to|until|till|-|–)\s*\|", "|", without_dates)
+    origin, destination, route_problems = _read_route(without_dates, kb)
+    problems.extend(route_problems)
+
+    start, end, date_problems, date_assumptions = _read_dates(text, today)
+    problems.extend(date_problems)
+    assumptions.extend(date_assumptions)
+    length = _LENGTH.search(without_dates)
+    nights = _number(length.group(1)) if length else (7 if _WEEK.search(without_dates) else None)
+    if length and length.group(2).casefold().startswith("day") and nights is not None:
+        nights -= 1
+    if start is not None and end is None and nights is not None:
+        end = start + timedelta(days=nights)
+        assumptions.append(
+            f"The end date was worked out from the length you gave: {end.isoformat()}."
+        )
+    if not date_problems:
+        if start is None:
+            problems.append(
+                f"missing travel dates: add a start date and an end date, {DATE_EXAMPLE}"
+            )
+        elif end is None:
+            problems.append(f"missing end date: say when you return, {DATE_EXAMPLE}")
+        elif end <= start:
+            problems.append("the end date must be after the start date")
+        elif start < today:
+            problems.append(f"the start date {start.isoformat()} has already passed")
+        elif not MIN_NIGHTS <= (end - start).days <= MAX_NIGHTS:
+            problems.append(
+                f"trips can be {MIN_NIGHTS} to {MAX_NIGHTS} nights long; "
+                f"your dates give {(end - start).days}"
+            )
+
+    travelers = _read_travelers(without_dates)
+    if travelers == 0 or (travelers or 1) > 20:
+        problems.append("the number of travelers must be between 1 and 20")
+    budget = _read_budget(without_dates)
+
+    if problems or origin is None or destination is None or start is None or end is None:
+        return ParsedRequest(unresolved=list(dict.fromkeys(problems)))
+
+    style: Style | None = None
+    if _LUXURY.search(text):
+        style = "luxury"
+    elif _BUDGET_STYLE.search(text):
+        style = "budget"
+    pace: Pace | None = None
+    if _RELAXED.search(text):
+        pace = "relaxed"
+    elif _PACKED.search(text):
+        pace = "packed"
+    defaults = [
+        label
+        for label, value in (("1 traveler", travelers), ("balanced style", style),
+                             ("moderate pace", pace))
+        if value is None
+    ]  # fmt: skip
+    if defaults:
+        assumptions.append(
+            f"Not stated in the request, so defaults were used: {', '.join(defaults)}."
+        )
+
+    wallet, wallet_notes = UserWallet(card_ids=[]), list[str]()
+    if not wallet_supplied:
+        wallet, wallet_notes = _read_wallet(text, kb)
+    assumptions.extend(wallet_notes)
+    spec = TripSpec(
+        home_country="IN",  # every supported starting city is in India
+        origin_city=origin,
+        destination_city=destination,
+        start_date=start,
+        end_date=end,
+        travelers=travelers or 1,
+        budget_minor=budget[0] if budget else None,
+        budget_currency=budget[1] if budget else "INR",
+        style=style or "balanced",
+        interests=_read_interests(text if _is_wizard_text(text) else without_dates),
+        pace=pace or "moderate",
+        dietary=[name for name, pattern in _DIETS.items() if re.search(pattern, text, re.I)],
+        wallet=wallet,
+    )
+    return ParsedRequest(spec=spec, assumptions=assumptions)

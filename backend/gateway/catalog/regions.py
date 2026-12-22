@@ -3,6 +3,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel
 
+DEFAULT_REGIONS_PATH = Path(__file__).parent / "fixtures" / "regions.yaml"
+
 
 class Region(BaseModel):
     iata: str
@@ -27,6 +29,5 @@ _REGIONS: dict[str, Region] | None = None
 def get_region(iata: str) -> Region | None:
     global _REGIONS
     if _REGIONS is None:
-        p = Path(__file__).parent / "fixtures" / "regions.yaml"
-        _REGIONS = load_regions(p)
+        _REGIONS = load_regions(DEFAULT_REGIONS_PATH)
     return _REGIONS.get(iata)
