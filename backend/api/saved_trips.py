@@ -265,6 +265,21 @@ class AppendRevisionIn(BaseModel):
     expected_workspace_version: int | None = Field(default=None, ge=1)
 
 
+class HeadlineCostOut(BaseModel):
+    """The effective cost a stored report states, copied from it and never recomputed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    effective_cost_minor: int
+    currency: str
+
+    @classmethod
+    def of(cls, revision: RevisionMeta) -> HeadlineCostOut | None:
+        if revision.effective_cost_minor is None or revision.currency is None:
+            return None
+        return cls(effective_cost_minor=revision.effective_cost_minor, currency=revision.currency)
+
+
 class RevisionSummaryOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -273,6 +288,7 @@ class RevisionSummaryOut(BaseModel):
     trace_id: str
     schema_version: str
     is_current_schema: bool
+    cost: HeadlineCostOut | None = None  # None: the stored report does not state one
 
     @classmethod
     def of(cls, revision: RevisionMeta) -> RevisionSummaryOut:
@@ -282,6 +298,7 @@ class RevisionSummaryOut(BaseModel):
             trace_id=revision.trace_id,
             schema_version=revision.schema_version,
             is_current_schema=revision.schema_version == ACCOUNTS_SCHEMA_VERSION,
+            cost=HeadlineCostOut.of(revision),
         )
 
 
@@ -309,6 +326,7 @@ class TripSummaryOut(BaseModel):
     revision_count: int
     latest_revision: int
     latest_computed_at: str
+    latest_cost: HeadlineCostOut | None = None
 
     @classmethod
     def of(cls, trip: SavedTrip, revisions: list[RevisionMeta]) -> TripSummaryOut:
@@ -324,6 +342,7 @@ class TripSummaryOut(BaseModel):
             revision_count=len(revisions),
             latest_revision=latest.revision,
             latest_computed_at=latest.created_at.isoformat(),
+            latest_cost=HeadlineCostOut.of(latest),
         )
 
 

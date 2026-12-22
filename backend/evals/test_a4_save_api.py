@@ -241,6 +241,8 @@ def test_saving_attaches_the_session_to_the_trip(
         user_id=_user_id(client), session_id=session["id"]
     )
     assert snapshot is not None and snapshot.saved_trip_id == trip_id
+    reloaded = client.get(f"/planning/sessions/{session['id']}")
+    assert reloaded.json()["saved_trip_id"] == trip_id
 
 
 # --- idempotency and one trip per session ------------------------------------------- #
