@@ -86,6 +86,8 @@ up to three times a day, so an alert can arrive hours after the spend. A budget 
 
 ## 3. Terraform state bootstrap (D2)
 
+`infra/terraform/setup.sh plan` does this section. The manual steps are kept for reference.
+
 1. Create the state bucket `<bucket>-tfstate` once, outside Terraform: Block Public Access on,
    versioning on, SSE-S3 default encryption, a policy that denies non-TLS requests and allows only the
    administrator.

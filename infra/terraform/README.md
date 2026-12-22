@@ -2,7 +2,7 @@
 
 Phases D2 and D3 of the [deployment plan](../../docs/AWS_DEPLOYMENT_PLAN.md): one private server, its
 data volume, backups, image registry, deploy path, alarms and budgets. **Nothing here has been
-applied; no AWS account exists.** The site it creates is private. Making it public (D5) and giving it
+applied yet.** The site it creates is private. Making it public (D5) and giving it
 Claude access (L1) are separate changes.
 
 Expected cost: about US$12 a month with the server running 8 hours a day, about US$20 running all
@@ -17,24 +17,12 @@ terraform init -backend=false && terraform validate && terraform test
 
 ## First setup
 
-The [runbook](../../docs/AWS_OPERATIONS_RUNBOOK.md) sections 1 to 3 cover the account, MFA and the
-state bucket. Then, in AWS CloudShell as the administrator. CloudShell does not include Terraform, and the AWS
-provider does not fit comfortably in its 1 GB home directory, so install Terraform 1.17.3 from
-releases.hashicorp.com and run `export TF_DATA_DIR=/tmp/tripwise-terraform` first.
+On the owner's computer, with this repository checked out at `main`:
 
-1. Create `terraform.tfvars` (git-ignored; real values never enter this repository):
-
-   ```hcl
-   backup_bucket_name  = "<bucket>-backups"
-   alert_email         = "<address you read>"
-   repository_url      = "https://github.com/<owner>/<repo>.git"
-   github_oidc_subject = "repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:production"
-   ```
-
-   This repository was created after 2026-07-15, so GitHub uses the subject form with numeric IDs.
-   `gh api repos/<owner>/<repo> --jq '.owner.id, .id'` prints both.
-2. `terraform init -backend-config="bucket=<bucket>-tfstate"`, then `terraform plan -out=first.tfplan`.
-   Read the plan, then `terraform apply first.tfplan`.
+1. Log in: `aws login --region us-east-2 --profile tripwise`. Install Terraform (`brew install hashicorp/tap/terraform`).
+2. `infra/terraform/setup.sh plan`. It refuses any account that is not on the Free plan, creates the private bucket
+   for Terraform's records, asks for an alert address (kept in the git-ignored `terraform.tfvars`), and shows what
+   would be created. Read it, then run `infra/terraform/setup.sh apply`.
 3. Confirm the alert subscription from the email AWS sends.
 4. Attach the policy in the `guardrail_policy_arn` output to the administrator user (not possible, and not needed,
    in the new AWS experience: AWS manages the owner's permissions).

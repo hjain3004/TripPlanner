@@ -40,7 +40,7 @@ jobs:
           terraform test
 
       - name: Host scripts
-        run: shellcheck -x deploy/aws/*.sh scripts/d1-backup.sh
+        run: shellcheck -x deploy/aws/*.sh scripts/d1-backup.sh infra/terraform/setup.sh
 
       - name: The AWS overlay merges with the base stack
         env:

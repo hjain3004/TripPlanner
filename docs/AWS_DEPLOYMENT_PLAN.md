@@ -1,6 +1,6 @@
 # AWS deployment plan (planned — not provisioned)
 
-**Status:** PLANNED. No AWS account, resource, credential, domain, DNS record, certificate, or
+**Status:** PLANNED. The owner has an AWS account (§ 0). No AWS resource, credential, domain, DNS record, certificate, or
 Anthropic API key exists for this plan. Nothing in this document has been executed against AWS or
 Anthropic. It is not a production-readiness claim, and none of its phases has started.
 
@@ -23,13 +23,10 @@ of this document is the design as written on 2026-10-22, except where this list 
 
 - **The region is `us-east-2`, not `us-east-1`** as written below. The owner already has an account in the new AWS
   experience, where a project's region is fixed ([runbook § 1](AWS_OPERATIONS_RUNBOOK.md#1-account-bootstrap-d2)).
-  Its plan and credit are not confirmed yet. If it is on the Paid plan, AWS now offers a monthly spend limit that
-  pauses the project, which § 4 did not know about; using that plan still needs the owner's approval.
-- **The owner chose the Free account plan (Profile F)** on 2026-12-22. Its $100 sign-up credit does not cover the
-  whole six-month schedule (about $111), so keep staging stopped when unused, or earn activity credits
-  ([cost document § 3.2](AWS_COST_AND_CAPACITY.md#32-aws-credit-allocation-125-promotional-credit)). The six
-  months start when the account is created. Two facts re-read on 2026-12-22 ([AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/)):
-  anyone who has, or ever had, an AWS account is not eligible; activities now earn $20 each, for up to five.
+  Its Free plan is active with $100 of credit and ends on 2027-04-23 (read from AWS on 2026-12-22).
+- **The owner chose the Free account plan (Profile F)** on 2026-12-22. It cannot charge. At about $20 a month running
+  all the time, four months cost about $82, so the credit covers it. The account closes on the end date: export the
+  data before then ([runbook](AWS_OPERATIONS_RUNBOOK.md)). `infra/terraform/setup.sh` refuses a Paid account.
 - **The repository is public**, so its workflow logs are too. The deploy prints step names only (§ 14). It also
   means GitHub's required reviewers are available, which § 14 assumed they were not: use them.
 - **A native Claude client and a durable spend ledger exist** (§§ 2 and 22 say they do not). The ledger enforces
