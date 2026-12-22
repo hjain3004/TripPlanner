@@ -119,6 +119,7 @@ def search_catalog_places(
 
     items: list[tuple[POI, POIEvidence]] = []
     seen_ids: set[str] = set()
+    prominence: dict[str, int] = {}
 
     # 1. Load active snapshot catalog if present
     if region is not None:
@@ -137,6 +138,7 @@ def search_catalog_places(
                         poi, ev = _map_candidate_to_poi_and_evidence(c, city_name, region)
                         items.append((poi, ev))
                         seen_ids.add(c.place_id)
+                        prominence[c.place_id] = c.prominence or 0
         except (FileNotFoundError, Exception):
             pass
 
@@ -225,7 +227,9 @@ def search_catalog_places(
         ]
 
     # 5. Deterministic sorting
-    def _sort_key(entry: tuple[POI, POIEvidence]) -> tuple[int, int, int, int, float, str, str]:
+    def _sort_key(
+        entry: tuple[POI, POIEvidence],
+    ) -> tuple[int, int, int, int, int, float, str, str]:
         poi, _ = entry
         name_norm = _normalized_query_text(poi.name)
         q_norm = _normalized_query_text(q)
@@ -248,6 +252,7 @@ def search_catalog_places(
             source_penalty,
             plausible_bucket,
             name_score,
+            -prominence.get(poi.id, 0),
             distance,
             name_norm,
             poi.id,
@@ -256,12 +261,14 @@ def search_catalog_places(
     items.sort(key=_sort_key)
     sliced = items[: request.limit]
 
+    from agents.retrieval import area_display_name
+
     results = [
         PlaceSearchResult(
             poi_id=poi.id,
             name=poi.name,
             category=poi.tags[0] if poi.tags else "other",
-            area=poi.area,
+            area=area_display_name(poi.area),
             lat=poi.lat,
             lon=poi.lon,
             price_minor=poi.price_minor,

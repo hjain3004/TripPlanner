@@ -44,7 +44,7 @@ def build_catalog(
                         with z.open(name) as f:
                             data = json.load(f)
                             if source.source_id.startswith("overture"):
-                                claims = normalize_overture(data, source)
+                                claims = normalize_overture(data, source, manifest.city_words)
                                 raw_claims.extend(claims)
                                 signals.update(
                                     score_places(
@@ -55,6 +55,7 @@ def build_catalog(
                                             if c.field == "category"
                                         },
                                         frozenset(manifest.city_words),
+                                        frozenset(manifest.neighbour_words),
                                     )
                                 )
                             elif source.source_id.startswith("osm"):
@@ -210,7 +211,9 @@ def build_catalog_tiles(
                         with z.open(name) as f:
                             data = json.load(f)
                             if source.source_id.startswith("overture"):
-                                raw_claims.extend(normalize_overture(data, source))
+                                raw_claims.extend(
+                                    normalize_overture(data, source, manifest.city_words)
+                                )
                             elif source.source_id.startswith("osm"):
                                 raw_claims.extend(normalize_osm(data, source))
                             elif source.source_id.startswith("wikivoyage"):

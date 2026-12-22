@@ -9,12 +9,13 @@ bbox:
 centroid_lat: 19.0760
 centroid_lon: 72.8777
 city_words: [mumbai, bombay, india, maharashtra]
+neighbour_words: [thane, navi, vashi, pune]
 sources:
 - source_id: overture_bom
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: fbebfd670477a4046a656cb1aebf0f11d6c7b768b962b08aa4001ab239c14a99
+  checksum: 0b75c7f1c4edcc23f21e19f7c044f1807b5ecc8e95d1c186687a5cbaf1921615
   max_bytes: 100000000
   geographic_scope: IN-MH
   allowed_purpose: non-commercial student prototype

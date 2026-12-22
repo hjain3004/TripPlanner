@@ -32,16 +32,16 @@ _LINK_WORDS = frozenset("the le la les l of in at de du des d a and near and et"
 _GENERIC_WORDS = frozenset(
     "museum musee park parc temple church eglise garden gardens jardin beach mosque masjid mandir "
     "art gallery galerie city centre center tower bridge pont palace palais monument memorial "
-    "landmark building house statue castle chateau royal national public community club road street "
-    "square place heritage historic site saint st plaza restaurant cafe bar food court home maison "
-    "special playground club studio shri shree sri shiv ram sai".split()
+    "landmark building house statue castle chateau royal national public community club road "
+    "street square place heritage historic site saint st plaza restaurant cafe bar food court home "
+    "maison special playground club studio shri shree sri shiv ram sai".split()
 )
 # Entries that sit in a sightseeing category by mistake.
 _NOT_A_SIGHT = re.compile(
     r"\b(luggage|storage|parking|car ?park|atm|bank|camp|school|clinic|hospital|college|"
     r"universit\w+|office|agency|tours?|travels?|pte|ltd|llc|limited|studios?|shop|store|"
     r"wedding|events?|academy|association|society|club|playland|signboard|fax|crematorium|"
-    r"funeral|condo\w*|apartments?|residen\w+|station|metro|m[ée]tro)\b",
+    r"funeral|trading|pictures|board|rentals?|supplies|solutions|fitness|dance|private\w*|pvt|consult\w+|chemicals?|tattoos?|condo\w*|apartments?|residen\w+|station|metro|m[ée]tro)\b",
     re.IGNORECASE,
 )
 _SPECIFIC_SIGHTS = frozenset(
@@ -60,11 +60,19 @@ _SPECIFIC_SIGHTS = frozenset(
         "bridge",
     }
 )
+# Crossing a bridge is not worth a museum's bonus, so bridges are left out of the score.
+_FULL_VISITS = _SPECIFIC_SIGHTS - {"bridge"}
+_FOOD_HALL = re.compile(
+    r"\b(?<!fast )(food (centre|center|court|hall|market)|hawker)\b", re.IGNORECASE
+)
 _FOR_CHILDREN = frozenset(
     {"zoo", "aquarium", "amusement_park", "science_museum", "childrens_museum"}
 )
 _ART = frozenset({"art_museum", "art_gallery"})
 _CHAIN_BRANCHES = 4
+_AREA_MENTIONS = 15
+# Below this a zoo or gallery is more likely a pet shop or a frame shop.
+_MIN_TAGGED = 1050
 
 
 @dataclass
@@ -98,7 +106,7 @@ class _Mentions:
     @property
     def is_area(self) -> bool:
         """Used by many places over a wider patch: a neighbourhood, not a single sight."""
-        return len(self.points) >= 15 and self.spread_km > 0.35
+        return len(self.points) >= _AREA_MENTIONS and self.spread_km > 0.35
 
 
 def normalize_name(name: str) -> str:
@@ -171,16 +179,39 @@ class _NameIndex:
         return self._found[phrase]
 
 
+def _mostly_something_else(
+    rows: Iterable[dict[str, Any]], categories: dict[str, str]
+) -> frozenset[str]:
+    """Names shared mainly by places nobody visits: one bank branch filed as a museum."""
+    everywhere: Counter[str] = Counter()
+    visitable: Counter[str] = Counter()
+    for row in rows:
+        name = normalize_name(str((row.get("names") or {}).get("primary") or ""))
+        everywhere[name] += 1
+        visitable[name] += f"overture:{row['id']}" in categories
+    return frozenset(
+        name for name, total in everywhere.items() if total >= 3 and visitable[name] * 2 < total
+    )
+
+
 def _candidates(
-    rows: Iterable[dict[str, Any]], categories: dict[str, str], city_words: frozenset[str]
+    rows: list[dict[str, Any]],
+    categories: dict[str, str],
+    city_words: frozenset[str],
+    neighbour_words: frozenset[str],
 ) -> list[_Candidate]:
     result = []
+    elsewhere = _mostly_something_else(rows, categories)
     for row in rows:
         place_id = f"overture:{row['id']}"
         category = categories.get(place_id)
         geometry = row.get("geometry")
         name = str((row.get("names") or {}).get("primary") or "")
         if category is None or not isinstance(geometry, dict) or _NOT_A_SIGHT.search(name):
+            continue
+        if normalize_name(name) in elsewhere:
+            continue
+        if neighbour_words.intersection(normalize_name(name).split()):
             continue
         words = [w for w in normalize_name(name).split() if w not in city_words]
         words = _trim(words, _LINK_WORDS)
@@ -201,6 +232,14 @@ def _candidates(
             )
         )
     return result
+
+
+def _area_label(candidate: _Candidate, city_words: frozenset[str]) -> str:
+    """ "Hell's Kitchen (Manhattan), NYC" -> "Hell's Kitchen"."""
+    text = re.split(r"[,(|/]|\s[-–]\s", candidate.name)[0].strip(" -–.")
+    words = [w for w in text.split() if normalize_name(w) not in city_words]
+    label = " ".join(_trim(words, frozenset({"the", "The", "de", "of", "in"})))
+    return label if normalize_name(label) == candidate.core else candidate.core.title()
 
 
 def _one_per_sight(candidates: list[_Candidate]) -> list[_Candidate]:
@@ -256,11 +295,14 @@ def _mention_score(candidate: _Candidate, phrase: str, index: _NameIndex, area: 
 
 
 def score_places(
-    rows: list[dict[str, Any]], categories: dict[str, str], city_words: frozenset[str]
+    rows: list[dict[str, Any]],
+    categories: dict[str, str],
+    city_words: frozenset[str],
+    neighbour_words: frozenset[str] = frozenset(),
 ) -> dict[str, PlaceSignals]:
     """Signals for each categorized place id. Deterministic for the same rows."""
     index = _NameIndex(rows)
-    candidates = _candidates(rows, categories, city_words)
+    candidates = _candidates(rows, categories, city_words, neighbour_words)
     hotels = Counter(_cell(p) for p in index.with_word("hotel", "hotels", "hostel"))
 
     def hotels_near(point: Point) -> int:
@@ -278,44 +320,56 @@ def score_places(
         )
         score += 1.25 * _log(c.copies - 1) + 0.5 * _log(c.copies_here - 1)
         score += 0.5 * _log(hotels_near(c.point)) + 5.5 * c.confidence
-        # A neighbourhood tells a visitor where to be, not what to see there.
-        is_area = index.mentions(c.core).is_area
-        score -= (5.0 if is_area else 2.25) if generic else 0.0
+        # A neighbourhood tells a visitor where to be, not what to see there. Its name is on every
+        # second shop, but unlike a famous building it has few entries of its own.
+        is_area = c.copies < 10 and len(index.mentions(c.short).points) >= _AREA_MENTIONS
+        score -= (6.0 if is_area else 2.25) if generic else 0.0
         score -= 0.0 if _readable(c.name) else 3.0
         score -= 2.75 if "place_of_worship" in c.path else 0.0
         score -= 1.5 if c.path[-1:] == ["art_gallery"] else 0.0
-        score += 1.75 if _SPECIFIC_SIGHTS.intersection(c.path) else 0.0
+        score += 1.75 if _FULL_VISITS.intersection(c.path) else 0.0
         signals[c.place_id] = PlaceSignals(prominence=max(1, round(score * 100)))
 
     places_to_eat = [c for c in candidates if c.category in dining]
-    branches = Counter(c.core for c in places_to_eat)
-    for c in places_to_eat:
-        if branches[c.core] >= _CHAIN_BRANCHES or "fast_food_restaurant" in c.path:
+
+    def brand(name: str) -> str:
+        """ "Pizza Hut | Al Ghurair" and "Pizza Hut - Deira" are two branches of one chain."""
+        return normalize_name(re.split(r"\s[|@–-]\s|\|", name)[0])
+
+    branches = Counter(brand(c.name) for c in places_to_eat)
+    listed: set[str] = set()
+    for c in sorted(places_to_eat, key=lambda c: (-c.confidence, c.place_id)):
+        name = brand(c.name)
+        if branches[name] >= _CHAIN_BRANCHES or name in listed or "fast_food_restaurant" in c.path:
             continue
+        listed.add(name)
         # Hawker stalls and food-hall counters carry the name of the hall they are in.
-        hall = c.category == "food_court"
+        hall = c.category == "food_court" or bool(_FOOD_HALL.search(c.name))
         score = 1.25 * _mention_score(c, c.core, index, 0.0) if hall else 0.0
         score += 0.5 * _log(hotels_near(c.point)) + 5.5 * c.confidence
         score += 0.5 * max(0, c.datasets - 2)
-        score += 1.75 if hall else 0.0
+        score += 1.0 if hall else 0.0
         score -= 0.0 if _readable(c.name) else 3.0
         signals[c.place_id] = PlaceSignals(prominence=max(1, round(score * 100)))
 
     for row in rows:
         path = set(row.get("taxonomy") or [])
         tags = (("kids",) if path & _FOR_CHILDREN else ()) + (("art",) if path & _ART else ())
-        if tags and (place_id := f"overture:{row['id']}") in signals:
-            signals[place_id].tags = tags
+        found_signals = signals.get(f"overture:{row['id']}")
+        if tags and found_signals and found_signals.prominence >= _MIN_TAGGED:
+            found_signals.tags = tags
 
     areas: dict[str, Point] = {}
+    labels: dict[str, Counter[str]] = defaultdict(Counter)
     for c in candidates:
         if c.path[-1:] != ["historic_site"] or len(c.core) < 4 or c.core in _GENERIC_WORDS:
             continue
         found = index.mentions(c.core)
-        if len(found.points) >= 15 and not c.core.isdigit():
+        if len(found.points) >= _AREA_MENTIONS and not c.core.isdigit():
             inside = sum(_km(found.centre, p) < 1.5 for p in found.points.values())
             if inside >= 0.6 * len(found.points):
                 areas[c.core] = found.centre
+                labels[c.core][_area_label(c, city_words)] += 1
     for row in rows:
         place_id = f"overture:{row['id']}"
         geometry = row.get("geometry")
@@ -324,5 +378,7 @@ def score_places(
         point = (geometry["lat"], geometry["lon"])
         distance, name = min((_km(point, centre), name) for name, centre in areas.items())
         if distance <= 1.5:
-            signals.setdefault(place_id, PlaceSignals()).area = name.title()
+            signals.setdefault(place_id, PlaceSignals()).area = min(
+                labels[name], key=lambda label: (-labels[name][label], label)
+            )
     return signals

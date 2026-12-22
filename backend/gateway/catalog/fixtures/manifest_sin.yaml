@@ -9,12 +9,13 @@ bbox:
 centroid_lat: 1.3521
 centroid_lon: 103.8198
 city_words: [singapore, singapura, sg]
+neighbour_words: [johor, malaysia, batam]
 sources:
 - source_id: overture_sg
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 401092645578bec7d26bcb1e6b40eda77a00f2c7f0b7101a5d413ffed02668bb
+  checksum: e791ebacf73f92096253efd8b6489721996b394e3550984c50e5fac68d788279
   max_bytes: 100000000
   geographic_scope: SG
   allowed_purpose: non-commercial student prototype

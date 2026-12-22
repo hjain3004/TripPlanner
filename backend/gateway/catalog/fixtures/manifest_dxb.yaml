@@ -9,12 +9,13 @@ bbox:
 centroid_lat: 25.2048
 centroid_lon: 55.2708
 city_words: [dubai, uae, united, arab, emirates]
+neighbour_words: [sharjah, ajman, oman, dhabi, ain, hatta]
 sources:
 - source_id: overture_dxb
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 2fe573be92296e7ea668fd5d68d6cfbc165ef2f5d39bc60148d855e0f3a34d82
+  checksum: eafbfdea40addcd481e75044f336157cbb32ea5f89abda6f3263ecc53087ecd0
   max_bytes: 100000000
   geographic_scope: AE-DU
   allowed_purpose: non-commercial student prototype
