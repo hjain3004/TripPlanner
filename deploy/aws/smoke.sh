@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Read-only check of the running stack through the proxy, exactly as a browser reaches it.
-# Creates no account: there is no account-deletion endpoint, so a throwaway user would stay.
+# Creates no account, so it can run against real data at any time.
 set -euo pipefail
 BASE="${1:-http://127.0.0.1:${TRIPWISE_HTTP_PORT:-8080}}"
 

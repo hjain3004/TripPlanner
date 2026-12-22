@@ -241,7 +241,7 @@ test.describe("@phase1 fresh stack", () => {
     await test.step("a legacy planning job without an LLM fails honestly (no silent hang, no fabrication)", async () => {
       const created = await api(page, "POST", "/plan", {
         raw_request: "Delhi to Singapore, one traveler, five nights",
-      }, "none");
+      });
       expect(created.status).toBe(202);
       jobId = created.json.job_id;
       await expect
