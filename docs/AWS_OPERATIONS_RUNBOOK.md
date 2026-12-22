@@ -326,8 +326,8 @@ reaches `api.anthropic.com` and nothing else.
 2. **Application:** delete the `TRIPWISE_LLM_PROVIDER` parameter and deploy the current commit. The relay is
    removed too, so the backend has no route out even if the key is still present.
 
-With Claude off, new plans fail with a clear "not configured" message. There is no degraded plan without a
-model today.
+After way 2, plans are made by fixed rules without a model and say so (the image default,
+`TRIPWISE_LLM_PROVIDER=deterministic`). After way 1 alone, new plans fail until you also do way 2.
 
 **Verify (off):** `docker ps` on the host shows no `egress` container; the ledger shows no new rows.
 **Verify (on):** the `/tripwise/egress` log shows only `name="api.anthropic.com"`. Any other name is something

@@ -159,8 +159,8 @@ the `depends_on: service_healthy` ordering mean "actually able to serve".
 | **anonymous planning jobs** (`POST /plan` without an account) | **lost**: `GET /plan/{job_id}` returns `404 Job not found`. No owner exists to export, delete or authorize a stored copy, so none is kept |
 | in-flight requests | fail; graceful shutdown allows 10 s |
 
-A legacy planning job in a deployment with no LLM configured fails *honestly* (`failed`,
-"HostedFreeTier is not configured ...") instead of hanging or fabricating a plan.
+A deployment with no LLM configured plans trips by fixed rules (`TRIPWISE_LLM_PROVIDER=deterministic`,
+the image default). Each plan says that no AI model was used.
 
 ## 10. Provider kill switches and live providers
 
