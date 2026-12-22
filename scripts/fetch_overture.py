@@ -50,6 +50,7 @@ COLUMNS = [
     "geometry",
     "confidence",
     "names.primary",
+    "addresses",
     "operating_status",
     "taxonomy",
     "sources",
@@ -138,6 +139,9 @@ def _slim(row: dict[str, Any], lon: float, lat: float) -> str | None:
     if hierarchy and hierarchy[0] in VISITABLE:
         slim["taxonomy"] = hierarchy
         slim["confidence"] = round(row["confidence"] or 0.0, 3)
+        address = (row["addresses"] or [None])[0] or {}
+        slim["country"] = address.get("country")
+        slim["region"] = address.get("region")
         slim["operating_status"] = row["operating_status"]
         slim["sources"] = sorted(
             {(s["dataset"] or "", s["license"] or "") for s in row["sources"] or []}

@@ -168,6 +168,19 @@ def map_overture_taxonomy(path: list[str], name: str) -> str | None:
     return category
 
 
+def _display_name(name: str) -> str:
+    """"City Hall, Singapore" and "Zoo.." as people typed them -> "City Hall", "Zoo"."""
+    return name.strip(" .,;:-|*") or name
+
+
+def _across_the_border(row: dict[str, Any], scope: str) -> bool:
+    """A bounding box around Singapore also covers Johor; one around New York covers New Jersey."""
+    country, region = row.get("country"), row.get("region")
+    if country and country != scope[:2]:
+        return True
+    return bool(scope.startswith("US-") and region and region.startswith("US-") and region != scope)
+
+
 def _claim(source: PinnedSource, place_id: str, field: str, value: Any) -> PlaceClaim:
     return PlaceClaim(
         place_id=place_id,
@@ -193,9 +206,11 @@ def normalize_overture(rows: list[dict[str, Any]], source: PinnedSource) -> list
             continue
         if str(row.get("operating_status") or "").endswith("_closed"):
             continue
+        if _across_the_border(row, source.geographic_scope):
+            continue
         pid = f"overture:{row['id']}"
         names = row.get("names") or {}
-        name = sanitize_text(str(names.get("primary", ""))) if isinstance(names, dict) else ""
+        name = _display_name(sanitize_text(str(names.get("primary", "")))) if isinstance(names, dict) else ""
         if name:
             claims.append(_claim(source, pid, "name", name))
         categories = row.get("categories") or {}

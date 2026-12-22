@@ -8,12 +8,13 @@ bbox:
   max_lat: 51.65
 centroid_lat: 51.5074
 centroid_lon: -0.1278
+city_words: [london, londres, uk, england]
 sources:
 - source_id: overture_lon
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: fc4a9e23a37474fc81e253ef1cfbd8284db0e84e13a5dcbe900a901cdc54b0a1
+  checksum: 6a27714228fd3e0d4434aa1391041813701d8f0e89ec76260fc623d3c21cf336
   max_bytes: 200000000
   geographic_scope: GB-LND
   allowed_purpose: non-commercial student prototype

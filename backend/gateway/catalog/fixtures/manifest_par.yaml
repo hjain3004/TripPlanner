@@ -8,12 +8,13 @@ bbox:
   max_lat: 48.95
 centroid_lat: 48.8566
 centroid_lon: 2.3522
+city_words: [paris, parigi, france, francia]
 sources:
 - source_id: overture_par
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 7ac82cff1423f3d3d614c7cf35f17628cf65e44af7c61d175c4c8093ecfab273
+  checksum: 749fbe4db0e35a151876f44143956a7e243f3d4ce630d62d92d4046400acf0c9
   max_bytes: 200000000
   geographic_scope: FR-75
   allowed_purpose: non-commercial student prototype

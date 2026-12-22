@@ -18,6 +18,11 @@ class Place(BaseModel):
 
     place_id: str = Field(min_length=1)
     external_ids: list[ExternalId] = Field(default_factory=list)
+    # Worked out at build time from the whole extract (gateway/catalog/prominence.py), so these
+    # are not source claims. None = the build had nothing to say.
+    prominence: int | None = None
+    area_name: str | None = None
+    tags: list[str] | None = None
 
 
 class PlaceClaim(BaseModel):
@@ -69,6 +74,9 @@ class PlaceCandidate(BaseModel):
     claims: list[PlaceClaim]
     completeness_flags: list[str] = Field(default_factory=list)
     status: Literal["live", "cached", "estimated", "stale", "verify_required"]
+    prominence: int | None = None
+    area_name: str | None = None
+    tags: list[str] = Field(default_factory=list)
 
 
 class PlaceSearchRequest(BaseModel):

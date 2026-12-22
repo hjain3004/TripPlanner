@@ -8,12 +8,13 @@ bbox:
   max_lat: 25.35
 centroid_lat: 25.2048
 centroid_lon: 55.2708
+city_words: [dubai, uae, united, arab, emirates]
 sources:
 - source_id: overture_dxb
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: b4f97123f9dac60470059039d345e080e5d9f2d8584a94123531c0441ef27c3d
+  checksum: 2fe573be92296e7ea668fd5d68d6cfbc165ef2f5d39bc60148d855e0f3a34d82
   max_bytes: 100000000
   geographic_scope: AE-DU
   allowed_purpose: non-commercial student prototype

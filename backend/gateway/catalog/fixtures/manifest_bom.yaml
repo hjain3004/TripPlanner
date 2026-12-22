@@ -8,12 +8,13 @@ bbox:
   max_lat: 19.30
 centroid_lat: 19.0760
 centroid_lon: 72.8777
+city_words: [mumbai, bombay, india, maharashtra]
 sources:
 - source_id: overture_bom
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 394c33c149830bd87ad269a5921e42c32c66c30511ebe3582574a9dc3fadd2b5
+  checksum: fbebfd670477a4046a656cb1aebf0f11d6c7b768b962b08aa4001ab239c14a99
   max_bytes: 100000000
   geographic_scope: IN-MH
   allowed_purpose: non-commercial student prototype

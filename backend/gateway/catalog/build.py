@@ -3,6 +3,7 @@ from pathlib import Path
 from gateway.catalog.activate import CatalogArtifact, PinnedSource
 from gateway.catalog.claims import select_claims
 from gateway.catalog.manifest import load_manifest
+from gateway.catalog.prominence import PlaceSignals, score_places
 from gateway.catalog.quality import evaluate_quality
 from gateway.catalog.quarantine import verify_and_stage
 
@@ -28,6 +29,7 @@ def build_catalog(
     from gateway.places.contracts import PlaceClaim
 
     raw_claims: list[PlaceClaim] = []
+    signals: dict[str, PlaceSignals] = {}
 
     import json
     import zipfile
@@ -42,7 +44,19 @@ def build_catalog(
                         with z.open(name) as f:
                             data = json.load(f)
                             if source.source_id.startswith("overture"):
-                                raw_claims.extend(normalize_overture(data, source))
+                                claims = normalize_overture(data, source)
+                                raw_claims.extend(claims)
+                                signals.update(
+                                    score_places(
+                                        data,
+                                        {
+                                            c.place_id: str(c.value)
+                                            for c in claims
+                                            if c.field == "category"
+                                        },
+                                        frozenset(manifest.city_words),
+                                    )
+                                )
                             elif source.source_id.startswith("osm"):
                                 raw_claims.extend(normalize_osm(data, source))
                             elif source.source_id.startswith("wikivoyage"):
@@ -96,6 +110,17 @@ def build_catalog(
     from gateway.catalog.identity import resolve_places
 
     resolved_places, decisions = resolve_places(raw_claims)
+
+    for p in resolved_places:
+        found = [
+            signals[key]
+            for e in p.external_ids
+            if (key := f"{e.namespace}:{e.value}") in signals
+        ]
+        if found:
+            p.prominence = max(s.prominence for s in found) or None
+            p.area_name = next((s.area for s in found if s.area), None)
+            p.tags = sorted({tag for s in found for tag in s.tags}) or None
 
     # update claims with resolved place_ids
     ext_to_pid = {}
