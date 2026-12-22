@@ -157,6 +157,30 @@
       }
     },
     "/planning/sessions": {
+      "get": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "List Sessions",
+        "description": "The caller's started trips, most recent first, so one can be picked up again.",
+        "operationId": "list_sessions_planning_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Sessions Planning Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "planning"
@@ -773,6 +797,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/planning/options": {
+      "get": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "Plan Options",
+        "operationId": "plan_options_planning_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOptionsOut"
                 }
               }
             }
@@ -12351,6 +12396,56 @@
         ],
         "title": "PipelineStatus"
       },
+      "PlaceOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "airports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Airports"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "prices_available": {
+            "type": "boolean",
+            "title": "Prices Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "country_code",
+          "airports",
+          "available",
+          "prices_available"
+        ],
+        "title": "PlaceOption",
+        "description": "A city a trip can start from or go to. ``airports`` are other codes that mean it."
+      },
       "PlaceProviderDiagnostic": {
         "properties": {
           "provider_id": {
@@ -12608,6 +12703,62 @@
         ],
         "title": "PlanJobStatus"
       },
+      "PlanOptionsOut": {
+        "properties": {
+          "origins": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOption"
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOption"
+            },
+            "type": "array",
+            "title": "Destinations"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardProductOut"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "points_programs": {
+            "items": {
+              "$ref": "#/components/schemas/PointsProgramOption"
+            },
+            "type": "array",
+            "title": "Points Programs"
+          },
+          "min_nights": {
+            "type": "integer",
+            "title": "Min Nights"
+          },
+          "max_nights": {
+            "type": "integer",
+            "title": "Max Nights"
+          },
+          "max_travelers": {
+            "type": "integer",
+            "title": "Max Travelers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "origins",
+          "destinations",
+          "cards",
+          "points_programs",
+          "min_nights",
+          "max_nights",
+          "max_travelers"
+        ],
+        "title": "PlanOptionsOut"
+      },
       "PlanningSessionStatus": {
         "type": "string",
         "enum": [
@@ -12621,6 +12772,30 @@
           "abandoned"
         ],
         "title": "PlanningSessionStatus"
+      },
+      "PointsProgramOption": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "title": "Needs Verification"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "display_name",
+          "needs_verification"
+        ],
+        "title": "PointsProgramOption"
       },
       "PooledTransferRequest": {
         "properties": {
@@ -15297,6 +15472,93 @@
           "wallet"
         ],
         "title": "SessionOut"
+      },
+      "SessionSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanningSessionStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "saved_trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Trip Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "updated_at",
+          "answered"
+        ],
+        "title": "SessionSummaryOut",
+        "description": "Enough to recognise a trip and pick it up again; never the answers themselves."
       },
       "SkipRequest": {
         "properties": {

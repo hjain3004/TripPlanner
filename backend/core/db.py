@@ -364,6 +364,10 @@ class KnowledgeBase:
     def program(self, program_id: str) -> LoyaltyProgram:
         return self._programs[program_id]
 
+    def transfer_edges(self) -> list[TransferEdge]:
+        """Every transfer route, ordered by id."""
+        return list(self._transfer_edges)
+
     def edges_from(self, currency_ids: list[str]) -> list[TransferEdge]:
         wanted = set(currency_ids)
         return [edge for edge in self._transfer_edges if edge.from_id in wanted]

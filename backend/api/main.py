@@ -51,6 +51,7 @@ from api.conversation import router as conversation_router
 from api.health import router as health_router
 from api.job_manager import job_manager
 from api.opt_v2 import router as opt_v2_router
+from api.plan_options import router as plan_options_router
 from api.planning_messages import (
     CONFIRMED_ERROR_MESSAGE,
     clarification_messages,
@@ -168,6 +169,7 @@ app = FastAPI(
     lifespan=_lifespan,
 )
 app.include_router(conversation_router)
+app.include_router(plan_options_router)
 app.include_router(wallet_router)
 app.include_router(saved_trips_router)
 app.include_router(welcome_router)
