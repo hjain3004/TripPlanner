@@ -2669,6 +2669,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2731,6 +2741,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2785,6 +2805,16 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -2862,6 +2892,16 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -19229,7 +19269,9 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 1000000000000.0,
+                  "minimum": 0.0
                 },
                 "type": "object",
                 "maxProperties": 50
@@ -19398,7 +19440,9 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 1000000000000.0,
+                  "minimum": 0.0
                 },
                 "type": "object",
                 "maxProperties": 50

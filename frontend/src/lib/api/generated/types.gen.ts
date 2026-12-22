@@ -10016,6 +10016,10 @@ export type PostPooledTransfersOptTransfersPooledPostErrors = {
      * Too Many Requests
      */
     429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostPooledTransfersOptTransfersPooledPostError = PostPooledTransfersOptTransfersPooledPostErrors[keyof PostPooledTransfersOptTransfersPooledPostErrors];
@@ -10049,6 +10053,10 @@ export type PostOptimizeV2OptOptimizeV2PostErrors = {
      * Too Many Requests
      */
     429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostOptimizeV2OptOptimizeV2PostError = PostOptimizeV2OptOptimizeV2PostErrors[keyof PostOptimizeV2OptOptimizeV2PostErrors];
@@ -10082,6 +10090,10 @@ export type PostExplainAuditOptExplainAuditPostErrors = {
      * Too Many Requests
      */
     429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostExplainAuditOptExplainAuditPostError = PostExplainAuditOptExplainAuditPostErrors[keyof PostExplainAuditOptExplainAuditPostErrors];
@@ -10122,6 +10134,10 @@ export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors = {
      * Too Many Requests
      */
     429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostError = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors];

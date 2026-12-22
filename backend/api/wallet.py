@@ -109,6 +109,10 @@ class WalletEntryOut(BaseModel):
         )
 
 
+# Far above any real balance, and small enough that a browser keeps the number exact.
+PointsBalances = dict[str, Annotated[int, Field(ge=0, le=10**12)]]
+
+
 class WalletEntryCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -117,7 +121,7 @@ class WalletEntryCreateIn(BaseModel):
     last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
-    points_balances: dict[str, int] | None = Field(default=None, max_length=50)
+    points_balances: PointsBalances | None = Field(default=None, max_length=50)
     client_event_id: str | None = Field(default=None, max_length=128)
 
 
@@ -131,7 +135,7 @@ class WalletEntryPatchIn(BaseModel):
     last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
-    points_balances: dict[str, int] | None = Field(default=None, max_length=50)
+    points_balances: PointsBalances | None = Field(default=None, max_length=50)
     client_event_id: str | None = Field(default=None, max_length=128)
 
 

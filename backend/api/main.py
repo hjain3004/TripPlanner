@@ -574,7 +574,8 @@ class CredentialsIn(BaseModel):
     @field_validator("email")
     @classmethod
     def _plausible_email(cls, value: str) -> str:
-        if not re.fullmatch(r"[^@\s\x00-\x1f\x7f]+@[^@\s]+\.[^@\s]+", value.strip()):
+        part = r"[^@\s\x00-\x1f\x7f]+"
+        if not re.fullmatch(rf"{part}@{part}\.{part}", value.strip()):
             raise ValueError("must be an email address")
         try:
             value.encode()

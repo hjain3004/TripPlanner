@@ -17,9 +17,12 @@ A signed-out visitor is only ever given the no-cost planner, whatever is configu
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-from collections.abc import Callable
+import threading
+import time
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
@@ -31,7 +34,12 @@ from agents import llm_factory
 from agents.claude_client import AnthropicMessagesClient
 from agents.llm import HostedFreeTier, LLMClient, LLMSignInRequired, RefusalLLMClient
 from api.auth import SESSION_COOKIE, get_store, now_utc
-from api.limits import RATE_LIMIT_RESPONSES, enforce_rate
+from api.limits import (
+    PLANNING_LIMIT_RESPONSES,
+    RATE_LIMIT_RESPONSES,
+    enforce_rate,
+    limit_error,
+)
 from api.runtime_config import is_production
 
 MAX_TEXT = 8_000
@@ -54,6 +62,10 @@ class SignInRequiredResponse(BaseModel):
 OPEN_ROUTE_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": SignInRequiredResponse},
     **RATE_LIMIT_RESPONSES,
+}
+SOLVER_RESPONSES: dict[int | str, dict[str, Any]] = {
+    401: {"model": SignInRequiredResponse},
+    **PLANNING_LIMIT_RESPONSES,
 }
 
 
@@ -114,6 +126,25 @@ def open_route(policy: str | None, *, max_items: int = 200) -> Callable[..., Any
         return user
 
     return dependency
+
+
+SOLVER_WAIT_S = 10.0
+_solver = threading.Semaphore(1)  # one exact solve can hold a CPU for ten seconds
+
+
+async def solver_turn() -> AsyncIterator[None]:
+    """Run exact solves one at a time; wait briefly for a turn, then say busy."""
+    deadline = time.monotonic() + SOLVER_WAIT_S
+    while not _solver.acquire(blocking=False):
+        if time.monotonic() >= deadline:
+            raise limit_error(
+                503, "PLANNING_BUSY", "Other calculations are running. Try again shortly.", 5
+            )
+        await asyncio.sleep(0.05)
+    try:
+        yield
+    finally:
+        _solver.release()
 
 
 def limited(policy: str) -> Callable[..., None]:

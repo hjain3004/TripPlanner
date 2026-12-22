@@ -195,6 +195,29 @@ def test_client_address_ignores_what_the_client_claims(monkeypatch: pytest.Monke
     assert a == b == "2001:db8:1:2::/64"
 
 
+def test_exact_solves_take_turns_and_an_unproven_answer_is_not_a_crash(
+    store: AccountStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from api import opt_v2
+
+    trip = {"booking_date": "2027-01-01", "trip_start_date": "2027-02-01", "lines": []}
+    body = {"trip": trip, "wallet": {"card_ids": []}}
+
+    def out_of_time(*_a: object, **_k: object) -> None:
+        raise RuntimeError("solver did not prove an optimum: FEASIBLE")
+
+    monkeypatch.setattr(opt_v2, "allocate", out_of_time)
+    monkeypatch.setattr(access, "SOLVER_WAIT_S", 0.1)
+    unsolved = _client().post("/opt/explain-audit", json=body)
+    assert unsolved.status_code == 422 and "No proven answer" in unsolved.text
+    assert access._solver.acquire(blocking=False)  # the turn was handed back
+    try:
+        busy = _client().post("/opt/explain-audit", json=body)
+    finally:
+        access._solver.release()
+    assert (busy.status_code, busy.json()["detail"]["code"]) == (503, "PLANNING_BUSY")
+
+
 def test_oversized_and_misshapen_bodies_are_refused(store: AccountStore) -> None:
     client = _client()
     big = b'{"raw_request": "' + b"a" * limits.MAX_BODY_BYTES + b'"}'
@@ -215,7 +238,7 @@ def test_invalid_credentials_input_is_refused_without_echo(store: AccountStore) 
     client = _client()
     short = client.post("/auth/register", json={"email": "a@example.com", "password": "hunter2"})
     assert short.status_code == 422 and "hunter2" not in short.text
-    for email in ("plain", "a@b", "a b@c.d", "a\x00@c.de", "\ud800@c.de"):
+    for email in ("plain", "a@b", "a b@c.d", "a\x00@c.de", "a@c.de\x00", "\ud800@c.de"):
         raw = json.dumps({"email": email, "password": PASSWORD})  # escapes what UTF-8 cannot carry
         answer = client.post(
             "/auth/register", content=raw, headers={"content-type": "application/json"}
@@ -273,7 +296,7 @@ def test_changing_the_password_ends_every_other_session(store: AccountStore) -> 
 
 
 def test_deleting_the_account_removes_everything_and_stops_its_jobs(
-    store: AccountStore, monkeypatch: pytest.MonkeyPatch
+    store: AccountStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     started, resume, ended = threading.Event(), threading.Event(), threading.Event()
     stages: list[int] = []
@@ -309,6 +332,8 @@ def test_deleting_the_account_removes_everything_and_stops_its_jobs(
         for table in tables:
             for row in db.exec_driver_sql(f"SELECT * FROM {table}"):
                 assert user_id not in str(row) and "a@example.com" not in str(row), table
+    # Nor is it still readable in the unused pages of the file.
+    assert user_id.encode() not in (tmp_path / "accounts.sqlite").read_bytes()
 
 
 # --- races ----------------------------------------------------------------------------------- #

@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from api.access import OPEN_ROUTE_RESPONSES, open_route
+from api.access import SOLVER_RESPONSES, open_route, solver_turn
 from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
 from core.explain.audit import (
     AlwaysOnExplanation,
@@ -51,6 +51,13 @@ def get_kb() -> KnowledgeBase:
     if not DB_PATH.exists():
         seed_database()
     return load_kb(DB_PATH)
+
+
+def _unsolved() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="No proven answer in the time allowed. Try fewer trip lines, cards or milestones.",
+    )
 
 
 def get_opt_date() -> date:
@@ -100,8 +107,8 @@ class PooledTransferRequest(BaseModel):
 @router.post(
     "/transfers/pooled",
     response_model=TransferAdvice,
-    responses=OPEN_ROUTE_RESPONSES,
-    dependencies=[Depends(open_route("compute", max_items=60))],
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
 )
 def post_pooled_transfers(
     payload: PooledTransferRequest,
@@ -121,6 +128,8 @@ def post_pooled_transfers(
             allow_pooling=True,
             pooling_config=payload.pooling_config,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -220,8 +229,8 @@ def _build_point_floors(
 @router.post(
     "/optimize-v2",
     response_model=OptimizeV2Response,
-    responses=OPEN_ROUTE_RESPONSES,
-    dependencies=[Depends(open_route("compute", max_items=60))],
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
 )
 def post_optimize_v2(
     payload: OptimizeV2Request,
@@ -241,6 +250,8 @@ def post_optimize_v2(
             point_values=point_values or None,
             prefs=payload.prefs,
         )
+    except RuntimeError as exc:  # the solver ran out of time before proving an answer
+        raise _unsolved() from exc
     except (ValueError, OverflowError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -335,8 +346,8 @@ class ExplainAuditResponse(BaseModel):
 @router.post(
     "/explain-audit",
     response_model=ExplainAuditResponse,
-    responses=OPEN_ROUTE_RESPONSES,
-    dependencies=[Depends(open_route("compute", max_items=60))],
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
 )
 def post_explain_audit(
     payload: ExplainAuditRequest,
@@ -360,6 +371,8 @@ def post_explain_audit(
             line_mccs=payload.line_mccs,
             gamma=payload.gamma,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
@@ -408,8 +421,8 @@ DiagnoseInfeasibilityRequest = Annotated[
 @router.post(
     "/diagnose-infeasibility",
     response_model=InfeasibilityCoreResult,
-    responses=OPEN_ROUTE_RESPONSES,
-    dependencies=[Depends(open_route("compute", max_items=60))],
+    responses=SOLVER_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60)), Depends(solver_turn)],
 )
 def post_diagnose_infeasibility(
     payload: DiagnoseInfeasibilityRequest,
@@ -437,6 +450,8 @@ def post_diagnose_infeasibility(
             total_budget_cap_minor=payload.total_budget_cap_minor,
             card_spend_caps_minor=payload.card_spend_caps_minor,
         )
+    except RuntimeError as exc:
+        raise _unsolved() from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
