@@ -366,7 +366,24 @@ def _session(store: AccountStore, user: User, session_id: str) -> PlanningSessio
     return session
 
 
-def _routing_context(report: Any, brief: Any) -> RoutingContext:
+def _suggestions(report: Any, action: dict[str, Any] | None) -> list[RoutingItem]:
+    """Places this plan may add: the planner's own shortlist, plus the one a typed control
+    names if it is a real place in this destination's catalog. Never an unknown id."""
+    from agents.retrieval import get_catalog_poi, retrieve_candidates
+
+    found = {poi.id: poi.name for poi in retrieve_candidates(report.trip_spec, _get_kb()).pois}
+    edit = (action or {}).get("edit")
+    named = (edit.get("poi_id") or edit.get("new_poi_id")) if isinstance(edit, dict) else None
+    if isinstance(named, str) and named not in found:
+        poi = get_catalog_poi(named, report.trip_spec.destination_city)
+        if poi is not None:
+            found[poi.id] = poi.name
+    return [RoutingItem(poi_id=poi_id, name=name[:160]) for poi_id, name in found.items() if name]
+
+
+def _routing_context(
+    report: Any, brief: Any, action: dict[str, Any] | None = None
+) -> RoutingContext:
     days = [
         RoutingDay(
             date=day.date,
@@ -388,7 +405,9 @@ def _routing_context(report: Any, brief: Any) -> RoutingContext:
         ExplainableRef(kind="cost_line", ref_id=line.id, label=line.label)
         for line in report.costed_trip.lines
     )
-    return RoutingContext(days=days, candidates=[], explainable=explainable, brief=brief)
+    return RoutingContext(
+        days=days, candidates=_suggestions(report, action), explainable=explainable, brief=brief
+    )
 
 
 def _proposal_action(body: ActionIn, context: RoutingContext) -> PostPlanAction:
@@ -996,7 +1015,7 @@ def propose_action(
     require_csrf(request)
     try:
         loaded = _loaded(store, user, session_id)
-        context = _routing_context(loaded.report, loaded.workspace.brief)
+        context = _routing_context(loaded.report, loaded.workspace.brief, body.action)
         clean_text: str | None = None
         if body.text is not None:
             try:
