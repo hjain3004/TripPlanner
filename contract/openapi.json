@@ -6,6 +6,188 @@
     "version": "0.3.0"
   },
   "paths": {
+    "/account/export": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Export Account",
+        "description": "Everything stored about the signed-in person, as one JSON file.",
+        "operationId": "export_account_account_export_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountForbiddenResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/password": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Change Password",
+        "description": "Set a new password. Every session ends; this browser gets a fresh one.",
+        "operationId": "change_password_account_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountForbiddenResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/delete": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete Account",
+        "description": "Erase the account and everything it owns. There is no undo.\n\nA plan still being computed stops at its next stage and its result is discarded.",
+        "operationId": "delete_account_account_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountForbiddenResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/planning/preferences": {
       "get": {
         "tags": [
@@ -170,6 +352,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -361,6 +553,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -621,6 +823,26 @@
               }
             }
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -715,6 +937,16 @@
               }
             }
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -766,6 +998,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "422": {
             "description": "Validation Error",
@@ -1665,6 +1907,16 @@
             },
             "description": "Unprocessable Content"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTripErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -2010,6 +2262,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2067,6 +2339,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2105,6 +2397,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AwardRoadmapResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -2151,6 +2463,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2189,6 +2521,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdvisorAskResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -2235,6 +2587,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2273,6 +2645,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TransferAdvice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -2319,6 +2711,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2357,6 +2769,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplainAuditResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -2414,6 +2846,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InfeasibilityCoreResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -2796,7 +3248,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PostPlanError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PostPlanError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LimitErrorResponse"
+                    }
+                  ],
+                  "title": "Response 429 Propose Action Planning Sessions  Session Id  Actions Post"
                 }
               }
             },
@@ -3796,6 +4256,36 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3873,6 +4363,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3907,6 +4417,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FinalReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -3949,6 +4479,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3987,6 +4537,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4021,6 +4581,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
                 }
               }
             }
@@ -4070,6 +4640,27 @@
   },
   "components": {
     "schemas": {
+      "AccountForbiddenResponse": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasswordErrorBody"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "AccountForbiddenResponse",
+        "description": "403: a typed wrong-password answer, or the plain CSRF failure."
+      },
       "AcquisitionApiErrorBody": {
         "properties": {
           "code": {
@@ -4730,6 +5321,7 @@
         "properties": {
           "question": {
             "type": "string",
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Question"
           },
@@ -4854,11 +5446,13 @@
         "properties": {
           "origin_or_region": {
             "type": "string",
+            "maxLength": 64,
             "minLength": 2,
             "title": "Origin Or Region"
           },
           "destination_or_region": {
             "type": "string",
+            "maxLength": 64,
             "minLength": 2,
             "title": "Destination Or Region"
           },
@@ -5302,6 +5896,9 @@
             "enum": [
               "IDEMPOTENCY_KEY_REUSED",
               "PLAN_RESULT_UNAVAILABLE",
+              "PLANNING_BUSY",
+              "PLANNING_IN_PROGRESS",
+              "RATE_LIMITED",
               "REPORT_TOO_LARGE",
               "RERUN_IN_PROGRESS",
               "RERUN_NOT_FOUND",
@@ -6688,6 +7285,29 @@
         "title": "CardProductOut",
         "description": "Display-safe view of one attachable card product."
       },
+      "ChangePasswordIn": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "New Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordIn"
+      },
       "Channel": {
         "type": "string",
         "enum": [
@@ -7277,10 +7897,12 @@
         "properties": {
           "email": {
             "type": "string",
+            "maxLength": 254,
             "title": "Email"
           },
           "password": {
             "type": "string",
+            "maxLength": 256,
             "minLength": 12,
             "title": "Password"
           }
@@ -7751,6 +8373,22 @@
           "expected_workspace_version"
         ],
         "title": "DecisionIn"
+      },
+      "DeleteAccountIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountIn"
       },
       "DraftItinerary-Input": {
         "properties": {
@@ -10894,6 +11532,44 @@
         ],
         "title": "KernelResult"
       },
+      "LimitErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RATE_LIMITED",
+              "PLANNING_BUSY",
+              "PLANNING_IN_PROGRESS"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "LimitErrorBody"
+      },
+      "LimitErrorResponse": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/LimitErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "LimitErrorResponse",
+        "description": "Too many requests, or no free planning slot. ``Retry-After`` says how long to wait."
+      },
       "Limitation": {
         "properties": {
           "code": {
@@ -12268,6 +12944,26 @@
         "title": "PartnerValuationSpec",
         "description": "Deterministic partner point baseline valuation (fixed or FX-pegged in home micro-major)."
       },
+      "PasswordErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "PASSWORD_INCORRECT",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PasswordErrorBody"
+      },
       "PaymentStrategyRow": {
         "properties": {
           "line_id": {
@@ -12394,17 +13090,20 @@
         "properties": {
           "destination": {
             "type": "string",
+            "maxLength": 64,
             "title": "Destination"
           },
           "query": {
             "type": "string",
+            "maxLength": 200,
             "title": "Query",
             "default": ""
           },
           "category": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -12608,6 +13307,295 @@
         ],
         "title": "PlanJobStatus"
       },
+      "PlanningJob": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Job Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "rerun"
+            ],
+            "title": "Kind"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "needs_clarification",
+              "complete",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status",
+            "default": "queued"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "stage_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Index"
+          },
+          "unresolved": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unresolved"
+          },
+          "report_json": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Json"
+          },
+          "inventory_snapshot_json": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Snapshot Json"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "error_trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Trace Id"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "process_id": {
+            "type": "string",
+            "title": "Process Id"
+          },
+          "start_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Event Id"
+          },
+          "start_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Fingerprint"
+          },
+          "calls_may_have_started": {
+            "type": "boolean",
+            "title": "Calls May Have Started",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job_id",
+          "user_id",
+          "session_id",
+          "kind",
+          "process_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PlanningJob",
+        "description": "One user-owned planning job: its lifecycle state and, when finished, its report.\n\n``interrupted`` is persisted, not inferred: it means the process that was running\nthe job is gone and the job did not finish. Whether provider or model calls were\nalready made cannot be established, so the record says only what is known\n(``calls_may_have_started``: planning had begun) and nothing re-dispatches it. The\ntraveler retries through the ordinary confirm / re-run action, which creates a new\njob. Only bounded metadata is stored: the report as the traveler saw it and the\nadmitted-inventory snapshot, never credentials or raw provider bodies."
+      },
+      "PlanningSessionSnapshot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "interviewing",
+              "awaiting_assistant",
+              "reviewing",
+              "confirmed",
+              "planning",
+              "complete",
+              "failed",
+              "abandoned"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "saved_trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Trip Id"
+          },
+          "payload_json": {
+            "type": "string",
+            "title": "Payload Json"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "status",
+          "version",
+          "updated_at",
+          "expires_at",
+          "payload_json"
+        ],
+        "title": "PlanningSessionSnapshot",
+        "description": "The account-side row for one resumable conversational interview.\n\nDeliberately opaque: ``payload_json`` is the canonical\n``planning.contracts.PlanningSession.model_dump_json()`` verbatim, so this\nlayer never has to know the interview domain's shape. The other fields\nare exactly the columns worth indexing for ownership scoping, optimistic\nconcurrency, and expiry sweeping \u2014 see ``planning/repository.py``, the\nonly place that reads/writes ``payload_json`` as a typed session."
+      },
       "PlanningSessionStatus": {
         "type": "string",
         "enum": [
@@ -12776,6 +13764,250 @@
         ],
         "title": "PostPlanError"
       },
+      "PostPlanOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "initialize",
+              "propose",
+              "approve",
+              "reject",
+              "save"
+            ],
+            "title": "Kind"
+          },
+          "event_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Event Id"
+          },
+          "event_source": {
+            "type": "string",
+            "enum": [
+              "client",
+              "system"
+            ],
+            "title": "Event Source",
+            "default": "client"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reserved",
+              "complete",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status",
+            "default": "reserved"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Workspace Version"
+          },
+          "expected_session_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Session Version"
+          },
+          "reserved_workspace_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Workspace Version"
+          },
+          "base_result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Result Id"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "action_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Kind"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "interpreter_calls": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Interpreter Calls",
+            "default": 0
+          },
+          "planner_calls": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Planner Calls",
+            "default": 0
+          },
+          "provider_calls": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Provider Calls",
+            "default": 0
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "payload_json": {
+            "type": "string",
+            "title": "Payload Json",
+            "default": "{}"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "user_id",
+          "session_id",
+          "kind",
+          "event_id",
+          "fingerprint",
+          "expected_workspace_version",
+          "expected_session_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PostPlanOperation",
+        "description": "One post-plan operation: a durable reservation, then its terminal outcome.\n\nA ``propose`` operation *is* the durable proposal (its id is the proposal id and\n``decision`` records its single terminal decision). ``approve``/``reject`` operations\nreference it by ``proposal_id``. Consumed call slots are recorded when the operation\nis reserved, before anything is dispatched, and are never returned."
+      },
+      "PostPlanResult": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "title": "Result Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "report_sha256": {
+            "type": "string",
+            "title": "Report Sha256"
+          },
+          "report_json": {
+            "type": "string",
+            "title": "Report Json"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result_id",
+          "user_id",
+          "session_id",
+          "created_at",
+          "report_sha256",
+          "report_json"
+        ],
+        "title": "PostPlanResult",
+        "description": "One accepted report, immutable. ``report_json`` is stored byte for byte."
+      },
       "PostPlanWorkspaceOut": {
         "properties": {
           "session_id": {
@@ -12820,6 +14052,71 @@
           "operations"
         ],
         "title": "PostPlanWorkspaceOut"
+      },
+      "PostPlanWorkspaceSnapshot": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "current_result_id": {
+            "type": "string",
+            "title": "Current Result Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "saved_trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Trip Id"
+          },
+          "payload_json": {
+            "type": "string",
+            "title": "Payload Json"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "user_id",
+          "version",
+          "current_result_id",
+          "created_at",
+          "updated_at",
+          "expires_at",
+          "payload_json"
+        ],
+        "title": "PostPlanWorkspaceSnapshot",
+        "description": "The current working state of one planning session after its plan exists.\n\n``version`` advances on every transition (an operation being reserved, and again\nwhen it commits), which is what makes a competing or late writer fail its\ncompare-and-swap. ``current_result_id`` names the exact accepted report."
       },
       "PreferenceOut": {
         "properties": {
@@ -14985,6 +16282,74 @@
         ],
         "title": "SaveTripIn"
       },
+      "SavedTrip": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "origin_city": {
+            "type": "string",
+            "title": "Origin City"
+          },
+          "destination_city": {
+            "type": "string",
+            "title": "Destination City"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "raw_request": {
+            "type": "string",
+            "title": "Raw Request"
+          },
+          "trip_spec_json": {
+            "type": "string",
+            "title": "Trip Spec Json"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "title",
+          "origin_city",
+          "destination_city",
+          "start_date",
+          "end_date",
+          "raw_request",
+          "trip_spec_json",
+          "created_at"
+        ],
+        "title": "SavedTrip",
+        "description": "A trip the user asked for. The stored input half of a saved plan.\n\n``trip_spec_json`` is the canonical ``TripSpec.model_dump_json()`` exactly as\nsubmitted. It is stored as bytes rather than a typed model so the snapshot\ncannot drift when ``TripSpec`` changes \u2014 see the plan's Task 3 rationale."
+      },
       "SavedTripCreatedOut": {
         "properties": {
           "trip": {
@@ -15297,6 +16662,78 @@
           "wallet"
         ],
         "title": "SessionOut"
+      },
+      "SignIn": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "created_at",
+          "last_seen_at",
+          "expires_at"
+        ],
+        "title": "SignIn",
+        "description": "One session as shown to its owner: when, never the token hash."
+      },
+      "SignInRequiredBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "SignInRequiredBody"
+      },
+      "SignInRequiredResponse": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/SignInRequiredBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "SignInRequiredResponse"
       },
       "SkipRequest": {
         "properties": {
@@ -16678,6 +18115,7 @@
         "properties": {
           "raw_request": {
             "type": "string",
+            "maxLength": 8000,
             "title": "Raw Request"
           },
           "wallet": {
@@ -16768,6 +18206,126 @@
         ],
         "title": "TripLineTiming",
         "description": "One of this card's assigned lines, with how its payment timing was judged."
+      },
+      "TripMutationEvent": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "client_event_id": {
+            "type": "string",
+            "title": "Client Event Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "client",
+              "system"
+            ],
+            "title": "Source",
+            "default": "client"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "save",
+              "append_revision",
+              "delete",
+              "rerun_complete"
+            ],
+            "title": "Operation"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "result_payload": {
+            "type": "string",
+            "title": "Result Payload"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "client_event_id",
+          "operation",
+          "fingerprint",
+          "result_payload"
+        ],
+        "title": "TripMutationEvent",
+        "description": "One recorded saved-trip mutation, for idempotency and subject-access export.\n\n``result_payload`` is the outcome the original request returned (a saved trip\nand first revision, a revision, or ``{\"removed\": bool}``), so it is personal\ndata: it appears in the export and is erased with the account."
+      },
+      "TripRevision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "title": "Trip Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "trace_id": {
+            "type": "string",
+            "title": "Trace Id"
+          },
+          "report_json": {
+            "type": "string",
+            "title": "Report Json"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "revision",
+          "trace_id",
+          "report_json",
+          "created_at"
+        ],
+        "title": "TripRevision",
+        "description": "One computed result for a saved trip. Append-only; never mutated.\n\n``report_json`` is the canonical ``FinalReport.model_dump_json()`` produced by\nthe pipeline, kept verbatim so the provenance and ``last_verified`` values the\nplan was computed with are preserved exactly."
       },
       "TripSpec": {
         "properties": {
@@ -16989,6 +18547,158 @@
         "title": "TripWindow",
         "description": "What the stored plan says about *when*. Travel dates, not payment dates."
       },
+      "User": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "title": "Status",
+            "default": "active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "created_at"
+        ],
+        "title": "User",
+        "description": "A person with an account. Credentials are NOT stored here (see module doc)."
+      },
+      "UserExport": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wallet_entries": {
+            "items": {
+              "$ref": "#/components/schemas/WalletEntry"
+            },
+            "type": "array",
+            "title": "Wallet Entries"
+          },
+          "wallet_mutation_events": {
+            "items": {
+              "$ref": "#/components/schemas/WalletMutationEvent"
+            },
+            "type": "array",
+            "title": "Wallet Mutation Events"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/SavedTrip"
+            },
+            "type": "array",
+            "title": "Trips"
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/TripRevision"
+            },
+            "type": "array",
+            "title": "Revisions"
+          },
+          "trip_mutation_events": {
+            "items": {
+              "$ref": "#/components/schemas/TripMutationEvent"
+            },
+            "type": "array",
+            "title": "Trip Mutation Events"
+          },
+          "post_plan_workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/PostPlanWorkspaceSnapshot"
+            },
+            "type": "array",
+            "title": "Post Plan Workspaces"
+          },
+          "post_plan_results": {
+            "items": {
+              "$ref": "#/components/schemas/PostPlanResult"
+            },
+            "type": "array",
+            "title": "Post Plan Results"
+          },
+          "post_plan_operations": {
+            "items": {
+              "$ref": "#/components/schemas/PostPlanOperation"
+            },
+            "type": "array",
+            "title": "Post Plan Operations"
+          },
+          "travel_preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TravelPreferenceProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planning_sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanningSessionSnapshot"
+            },
+            "type": "array",
+            "title": "Planning Sessions"
+          },
+          "planning_jobs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanningJob"
+            },
+            "type": "array",
+            "title": "Planning Jobs"
+          },
+          "sign_ins": {
+            "items": {
+              "$ref": "#/components/schemas/SignIn"
+            },
+            "type": "array",
+            "title": "Sign Ins"
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user",
+          "exported_at"
+        ],
+        "title": "UserExport",
+        "description": "Everything the system stores about one user, for subject-access export."
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -17011,6 +18721,58 @@
           "status"
         ],
         "title": "UserOut"
+      },
+      "UserProfile": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "home_country": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "AE",
+              "US"
+            ],
+            "title": "Home Country"
+          },
+          "home_currency": {
+            "type": "string",
+            "title": "Home Currency"
+          },
+          "origin_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin City"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "home_country",
+          "home_currency",
+          "updated_at"
+        ],
+        "title": "UserProfile",
+        "description": "Personal details attached to a user. One row per user."
       },
       "UserWallet": {
         "properties": {
@@ -17331,8 +19093,16 @@
         "title": "WalletAuditResponse",
         "description": "Structured wallet audit output with card-bank activation metadata."
       },
-      "WalletEntryCreateIn": {
+      "WalletEntry": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
           "card_id": {
             "type": "string",
             "title": "Card Id"
@@ -17345,6 +19115,86 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last4"
+          },
+          "statement_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 31.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Day"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          },
+          "points_balances": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Points Balances"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "card_id",
+          "nickname",
+          "added_at"
+        ],
+        "title": "WalletEntry",
+        "description": "One card product the user holds.\n\n``card_id`` is a knowledge-base slug (``core.models.Card.id``, e.g.\n``\"hdfc-infinia\"``) \u2014 the optimizer resolves earn rules by product, so a real\ncard number would buy nothing and would pull this project into PCI-DSS scope.\n``last4`` is a human disambiguator only.\n\n``opened_on`` exists so a later feature can reason about welcome-bonus windows;\nnothing in this layer interprets it."
+      },
+      "WalletEntryCreateIn": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Card Id"
+          },
+          "nickname": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Nickname"
+          },
+          "last4": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8
               },
               {
                 "type": "null"
@@ -17381,7 +19231,8 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 50
               },
               {
                 "type": "null"
@@ -17392,7 +19243,8 @@
           "client_event_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 128
               },
               {
                 "type": "null"
@@ -17498,7 +19350,8 @@
           "nickname": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 80
               },
               {
                 "type": "null"
@@ -17509,7 +19362,8 @@
           "last4": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 8
               },
               {
                 "type": "null"
@@ -17546,7 +19400,8 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "type": "object"
+                "type": "object",
+                "maxProperties": 50
               },
               {
                 "type": "null"
@@ -17557,7 +19412,8 @@
           "client_event_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 128
               },
               {
                 "type": "null"
@@ -17573,6 +19429,69 @@
         ],
         "title": "WalletEntryPatchIn",
         "description": "Patch body. Omitted fields are left alone; explicit ``null`` clears one."
+      },
+      "WalletMutationEvent": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "client_event_id": {
+            "type": "string",
+            "title": "Client Event Id"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete"
+            ],
+            "title": "Operation"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "result_payload": {
+            "type": "string",
+            "title": "Result Payload"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "client_event_id",
+          "operation",
+          "fingerprint",
+          "result_payload"
+        ],
+        "title": "WalletMutationEvent",
+        "description": "One recorded wallet mutation, for idempotency and subject-access export.\n\n``result_payload`` holds the outcome the original request returned (a\n``WalletEntry`` for a create/update, ``{\"removed\": bool}`` for a delete), so\na replay can answer identically. That makes it personal data, which is why\nit appears in the export and is erased with the account."
       },
       "WalletTransferAudit": {
         "properties": {

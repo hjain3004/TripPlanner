@@ -60,6 +60,7 @@ from accounts.models import (
     PostPlanResult,
     PostPlanWorkspaceSnapshot,
     SavedTrip,
+    SignIn,
     TravelPreferenceProfile,
     TripMutationEvent,
     TripRevision,
@@ -2697,6 +2698,20 @@ class AccountStore:
             items = [PostPlanOperation.model_validate_json(r.payload) for r in rows]
         return sorted(items, key=lambda o: (o.session_id, o.created_at, o.operation_id))
 
+    def _sign_ins(self, user_id: str) -> list[SignIn]:
+        with Session(self._engine) as db:
+            rows = db.scalars(select(SessionRow).where(SessionRow.user_id == user_id)).all()
+            records = [SessionRecord.model_validate_json(r.payload) for r in rows]
+        return [
+            SignIn(
+                created_at=r.created_at,
+                last_seen_at=r.last_seen_at,
+                expires_at=r.expires_at,
+                revoked_at=r.revoked_at,
+            )
+            for r in sorted(records, key=lambda r: (r.created_at, r.id))
+        ]
+
     def export_user(self, user_id: str, *, now: datetime) -> UserExport:
         """Every row held about a user, in the layer's deterministic order."""
         user = self.get_user(user_id)
@@ -2720,6 +2735,7 @@ class AccountStore:
             travel_preferences=self.get_travel_preferences(user_id),
             planning_sessions=self.planning_session_snapshots(user_id),
             planning_jobs=self.planning_jobs(user_id),
+            sign_ins=self._sign_ins(user_id),
             exported_at=now,
         )
 

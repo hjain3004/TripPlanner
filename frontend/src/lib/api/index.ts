@@ -1,5 +1,8 @@
 // Stable hand-maintained API facade. Generated code lives under ./generated/.
 export {
+  exportAccountAccountExportPost,
+  changePasswordAccountPasswordPost,
+  deleteAccountAccountDeletePost,
   getJobStatusPlanJobIdGet,
   getPreferencesPlanningPreferencesGet,
   healthHealthGet,
@@ -57,6 +60,12 @@ export {
   postAdvisorDealsAdvisorDealsPost,
 } from "./generated/sdk.gen";
 export type {
+  AccountForbiddenResponse,
+  ChangePasswordIn,
+  DeleteAccountIn,
+  LimitErrorResponse,
+  SignInRequiredResponse,
+  UserExport,
   BonusOut,
   Limitation,
   OfferOut,

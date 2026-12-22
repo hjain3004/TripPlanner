@@ -28,6 +28,7 @@ from agents.concierge import (
 from agents.llm import LLMClient
 from agents.llm_factory import build_llm_client
 from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm
+from api.runtime_config import is_production
 from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
@@ -821,7 +822,7 @@ def post_advisor_deals(
 
         resolved_cash = payload.cash_benchmark_minor
         live_used = False
-        if payload.use_live_benchmarks and user is None:
+        if payload.use_live_benchmarks and user is None and is_production():
             # Live providers have shared daily quotas, so they are for signed-in people.
             warnings.add("live_benchmarks:sign_in_required")
         elif payload.use_live_benchmarks:

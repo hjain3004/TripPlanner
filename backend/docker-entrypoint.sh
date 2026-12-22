@@ -14,6 +14,7 @@ python -m core.db seed
 
 # 3. Exactly ONE worker. Planning jobs are held in process memory (api/job_manager.py) and
 #    the databases are SQLite files, so this profile is single-instance by design.
+#    --no-proxy-headers: api/limits.py decides which forwarded address to believe.
 exec uvicorn api.main:app \
     --host 0.0.0.0 --port 8000 \
-    --workers 1 --no-server-header --timeout-graceful-shutdown 10
+    --workers 1 --no-server-header --no-proxy-headers --timeout-graceful-shutdown 10
