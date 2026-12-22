@@ -30,6 +30,11 @@ class CatalogManifest(BaseModel):
     sources: list[PinnedSource] = Field(min_length=1)
     bbox: BoundingBox | None = None
     max_places: int | None = None
+    # How the city and its country are written inside place names ("Louvre, Paris France").
+    city_words: list[str] = Field(default_factory=list)
+    # Nearby places inside the bounding box or often mistaken for the city ("Sharjah" for Dubai).
+    # A place naming one of them stays searchable but is not suggested.
+    neighbour_words: list[str] = Field(default_factory=list)
     centroid_lat: float | None = None
     centroid_lon: float | None = None
 

@@ -19,6 +19,7 @@ from agents.models import (
     TripSpec,
 )
 from agents.no_model import NO_MODEL_CAVEAT, explain_without_model
+from agents.retrieval import area_display_name
 from core.db import KnowledgeBase
 from core.models import (
     Channel,
@@ -181,12 +182,12 @@ def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> Selecte
     if estimate.hotel is not None:
         return SelectedHotelArea(
             id=estimate.hotel.area,
-            name=estimate.hotel.area.replace("_", " ").title(),
+            name=area_display_name(estimate.hotel.area),
             reason=f"The {estimate.hotel.style} sample hotel in this plan is here.",
         )
     return SelectedHotelArea(
         id=itinerary.hotel_area_id,
-        name=itinerary.hotel_area_id.replace("_", " ").title(),
+        name=area_display_name(itinerary.hotel_area_id),
         reason="Close to the places in this plan. No sample hotel is listed for it.",
     )
 

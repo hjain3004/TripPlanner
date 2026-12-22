@@ -142,7 +142,13 @@ class BalancedComposer:
             # The day's first sight follows the interests; later ones bring variety first.
             preference = (repeated, off_interest) if chosen else (off_interest, repeated)
             options.append(
-                (_is_dining(poi) != wants_dining, *preference, 2 * rank + travel, rank)
+                (
+                    _is_dining(poi) != wants_dining,
+                    slot == "dinner" and "cafe" in poi.tags,
+                    *preference,
+                    2 * rank + travel,
+                    rank,
+                )
             )
         return remaining[min(options)[-1]] if options else None
 

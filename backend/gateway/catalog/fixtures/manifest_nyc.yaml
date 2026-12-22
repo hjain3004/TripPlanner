@@ -1,5 +1,5 @@
 catalog_id: nyc-core
-catalog_release: 2026-08-15.0
+catalog_release: 2026-11-18.0
 max_places: 80000
 bbox:
   min_lon: -74.05
@@ -8,12 +8,14 @@ bbox:
   max_lat: 40.92
 centroid_lat: 40.7128
 centroid_lon: -74.0060
+city_words: [new, york, nyc, ny, usa, city, manhattan]
+neighbour_words: [jersey, hoboken, philadelphia]
 sources:
 - source_id: overture_nyc
-  source_url: s3://overturemaps-us-west-2/release/2026-07-22.0/
+  source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
-  source_release: 2026-07-22.0
-  checksum: c0861fa4c1cd2a9c40987ba0c549ad541aac6015fa8605b8e2e5c63abefb080c
+  source_release: 2026-11-18.0
+  checksum: b5b12b25c6f81f18f700e60cc70a9b2a0f39c8647708734c0bf95df56839c254
   max_bytes: 200000000
   geographic_scope: US-NY
   allowed_purpose: non-commercial student prototype

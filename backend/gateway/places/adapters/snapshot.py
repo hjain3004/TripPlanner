@@ -100,7 +100,16 @@ class SnapshotPlaceAdapter:
                 else:
                     status = "cached"
 
-                candidates.append(PlaceCandidate(place_id=pid, status=status, claims=claims))
+                candidates.append(
+                    PlaceCandidate(
+                        place_id=pid,
+                        status=status,
+                        claims=claims,
+                        prominence=p.get("prominence"),
+                        area_name=p.get("area_name"),
+                        tags=p.get("tags") or [],
+                    )
+                )
 
             candidates.sort(key=lambda c: c.place_id)
             self._cache = candidates
