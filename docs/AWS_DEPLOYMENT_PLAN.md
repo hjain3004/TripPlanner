@@ -15,6 +15,23 @@ figures are in [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY.md); the planned
 
 ---
 
+## 0. Status on 2026-12-22
+
+The files for D2 and D3 now exist: [infra/terraform/](../infra/terraform/README.md), `deploy/aws/`,
+`deploy/compose.aws.yaml` and `.github/workflows/deploy-aws.yml`. **Nothing has been applied to AWS.** The rest
+of this document is the design as written on 2026-10-22, except where this list corrects it:
+
+- **The repository is public**, so its workflow logs are too. The deploy prints step names only (§ 14). It also
+  means GitHub's required reviewers are available, which § 14 assumed they were not: use them.
+- **A native Claude client and a durable spend ledger exist** (§§ 2 and 22 say they do not). The ledger enforces
+  the lifetime limit, so it is backed up with the accounts (§ 13). The egress proxy (§ 19) is still not built, so
+  the deployed backend cannot reach Claude.
+- **The place catalogs are not in the images.** They are installed on the data volume once (runbook § 8).
+- **No Elastic IP before D5.** An automatic address is free while staging is stopped.
+- **The smoke check creates no account**, because the API has no way to delete one.
+- **Memory:** the three containers used about 195 MB together, idle, without catalogs, on an x86 machine. That
+  suggests 2 GiB is realistic; it does not replace the § 9 measurement on the real instance under load.
+
 ## 1. Executive recommendation
 
 Run the existing D1 Docker Compose stack, unchanged in shape, on **one Amazon Elastic Compute

@@ -1,0 +1,15 @@
+{
+  "agent": { "metrics_collection_interval": 300 },
+  "metrics": {
+    "namespace": "TripWise",
+    "append_dimensions": { "InstanceId": "${aws:InstanceId}" },
+    "metrics_collected": {
+      "mem": { "measurement": ["mem_used_percent"] },
+      "disk": {
+        "measurement": ["used_percent"],
+        "resources": ["/", "/srv/tripwise/data"],
+        "drop_device": true
+      }
+    }
+  }
+}

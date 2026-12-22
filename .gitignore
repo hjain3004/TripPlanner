@@ -71,3 +71,10 @@ frontend/design/probes/*.svg
 design/*.zip
 backend/data/
 .firecrawl/
+
+# Terraform: real account values and state never enter the repository
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars

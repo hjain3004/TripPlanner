@@ -1,0 +1,134 @@
+# Manual deployment to the private AWS host. Does nothing until the owner has created the account,
+# applied infra/terraform and filled in the `production` environment (infra/terraform/README.md).
+#
+# This repository is public, so these logs are too: the host script prints step names only.
+name: Deploy to AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA on main (empty = newest). An older one rolls back.
+        required: false
+        type: string
+      runner:
+        description: Must match the server's processor
+        type: choice
+        default: ubuntu-24.04-arm
+        options: [ubuntu-24.04-arm, ubuntu-24.04]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  images:
+    name: Build and push images
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 40
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+      backend: ${{ steps.push.outputs.backend }}
+      frontend: ${{ steps.push.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose a commit that is on main and passed CI
+        id: commit
+        env:
+          WANTED: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="${WANTED:-$GITHUB_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full 40-character commit SHA"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::That commit is not on main"; exit 1; }
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success" --jq .total_count)"
+          [ "$passed" -gt 0 ] || { echo "::error::CI has not passed on that commit"; exit 1; }
+          git checkout -q --detach "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Get short-lived AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Build and push what is not in the registry yet
+        id: push
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          registry="$account.dkr.ecr.$AWS_REGION.amazonaws.com"
+          digest() {
+            aws ecr describe-images --repository-name "tripwise-$1" --image-ids "imageTag=$SHA" \
+              --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true
+          }
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          for part in backend frontend; do
+            if [ -z "$(digest "$part")" ]; then
+              docker buildx build --provenance=false --push -t "$registry/tripwise-$part:$SHA" "$part"
+            fi
+            found="$(digest "$part")"
+            [[ "$found" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No $part image in the registry"; exit 1; }
+            echo "$part=$found" >> "$GITHUB_OUTPUT"
+            echo "- $part: \`$found\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  deploy:
+    name: Deploy on the host
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: production
+    permissions:
+      id-token: write
+    steps:
+      - name: Get short-lived AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Run the deploy document and wait for it
+        env:
+          COMMIT: ${{ needs.images.outputs.commit }}
+          BACKEND: ${{ needs.images.outputs.backend }}
+          FRONTEND: ${{ needs.images.outputs.frontend }}
+        run: |
+          id="$(aws ssm send-command --document-name tripwise-deploy \
+            --targets Key=tag:tripwise:role,Values=app \
+            --parameters "Commit=$COMMIT,BackendDigest=$BACKEND,FrontendDigest=$FRONTEND" \
+            --timeout-seconds 120 --query Command.CommandId --output text)"
+          status=Pending
+          for _ in $(seq 180); do
+            sleep 10
+            status="$(aws ssm list-command-invocations --command-id "$id" \
+              --query 'CommandInvocations[0].Status' --output text)"
+            case "$status" in None|Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+          aws ssm list-command-invocations --command-id "$id" --details \
+            --query 'CommandInvocations[].CommandPlugins[].Output' --output text
+          echo "Deploy finished with status: $status" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$status" = Success ]

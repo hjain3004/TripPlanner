@@ -203,7 +203,9 @@ because the single-instance profile does not require any of it.
 
 ## 12. Backups
 
-Only `accounts.sqlite` is irreplaceable. Use the online-backup API, never `cp` of a live file:
+`accounts.sqlite` is irreplaceable. So is `llm_spend.sqlite3` once a paid model has been configured: it
+enforces the Claude spending limits, and losing it resets them to zero spent. The script copies both. Use the
+online-backup API, never `cp` of a live file:
 
 ```bash
 scripts/d1-backup.sh ./backups          # verified (integrity_check) copy, mode 600
@@ -226,7 +228,8 @@ docker compose -p tripwise-d1 -f deploy/compose.yaml up -d --wait
 
 Restoring over an existing volume additionally requires stopping the backend first and removing any
 stale journal file next to the old database; that removal is left to the operator. A backup contains user
-data and password hashes: treat it as a credential. There is no scheduled backup in D1.
+data and password hashes: treat it as a credential. There is no scheduled backup in D1;
+the AWS files add one ([runbook § 13](AWS_OPERATIONS_RUNBOOK.md#13-sqlite-backup-to-s3)).
 
 ## 13. Regional catalogs
 

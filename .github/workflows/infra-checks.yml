@@ -1,0 +1,50 @@
+# Checks the AWS files without an AWS account: no credentials, no cloud calls, nothing created.
+name: Infrastructure checks
+
+on:
+  pull_request:
+    paths: ["infra/**", "deploy/**", "scripts/d1-backup.sh", ".github/workflows/infra-checks.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  infra:
+    name: Terraform and host scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform (pinned by checksum)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+          echo "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510  terraform_1.17.3_linux_amd64.zip" | sha256sum -c -
+          unzip -q terraform_1.17.3_linux_amd64.zip -d bin
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Terraform format, validation and offline guards
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+
+      - name: Host scripts
+        run: shellcheck -x deploy/aws/*.sh scripts/d1-backup.sh
+
+      - name: The AWS overlay merges with the base stack
+        env:
+          TRIPWISE_BACKEND_IMAGE: example/backend@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          TRIPWISE_FRONTEND_IMAGE: example/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          TRIPWISE_APP_ENV_FILE: /dev/null
+        run: docker compose -f deploy/compose.yaml -f deploy/compose.aws.yaml config --quiet

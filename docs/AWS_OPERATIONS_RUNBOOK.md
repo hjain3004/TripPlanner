@@ -1,7 +1,8 @@
-# AWS operations runbook (planned — not yet executed against AWS)
+# AWS operations runbook (not yet executed against AWS)
 
-**Status:** NOT YET EXECUTED AGAINST AWS. Every procedure below is a plan written on 2026-10-22. None
-has been run, and each needs real-world validation the first time it is performed; procedures marked
+**Status:** NOT YET EXECUTED AGAINST AWS. The deploy, rollback, backup and restore scripts (§§ 9, 10, 13, 14)
+were rehearsed on 2026-12-22 on a local Docker host with a stand-in for AWS. Everything else is a plan
+written on 2026-10-22. None has been run on AWS, and each needs real-world validation the first time it is performed; procedures marked
 **[V]** carry a specific open question that must be answered then. Record the outcome, timing, and any
 correction in the milestone report, and fix this runbook in the same change.
 
@@ -137,7 +138,8 @@ tag again fails.
 5. **Backups bucket** `<bucket>-backups`: Block Public Access on, versioning on, SSE-S3, TLS-only policy,
    lifecycle (noncurrent versions after 30 days, current backups after 60 days).
 6. **Snapshots:** a Data Lifecycle Manager policy on the data volume's tag, daily, keep 7.
-7. **Elastic IP** attached to the instance.
+7. **Elastic IP:** only at D5. Until then the instance uses an automatic public address, which costs nothing
+   while it is stopped.
 
 **Verify:** `aws ec2 describe-instances --instance-ids <instance-id> --query "Reservations[].Instances[].MetadataOptions.[HttpTokens,HttpPutResponseHopLimit]"`
 returns `required` and `1`; from inside the `proxy` container, a request to `169.254.169.254` gets no
@@ -155,48 +157,45 @@ exists; `docker compose version` succeeds in the session.
 
 ## 8. Private staging deployment (D2)
 
-Before ECR delivery exists, build on the instance from the commit under test:
+Follow [infra/terraform/README.md](../infra/terraform/README.md): apply Terraform, then run the **Deploy
+to AWS** workflow. Terraform's first-boot script installs Docker, mounts the data volume, and enables the
+backup and readiness timers, so nothing is installed by hand.
 
-1. Clone the repository on the host and check out the commit by SHA.
-2. Build: `docker compose -p tripwise-d1 -f deploy/compose.yaml build` (on Graviton, a native
-   `linux/arm64` build).
-3. Start and check health per [DEPLOYMENT.md § 2](DEPLOYMENT.md#2-clean-clone-startup) and
-   [§ 8](DEPLOYMENT.md#8-health-checks); run `make d1-smoke`.
-4. Measure memory under a scripted planning workload: `docker stats --no-stream`, `free -m`, `vmstat 5`.
-5. Reach the site from the administrator's machine through an SSM port-forwarding session, never a
-   public port.
+1. Install the place catalogs with `deploy/aws/install-catalogs.sh` (its header has the commands). They are
+   not in the repository or the images; without them every region is reported as unsupported.
+2. Reach the site through an SSM port-forwarding session, never a public port.
+3. Measure memory under a scripted planning workload: `docker stats --no-stream`, `free -m`, `vmstat 5`.
 
-**Verify:** the smoke prints its success marker; readiness reports sample mode; memory figures are
-recorded for the plan § 9 decision.
+**Verify:** the workflow ends with `DEPLOYED <commit>`; the site opens at http://localhost:8080 through the
+session; memory figures are recorded for the plan § 9 decision.
 
 ## 9. Deploy by immutable digest (D3 onward)
 
-The deploy workflow (`workflow_dispatch`, environment `production`) passes two digests to the SSM deploy
-document. On the host the document runs these steps in order and stops at the first failure:
+Run the **Deploy to AWS** workflow (`.github/workflows/deploy-aws.yml`). It accepts only a commit that is on
+`main` and passed CI, builds the images if the registry lacks them, and starts the SSM deploy document. The
+host checks again that the commit is on `main`, then `deploy/aws/deploy.sh`:
 
-1. Record the running digests in `/srv/tripwise/deploy/previous`.
-2. **Pre-deployment backup** (§ 13, steps 1–3). Abort the deploy if it fails.
-3. Pull `<account-id>.dkr.ecr.us-east-1.amazonaws.com/tripwise-backend@sha256:<digest>` and the
-   frontend equivalent.
-4. Write the overlay's image references; `docker compose … up -d --wait`.
-5. Health: nginx `/healthz` and backend `/health/ready` ([DEPLOYMENT.md § 8](DEPLOYMENT.md#8-health-checks)).
-6. Smoke: register a throwaway account, sign in, read the wallet, sign out, delete the account.
-7. On any failure in steps 4–6, run § 10 and report the deploy as failed.
+1. Takes a verified backup to S3. If that fails, nothing changes.
+2. Reads configuration from Parameter Store (`/tripwise/prod/env/NAME` becomes `NAME`).
+3. Pulls both images by digest. If that fails, the running release is untouched.
+4. Starts the release, waits for health, and runs `deploy/aws/smoke.sh`, which creates no data.
+5. On any failure in step 4, puts the previous release and its configuration back and reports the deploy as
+   failed.
 
-**Verify:** the workflow log shows both digests; `docker inspect --format '{{.Image}}'` on each container
-matches; the SSM command status is `Success`.
+**Verify:** the workflow is green and its log ends with `DEPLOYED <commit>`. Details are in the root-only
+`/var/log/tripwise/deploy-*.log` on the host. They are kept out of the workflow log because this repository,
+and so its workflow logs, are public.
 
 **Expected effect:** the site is unavailable during the restart and in-flight planning jobs are lost (§ 15).
 
-## 10. Rollback to the previous digest
+## 10. Rollback to an earlier release
 
-1. Read `/srv/tripwise/deploy/previous`.
-2. If the failed release changed the database schema, restore the pre-deployment backup (§ 14) first.
-   The accounts store uses additive migrations; check the release notes regardless.
-3. Point the overlay at the previous digests; `docker compose … up -d --wait`.
-4. Health and smoke as in § 9.
+A failed deploy rolls itself back (§ 9). To go back on purpose, run the workflow again with the older
+commit's SHA; the registry keeps the last five releases. If the release being undone changed the database
+schema, restore its pre-deployment backup afterwards (§ 14). The accounts store uses additive migrations;
+check the release notes regardless.
 
-**Verify:** running digests equal the recorded previous ones; smoke passes.
+**Verify:** the log ends with `DEPLOYED <older commit>`.
 
 ## 11. Reboot recovery
 
@@ -235,37 +234,38 @@ and readiness fails: mount it, then restart the stack.
 
 ## 13. SQLite backup to S3
 
-Adapts `scripts/d1-backup.sh` ([DEPLOYMENT.md § 12](DEPLOYMENT.md#12-backups)):
-
-1. Run the online backup into a root-owned, mode-700 staging directory on the host. Never copy the live
-   file.
-2. Confirm the integrity check passed and the SHA-256 of the copy matches.
-3. `aws s3 cp accounts-<STAMP>.sqlite s3://<bucket>-backups/backups/ --sse AES256`, with the SHA-256 as
-   object metadata; then delete the local copy.
-4. A systemd timer runs steps 1–3 every 6 hours; the deploy document runs them before each deploy.
-5. On success, publish the custom metric `BackupSucceeded=1`; the "no backup in 8 hours" alarm watches it.
+`deploy/aws/backup-s3.sh` runs every 6 hours (systemd timer) and before every deploy. It uses
+`scripts/d1-backup.sh` ([DEPLOYMENT.md § 12](DEPLOYMENT.md#12-backups)) to copy and verify
+`accounts.sqlite` and, once a paid model has been configured, `llm_spend.sqlite3`; uploads each to
+`s3://<bucket>-backups/backups/` with its SHA-256 as object metadata; deletes the local copies; and publishes
+`BackupSucceeded=1`. The "no backup in 8 hours" alarm watches that metric.
 
 **Verify:** the alarm is `OK`; the administrator (the instance role cannot list) sees the newest object in
 `s3://<bucket>-backups/backups/` is under 6 hours old.
 
 ## 14. SQLite restore
 
-Run as the administrator; follows [DEPLOYMENT.md § 12](DEPLOYMENT.md#12-backups).
+The host cannot read its own backups, so the administrator lends it one file for five minutes.
 
-1. Choose the backup (latest, or a specific `<STAMP>`) and download it to the host's staging directory
-   through the restore role.
-2. Check its SHA-256 against the object metadata and run `PRAGMA integrity_check` in a one-off container.
-   Stop if either fails.
-3. Stop the stack: `docker compose … stop`.
-4. Move the current `accounts.sqlite` and any journal file aside; do not delete them yet.
-5. Copy the backup in with a one-off root container that sets owner `10001:10001` and mode 600.
-6. Start: `docker compose … up -d --wait`.
+1. In CloudShell, choose the backup, read its checksum, and create a short-lived link:
+   `aws s3api head-object --bucket <bucket>-backups --key backups/accounts-<STAMP>.sqlite --query Metadata.sha256`
+   and `aws s3 presign s3://<bucket>-backups/backups/accounts-<STAMP>.sqlite --expires-in 300`.
+2. In a Session Manager session as root, download it without putting the link in the shell history or
+   process list: `umask 077; read -rs URL; printf 'url = "%s"\n' "$URL" | curl -fsS -K - -o /srv/tripwise/backup-staging/restore.sqlite`.
+3. `/srv/tripwise/current/deploy/aws/restore.sh accounts /srv/tripwise/backup-staging/restore.sqlite <sha256>`
 
-**Verify:** readiness passes; a known account signs in; elapsed time is recorded against the 60-minute RTO
-target. Delete the moved-aside files only after the human confirms the restore.
+The script checks the file before it stops anything, moves the current database aside instead of deleting it,
+and puts it back if the stack does not pass its checks on the restored one.
+
+**The Claude spend ledger** is restored the same way with `restore.sh llm-spend`, but only if the live file was
+lost. An older copy forgets recent spending, so the application would allow that amount again.
+
+**Verify:** the script prints `RESTORED`; a known account signs in; elapsed time is recorded against the
+60-minute RTO target. Delete the downloaded file and the `replaced-*` directory only after the human confirms
+the restore.
 
 **From a snapshot:** create a volume from the latest data-volume snapshot, attach it, mount it read-only at
-a test path, run the integrity check, then use that file in step 5.
+a test path, and use its `app/accounts.sqlite` in step 3.
 
 ## 15. Lost process-local jobs (expected behaviour)
 

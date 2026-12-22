@@ -1,0 +1,55 @@
+# AWS overlay for the D1 stack (docs/AWS_DEPLOYMENT_PLAN.md section 10). Changes only what the
+# host requires; every hardening setting in compose.yaml still applies.
+#
+#   docker compose -p tripwise-d1 -f deploy/compose.yaml -f deploy/compose.aws.yaml up -d --wait
+#
+# Normally run by deploy/aws/deploy.sh, which supplies the two image references.
+#
+# Private staging (D2-D3): the proxy keeps compose.yaml's loopback-only port, reached through an
+# SSM port-forwarding session. Nothing here opens the host to the internet, and the backend keeps
+# its network without an outbound route, so no model or travel provider can be reached.
+
+services:
+  backend:
+    build: !reset null
+    image: ${TRIPWISE_BACKEND_IMAGE:?set to the backend image reference by digest}
+    pull_policy: missing
+    env_file: !override
+      - path: ${TRIPWISE_APP_ENV_FILE:-/srv/tripwise/deploy/app.env}
+        required: true
+    volumes: !override
+      - type: bind
+        source: ${TRIPWISE_HOST_DATA_DIR:-/srv/tripwise/data/app}
+        target: /data
+        bind:
+          # If the data volume is not mounted this directory does not exist, and the backend must
+          # refuse to start instead of quietly serving a new, empty database.
+          create_host_path: false
+    logging:
+      driver: awslogs
+      options: &log-options
+        awslogs-region: ${AWS_REGION:-us-east-1}
+        awslogs-group: /tripwise/backend
+        # Never let a CloudWatch outage block the application; drop log lines instead.
+        mode: non-blocking
+        max-buffer-size: 4m
+
+  frontend:
+    build: !reset null
+    image: ${TRIPWISE_FRONTEND_IMAGE:?set to the frontend image reference by digest}
+    pull_policy: missing
+    logging:
+      driver: awslogs
+      options:
+        <<: *log-options
+        awslogs-group: /tripwise/frontend
+
+  proxy:
+    logging:
+      driver: awslogs
+      options:
+        <<: *log-options
+        awslogs-group: /tripwise/proxy
+
+volumes:
+  tripwise-data: !reset null
