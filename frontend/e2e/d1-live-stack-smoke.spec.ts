@@ -238,20 +238,28 @@ test.describe("@phase1 fresh stack", () => {
     });
 
     let jobId: string;
-    await test.step("a legacy planning job without an LLM fails honestly (no silent hang, no fabrication)", async () => {
-      const created = await api(page, "POST", "/plan", {
-        raw_request: "Delhi to Singapore, one traveler, five nights",
-      }, "none");
-      expect(created.status).toBe(202);
-      jobId = created.json.job_id;
-      await expect
-        .poll(async () => (await api(page, "GET", `/plan/${jobId}`, undefined, "none")).json?.status, {
-          timeout: 20_000,
-        })
-        .toBe("failed");
-      const failed = await api(page, "GET", `/plan/${jobId}`, undefined, "none");
-      expect(failed.json.error.message).toMatch(/not configured/i);
-      expect(failed.json.report ?? null).toBeNull();
+    await test.step("without an AI model, planning asks for missing dates and then completes and says so", async () => {
+      const planUntil = async (rawRequest: string, status: string) => {
+        const created = await api(page, "POST", "/plan", { raw_request: rawRequest }, "none");
+        expect(created.status).toBe(202);
+        const id: string = created.json.job_id;
+        await expect
+          .poll(async () => (await api(page, "GET", `/plan/${id}`, undefined, "none")).json?.status, {
+            timeout: 20_000,
+          })
+          .toBe(status);
+        return { id, body: (await api(page, "GET", `/plan/${id}`, undefined, "none")).json };
+      };
+      const undated = await planUntil(
+        "Delhi to Singapore, one traveler, five nights",
+        "needs_clarification",
+      );
+      expect(undated.body.unresolved.join(" ")).toMatch(/missing travel dates/i);
+      const start = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
+      const end = new Date(Date.now() + 65 * 86_400_000).toISOString().slice(0, 10);
+      const planned = await planUntil(`DEL to SIN, ${start} to ${end}`, "complete");
+      jobId = planned.id;
+      expect(planned.body.report.caveats.join(" ")).toMatch(/No AI model was used/);
     });
 
     await test.step("the app only ever used the same-origin /api prefix (never the mock default base)", async () => {

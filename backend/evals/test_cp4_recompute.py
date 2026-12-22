@@ -106,6 +106,7 @@ def seed_report(kb: KnowledgeBase, spec: TripSpec | None = None) -> FinalReport:
         critic_caveats=[],
         explainer=_template_explainer(kernel),
         trace_id="trace-seed",
+        kb=kb,
     )
 
 
@@ -161,6 +162,7 @@ def with_admitted_prices(
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=report.freshness,
+        kb=kb,
     )
     return rebuilt.model_copy(update={"travel_inventory": report.travel_inventory})
 
@@ -176,7 +178,7 @@ def assert_kernel_consistent(report: FinalReport, kb: KnowledgeBase) -> None:
     assert report.optimizer_result == kernel.optimizer_result
     assert report.transfer_advice == kernel.transfer_advice
     assert report.budget_totals == _totals(kernel.optimizer_result)
-    assert report.payment_strategy == _payment_rows(kernel.optimizer_result.assignments)
+    assert report.payment_strategy == _payment_rows(kernel.optimizer_result.assignments, kb)
 
 
 def _lines(report: FinalReport, category: SpendCategory) -> list[SpendLineItem]:

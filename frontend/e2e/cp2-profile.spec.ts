@@ -97,6 +97,7 @@ test.describe("CP2 profile preferences", () => {
     test.skip(testInfo.project.name !== "chromium", "aXe only in chromium");
     await mockProfile(page);
     await page.goto(`${BASE}/profile`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const AxeBuilder = (await import("@axe-core/playwright")).default;
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });

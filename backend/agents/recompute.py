@@ -71,6 +71,7 @@ def recompute_itinerary(
         trace_id=trace_id or uuid4().hex,
         region_capability=region_cap,
         freshness=freshness,
+        kb=kb,
     )
 
 
@@ -111,4 +112,5 @@ def refresh_prose(
         llm=llm,
         region_capability=region_cap,
         freshness=freshness,
+        kb=kb,
     )

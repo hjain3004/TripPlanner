@@ -1,9 +1,10 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { TripEssentialsControl } from "./trip-essentials-control";
 import type {
   AnswerValue,
   ChoiceOption,
@@ -93,6 +94,32 @@ function ChoiceCard({
         {option.description ? <span className="mt-1 block text-xs leading-5 text-text-muted">{option.description}</span> : null}
       </span>
     </label>
+  );
+}
+
+const CONSTRAINT_LABELS: Record<string, string> = {
+  dietary: "Food you can’t or don’t eat",
+  accessibility: "Access needs",
+  exclusions: "Things to leave out",
+  immovable_events: "Fixed events, with day and time",
+};
+
+/** Commas separate items, but the box keeps exactly what was typed. */
+function ListInput({ id, label, items, disabled, onChange }: { id: string; label: string; items: unknown; disabled?: boolean; onChange: (items: string[]) => void }) {
+  const [text, setText] = useState(Array.isArray(items) ? items.join(", ") : "");
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-text">{label}</label>
+      <Input
+        id={id}
+        type="text"
+        value={text}
+        placeholder="Separate with commas"
+        disabled={disabled}
+        onChange={(event) => { setText(event.target.value); onChange(event.target.value.split(",").map((item) => item.trim()).filter(Boolean)); }}
+        className="h-12 rounded-none bg-surface text-base md:text-base"
+      />
+    </div>
   );
 }
 
@@ -227,70 +254,27 @@ export function TypedAnswerControl({
 
   if (control.kind === "hard-constraints") {
     const constraints = structuredValue(value);
-    const hasConstraints = constraints.has_constraints === true;
-    const arrayField = (field: "dietary" | "accessibility" | "exclusions" | "immovable_events") => Array.isArray(constraints[field]) ? constraints[field].join(", ") : "";
+    const has = constraints.has_constraints;
     return (
       <fieldset className="space-y-4" aria-label={label} {...descriptionProps}>
         <legend className="sr-only">{label}</legend>
-        <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-md border-2 border-border bg-surface px-4 py-3 text-sm font-semibold text-text">
-          <input
-            type="checkbox"
-            checked={hasConstraints}
-            onChange={(event) => onChange(updateStructured(value, "has_constraints", event.target.checked))}
-            disabled={disabled}
-            className="h-5 w-5 accent-primary"
-          />
-          I have requirements the plan must respect
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {control.fields.filter((field) => field !== "has_constraints").map((field) => {
-            const fieldLabel = field.replaceAll("_", " ");
-            return (
-              <div key={field}>
-                <label htmlFor={`${inputId}-${field}`} className="mb-2 block text-xs font-medium uppercase tracking-[0.06em] text-text-muted">{fieldLabel}</label>
-                <Input
-                  id={`${inputId}-${field}`}
-                  type="text"
-                  value={arrayField(field)}
-                  placeholder="Separate items with commas"
-                  onChange={(event) => onChange(updateStructured(value, field, event.target.value.split(",").map((item) => item.trim()).filter(Boolean)))}
-                  disabled={disabled || !hasConstraints}
-                  className="min-h-[48px] rounded-md bg-surface text-base"
-                />
-              </div>
-            );
-          })}
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup">
+          <ChoiceCard type="radio" name={inputId} option={{ value: "none", label: "Nothing to plan around" }} checked={has === false} onChange={() => onChange({ has_constraints: false })} disabled={disabled} />
+          <ChoiceCard type="radio" name={inputId} option={{ value: "some", label: "Yes, there are some" }} checked={has === true} onChange={() => onChange(updateStructured(value, "has_constraints", true))} disabled={disabled} />
         </div>
+        {has === true ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {control.fields.filter((field) => field !== "has_constraints").map((field) => (
+              <ListInput key={field} id={`${inputId}-${field}`} label={CONSTRAINT_LABELS[field] ?? field.replaceAll("_", " ")} items={constraints[field]} disabled={disabled} onChange={(items) => onChange(updateStructured(value, field, items))} />
+            ))}
+          </div>
+        ) : null}
       </fieldset>
     );
   }
 
   if (control.kind === "trip-essentials") {
-    const essentials = structuredValue(value);
-    return (
-      <fieldset className="grid gap-4 sm:grid-cols-2" aria-label={label} {...descriptionProps}>
-        <legend className="sr-only">{label}</legend>
-        {control.fields.map((field) => {
-          const fieldLabel = field.replaceAll("_", " ");
-          const fieldId = `${inputId}-${field}`;
-          const numberField = field === "travelers" || field === "date_flexibility_days";
-          return (
-            <div key={field}>
-              <label htmlFor={fieldId} className="mb-2 block text-xs font-medium uppercase tracking-[0.06em] text-text-muted">{fieldLabel}</label>
-              <Input
-                id={fieldId}
-                type={field.includes("date") ? "date" : numberField ? "number" : "text"}
-                min={numberField ? (field === "travelers" ? 1 : 0) : undefined}
-                value={essentials[field] === undefined ? "" : String(essentials[field])}
-                onChange={(event) => onChange(updateStructured(value, field, numberField ? Number(event.target.value) || 0 : event.target.value.toUpperCase()))}
-                disabled={disabled}
-                className="min-h-[48px] rounded-md bg-surface text-base"
-              />
-            </div>
-          );
-        })}
-      </fieldset>
-    );
+    return <TripEssentialsControl id={inputId} label={label} value={structuredValue(value)} onChange={onChange} disabled={disabled} describedBy={describedBy} />;
   }
 
   if (control.kind === "slider") {

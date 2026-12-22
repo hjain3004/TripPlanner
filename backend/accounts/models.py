@@ -632,6 +632,15 @@ class PlanningJob(AccountModel):
     finished_at: datetime | None = None
 
 
+class SignIn(AccountModel):
+    """One session as shown to its owner: when, never the token hash."""
+
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+    revoked_at: datetime | None = None
+
+
 class UserExport(AccountModel):
     """Everything the system stores about one user, for subject-access export."""
 
@@ -648,6 +657,7 @@ class UserExport(AccountModel):
     travel_preferences: TravelPreferenceProfile | None = None
     planning_sessions: list[PlanningSessionSnapshot] = Field(default_factory=list)
     planning_jobs: list[PlanningJob] = Field(default_factory=list)
+    sign_ins: list[SignIn] = Field(default_factory=list)
     exported_at: datetime
 
 

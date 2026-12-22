@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { progressLabel, type AnswerValue, type InterviewQuestion } from "./conversational-types";
+import { type AnswerValue, type InterviewQuestion } from "./conversational-types";
 import { QuestionProgress } from "./question-progress";
 import { TypedAnswerControl } from "./typed-answer-control";
 
@@ -55,11 +55,7 @@ export function InterviewPanel({
   return (
     <section className="mx-auto w-full max-w-3xl space-y-7" aria-labelledby={headingId}>
       <div className="space-y-5">
-        <QuestionProgress current={question.step} total={question.totalSteps} context="A trip brief, one decision at a time" />
-        <div className="flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.13em] text-text-muted">
-          <span>Travel consultation</span>
-          <span>{progressLabel(question.step, question.totalSteps)}</span>
-        </div>
+        <QuestionProgress current={question.step} total={question.totalSteps} />
       </div>
 
       <div className="relative overflow-hidden rounded-lg border-2 border-border bg-surface shadow-2">
@@ -116,13 +112,13 @@ export function InterviewPanel({
               <ClipboardList aria-hidden="true" /> Review answers
             </Button>
             <Button type="button" size="lg" className="min-h-[44px]" onClick={onContinue} disabled={!canContinue || isSubmitting || actionsDisabled}>
-              {isSubmitting ? "Saving…" : continueLabel ?? (question.step === question.totalSteps ? "Review trip brief" : "Continue")}
+              {isSubmitting ? "Saving…" : continueLabel ?? (question.step === question.totalSteps ? "Check your trip" : "Continue")}
               {!isSubmitting ? <ArrowRight aria-hidden="true" /> : null}
             </Button>
           </div>
         </div>
       </div>
-      <p className="text-center font-mono text-[10px] uppercase tracking-[0.1em] text-text-muted">Your answers stay in your account so you can resume on another device</p>
+      <p className="text-center text-[13px] text-text-muted">Your answers are saved as you go. You can come back to them on any device.</p>
     </section>
   );
 }

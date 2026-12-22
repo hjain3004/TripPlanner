@@ -5,6 +5,18 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountForbiddenResponse
+ *
+ * 403: a typed wrong-password answer, or the plain CSRF failure.
+ */
+export type AccountForbiddenResponse = {
+    /**
+     * Detail
+     */
+    detail: PasswordErrorBody | string;
+};
+
+/**
  * AcquisitionApiErrorBody
  */
 export type AcquisitionApiErrorBody = {
@@ -664,7 +676,7 @@ export type ApiErrorBody = {
     /**
      * Code
      */
-    code: 'IDEMPOTENCY_KEY_REUSED' | 'PLAN_RESULT_UNAVAILABLE' | 'REPORT_TOO_LARGE' | 'RERUN_IN_PROGRESS' | 'RERUN_NOT_FOUND' | 'REVISION_LIMIT_REACHED' | 'REVISION_NOT_FOUND' | 'SAVED_TRIP_INVALID' | 'SAVED_TRIPS_UNAVAILABLE' | 'SESSION_ALREADY_SAVED' | 'SESSION_EXPIRED' | 'SESSION_NOT_ATTACHED' | 'SESSION_NOT_CONFIRMED' | 'SESSION_NOT_FOUND' | 'STALE_SESSION' | 'TRIP_LIMIT_REACHED' | 'TRIP_NOT_FOUND' | 'TRIP_NOT_RERUNNABLE' | 'TRIP_REVISION_CONFLICT';
+    code: 'IDEMPOTENCY_KEY_REUSED' | 'PLAN_RESULT_UNAVAILABLE' | 'PLANNING_BUSY' | 'PLANNING_IN_PROGRESS' | 'RATE_LIMITED' | 'REPORT_TOO_LARGE' | 'RERUN_IN_PROGRESS' | 'RERUN_NOT_FOUND' | 'REVISION_LIMIT_REACHED' | 'REVISION_NOT_FOUND' | 'SAVED_TRIP_INVALID' | 'SAVED_TRIPS_UNAVAILABLE' | 'SESSION_ALREADY_SAVED' | 'SESSION_EXPIRED' | 'SESSION_NOT_ATTACHED' | 'SESSION_NOT_CONFIRMED' | 'SESSION_NOT_FOUND' | 'STALE_SESSION' | 'TRIP_LIMIT_REACHED' | 'TRIP_NOT_FOUND' | 'TRIP_NOT_RERUNNABLE' | 'TRIP_REVISION_CONFLICT';
     /**
      * Message
      */
@@ -1449,6 +1461,20 @@ export type CardProductOut = {
 };
 
 /**
+ * ChangePasswordIn
+ */
+export type ChangePasswordIn = {
+    /**
+     * Current Password
+     */
+    current_password: string;
+    /**
+     * New Password
+     */
+    new_password: string;
+};
+
+/**
  * Channel
  */
 export type Channel = 'direct_airline' | 'direct_hotel' | 'direct_car_rental' | 'ota_generic' | 'bank_portal' | 'pos_abroad' | 'pos_domestic';
@@ -1997,6 +2023,16 @@ export type DecisionIn = {
      * Expected Workspace Version
      */
     expected_workspace_version: number;
+};
+
+/**
+ * DeleteAccountIn
+ */
+export type DeleteAccountIn = {
+    /**
+     * Password
+     */
+    password: string;
 };
 
 /**
@@ -3610,6 +3646,29 @@ export type KernelResult = {
 };
 
 /**
+ * LimitErrorBody
+ */
+export type LimitErrorBody = {
+    /**
+     * Code
+     */
+    code: 'RATE_LIMITED' | 'PLANNING_BUSY' | 'PLANNING_IN_PROGRESS';
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * LimitErrorResponse
+ *
+ * Too many requests, or no free planning slot. ``Retry-After`` says how long to wait.
+ */
+export type LimitErrorResponse = {
+    detail: LimitErrorBody;
+};
+
+/**
  * Limitation
  */
 export type Limitation = {
@@ -4398,6 +4457,20 @@ export type PartnerValuationSpec = {
 };
 
 /**
+ * PasswordErrorBody
+ */
+export type PasswordErrorBody = {
+    /**
+     * Code
+     */
+    code: 'PASSWORD_INCORRECT';
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
  * PaymentStrategyRow
  */
 export type PaymentStrategyRow = {
@@ -4454,6 +4527,38 @@ export type PaymentTimingIn = {
  * PipelineStatus
  */
 export type PipelineStatus = 'needs_clarification' | 'ok' | 'error';
+
+/**
+ * PlaceOption
+ *
+ * A city a trip can start from or go to. ``airports`` are other codes that mean it.
+ */
+export type PlaceOption = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Country Code
+     */
+    country_code: string | null;
+    /**
+     * Airports
+     */
+    airports: Array<string>;
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Prices Available
+     */
+    prices_available: boolean;
+};
 
 /**
  * PlaceProviderDiagnostic
@@ -4589,9 +4694,212 @@ export type PlanJobStatus = {
 };
 
 /**
+ * PlanOptionsOut
+ */
+export type PlanOptionsOut = {
+    /**
+     * Origins
+     */
+    origins: Array<PlaceOption>;
+    /**
+     * Destinations
+     */
+    destinations: Array<PlaceOption>;
+    /**
+     * Cards
+     */
+    cards: Array<CardProductOut>;
+    /**
+     * Points Programs
+     */
+    points_programs: Array<PointsProgramOption>;
+    /**
+     * Min Nights
+     */
+    min_nights: number;
+    /**
+     * Max Nights
+     */
+    max_nights: number;
+    /**
+     * Max Travelers
+     */
+    max_travelers: number;
+};
+
+/**
+ * PlanningJob
+ *
+ * One user-owned planning job: its lifecycle state and, when finished, its report.
+ *
+ * ``interrupted`` is persisted, not inferred: it means the process that was running
+ * the job is gone and the job did not finish. Whether provider or model calls were
+ * already made cannot be established, so the record says only what is known
+ * (``calls_may_have_started``: planning had begun) and nothing re-dispatches it. The
+ * traveler retries through the ordinary confirm / re-run action, which creates a new
+ * job. Only bounded metadata is stored: the report as the traveler saw it and the
+ * admitted-inventory snapshot, never credentials or raw provider bodies.
+ */
+export type PlanningJob = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Kind
+     */
+    kind: 'confirmed' | 'rerun';
+    /**
+     * Trip Id
+     */
+    trip_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'queued' | 'running' | 'needs_clarification' | 'complete' | 'failed' | 'interrupted';
+    /**
+     * Stage
+     */
+    stage?: string | null;
+    /**
+     * Stage Index
+     */
+    stage_index?: number | null;
+    /**
+     * Unresolved
+     */
+    unresolved?: Array<string> | null;
+    /**
+     * Report Json
+     */
+    report_json?: string | null;
+    /**
+     * Inventory Snapshot Json
+     */
+    inventory_snapshot_json?: string | null;
+    /**
+     * Error Code
+     */
+    error_code?: string | null;
+    /**
+     * Error Message
+     */
+    error_message?: string | null;
+    /**
+     * Error Trace Id
+     */
+    error_trace_id?: string | null;
+    /**
+     * Revision
+     */
+    revision?: number | null;
+    /**
+     * Process Id
+     */
+    process_id: string;
+    /**
+     * Start Event Id
+     */
+    start_event_id?: string | null;
+    /**
+     * Start Fingerprint
+     */
+    start_fingerprint?: string | null;
+    /**
+     * Calls May Have Started
+     */
+    calls_may_have_started?: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Finished At
+     */
+    finished_at?: string | null;
+};
+
+/**
+ * PlanningSessionSnapshot
+ *
+ * The account-side row for one resumable conversational interview.
+ *
+ * Deliberately opaque: ``payload_json`` is the canonical
+ * ``planning.contracts.PlanningSession.model_dump_json()`` verbatim, so this
+ * layer never has to know the interview domain's shape. The other fields
+ * are exactly the columns worth indexing for ownership scoping, optimistic
+ * concurrency, and expiry sweeping — see ``planning/repository.py``, the
+ * only place that reads/writes ``payload_json`` as a typed session.
+ */
+export type PlanningSessionSnapshot = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Status
+     */
+    status: 'interviewing' | 'awaiting_assistant' | 'reviewing' | 'confirmed' | 'planning' | 'complete' | 'failed' | 'abandoned';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json: string;
+};
+
+/**
  * PlanningSessionStatus
  */
 export type PlanningSessionStatus = 'interviewing' | 'awaiting_assistant' | 'reviewing' | 'confirmed' | 'planning' | 'complete' | 'failed' | 'abandoned';
+
+/**
+ * PointsProgramOption
+ */
+export type PointsProgramOption = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+};
 
 /**
  * PooledTransferRequest
@@ -4681,6 +4989,147 @@ export type PostPlanError = {
 };
 
 /**
+ * PostPlanOperation
+ *
+ * One post-plan operation: a durable reservation, then its terminal outcome.
+ *
+ * A ``propose`` operation *is* the durable proposal (its id is the proposal id and
+ * ``decision`` records its single terminal decision). ``approve``/``reject`` operations
+ * reference it by ``proposal_id``. Consumed call slots are recorded when the operation
+ * is reserved, before anything is dispatched, and are never returned.
+ */
+export type PostPlanOperation = {
+    /**
+     * Operation Id
+     */
+    operation_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Kind
+     */
+    kind: 'initialize' | 'propose' | 'approve' | 'reject' | 'save';
+    /**
+     * Event Id
+     */
+    event_id: string;
+    /**
+     * Event Source
+     */
+    event_source?: 'client' | 'system';
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Status
+     */
+    status?: 'reserved' | 'complete' | 'failed' | 'interrupted';
+    /**
+     * Expected Workspace Version
+     */
+    expected_workspace_version: number;
+    /**
+     * Expected Session Version
+     */
+    expected_session_version: number;
+    /**
+     * Reserved Workspace Version
+     */
+    reserved_workspace_version?: number | null;
+    /**
+     * Base Result Id
+     */
+    base_result_id?: string | null;
+    /**
+     * Proposal Id
+     */
+    proposal_id?: string | null;
+    /**
+     * Result Id
+     */
+    result_id?: string | null;
+    /**
+     * Action Kind
+     */
+    action_kind?: string | null;
+    /**
+     * Decision
+     */
+    decision?: 'pending' | 'approved' | 'rejected' | null;
+    /**
+     * Interpreter Calls
+     */
+    interpreter_calls?: number;
+    /**
+     * Planner Calls
+     */
+    planner_calls?: number;
+    /**
+     * Provider Calls
+     */
+    provider_calls?: number;
+    /**
+     * Error Code
+     */
+    error_code?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * PostPlanResult
+ *
+ * One accepted report, immutable. ``report_json`` is stored byte for byte.
+ */
+export type PostPlanResult = {
+    /**
+     * Result Id
+     */
+    result_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Report Sha256
+     */
+    report_sha256: string;
+    /**
+     * Report Json
+     */
+    report_json: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: string;
+};
+
+/**
  * PostPlanWorkspaceOut
  */
 export type PostPlanWorkspaceOut = {
@@ -4714,6 +5163,54 @@ export type PostPlanWorkspaceOut = {
     operations: Array<{
         [key: string]: unknown;
     }>;
+};
+
+/**
+ * PostPlanWorkspaceSnapshot
+ *
+ * The current working state of one planning session after its plan exists.
+ *
+ * ``version`` advances on every transition (an operation being reserved, and again
+ * when it commits), which is what makes a competing or late writer fail its
+ * compare-and-swap. ``current_result_id`` names the exact accepted report.
+ */
+export type PostPlanWorkspaceSnapshot = {
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Current Result Id
+     */
+    current_result_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json: string;
 };
 
 /**
@@ -5899,6 +6396,62 @@ export type SaveTripIn = {
 };
 
 /**
+ * SavedTrip
+ *
+ * A trip the user asked for. The stored input half of a saved plan.
+ *
+ * ``trip_spec_json`` is the canonical ``TripSpec.model_dump_json()`` exactly as
+ * submitted. It is stored as bytes rather than a typed model so the snapshot
+ * cannot drift when ``TripSpec`` changes — see the plan's Task 3 rationale.
+ */
+export type SavedTrip = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Origin City
+     */
+    origin_city: string;
+    /**
+     * Destination City
+     */
+    destination_city: string;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Raw Request
+     */
+    raw_request: string;
+    /**
+     * Trip Spec Json
+     */
+    trip_spec_json: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * SavedTripCreatedOut
  */
 export type SavedTripCreatedOut = {
@@ -6059,6 +6612,92 @@ export type SessionOut = {
      * Question Catalog
      */
     question_catalog?: Array<QuestionOut>;
+};
+
+/**
+ * SessionSummaryOut
+ *
+ * Enough to recognise a trip and pick it up again; never the answers themselves.
+ */
+export type SessionSummaryOut = {
+    /**
+     * Id
+     */
+    id: string;
+    status: PlanningSessionStatus;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Origin
+     */
+    origin?: string | null;
+    /**
+     * Destination
+     */
+    destination?: string | null;
+    /**
+     * Start Date
+     */
+    start_date?: string | null;
+    /**
+     * End Date
+     */
+    end_date?: string | null;
+    /**
+     * Answered
+     */
+    answered: number;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+};
+
+/**
+ * SignIn
+ *
+ * One session as shown to its owner: when, never the token hash.
+ */
+export type SignIn = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Last Seen At
+     */
+    last_seen_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Revoked At
+     */
+    revoked_at?: string | null;
+};
+
+/**
+ * SignInRequiredBody
+ */
+export type SignInRequiredBody = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * SignInRequiredResponse
+ */
+export type SignInRequiredResponse = {
+    detail: SignInRequiredBody;
 };
 
 /**
@@ -6874,6 +7513,90 @@ export type TripLineTiming = {
 };
 
 /**
+ * TripMutationEvent
+ *
+ * One recorded saved-trip mutation, for idempotency and subject-access export.
+ *
+ * ``result_payload`` is the outcome the original request returned (a saved trip
+ * and first revision, a revision, or ``{"removed": bool}``), so it is personal
+ * data: it appears in the export and is erased with the account.
+ */
+export type TripMutationEvent = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
+    /**
+     * Source
+     */
+    source?: 'client' | 'system';
+    /**
+     * Operation
+     */
+    operation: 'save' | 'append_revision' | 'delete' | 'rerun_complete';
+    /**
+     * Trip Id
+     */
+    trip_id?: string | null;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Result Payload
+     */
+    result_payload: string;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
+};
+
+/**
+ * TripRevision
+ *
+ * One computed result for a saved trip. Append-only; never mutated.
+ *
+ * ``report_json`` is the canonical ``FinalReport.model_dump_json()`` produced by
+ * the pipeline, kept verbatim so the provenance and ``last_verified`` values the
+ * plan was computed with are preserved exactly.
+ */
+export type TripRevision = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Trip Id
+     */
+    trip_id: string;
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Trace Id
+     */
+    trace_id: string;
+    /**
+     * Report Json
+     */
+    report_json: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * TripSpec
  */
 export type TripSpec = {
@@ -7017,6 +7740,89 @@ export type TripWindow = {
 };
 
 /**
+ * User
+ *
+ * A person with an account. Credentials are NOT stored here (see module doc).
+ */
+export type User = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Status
+     */
+    status?: 'active' | 'disabled';
+};
+
+/**
+ * UserExport
+ *
+ * Everything the system stores about one user, for subject-access export.
+ */
+export type UserExport = {
+    user: User;
+    profile?: UserProfile | null;
+    /**
+     * Wallet Entries
+     */
+    wallet_entries?: Array<WalletEntry>;
+    /**
+     * Wallet Mutation Events
+     */
+    wallet_mutation_events?: Array<WalletMutationEvent>;
+    /**
+     * Trips
+     */
+    trips?: Array<SavedTrip>;
+    /**
+     * Revisions
+     */
+    revisions?: Array<TripRevision>;
+    /**
+     * Trip Mutation Events
+     */
+    trip_mutation_events?: Array<TripMutationEvent>;
+    /**
+     * Post Plan Workspaces
+     */
+    post_plan_workspaces?: Array<PostPlanWorkspaceSnapshot>;
+    /**
+     * Post Plan Results
+     */
+    post_plan_results?: Array<PostPlanResult>;
+    /**
+     * Post Plan Operations
+     */
+    post_plan_operations?: Array<PostPlanOperation>;
+    travel_preferences?: TravelPreferenceProfile | null;
+    /**
+     * Planning Sessions
+     */
+    planning_sessions?: Array<PlanningSessionSnapshot>;
+    /**
+     * Planning Jobs
+     */
+    planning_jobs?: Array<PlanningJob>;
+    /**
+     * Sign Ins
+     */
+    sign_ins?: Array<SignIn>;
+    /**
+     * Exported At
+     */
+    exported_at: string;
+};
+
+/**
  * UserOut
  */
 export type UserOut = {
@@ -7032,6 +7838,38 @@ export type UserOut = {
      * Status
      */
     status: string;
+};
+
+/**
+ * UserProfile
+ *
+ * Personal details attached to a user. One row per user.
+ */
+export type UserProfile = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Home Country
+     */
+    home_country: 'IN' | 'AE' | 'US';
+    /**
+     * Home Currency
+     */
+    home_currency: string;
+    /**
+     * Origin City
+     */
+    origin_city?: string | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -7242,6 +8080,64 @@ export type WalletAuditResponse = {
 };
 
 /**
+ * WalletEntry
+ *
+ * One card product the user holds.
+ *
+ * ``card_id`` is a knowledge-base slug (``core.models.Card.id``, e.g.
+ * ``"hdfc-infinia"``) — the optimizer resolves earn rules by product, so a real
+ * card number would buy nothing and would pull this project into PCI-DSS scope.
+ * ``last4`` is a human disambiguator only.
+ *
+ * ``opened_on`` exists so a later feature can reason about welcome-bonus windows;
+ * nothing in this layer interprets it.
+ */
+export type WalletEntry = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Nickname
+     */
+    nickname: string;
+    /**
+     * Last4
+     */
+    last4?: string | null;
+    /**
+     * Statement Day
+     */
+    statement_day?: number | null;
+    /**
+     * Opened On
+     */
+    opened_on?: string | null;
+    /**
+     * Points Balances
+     */
+    points_balances?: {
+        [key: string]: number;
+    };
+    /**
+     * Added At
+     */
+    added_at: string;
+    /**
+     * Version
+     */
+    version?: number;
+};
+
+/**
  * WalletEntryCreateIn
  */
 export type WalletEntryCreateIn = {
@@ -7359,6 +8255,47 @@ export type WalletEntryPatchIn = {
      * Client Event Id
      */
     client_event_id?: string | null;
+};
+
+/**
+ * WalletMutationEvent
+ *
+ * One recorded wallet mutation, for idempotency and subject-access export.
+ *
+ * ``result_payload`` holds the outcome the original request returned (a
+ * ``WalletEntry`` for a create/update, ``{"removed": bool}`` for a delete), so
+ * a replay can answer identically. That makes it personal data, which is why
+ * it appears in the export and is erased with the account.
+ */
+export type WalletMutationEvent = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
+    /**
+     * Operation
+     */
+    operation: 'create' | 'update' | 'delete';
+    /**
+     * Entry Id
+     */
+    entry_id?: string | null;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Result Payload
+     */
+    result_payload: string;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
 };
 
 /**
@@ -7750,6 +8687,113 @@ export type WorkspaceRevisionOut = {
     result_id: string;
 };
 
+export type ExportAccountAccountExportPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/account/export';
+};
+
+export type ExportAccountAccountExportPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AccountForbiddenResponse;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type ExportAccountAccountExportPostError = ExportAccountAccountExportPostErrors[keyof ExportAccountAccountExportPostErrors];
+
+export type ExportAccountAccountExportPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserExport;
+};
+
+export type ExportAccountAccountExportPostResponse = ExportAccountAccountExportPostResponses[keyof ExportAccountAccountExportPostResponses];
+
+export type ChangePasswordAccountPasswordPostData = {
+    body: ChangePasswordIn;
+    path?: never;
+    query?: never;
+    url: '/account/password';
+};
+
+export type ChangePasswordAccountPasswordPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AccountForbiddenResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type ChangePasswordAccountPasswordPostError = ChangePasswordAccountPasswordPostErrors[keyof ChangePasswordAccountPasswordPostErrors];
+
+export type ChangePasswordAccountPasswordPostResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ChangePasswordAccountPasswordPostResponse = ChangePasswordAccountPasswordPostResponses[keyof ChangePasswordAccountPasswordPostResponses];
+
+export type DeleteAccountAccountDeletePostData = {
+    body: DeleteAccountIn;
+    path?: never;
+    query?: never;
+    url: '/account/delete';
+};
+
+export type DeleteAccountAccountDeletePostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AccountForbiddenResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type DeleteAccountAccountDeletePostError = DeleteAccountAccountDeletePostErrors[keyof DeleteAccountAccountDeletePostErrors];
+
+export type DeleteAccountAccountDeletePostResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteAccountAccountDeletePostResponse = DeleteAccountAccountDeletePostResponses[keyof DeleteAccountAccountDeletePostResponses];
+
 export type GetPreferencesPlanningPreferencesGetData = {
     body?: never;
     path?: never;
@@ -7846,12 +8890,39 @@ export type RemovePreferencesPlanningPreferencesSectionDeleteResponses = {
 
 export type RemovePreferencesPlanningPreferencesSectionDeleteResponse = RemovePreferencesPlanningPreferencesSectionDeleteResponses[keyof RemovePreferencesPlanningPreferencesSectionDeleteResponses];
 
+export type ListSessionsPlanningSessionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/planning/sessions';
+};
+
+export type ListSessionsPlanningSessionsGetResponses = {
+    /**
+     * Response List Sessions Planning Sessions Get
+     *
+     * Successful Response
+     */
+    200: Array<SessionSummaryOut>;
+};
+
+export type ListSessionsPlanningSessionsGetResponse = ListSessionsPlanningSessionsGetResponses[keyof ListSessionsPlanningSessionsGetResponses];
+
 export type CreateSessionPlanningSessionsPostData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/planning/sessions';
 };
+
+export type CreateSessionPlanningSessionsPostErrors = {
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type CreateSessionPlanningSessionsPostError = CreateSessionPlanningSessionsPostErrors[keyof CreateSessionPlanningSessionsPostErrors];
 
 export type CreateSessionPlanningSessionsPostResponses = {
     /**
@@ -7969,6 +9040,10 @@ export type InterpretSessionPlanningSessionsSessionIdInterpretPostErrors = {
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type InterpretSessionPlanningSessionsSessionIdInterpretPostError = InterpretSessionPlanningSessionsSessionIdInterpretPostErrors[keyof InterpretSessionPlanningSessionsSessionIdInterpretPostErrors];
@@ -8123,6 +9198,14 @@ export type ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors = {
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type ConfirmSessionPlanningSessionsSessionIdConfirmPostError = ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors[keyof ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors];
@@ -8183,6 +9266,10 @@ export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostError
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostError = RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors[keyof RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors];
@@ -8213,6 +9300,10 @@ export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePos
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostError = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors];
@@ -8225,6 +9316,22 @@ export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePos
 };
 
 export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponse = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses];
+
+export type PlanOptionsPlanningOptionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/planning/options';
+};
+
+export type PlanOptionsPlanningOptionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanOptionsOut;
+};
+
+export type PlanOptionsPlanningOptionsGetResponse = PlanOptionsPlanningOptionsGetResponses[keyof PlanOptionsPlanningOptionsGetResponses];
 
 export type GetCardProductsAccountCardProductsGetData = {
     body?: never;
@@ -8699,6 +9806,10 @@ export type StartRerunAccountTripsTripIdRerunsPostErrors = {
      */
     422: SavedTripErrorResponse | RequestValidationErrorResponse;
     /**
+     * Too Many Requests
+     */
+    429: SavedTripErrorResponse;
+    /**
      * Service Unavailable
      */
     503: SavedTripErrorResponse;
@@ -8876,9 +9987,17 @@ export type PostWalletAuditAdvisorWalletAuditPostData = {
 
 export type PostWalletAuditAdvisorWalletAuditPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostWalletAuditAdvisorWalletAuditPostError = PostWalletAuditAdvisorWalletAuditPostErrors[keyof PostWalletAuditAdvisorWalletAuditPostErrors];
@@ -8908,9 +10027,17 @@ export type PostHotelArbitrageAdvisorHotelArbitragePostData = {
 
 export type PostHotelArbitrageAdvisorHotelArbitragePostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostHotelArbitrageAdvisorHotelArbitragePostError = PostHotelArbitrageAdvisorHotelArbitragePostErrors[keyof PostHotelArbitrageAdvisorHotelArbitragePostErrors];
@@ -8933,9 +10060,17 @@ export type PostAwardRoadmapAdvisorAwardRoadmapPostData = {
 
 export type PostAwardRoadmapAdvisorAwardRoadmapPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostAwardRoadmapAdvisorAwardRoadmapPostError = PostAwardRoadmapAdvisorAwardRoadmapPostErrors[keyof PostAwardRoadmapAdvisorAwardRoadmapPostErrors];
@@ -8958,9 +10093,17 @@ export type PostReverseEngineerAdvisorReverseEngineerPostData = {
 
 export type PostReverseEngineerAdvisorReverseEngineerPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostReverseEngineerAdvisorReverseEngineerPostError = PostReverseEngineerAdvisorReverseEngineerPostErrors[keyof PostReverseEngineerAdvisorReverseEngineerPostErrors];
@@ -8983,9 +10126,17 @@ export type PostAdvisorAskAdvisorAskPostData = {
 
 export type PostAdvisorAskAdvisorAskPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostAdvisorAskAdvisorAskPostError = PostAdvisorAskAdvisorAskPostErrors[keyof PostAdvisorAskAdvisorAskPostErrors];
@@ -9008,9 +10159,17 @@ export type PostAdvisorDealsAdvisorDealsPostData = {
 
 export type PostAdvisorDealsAdvisorDealsPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type PostAdvisorDealsAdvisorDealsPostError = PostAdvisorDealsAdvisorDealsPostErrors[keyof PostAdvisorDealsAdvisorDealsPostErrors];
@@ -9033,9 +10192,21 @@ export type PostPooledTransfersOptTransfersPooledPostData = {
 
 export type PostPooledTransfersOptTransfersPooledPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostPooledTransfersOptTransfersPooledPostError = PostPooledTransfersOptTransfersPooledPostErrors[keyof PostPooledTransfersOptTransfersPooledPostErrors];
@@ -9058,9 +10229,21 @@ export type PostOptimizeV2OptOptimizeV2PostData = {
 
 export type PostOptimizeV2OptOptimizeV2PostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostOptimizeV2OptOptimizeV2PostError = PostOptimizeV2OptOptimizeV2PostErrors[keyof PostOptimizeV2OptOptimizeV2PostErrors];
@@ -9083,9 +10266,21 @@ export type PostExplainAuditOptExplainAuditPostData = {
 
 export type PostExplainAuditOptExplainAuditPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostExplainAuditOptExplainAuditPostError = PostExplainAuditOptExplainAuditPostErrors[keyof PostExplainAuditOptExplainAuditPostErrors];
@@ -9115,9 +10310,21 @@ export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostData = {
 
 export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostError = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors];
@@ -9297,9 +10504,11 @@ export type ProposeActionPlanningSessionsSessionIdActionsPostErrors = {
      */
     422: PostPlanError;
     /**
+     * Response 429 Propose Action Planning Sessions  Session Id  Actions Post
+     *
      * Too Many Requests
      */
-    429: PostPlanError;
+    429: PostPlanError | LimitErrorResponse;
     /**
      * Service Unavailable
      */
@@ -9796,9 +11005,21 @@ export type PlanPlanPostData = {
 
 export type PlanPlanPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
 };
 
 export type PlanPlanPostError = PlanPlanPostErrors[keyof PlanPlanPostErrors];
@@ -9855,9 +11076,17 @@ export type RecomputePlanPlanRecomputePostData = {
 
 export type RecomputePlanPlanRecomputePostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type RecomputePlanPlanRecomputePostError = RecomputePlanPlanRecomputePostErrors[keyof RecomputePlanPlanRecomputePostErrors];
@@ -9880,9 +11109,17 @@ export type RefreshProsePlanPlanRefreshProsePostData = {
 
 export type RefreshProsePlanPlanRefreshProsePostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type RefreshProsePlanPlanRefreshProsePostError = RefreshProsePlanPlanRefreshProsePostErrors[keyof RefreshProsePlanPlanRefreshProsePostErrors];
@@ -9905,9 +11142,17 @@ export type SearchPlacesPlacesSearchPostData = {
 
 export type SearchPlacesPlacesSearchPostErrors = {
     /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type SearchPlacesPlacesSearchPostError = SearchPlacesPlacesSearchPostErrors[keyof SearchPlacesPlacesSearchPostErrors];
@@ -9933,6 +11178,10 @@ export type RegisterAuthRegisterPostErrors = {
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type RegisterAuthRegisterPostError = RegisterAuthRegisterPostErrors[keyof RegisterAuthRegisterPostErrors];
@@ -9958,6 +11207,10 @@ export type LoginAuthLoginPostErrors = {
      * Validation Error
      */
     422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
 };
 
 export type LoginAuthLoginPostError = LoginAuthLoginPostErrors[keyof LoginAuthLoginPostErrors];

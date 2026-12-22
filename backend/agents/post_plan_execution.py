@@ -96,6 +96,7 @@ def recompute_hotel_selection(
             critic_verdict=report.freshness.critic_verdict,
             edit_count=report.freshness.edit_count + 1,
         ),
+        kb=kb,
     )
     return rebuilt.model_copy(
         update={
@@ -155,6 +156,7 @@ def recompute_flight_selection(
             critic_verdict=report.freshness.critic_verdict,
             edit_count=report.freshness.edit_count + 1,
         ),
+        kb=kb,
     )
     return rebuilt.model_copy(
         update={
@@ -227,6 +229,7 @@ def _report_from_estimate(
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=report.freshness,
+        kb=kb,
     )
     weather_context = (
         report.weather_context
@@ -481,6 +484,7 @@ def recompute_confirmed_report(
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=freshness,
+        kb=kb,
     )
     inventory = report.travel_inventory
     if inventory is not None:

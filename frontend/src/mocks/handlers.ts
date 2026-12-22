@@ -5,6 +5,7 @@ import type {
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
+  PlanOptionsOut,
   RecomputeRequest,
   RefreshProseRequest,
   RerunStatusOut,
@@ -642,7 +643,7 @@ function sessionFailure(sessionId: string) {
 
 function mswCost(report: Record<string, unknown>): RevisionOut["cost"] {
   const { budget_totals, costed_trip } = report as unknown as FinalReport;
-  return { effective_cost_minor: budget_totals.effective_cost_minor, currency: costed_trip.home_currency };
+  return { effective_cost_minor: budget_totals.effective_cost_minor, currency: costed_trip.home_currency ?? "INR" };
 }
 
 function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
@@ -923,11 +924,36 @@ export function acquisitionIncompleteTermsHandler() {
   });
 }
 
+const PLAN_OPTIONS: PlanOptionsOut = {
+  origins: [
+    { code: "DEL", name: "Delhi", country_code: "IN", airports: [], available: true, prices_available: true },
+    { code: "BOM", name: "Mumbai", country_code: "IN", airports: [], available: true, prices_available: true },
+  ],
+  destinations: [
+    { code: "SIN", name: "Singapore", country_code: "SG", airports: [], available: true, prices_available: true },
+    { code: "LON", name: "London", country_code: "GB", airports: ["LGW", "LHR"], available: true, prices_available: false },
+    { code: "PAR", name: "Paris", country_code: "FR", airports: ["CDG", "ORY"], available: false, prices_available: false },
+  ],
+  cards: [
+    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", is_eligible: true },
+    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", is_eligible: true },
+  ],
+  points_programs: [
+    { program_id: "voyager-prime", display_name: "Voyager Prime", needs_verification: true },
+  ],
+  min_nights: 3,
+  max_nights: 7,
+  max_travelers: 20,
+};
+
 export const handlers = [
   ...accountHandlers,
   ...tripsHandlers,
   ...workspaceHandlers,
   ...advisorHandlers,
+  http.get("*/planning/options", () => HttpResponse.json(PLAN_OPTIONS)),
+  http.get("*/planning/sessions", () => HttpResponse.json([])),
+
   http.post("*/auth/register", async ({ request }) => {
     const body = (await request.json()) as CredentialsIn;
     const user: UserOut = {
@@ -1906,7 +1932,22 @@ export const handlers = [
     };
     return HttpResponse.json(res, { status: 200 });
   }),
+
+  // Account controls. "wrong-password" stands for any password that is not the person's own.
+  http.post("*/account/export", () =>
+    HttpResponse.json({ user: { id: "msw-user-001", email: "traveler@example.com", created_at: "2026-10-01T00:00:00Z", status: "active" }, wallet_entries: [], trips: [], exported_at: new Date().toISOString() }),
+  ),
+  http.post("*/account/password", async ({ request }) => {
+    const body = (await request.json()) as { current_password: string };
+    return body.current_password === "wrong-password" ? HttpResponse.json(WRONG_PASSWORD, { status: 403 }) : new HttpResponse(null, { status: 204 });
+  }),
+  http.post("*/account/delete", async ({ request }) => {
+    const body = (await request.json()) as { password: string };
+    return body.password === "wrong-password" ? HttpResponse.json(WRONG_PASSWORD, { status: 403 }) : new HttpResponse(null, { status: 204 });
+  }),
 ];
+
+const WRONG_PASSWORD = { detail: { code: "PASSWORD_INCORRECT", message: "That password is not correct, or too many attempts were made. After 10 wrong attempts, wait 15 minutes." } };
 
 export const fixtureHandlers = {
   clarification: http.get("*/plan/:jobId", () => {
