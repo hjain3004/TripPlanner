@@ -9,6 +9,9 @@ Two kinds of job exist and they do not have the same persistence needs:
   authorize, so persisting them would create ownerless personal data with no lifecycle. They
   stay process-local and are simply gone after a restart (404), as before.
 
+Planning is memory-heavy, so the number of workers is bounded: ``reserve_slot`` refuses a job
+when this process, or this owner, already has as many running as allowed.
+
 Execution is single process: one thread per job, started only after the row is committed.
 A queued or running row whose ``process_id`` is not this process has lost its worker; it is
 reported as interrupted (``JOB_INTERRUPTED``) and is **never** resumed or dispatched again,
@@ -21,10 +24,12 @@ cannot overwrite newer state or recreate deleted data.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from collections.abc import Callable
 from datetime import datetime
+from typing import Literal
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -38,6 +43,28 @@ from gateway.travel.product import TravelInventorySnapshot, TravelInventorySumma
 logger = logging.getLogger(__name__)
 
 _WRITE_ATTEMPTS = 3
+
+
+# Anonymous results are reachable by their random id only, and only for this long.
+ANONYMOUS_JOB_TTL_S = 6 * 3600
+MAX_ANONYMOUS_JOBS = 64
+
+
+def _limit(name: str, default: int) -> int:
+    text = os.getenv(name, "").strip()
+    return int(text) if text.isdigit() and int(text) > 0 else default
+
+
+class PlanningCapacityError(Exception):
+    """No planning slot is free: for this ``owner``, or in ``total``."""
+
+    def __init__(self, scope: Literal["owner", "total"]) -> None:
+        super().__init__(scope)
+        self.scope = scope
+
+
+class JobCancelledError(Exception):
+    """The job's owner deleted their account; the worker stops at the next stage."""
 
 
 class JobFinalizeError(Exception):
@@ -78,6 +105,7 @@ class JobState:
         self.error: JobError | dict[str, str] | None = None
         self.inventory_summary: TravelInventorySummary | None = None
         self.inventory_snapshot: TravelInventorySnapshot | None = None
+        self.touched_at = time.monotonic()
         self._lock = threading.Lock()
 
     @classmethod
@@ -147,7 +175,49 @@ class JobManager:
         self._stores: dict[str, AccountStore] = {}
         self._finalizers: dict[str, Finalizer] = {}
         self._inventory: dict[str, tuple[TravelInventorySummary | None, str | None]] = {}
+        self._slots: dict[str, str] = {}  # job id -> owner key, while a worker holds memory
+        self._cancelled: set[str] = set()
         self._lock = threading.Lock()
+
+    # -- capacity and cancellation ---------------------------------------------- #
+
+    def reserve_slot(self, job_id: str, owner: str) -> None:
+        """Claim a worker slot, or raise ``PlanningCapacityError``. Two at once by default,
+        the limit set for a 2 GB server (docs/AWS_COST_AND_CAPACITY.md section 6)."""
+        with self._lock:
+            mine = sum(1 for held_by in self._slots.values() if held_by == owner)
+            if mine >= _limit("TRIPWISE_MAX_PLANNING_JOBS_PER_USER", 1):
+                raise PlanningCapacityError("owner")
+            if len(self._slots) >= _limit("TRIPWISE_MAX_PLANNING_JOBS", 2):
+                raise PlanningCapacityError("total")
+            self._slots[job_id] = owner
+
+    def release_slot(self, job_id: str) -> None:
+        with self._lock:
+            self._slots.pop(job_id, None)
+            self._cancelled.discard(job_id)
+
+    def forget_user(self, user_id: str) -> None:
+        """Stop this person's running jobs and drop their results held in memory."""
+        with self._lock:
+            owned = {job_id for job_id, job in self._memory.items() if job.owner_id == user_id}
+            running = {job_id for job_id, key in self._slots.items() if key == f"user:{user_id}"}
+            self._cancelled |= running
+            for job_id in owned:
+                del self._memory[job_id]
+
+    def _expire_memory_jobs(self) -> None:
+        """Lock held. Drop finished in-memory jobs past their time, then the oldest extras."""
+        cutoff = time.monotonic() - ANONYMOUS_JOB_TTL_S
+        finished = sorted(
+            (job.touched_at, job_id)
+            for job_id, job in self._memory.items()
+            if job.status not in {"queued", "running"}
+        )
+        extra = len(self._memory) - MAX_ANONYMOUS_JOBS
+        for index, (touched_at, job_id) in enumerate(finished):
+            if touched_at < cutoff or index < extra:
+                del self._memory[job_id]
 
     @staticmethod
     def _now() -> datetime:
@@ -182,6 +252,7 @@ class JobManager:
             )
             return job_id
         with self._lock:
+            self._expire_memory_jobs()
             if job_id not in self._memory:
                 self._memory[job_id] = JobState(owner_id=owner_id, session_id=session_id)
         return job_id
@@ -246,6 +317,7 @@ class JobManager:
 
     def get_job(self, job_id: str, store: AccountStore | None = None) -> JobState | None:
         with self._lock:
+            self._expire_memory_jobs()
             memory = self._memory.get(job_id)
         if memory is not None:
             return memory
@@ -280,6 +352,9 @@ class JobManager:
         return False
 
     def set_stage(self, job_id: str, stage_index: int, stage: str) -> None:
+        with self._lock:
+            if job_id in self._cancelled:
+                raise JobCancelledError(job_id)
         store = self._durable_store(job_id)
         if store is not None:
             self._retry(
@@ -300,6 +375,7 @@ class JobManager:
                 state.status = "running"
                 state.stage = stage
                 state.stage_index = stage_index
+                state.touched_at = time.monotonic()
 
     def record_inventory(self, job_id: str, result: object) -> None:
         """Hold the admitted-inventory evidence until the job finishes (persisted with it)."""
@@ -324,6 +400,7 @@ class JobManager:
             if state is not None:
                 with state._lock:
                     state.status = status
+                    state.touched_at = time.monotonic()
                     for key, val in kwargs.items():
                         setattr(state, key, val)
             return
@@ -411,8 +488,10 @@ job_manager = JobManager()
 __all__ = [
     "JOB_INTERRUPTED_CODE",
     "Finalizer",
+    "JobCancelledError",
     "JobFinalizeError",
     "JobManager",
     "JobState",
+    "PlanningCapacityError",
     "job_manager",
 ]

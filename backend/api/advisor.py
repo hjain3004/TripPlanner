@@ -13,6 +13,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from accounts.models import User
 from agents.concierge import (
     AdvisorKBContext,
     ConciergeIntentKind,
@@ -26,6 +27,7 @@ from agents.concierge import (
 )
 from agents.llm import LLMClient
 from agents.llm_factory import build_llm_client
+from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm
 from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
@@ -143,7 +145,12 @@ class WalletAuditResponse(BaseModel):
     audit: WalletTransferAudit
 
 
-@router.post("/wallet-audit", response_model=WalletAuditResponse)
+@router.post(
+    "/wallet-audit",
+    response_model=WalletAuditResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_wallet_audit(
     payload: WalletAuditRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
@@ -251,7 +258,12 @@ class HotelArbitrageResponse(BaseModel):
     cap_split: HotelSplitStayEvaluation | None = None
 
 
-@router.post("/hotel-arbitrage", response_model=HotelArbitrageResponse)
+@router.post(
+    "/hotel-arbitrage",
+    response_model=HotelArbitrageResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_hotel_arbitrage(
     payload: HotelArbitrageRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
@@ -370,7 +382,12 @@ class AwardRoadmapResponse(BaseModel):
     roadmap: AwardBookingRoadmap
 
 
-@router.post("/award-roadmap", response_model=AwardRoadmapResponse)
+@router.post(
+    "/award-roadmap",
+    response_model=AwardRoadmapResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_award_roadmap(
     payload: AwardRoadmapRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
@@ -480,7 +497,12 @@ class ReverseEngineerResponse(BaseModel):
     explanation: AwardClaimExplanation
 
 
-@router.post("/reverse-engineer", response_model=ReverseEngineerResponse)
+@router.post(
+    "/reverse-engineer",
+    response_model=ReverseEngineerResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_reverse_engineer(
     payload: ReverseEngineerRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
@@ -521,7 +543,7 @@ class AdvisorAskRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=2000)
     wallet_cards: list[str] = Field(default_factory=list)
     points_balances: dict[str, int] = Field(default_factory=dict)
     home_currency: str = "USD"
@@ -555,12 +577,17 @@ class AdvisorAskResponse(BaseModel):
     provenance_warnings: list[str]
 
 
-@router.post("/ask", response_model=AdvisorAskResponse)
+@router.post(
+    "/ask",
+    response_model=AdvisorAskResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+)
 def post_advisor_ask(
     payload: AdvisorAskRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
     llm: Annotated[LLMClient, Depends(get_advisor_llm)],
     default_date: Annotated[date, Depends(get_advisor_date)],
+    user: Annotated[User | None, Depends(open_route("model", max_items=60))],
 ) -> AdvisorAskResponse:
     """Parse question -> execute deterministic engine -> synthesize grounded answer."""
     try:
@@ -570,7 +597,7 @@ def post_advisor_ask(
             points_balances=payload.points_balances,
             home_currency=payload.home_currency,
             use_llm=payload.use_llm,
-            llm=llm if payload.use_llm else None,
+            llm=(llm if user is not None else signed_out_llm(llm)) if payload.use_llm else None,
             kb_ctx=ctx,
             today=payload.booking_date or default_date,
             program_statuses=payload.program_statuses,
@@ -600,8 +627,8 @@ class AdvisorDealsRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    origin_or_region: str = Field(min_length=2)
-    destination_or_region: str = Field(min_length=2)
+    origin_or_region: str = Field(min_length=2, max_length=64)
+    destination_or_region: str = Field(min_length=2, max_length=64)
     cabin: CabinClass = "business"
     travel_date: date
     wallet_balances: dict[str, int] = Field(default_factory=dict)
@@ -747,7 +774,11 @@ def _fetch_live_deal_benchmarks(
     return resolved_cash, live_used, warns
 
 
-@router.post("/deals", response_model=AdvisorDealsResponse)
+@router.post(
+    "/deals",
+    response_model=AdvisorDealsResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+)
 def post_advisor_deals(
     payload: AdvisorDealsRequest,
     ctx: Annotated[AdvisorKBContext, Depends(get_advisor_kb_ctx)],
@@ -755,6 +786,7 @@ def post_advisor_deals(
     benchmark_factories: Annotated[
         GatewayProviderFactories | None, Depends(get_deal_benchmark_factories)
     ],
+    user: Annotated[User | None, Depends(open_route("compute", max_items=60))],
 ) -> AdvisorDealsResponse:
     """Rank best award transfer, pooling, and buy-points deals for a route and wallet."""
     book_dt = payload.booking_date or default_date
@@ -789,7 +821,10 @@ def post_advisor_deals(
 
         resolved_cash = payload.cash_benchmark_minor
         live_used = False
-        if payload.use_live_benchmarks:
+        if payload.use_live_benchmarks and user is None:
+            # Live providers have shared daily quotas, so they are for signed-in people.
+            warnings.add("live_benchmarks:sign_in_required")
+        elif payload.use_live_benchmarks:
             resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
                 origins=origins,
                 destinations=destinations,

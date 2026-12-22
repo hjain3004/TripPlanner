@@ -56,7 +56,9 @@ from agents.post_plan_interpreter import (
     sanitize_command_text,
 )
 from agents.post_plan_models import RetainedInventory
+from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
+from api.limits import LimitErrorResponse
 from api.post_plan_service import (
     LoadedWorkspace,
     WorkspaceError,
@@ -985,7 +987,12 @@ def get_workspace(
         raise _map_error(exc) from exc
 
 
-@router.post("/actions", response_model=ActionProposalOut, responses=_POST_PLAN_ERRORS)
+@router.post(
+    "/actions",
+    response_model=ActionProposalOut,
+    responses={**_POST_PLAN_ERRORS, 429: {"model": PostPlanError | LimitErrorResponse}},
+    dependencies=[Depends(limited("model"))],
+)
 def propose_action(
     session_id: str,
     body: ActionIn,

@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from api.access import OPEN_ROUTE_RESPONSES, open_route
 from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
 from core.explain.audit import (
     AlwaysOnExplanation,
@@ -96,7 +97,12 @@ class PooledTransferRequest(BaseModel):
         return UserWallet(card_ids=[], points_balances=dict(self.points_balances or {}))
 
 
-@router.post("/transfers/pooled", response_model=TransferAdvice)
+@router.post(
+    "/transfers/pooled",
+    response_model=TransferAdvice,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_pooled_transfers(
     payload: PooledTransferRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -211,7 +217,12 @@ def _build_point_floors(
     return out
 
 
-@router.post("/optimize-v2", response_model=OptimizeV2Response)
+@router.post(
+    "/optimize-v2",
+    response_model=OptimizeV2Response,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_optimize_v2(
     payload: OptimizeV2Request,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -321,7 +332,12 @@ class ExplainAuditResponse(BaseModel):
     audit_certificate: DecisionAuditCertificate
 
 
-@router.post("/explain-audit", response_model=ExplainAuditResponse)
+@router.post(
+    "/explain-audit",
+    response_model=ExplainAuditResponse,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_explain_audit(
     payload: ExplainAuditRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
@@ -389,7 +405,12 @@ DiagnoseInfeasibilityRequest = Annotated[
 ]
 
 
-@router.post("/diagnose-infeasibility", response_model=InfeasibilityCoreResult)
+@router.post(
+    "/diagnose-infeasibility",
+    response_model=InfeasibilityCoreResult,
+    responses=OPEN_ROUTE_RESPONSES,
+    dependencies=[Depends(open_route("compute", max_items=60))],
+)
 def post_diagnose_infeasibility(
     payload: DiagnoseInfeasibilityRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],

@@ -56,6 +56,7 @@ from agents.models import FinalReport, JobError, TripIntakeRequest
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.confirmed_planning import build_travel_service
 from api.job_manager import Finalizer, JobFinalizeError, job_manager
+from api.limits import planning_slot
 from planning.contracts import PlanningSession
 from planning.repository import PlanningSessionRepository
 
@@ -73,6 +74,9 @@ TripTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 SavedTripErrorCode = Literal[
     "IDEMPOTENCY_KEY_REUSED",
     "PLAN_RESULT_UNAVAILABLE",
+    "PLANNING_BUSY",
+    "PLANNING_IN_PROGRESS",
+    "RATE_LIMITED",
     "REPORT_TOO_LARGE",
     "RERUN_IN_PROGRESS",
     "RERUN_NOT_FOUND",
@@ -144,6 +148,7 @@ _ERROR_MODELS: dict[int, Any] = {
     413: SavedTripErrorResponse,
     # A malformed request is FastAPI's shape; a well-formed but rejected one is ours.
     422: SavedTripErrorResponse | RequestValidationErrorResponse,
+    429: SavedTripErrorResponse,
     503: SavedTripErrorResponse,
 }
 
@@ -883,7 +888,7 @@ def _dispatch_rerun(job_id: str, run_args: tuple[Any, ...], run_kwargs: dict[str
     "/{trip_id}/reruns",
     response_model=RerunStartedOut,
     status_code=202,
-    responses=_errors(401, 403, 404, 409, 422, 503),
+    responses=_errors(401, 403, 404, 409, 422, 429, 503),
 )
 def start_rerun(
     request: Request,
@@ -914,6 +919,18 @@ def start_rerun(
             "This trip has reached its maximum number of revisions.",
         )
     job_id = uuid4().hex
+    with planning_slot(request, job_id, user_id=user.id):
+        return _start_rerun(store, user, trip_id, job_id, payload.client_event_id, fingerprint)
+
+
+def _start_rerun(
+    store: AccountStore,
+    user: User,
+    trip_id: str,
+    job_id: str,
+    client_event_id: str,
+    fingerprint: str,
+) -> RerunStartedOut:
     # Its store reads (attached session, wallet) are database work like any other: a
     # locked database must be the typed 503, not an unmapped 500.
     session, run_args, run_kwargs = _handle(lambda: _prepare_rerun(store, user, trip_id, job_id))
@@ -925,13 +942,14 @@ def start_rerun(
             store=store,
             kind="rerun",
             trip_id=trip_id,
-            start_event_id=payload.client_event_id,
+            start_event_id=client_event_id,
             start_fingerprint=fingerprint,
             one_live_per_trip=True,
             finalizer=_rerun_finalizer(store, user_id=user.id, trip_id=trip_id, job_id=job_id),
         )
     )
     if not created:  # a concurrent identical start won the race: it is the one that runs
+        job_manager.release_slot(job_id)
         return RerunStartedOut(job_id=started_id)
     try:
         _dispatch_rerun(job_id, run_args, run_kwargs)

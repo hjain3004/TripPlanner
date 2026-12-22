@@ -44,6 +44,11 @@ class ConfigError(RuntimeError):
         super().__init__(f"invalid runtime configuration - {detail}")
 
 
+def is_production(env: Mapping[str, str] | None = None) -> bool:
+    source = os.environ if env is None else env
+    return source.get(ENV_NAME, "").strip().lower() == "production"
+
+
 def _truthy(env: Mapping[str, str], name: str) -> bool:
     return env.get(name, "").strip().lower() in _TRUTHY
 
@@ -127,6 +132,18 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
         text = max_calls.strip()
         if not (text.isascii() and text.isdigit()) or int(text) < 1:
             issues.append(ConfigIssue("TRIPWISE_LLM_MAX_CALLS", "must be a positive integer"))
+
+    for name in ("TRIPWISE_ANONYMOUS_PLANNING", "TRIPWISE_RATE_LIMITS"):
+        if source.get(name, "").strip().lower() not in {"", "on", "off"}:
+            issues.append(ConfigIssue(name, "must be 'on' or 'off'"))
+    if production and source.get("TRIPWISE_RATE_LIMITS", "").strip().lower() == "off":
+        issues.append(ConfigIssue("TRIPWISE_RATE_LIMITS", "cannot be 'off' in production"))
+    if source.get("TRIPWISE_BEHIND_PROXY", "").strip() not in {"", "0", "1"}:
+        issues.append(ConfigIssue("TRIPWISE_BEHIND_PROXY", "must be '1' or '0'"))
+    for name in ("TRIPWISE_MAX_PLANNING_JOBS", "TRIPWISE_MAX_PLANNING_JOBS_PER_USER"):
+        text = source.get(name, "").strip()
+        if text and not (text.isascii() and text.isdigit() and int(text) >= 1):
+            issues.append(ConfigIssue(name, "must be a positive integer"))
 
     llm_provider = source.get("TRIPWISE_LLM_PROVIDER", "").strip().lower()
     if llm_provider == "anthropic":

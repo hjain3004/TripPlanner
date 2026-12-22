@@ -123,9 +123,8 @@ def build_llm_client(
                 )
             )
 
-        # Anthropic with anonymous user returns typed refusal unless paid scope is 'all'
-        paid_scope = env.get("TRIPWISE_LLM_PAID_SCOPE", "").strip().lower()
-        if user_id is None and paid_scope != "all":
+        # A paid model needs a user to charge the per-user cap to; there is no setting around it.
+        if user_id is None:
             return RefusalLLMClient(
                 LLMSignInRequired(
                     "Sign-in required for planning; paid model dispatch is reserved for users"

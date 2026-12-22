@@ -566,6 +566,17 @@ class LLMSpendLedger:
         finally:
             conn.close()
 
+def forget_user_spend(path: Path, user_id: str) -> None:
+    """Unlink a deleted account from the spend ledger. The amounts stay: caps depend on them."""
+    if not path.exists():
+        return
+    conn = sqlite3.connect(path, timeout=30)
+    try:
+        with conn:
+            conn.execute("UPDATE reservations SET user_id=NULL WHERE user_id=?", (user_id,))
+    finally:
+        conn.close()
+
 
 def main(argv: list[str] | None = None) -> int:
     """``python -m agents.llm_budget --db PATH breakers|reset-breaker`` for the operator."""

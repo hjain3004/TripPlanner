@@ -219,7 +219,7 @@ class FinalReport(BaseModel):
 
 
 class TripIntakeRequest(BaseModel):
-    raw_request: str
+    raw_request: str = Field(max_length=8_000)
     wallet: UserWallet | None = None
 
 
@@ -347,9 +347,9 @@ class RegionCapability(BaseModel):
 
 
 class PlaceSearchRequest(BaseModel):
-    destination: str
-    query: str = ""
-    category: str | None = None
+    destination: str = Field(max_length=64)
+    query: str = Field(default="", max_length=200)
+    category: str | None = Field(default=None, max_length=64)
     limit: int = Field(default=10, ge=1, le=50)
 
 
