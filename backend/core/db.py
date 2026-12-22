@@ -15,14 +15,18 @@ indices (``reward_rules(card_id)``, ``offers(merchant)``, ``offers(valid_to)``,
 
 from __future__ import annotations
 
+import os
 import sys
+import threading
 from datetime import date
 from pathlib import Path
 from typing import TypeVar
+from uuid import uuid4
 
 import yaml
 from pydantic import BaseModel
 from sqlalchemy import Text, create_engine, select
+from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from core.models import (
@@ -418,7 +422,48 @@ def _load(path: Path, model: type[_T]) -> list[_T]:
 
 
 def seed_database(seeds_dir: Path = SEEDS_DIR, db_path: Path = DB_PATH) -> dict[str, int]:
-    """Create the schema and load every seeds/*.yaml into SQLite. Returns row counts."""
+    """Create the schema and load every seeds/*.yaml into SQLite. Returns row counts.
+
+    Built beside the target and swapped in whole, so a reader or an interrupted run never
+    leaves a half-filled database behind.
+    """
+    building = db_path.with_name(f"{db_path.name}.{uuid4().hex}.building")
+    try:
+        counts = _build_database(seeds_dir, building)
+        os.replace(building, db_path)
+    finally:
+        building.unlink(missing_ok=True)
+    return counts
+
+
+def _is_seeded(db_path: Path) -> bool:
+    if not db_path.is_file() or db_path.stat().st_size == 0:
+        return False
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        with Session(engine) as session:
+            return session.scalar(select(CardRow.id).limit(1)) is not None
+    except DatabaseError:
+        return False
+    finally:
+        engine.dispose()
+
+
+_SEED_LOCK = threading.Lock()
+
+
+def load_seeded_kb(db_path: Path = DB_PATH) -> KnowledgeBase:
+    """Load the reference data, first creating it if it is missing, empty or unreadable.
+
+    Data that is already there is never replaced here; ``python -m core.db seed`` does that.
+    """
+    with _SEED_LOCK:
+        if not _is_seeded(db_path):
+            seed_database(db_path=db_path)
+    return load_kb(db_path)
+
+
+def _build_database(seeds_dir: Path, db_path: Path) -> dict[str, int]:
     engine = create_engine(f"sqlite:///{db_path}")
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
@@ -522,6 +567,7 @@ def seed_database(seeds_dir: Path = SEEDS_DIR, db_path: Path = DB_PATH) -> dict[
         counts["award_chart_entries"] = len(awards)
 
         session.commit()
+    engine.dispose()
     return counts
 
 

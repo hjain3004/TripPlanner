@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.explain.audit import (
     AlwaysOnExplanation,
     DecisionAuditCertificate,
@@ -47,9 +47,7 @@ router = APIRouter(prefix="/opt", tags=["optimization-v2"])
 
 def get_kb() -> KnowledgeBase:
     """Load seeded KnowledgeBase, seeding locally from YAML if SQLite is absent."""
-    if not DB_PATH.exists():
-        seed_database()
-    return load_kb(DB_PATH)
+    return load_seeded_kb(DB_PATH)
 
 
 def get_opt_date() -> date:
