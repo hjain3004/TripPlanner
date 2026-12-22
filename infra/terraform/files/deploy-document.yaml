@@ -1,0 +1,22 @@
+schemaVersion: "2.2"
+description: Deploy one merged TripWise commit by image digest.
+# The deploy role can choose only these three values. The host itself checks that the commit is on
+# main, so a stolen deploy session cannot run unmerged scripts as root. Output is public: no
+# tracing, and nothing here prints configuration.
+parameters:
+  Commit:
+    type: String
+    allowedPattern: "^[0-9a-f]{40}$"
+  BackendDigest:
+    type: String
+    allowedPattern: "^sha256:[0-9a-f]{64}$"
+  FrontendDigest:
+    type: String
+    allowedPattern: "^sha256:[0-9a-f]{64}$"
+mainSteps:
+  - name: deploy
+    action: aws:runShellScript
+    inputs:
+      timeoutSeconds: "1500"
+      runCommand:
+        - "exec /usr/local/sbin/tripwise-release {{ Commit }} {{ BackendDigest }} {{ FrontendDigest }}"

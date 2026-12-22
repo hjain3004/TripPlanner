@@ -1,0 +1,137 @@
+#!/bin/bash
+# First boot of the TripWise host (Amazon Linux 2023). Holds names only, never secrets: user data
+# can be read by anyone allowed to describe the instance.
+set -euo pipefail
+
+dnf install -y docker git tar amazon-cloudwatch-agent
+
+# Amazon Linux does not package Compose v2, so it is pinned by checksum.
+case "$(uname -m)" in
+  aarch64) compose_sum=e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce ;;
+  x86_64)  compose_sum=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359 ;;
+esac
+plugin=/usr/local/lib/docker/cli-plugins/docker-compose
+install -d /usr/local/lib/docker/cli-plugins
+curl -fsSL --retry 5 -o "$plugin" \
+  "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-$(uname -m)"
+echo "$compose_sum  $plugin" | sha256sum -c -
+chmod 755 "$plugin"
+
+# 1 GiB of swap: a guard against the out-of-memory killer, not working memory.
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+swapon -a
+
+# Data volume. Terraform attaches it after the instance starts, so wait. It is formatted only when
+# blkid finds nothing on it: a replacement server must find the accounts exactly as they were.
+volume="${data_volume_id}"
+device="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$${volume/-/}"
+for _ in $(seq 120); do [ -e "$device" ] && break; sleep 5; done
+[ -e "$device" ] || { echo "data volume never appeared" >&2; exit 1; }
+status=0
+blkid -p "$device" || status=$?
+case "$status" in
+  0) ;;
+  2) mkfs.xfs "$device" ;;
+  *) echo "cannot tell whether the data volume is empty; not formatting it" >&2; exit 1 ;;
+esac
+install -d -m 755 /srv/tripwise /srv/tripwise/data
+echo "UUID=$(blkid -s UUID -o value "$device") /srv/tripwise/data xfs defaults,nofail,x-systemd.device-timeout=60s 0 2" >> /etc/fstab
+systemctl daemon-reload
+mount /srv/tripwise/data
+install -d -o 10001 -g 10001 -m 700 /srv/tripwise/data/app
+install -d -m 700 /srv/tripwise/deploy /srv/tripwise/releases /srv/tripwise/backup-staging /var/log/tripwise
+
+install -d -m 755 /etc/tripwise
+cat > /etc/tripwise/host.conf <<'CONF'
+AWS_REGION=${region}
+TRIPWISE_REGISTRY=${registry}
+TRIPWISE_BACKUP_BUCKET=${backup_bucket}
+TRIPWISE_PARAMETER_PATH=${parameter_path}
+CONF
+
+# Entry point of the SSM deploy document: only commits already merged to main can run.
+cat > /usr/local/sbin/tripwise-release <<'RELEASE'
+#!/bin/bash
+set -euo pipefail
+umask 077
+commit="$1"
+repo=/srv/tripwise/repo.git
+[ -d "$repo" ] || git init -q --bare "$repo"
+git -C "$repo" fetch -q "${repository_url}" +refs/heads/main:refs/heads/main
+git -C "$repo" merge-base --is-ancestor "$commit" refs/heads/main 2>/dev/null ||
+  { echo "refused: that commit is not on main" >&2; exit 1; }
+release="/srv/tripwise/releases/$commit"
+mkdir -p "$release"
+git -C "$repo" archive "$commit" deploy scripts | tar -x -C "$release"
+chmod -R a+rX "$release"   # nginx reads its mounted configuration as an unprivileged user
+exec "$release/deploy/aws/deploy.sh" "$@"
+RELEASE
+chmod 755 /usr/local/sbin/tripwise-release
+
+# Docker must not start the stack without the data volume.
+install -d /etc/systemd/system/docker.service.d
+cat > /etc/systemd/system/docker.service.d/data-volume.conf <<'UNIT'
+[Unit]
+RequiresMountsFor=/srv/tripwise/data
+UNIT
+
+cat > /etc/systemd/system/tripwise-backup.service <<'UNIT'
+[Unit]
+Description=TripWise verified backup to S3
+ConditionPathExists=/srv/tripwise/current
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/tripwise/current/deploy/aws/backup-s3.sh
+UNIT
+cat > /etc/systemd/system/tripwise-backup.timer <<'UNIT'
+[Unit]
+Description=TripWise backup every six hours
+
+[Timer]
+OnCalendar=*-*-* 00/6:20:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+cat > /etc/systemd/system/tripwise-ready.service <<'UNIT'
+[Unit]
+Description=TripWise readiness metric
+ConditionPathExists=/srv/tripwise/current
+
+[Service]
+Type=oneshot
+ExecStart=/srv/tripwise/current/deploy/aws/report-ready.sh
+UNIT
+cat > /etc/systemd/system/tripwise-ready.timer <<'UNIT'
+[Unit]
+Description=TripWise readiness metric every five minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+# Request traces have no retention of their own yet and share the volume with the accounts.
+echo 'e /srv/tripwise/data/app/traces - - - 14d' > /etc/tmpfiles.d/tripwise.conf
+
+cat > /opt/aws/amazon-cloudwatch-agent/etc/tripwise.json <<'AGENT'
+${agent_config}
+AGENT
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/tripwise.json
+
+systemctl daemon-reload
+systemctl enable --now docker tripwise-backup.timer tripwise-ready.timer

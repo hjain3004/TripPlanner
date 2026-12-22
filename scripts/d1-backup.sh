@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Consistent backup of the irreplaceable application data (accounts, wallets, planning
-# sessions, audit events) from a running stack, using SQLite's online-backup API - the
+# sessions, audit events, and the Claude spend ledger when there is one) from a running stack, using SQLite's online-backup API - the
 # only safe way to copy a database that is being written. Never `cp` a live .sqlite file.
 #
 #   scripts/d1-backup.sh [OUTPUT_DIR]          # default: ./backups
@@ -20,27 +20,38 @@ mkdir -p "$OUT"
 CID="$(docker compose -p "$PROJECT" -f "$ROOT/deploy/compose.yaml" ps -q backend)"
 [ -n "$CID" ] || { echo "no running backend container for project $PROJECT" >&2; exit 1; }
 
-# Write inside the container's writable tmpfs, verify, then copy out.
-docker exec -i "$CID" python - <<'PY'
-import sqlite3
-src = sqlite3.connect("file:/data/accounts.sqlite?mode=ro", uri=True)
-dst = sqlite3.connect("/tmp/accounts.backup.sqlite")
+# copy_db SOURCE_IN_CONTAINER OUTPUT_NAME TABLE_TO_COUNT
+copy_db() {
+  local source="$1" output="$OUT/$2-$STAMP.sqlite" table="$3" want have
+  # Write inside the container's writable tmpfs, verify, then copy out.
+  docker exec -i "$CID" python - "$source" "$table" <<'PY'
+import sqlite3, sys
+src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+dst = sqlite3.connect("/tmp/backup.sqlite")
 src.backup(dst)
 dst.close()
-check = sqlite3.connect("/tmp/accounts.backup.sqlite")
+check = sqlite3.connect("/tmp/backup.sqlite")
 assert check.execute("PRAGMA integrity_check").fetchone() == ("ok",), "integrity_check failed"
-users = check.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-print(f"backup verified: integrity ok, {users} users")
+rows = check.execute(f"SELECT COUNT(*) FROM {sys.argv[2]}").fetchone()[0]
+print(f"backup verified: integrity ok, {rows} {sys.argv[2]}")
 PY
-# `docker cp` cannot read a container tmpfs, so stream the verified file out instead.
-docker exec "$CID" cat /tmp/accounts.backup.sqlite > "$OUT/accounts-$STAMP.sqlite"
-# A truncated stream must never leave a file that looks like a good backup: compare digests.
-WANT="$(docker exec "$CID" python -c "import hashlib; print(hashlib.sha256(open('/tmp/accounts.backup.sqlite','rb').read()).hexdigest())")"
-HAVE="$(python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$OUT/accounts-$STAMP.sqlite")"
-if [ "$WANT" != "$HAVE" ]; then
-  rm -f "$OUT/accounts-$STAMP.sqlite"
-  echo "FAIL: copied backup does not match the verified in-container copy" >&2
-  exit 1
+  # `docker cp` cannot read a container tmpfs, so stream the verified file out instead.
+  docker exec "$CID" cat /tmp/backup.sqlite > "$output"
+  # A truncated stream must never leave a file that looks like a good backup: compare digests.
+  want="$(docker exec "$CID" python -c "import hashlib; print(hashlib.sha256(open('/tmp/backup.sqlite','rb').read()).hexdigest())")"
+  have="$(python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$output")"
+  if [ "$want" != "$have" ]; then
+    rm -f "$output"
+    echo "FAIL: copied backup does not match the verified in-container copy" >&2
+    exit 1
+  fi
+  docker exec "$CID" rm -f /tmp/backup.sqlite
+  echo "wrote $output sha256=$have (contains user data: protect it like a credential)"
+}
+
+copy_db /data/accounts.sqlite accounts users
+# The Claude spend ledger enforces the lifetime and monthly limits. It exists once a paid model has
+# been configured; losing it would reset those limits to zero spent.
+if docker exec "$CID" test -f /data/llm_spend.sqlite3; then
+  copy_db /data/llm_spend.sqlite3 llm-spend reservations
 fi
-docker exec "$CID" rm -f /tmp/accounts.backup.sqlite
-echo "wrote $OUT/accounts-$STAMP.sqlite sha256=$HAVE (contains user data: protect it like a credential)"
