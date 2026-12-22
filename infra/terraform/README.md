@@ -18,7 +18,9 @@ terraform init -backend=false && terraform validate && terraform test
 ## First setup
 
 The [runbook](../../docs/AWS_OPERATIONS_RUNBOOK.md) sections 1 to 3 cover the account, MFA and the
-state bucket. Then, in AWS CloudShell as the administrator:
+state bucket. Then, in AWS CloudShell as the administrator. CloudShell does not include Terraform, and the AWS
+provider does not fit comfortably in its 1 GB home directory, so install Terraform 1.17.3 from
+releases.hashicorp.com and run `export TF_DATA_DIR=/tmp/tripwise-terraform` first.
 
 1. Create `terraform.tfvars` (git-ignored; real values never enter this repository):
 
