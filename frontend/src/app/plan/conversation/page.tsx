@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { RequireSession } from "@/components/product/auth/require-session";
 import { SiteHeader } from "@/components/product/site-header";
 import {
   InterviewPanel,
@@ -74,7 +75,7 @@ function presentation(session: SessionOut): TripBriefPresentation {
   };
 }
 
-export default function ConversationalPlanPage() {
+function Consultation() {
   const [session, setSession] = useState<SessionOut | null>(null);
   const [value, setValue] = useState<AnswerValue>(null);
   const [draftPayload, setDraftPayload] = useState<AnswerRequest["payload"]>(null);
@@ -94,7 +95,7 @@ export default function ConversationalPlanPage() {
   }, []);
   const load = useCallback(async (id?: string, answerId?: string) => {
     const result = id ? await readSessionPlanningSessionsSessionIdGet({ client: apiClient, path: { session_id: id } }) : await createSessionPlanningSessionsPost({ client: apiClient, headers: csrfHeaders() });
-    if (result.error || !result.data) throw new Error("Sign in to start your trip consultation.");
+    if (result.error || !result.data) throw new Error(result.response?.status === 401 ? "Your sign-in has expired. Sign in again to continue your consultation." : result.response?.status === 404 ? "That consultation no longer exists. Start a new one from Plan a trip." : "We could not load your consultation. Please try again.");
     hydrate(result.data, answerId);
     if (!id && typeof window !== "undefined") window.history.replaceState(null, "", `/plan/conversation?session=${result.data.id}`);
   }, [hydrate]);
@@ -259,12 +260,7 @@ export default function ConversationalPlanPage() {
   const inReview = session?.status === "reviewing" || session?.status === "planning" || session?.status === "failed";
   const hasContradictions = Boolean(session?.contradictions?.length);
   return (
-    <div className="min-h-screen bg-bg font-ui text-text">
-      <SiteHeader />
-      <div className="mx-auto w-full max-w-[1180px] bg-surface px-[62px] py-12 shadow-3 max-[650px]:px-[22px] max-[650px]:py-8">
-        <nav aria-label="Breadcrumb" className="mb-7 text-[11px] font-mono uppercase tracking-[.08em] text-text-muted">
-          <Link href="/" className="underline">TripPlanner</Link><span className="mx-2" aria-hidden="true">/</span><span>Plan a trip</span>
-        </nav>
+    <>
         {error ? <p role="alert" className="mb-5 border-2 border-warning bg-accent-2 px-4 py-3">{error}</p> : null}
         {session ? <AssistanceStatus session={session} pending={awaitingAssistance} /> : null}
         {awaitingAssistance ? <section className="mx-auto mb-6 max-w-3xl space-y-3 border-2 border-border bg-accent-2 p-5" aria-label="Assistance in progress">
@@ -291,7 +287,22 @@ export default function ConversationalPlanPage() {
           )
         ) : session && question ? (
           <InterviewPanel question={question} value={value} onChange={changeValue} onContinue={() => void submit()} onBack={() => void goBack()} canGoBack={session.progress.completed > 0} onSkip={question.canSkip ? () => void submit(true) : undefined} onReview={() => setError("Finish the required questions before review.")} canContinue={!busy && value !== null && value !== ""} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(question.id) ? <InterpretationControl key={question.id} session={session} questionId={question.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, question.id)} onUseCandidate={useCandidate} /> : undefined} />
-        ) : awaitingAssistance ? null : <p className="py-20 text-center text-text-muted">Loading your consultation…</p>}
+        ) : awaitingAssistance || error ? null : <p className="py-20 text-center text-text-muted">Loading your consultation…</p>}
+    </>
+  );
+}
+
+export default function ConversationalPlanPage() {
+  return (
+    <div className="min-h-screen bg-bg font-ui text-text">
+      <SiteHeader />
+      <div className="mx-auto w-full max-w-[1180px] bg-surface px-[62px] py-12 shadow-3 max-[650px]:px-[22px] max-[650px]:py-8">
+        <nav aria-label="Breadcrumb" className="mb-7 text-[11px] font-mono uppercase tracking-[.08em] text-text-muted">
+          <Link href="/" className="underline">TripPlanner</Link><span className="mx-2" aria-hidden="true">/</span><span>Plan a trip</span>
+        </nav>
+        <RequireSession next="/plan/conversation" reason="The guided interview saves your answers as you go, uses the cards in your wallet, and lets you pick up where you left off.">
+          <Consultation />
+        </RequireSession>
       </div>
     </div>
   );

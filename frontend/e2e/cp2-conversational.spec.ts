@@ -4,6 +4,10 @@ const SESSION = "cp2-e2e-session";
 
 test.use({ serviceWorkers: "block" });
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/auth/me", (route) => route.fulfill({ json: { id: "msw-user-001", email: "student@example.com", status: "active" } }));
+});
+
 function session(overrides: Record<string, unknown> = {}) {
   return {
     id: SESSION,
