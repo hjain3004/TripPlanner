@@ -34,10 +34,9 @@ from agents.models import (
     TripSpec,
 )
 from agents.retrieval import resolve_destination_city
-from core.itinerary.balanced import BalancedComposer
+from core.itinerary.balanced import STOPS_PER_DAY, BalancedComposer
 from core.itinerary.compose import (
     DAILY_TRAVEL_BUDGET_MIN,
-    PACE_ITEMS,
     check_poi_hours,
     validate_day_travel_budget,
 )
@@ -130,7 +129,7 @@ def check_without_model(
                 add("hours", f"{poi.name} is closed on {day.date.isoformat()}.", poi.id)
         for warning in validate_day_travel_budget(day_pois, DAILY_TRAVEL_BUDGET_MIN[spec.pace]):
             add("geography", f"{day.date.isoformat()}: {warning.message}")
-        if len(day.items) > PACE_ITEMS[spec.pace]:
+        if len(day.items) > STOPS_PER_DAY[spec.pace]:
             add("pace", f"{day.date.isoformat()} has more stops than a {spec.pace} pace allows.")
 
     trip = estimate.costed_trip
