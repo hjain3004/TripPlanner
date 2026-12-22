@@ -234,9 +234,9 @@ and readiness fails: mount it, then restart the stack.
 
 ## 13. SQLite backup to S3
 
-`deploy/aws/backup-s3.sh` runs every 6 hours (systemd timer) and before every deploy. It uses
-`scripts/d1-backup.sh` ([DEPLOYMENT.md § 12](DEPLOYMENT.md#12-backups)) to copy and verify
-`accounts.sqlite` and, once a paid model has been configured, `llm_spend.sqlite3`; uploads each to
+`deploy/aws/backup-s3.sh` runs every 6 hours (systemd timer) and before every deploy. It works
+whether or not the site is running, so a fix can be deployed while it is down. It copies and verifies
+`accounts.sqlite` and, once a paid model has been configured, `llm_spend.sqlite3`, using SQLite's online backup; uploads each to
 `s3://<bucket>-backups/backups/` with its SHA-256 as object metadata; deletes the local copies; and publishes
 `BackupSucceeded=1`. The "no backup in 8 hours" alarm watches that metric.
 

@@ -66,7 +66,7 @@ def test_host_scripts_never_trace_because_their_output_is_public() -> None:
         assert not re.search(r"set -\w*x|xtrace", path.read_text()), path.name
 
 
-def test_backup_covers_accounts_and_the_claude_spend_ledger() -> None:
-    script = (ROOT / "scripts" / "d1-backup.sh").read_text()
-    assert "copy_db /data/accounts.sqlite" in script
-    assert "copy_db /data/llm_spend.sqlite3" in script
+def test_backups_cover_accounts_and_the_claude_spend_ledger() -> None:
+    for script in ("scripts/d1-backup.sh", "deploy/aws/backup-s3.sh"):
+        text = (ROOT / script).read_text()
+        assert "accounts.sqlite" in text and "llm_spend.sqlite3" in text, script

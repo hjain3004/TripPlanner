@@ -18,6 +18,7 @@ replaced by a stand-in and ECR by a local registry.
 | A release that does not start | Previous release running again about 16 seconds after the deploy began; sign-in works |
 | S3 unavailable before a deploy | Deploy stops; nothing changed |
 | Image missing from the registry | Running release untouched |
+| Deploy while the site is completely down | Works; the databases are backed up first |
 | Two operations at once | The second is refused |
 | Restore of a good backup | About 13 seconds; the later account is gone, the earlier one signs in |
 | Restore of a truncated, wrong-type or wrong-checksum file | Refused before anything stops |
@@ -25,8 +26,9 @@ replaced by a stand-in and ECR by a local registry.
 | Data volume not mounted | Backend refuses to start instead of serving an empty database |
 | Configuration value containing `$`, `#`, quotes | Reaches the backend unchanged |
 
-The rehearsal found one real fault, now fixed: the first smoke check reported a damaged accounts database as
-restored, because nothing it called read that database.
+The rehearsal found two real faults, now fixed. The first smoke check reported a damaged accounts database as
+restored, because nothing it called read that database. The pre-deploy backup needed a running backend, so a
+fix could not be deployed while the site was down.
 
 Terraform validates against the real AWS provider schema, and its guards run against a mocked provider.
 
