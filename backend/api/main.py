@@ -61,7 +61,7 @@ from api.runtime_config import assert_valid_runtime_config
 from api.saved_trips import router as saved_trips_router
 from api.wallet import router as wallet_router
 from api.welcome import router as welcome_router
-from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.runtime_paths import state_path
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
@@ -206,9 +206,7 @@ app.add_middleware(
 
 
 def get_kb() -> KnowledgeBase:
-    if not DB_PATH.exists():
-        seed_database()
-    return load_kb(DB_PATH)
+    return load_seeded_kb(DB_PATH)
 
 
 def get_llm() -> LLMClient:
