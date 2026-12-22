@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pathlib import Path
+from datetime import date
 
 from pydantic import BaseModel, Field
 
@@ -8,19 +8,18 @@ from agents.llm import (
     LLMCallError,
     LLMClient,
     LLMTimeoutError,
+    ModelNotUsed,
     complete_with_repair,
     llm_error_code,
 )
 from agents.models import TripSpec
+from agents.request_parser import ORIGIN_NAMES, parse_trip_request, supported_route_text
 from core.db import KnowledgeBase
-from gateway.catalog.regions import load_regions
+from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
 
 # India is the initial corridor origin (CLAUDE.md). Unrelated to which regional
 # catalogs exist - this is the traveler's home airport, not a destination.
-ORIGIN_CITIES = {"DEL", "BOM"}
-
-_REGIONS_PATH = Path(__file__).parent.parent / "gateway" / "catalog" / "fixtures" / "regions.yaml"
-
+ORIGIN_CITIES = set(ORIGIN_NAMES)
 
 IATA_ALIASES: dict[str, str] = {
     "CDG": "PAR",
@@ -45,13 +44,15 @@ def _supported_destinations() -> set[str]:
     catalog is actually *built* is a separate, request-time concern reported by
     RegionCapability - not something intake-time route validation checks.
     """
-    return set(load_regions(_REGIONS_PATH).keys())
+    return set(load_regions(DEFAULT_REGIONS_PATH).keys())
 
 
 class IntakeResult(BaseModel):
     trip_spec: TripSpec | None = None
     unresolved: list[str] = Field(default_factory=list)
     needs_clarification: bool = False
+    # What intake filled in that the traveler did not state; shown in the report.
+    assumptions: list[str] = Field(default_factory=list)
     runtime_error: str | None = None
     runtime_error_code: str | None = None
 
@@ -70,7 +71,14 @@ def _validate_intake(spec: TripSpec, kb: KnowledgeBase) -> list[str]:
     unsupported_origin = spec.origin_city not in ORIGIN_CITIES
     unsupported_destination = spec.destination_city not in _supported_destinations()
     if unsupported_origin or unsupported_destination:
-        unresolved.append(f"unsupported route: {spec.origin_city}->{spec.destination_city}")
+        unresolved.append(
+            f"unsupported route: {spec.origin_city}->{spec.destination_city}. "
+            f"{supported_route_text(kb)}"
+        )
+    elif spec.origin_city == spec.destination_city:
+        unresolved.append(
+            "origin and destination are the same place; choose a different destination"
+        )
     return sorted(set(unresolved))
 
 
@@ -80,7 +88,40 @@ def validate_trip_spec(spec: TripSpec, kb: KnowledgeBase) -> list[str]:
     return _validate_intake(spec, kb)
 
 
-def run_intake(raw_request: str, kb: KnowledgeBase, llm: LLMClient) -> IntakeResult:
+def _intake_without_model(
+    raw_request: str,
+    kb: KnowledgeBase,
+    authority: TripSpec | None,
+    today: date | None,
+    wallet_supplied: bool,
+) -> IntakeResult:
+    """Confirmed facts when the server holds them, otherwise a rule-based reading of the text."""
+    if authority is not None:
+        spec: TripSpec | None = authority.model_copy(deep=True)
+        assumptions: list[str] = []
+    else:
+        parsed = parse_trip_request(
+            raw_request, kb, today=today or date.today(), wallet_supplied=wallet_supplied
+        )
+        if parsed.unresolved:
+            return IntakeResult(unresolved=parsed.unresolved, needs_clarification=True)
+        spec, assumptions = parsed.spec, parsed.assumptions
+    assert spec is not None
+    unresolved = _validate_intake(spec, kb)
+    if unresolved:
+        return IntakeResult(unresolved=unresolved, needs_clarification=True)
+    return IntakeResult(trip_spec=spec, assumptions=assumptions)
+
+
+def run_intake(
+    raw_request: str,
+    kb: KnowledgeBase,
+    llm: LLMClient,
+    *,
+    authority: TripSpec | None = None,
+    today: date | None = None,
+    wallet_supplied: bool = False,
+) -> IntakeResult:
     system = (
         "You convert a travel request into strict JSON conforming to TripSpec. "
         "Convert origin_city and destination_city to 3-letter uppercase IATA codes "
@@ -104,6 +145,8 @@ def run_intake(raw_request: str, kb: KnowledgeBase, llm: LLMClient) -> IntakeRes
             schema=TripSpec,
             temperature=0.0,
         )
+    except ModelNotUsed:
+        return _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
     except LLMTimeoutError as exc:
         return IntakeResult(
             runtime_error=f"intake failed: {exc}",

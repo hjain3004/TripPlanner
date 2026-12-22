@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from collections.abc import AsyncIterator, Callable, Mapping
@@ -50,6 +51,11 @@ from api.conversation import router as conversation_router
 from api.health import router as health_router
 from api.job_manager import job_manager
 from api.opt_v2 import router as opt_v2_router
+from api.planning_messages import (
+    CONFIRMED_ERROR_MESSAGE,
+    clarification_messages,
+    job_error_message,
+)
 from api.post_plan import router as post_plan_router
 from api.runtime_config import assert_valid_runtime_config
 from api.saved_trips import router as saved_trips_router
@@ -73,6 +79,8 @@ from gateway.weather.registry import (
 )
 from gateway.weather.stdio_transport import StdioWeatherTransport, pinned_upstream_launch
 from gateway.weather.transport import ToolResult, WeatherToolTransport
+
+logger = logging.getLogger(__name__)
 
 TRACE_DIR = state_path("traces", Path(__file__).resolve().parents[1] / ".traces")
 
@@ -332,7 +340,11 @@ def recompute_plan(
             previous_freshness=request.previous_freshness,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        logger.warning("recompute refused: %s", exc)
+        raise HTTPException(
+            status_code=400,
+            detail="That change does not fit your current plan, so nothing was changed.",
+        ) from exc
 
 
 @app.post("/plan/refresh-prose", response_model=FinalReport)
@@ -353,7 +365,11 @@ def refresh_prose_plan(
             previous_freshness=request.previous_freshness,
         )
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        logger.exception("refresh-prose failed")
+        raise HTTPException(
+            status_code=400,
+            detail="The summary could not be refreshed. Your plan has not changed.",
+        ) from exc
 
 
 @app.post("/places/search", response_model=PlaceSearchResponse)
@@ -434,43 +450,35 @@ def _run_job(
             wallet_override=request.wallet,
         )
         if result.status == PipelineStatus.NEEDS_CLARIFICATION:
-            job_manager.complete(job_id, "needs_clarification", unresolved=result.unresolved)
+            job_manager.complete(
+                job_id,
+                "needs_clarification",
+                unresolved=clarification_messages(result.unresolved),
+            )
         elif result.status == PipelineStatus.ERROR:
+            code = result.error_code or "PIPELINE_ERROR"
+            logger.warning("job %s failed (%s): %s", job_id, code, result.error)
             job_manager.complete(
                 job_id,
                 "failed",
                 error={
-                    "code": result.error_code or "PIPELINE_ERROR",
-                    "message": result.error or "Unknown pipeline error",
+                    "code": code,
+                    "message": job_error_message(code, result.error),
                     "trace_id": result.trace_id,
                 },
             )
         else:
             job_manager.complete(job_id, "complete", report=result.report)
     except Exception as exc:
+        logger.exception("job %s failed", job_id)
         code = llm_error_code(exc)
-        exc_str = str(exc)
-        if (
-            "HostedFreeTier is not configured" in exc_str
-            or "No model provider is configured" in exc_str
-        ):
-            code = "LLM_NOT_CONFIGURED"
-            safe_message = "No model provider is configured; planning is unavailable."
-        elif code.startswith("LLM_"):
-            safe_message = str(exc)
-        elif code == "PIPELINE_ERROR" and not isinstance(exc, LLMCallError):
+        if code == "PIPELINE_ERROR" and not isinstance(exc, LLMCallError):
             code = "INTERNAL_ERROR"
-            safe_message = (
-                "Confirmed planning failed; retry confirmation or review the saved brief."
-                if confirmed_input is not None
-                else str(exc)
-            )
-        else:
-            safe_message = (
-                "Confirmed planning failed; retry confirmation or review the saved brief."
-                if confirmed_input is not None
-                else str(exc)
-            )
+        safe_message = (
+            CONFIRMED_ERROR_MESSAGE
+            if confirmed_input is not None and not code.startswith("LLM_")
+            else job_error_message(code, None)
+        )
         job_manager.complete(
             job_id,
             "failed",

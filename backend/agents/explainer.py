@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from agents.llm import LLMClient, complete_with_repair
+from agents.llm import LLMClient, ModelNotUsed, complete_with_repair
 from agents.models import (
     BudgetTotals,
     DraftItinerary,
@@ -18,6 +18,7 @@ from agents.models import (
     SelectedHotelArea,
     TripSpec,
 )
+from agents.no_model import NO_MODEL_CAVEAT, explain_without_model
 from core.models import LineAssignment, OptimizerResult, TransferAdvice
 
 RUPEE_RE = re.compile(r"₹\s?[0-9][0-9,]*")
@@ -122,6 +123,13 @@ def _footer(estimate: EstimatorResult, transfer: TransferAdvice | None) -> str:
         f"Computed from data last verified on {last_verified}; informational, not financial "
         "advice; verify prices and offer terms before paying."
     )
+
+
+def _public_caveat(caveat: str) -> str:
+    """The planner caveat carries the raw failure for the trace; travelers see what happened."""
+    if caveat.startswith("Planner fallback used:"):
+        return "Planner fallback used: the built-in scheduler arranged the days."
+    return caveat
 
 
 def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> SelectedHotelArea:
@@ -251,7 +259,7 @@ def build_final_report(
     freshness: SectionFreshness | None = None,
 ) -> FinalReport:
     optimizer = kernel.optimizer_result
-    caveats = [*critic_caveats, *explainer.caveats]
+    caveats = [*map(_public_caveat, critic_caveats), *explainer.caveats]
     
     # Enrich itinerary items with rendering data
     poi_map = {p.id: p for p in retrieval.pois}
@@ -332,6 +340,12 @@ def run_explainer(
                 " deterministic prose fallback used."
             )
             explainer = _template_explainer(kernel)
+    except ModelNotUsed:
+        explainer = explain_without_model(
+            spec, itinerary, estimate, kernel, _template_explainer(kernel)
+        )
+        # First in the list, and once: a refresh starts from the plan's existing caveats.
+        caveats = [NO_MODEL_CAVEAT, *(c for c in caveats if c != NO_MODEL_CAVEAT)]
     except Exception:
         caveats.append(
             "Explainer unavailable;"
