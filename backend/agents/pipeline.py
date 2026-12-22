@@ -27,6 +27,7 @@ from agents.intake import run_intake
 from agents.kernel import run_kernel
 from agents.llm import LLMClient
 from agents.models import PipelineStatus, PlanResponse, RegionCapability
+from agents.no_model import DeterministicLLMClient
 from agents.planner import run_planner
 from agents.retrieval import (
     destinations_with_places,
@@ -114,6 +115,8 @@ def run_pipeline(
 ) -> PlanResponse:
     trace_id = uuid4().hex
     trace = TraceRecorder(trace_id, trace_dir)
+    without_model = isinstance(llm, DeterministicLLMClient)
+    model_label = "rules" if without_model else "llm"
 
     if on_stage is not None:
         on_stage(1, "intake")
@@ -125,7 +128,7 @@ def run_pipeline(
         today=booking_date,
         wallet_supplied=wallet_override is not None,
     )
-    trace.record("intake", intake, model="llm:intake")
+    trace.record("intake", intake, model=f"{model_label}:intake")
     if intake.runtime_error is not None:
         return PlanResponse(
             status=PipelineStatus.ERROR,
@@ -198,7 +201,7 @@ def run_pipeline(
     trace.record(
         "planner",
         planner,
-        model="llm:planner",
+        model=f"{model_label}:planner",
         attributes={
             "used_fallback": planner.used_fallback,
             "repair_attempted": planner.repair_attempted,
@@ -237,8 +240,13 @@ def run_pipeline(
     else:
         estimate = estimate_costed_trip(spec, itinerary, kb, booking_date=booking_date)
     trace.record("estimator", estimate)
-    if not estimate.costed_trip.lines and not any(day.items for day in itinerary.days):
-        # No places and no prices: an empty, zero-cost report would look like a plan.
+    if (
+        without_model
+        and not estimate.costed_trip.lines
+        and not any(day.items for day in itinerary.days)
+    ):
+        # No places, no prices and no model to add any: an empty, zero-cost report would look
+        # like a plan.
         return PlanResponse(
             status=PipelineStatus.ERROR,
             trace_id=trace_id,
@@ -270,7 +278,7 @@ def run_pipeline(
         trace.record(
             "critic",
             critic,
-            model="llm:critic",
+            model=f"{model_label}:critic",
             attributes={"loop_index": loop_index, "critic_skipped": critic.skipped},
         )
         critic_caveats.extend(critic.caveats)
@@ -290,7 +298,7 @@ def run_pipeline(
         trace.record(
             "planner",
             planner,
-            model="llm:planner",
+            model=f"{model_label}:planner",
             attributes={
                 "used_fallback": planner.used_fallback,
                 "repair_attempted": planner.repair_attempted,
@@ -375,5 +383,5 @@ def run_pipeline(
                 )
             }
         )
-    trace.record("explainer", report, model="llm:explainer")
+    trace.record("explainer", report, model=f"{model_label}:explainer")
     return PlanResponse(status=PipelineStatus.OK, trace_id=trace_id, report=report)
