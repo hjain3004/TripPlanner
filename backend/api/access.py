@@ -2,6 +2,7 @@
 
 =================================  =====================================================
 /account/*, /planning/*, /auth/me  sign-in always (``current_user``)
+GET /planning/options              open: places, cards and programs, nothing personal
 POST /plan, /plan/recompute,       sign-in, unless TRIPWISE_ANONYMOUS_PLANNING is 'on'
   /plan/refresh-prose,             (default: on in development, off in production)
   /places/search, /advisor/*,
@@ -30,9 +31,9 @@ from pydantic import BaseModel, ConfigDict
 
 from accounts.models import User
 from accounts.store import AccountStore
-from agents import llm_factory
 from agents.claude_client import AnthropicMessagesClient
-from agents.llm import HostedFreeTier, LLMClient, LLMSignInRequired, RefusalLLMClient
+from agents.llm import HostedFreeTier, LLMClient, RefusalLLMClient
+from agents.llm_factory import build_no_cost_client
 from api.auth import SESSION_COOKIE, get_store, now_utc
 from api.limits import (
     PLANNING_LIMIT_RESPONSES,
@@ -168,7 +169,4 @@ def signed_out_llm(llm: LLMClient) -> LLMClient:
         is_production() and isinstance(llm, HostedFreeTier)
     ):
         return llm
-    build: Callable[[], LLMClient] | None = getattr(llm_factory, "build_no_cost_client", None)
-    if build is not None:
-        return build()
-    return RefusalLLMClient(LLMSignInRequired("Sign in to plan this trip."))
+    return build_no_cost_client()
