@@ -35,8 +35,8 @@ test.describe("F3 results page: happy path", () => {
     // Wait for results
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
 
-    // Verdict header with day count and destination code
-    await expect(page.locator("h1")).toContainText(/SIN.*plan|plan.*SIN/);
+    // The heading names the length of the trip and the city, not its airport code.
+    await expect(page.locator("h1")).toHaveText(/^Your \d+-day Singapore plan$/);
   });
 });
 
@@ -47,7 +47,7 @@ test.describe("F3 results page: sections", () => {
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("heading", { name: "Itinerary" })).toBeVisible();
-    await expect(page.getByText("2026-08-01").first()).toBeVisible();
+    await expect(page.locator('time[datetime="2026-08-01"]').first()).toBeVisible();
   });
 
   test("budget section renders cost rows", async ({ page }) => {

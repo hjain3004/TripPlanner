@@ -9,20 +9,12 @@ import { signInHref } from "@/lib/auth/safe-next";
 import { useSession, useSignOut } from "@/lib/auth/use-session";
 import { cn } from "@/lib/utils";
 
-/**
- * Topbar from the approved Phase 0 composition
- * (design/refs/palette/celadon-mangrove-forward.html, .topbar).
- *
- * The wordmark is the UI face, not the display face: a logotype/lockup is not a
- * "heading context" under CONTRACT.md §2's allowed-contexts rule. The slash is the
- * one deliberate accent-4 use in this composition, well inside the <2% surface budget.
- */
+/** The dark bar runs straight into the cover below it. The lamp-amber line marks where you are.
+ * Only pages that exist are listed: every page prefetches these links. */
 const DESTINATIONS = [
   { href: "/plan", label: "Plan a trip" },
   { href: "/trips", label: "Your trips" },
   { href: "/wallet", label: "Your wallet" },
-  { href: "/advisor", label: "Card advisor" },
-  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -40,12 +32,14 @@ export function SiteHeader() {
   const leave = () => signOut.mutate(undefined, { onSuccess: () => { setOpen(false); router.push("/"); } });
 
   return (
-    <header className="flex items-center justify-between gap-6 min-h-[76px] px-[38px] border-b border-border max-[650px]:min-h-[64px] max-[650px]:px-[18px]">
-      <Link href="/" className="text-[20px] font-semibold leading-none tracking-[-0.01em] text-text">
-        TripPlanner<span className="text-accent-4">/</span>
+    <header className="on-deep relative bg-deep text-on-deep">
+      <a href="#content" className="sr-only z-20 rounded-md bg-surface px-4 py-3 text-[15px] font-semibold text-text focus:not-sr-only focus:absolute focus:left-5 focus:top-3">Skip to content</a>
+     <div className="mx-auto flex min-h-[68px] w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
+      <Link href="/" className="inline-flex min-h-11 items-center text-[20px] font-bold leading-none tracking-[-0.03em]">
+        TripPlanner<span className="text-accent-3">/</span>
       </Link>
 
-      <nav aria-label="Main" className="flex gap-[28px] text-[13px] font-semibold max-[960px]:hidden">
+      <nav aria-label="Main" className="flex gap-7 text-[15px] font-medium max-[960px]:hidden">
         {DESTINATIONS.map(({ href, label }) => {
           const current = isCurrent(pathname, href);
           return (
@@ -54,8 +48,8 @@ export function SiteHeader() {
               href={href}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center border-b-2 transition-colors",
-                current ? "border-primary text-text" : "border-transparent text-text-muted hover:text-text",
+                "relative flex min-h-[68px] items-center transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:transition-colors",
+                current ? "text-on-deep after:bg-accent-3" : "text-on-deep-muted hover:text-on-deep",
               )}
             >
               {label}
@@ -64,22 +58,22 @@ export function SiteHeader() {
         })}
       </nav>
 
-      <div className="flex min-h-11 items-center gap-[18px] text-[13px] font-semibold">
+      <div className="flex min-h-11 items-center gap-[18px] text-[15px] font-medium">
         <div className="flex items-center gap-[18px] max-[960px]:hidden">
           {signedIn ? (
             <>
-              <Link href="/account" className="text-text-muted transition-colors hover:text-text">Account</Link>
-              <button type="button" className="min-h-11 text-text-muted transition-colors hover:text-text" disabled={signOut.isPending} onClick={leave}>
+              <Link href="/profile" className="inline-flex min-h-11 items-center text-on-deep-muted transition-colors hover:text-on-deep">Preferences</Link>
+              <button type="button" className="min-h-11 cursor-pointer text-on-deep-muted transition-colors hover:text-on-deep" disabled={signOut.isPending} onClick={leave}>
                 Sign out
               </button>
             </>
           ) : status === "signed-out" || status === "unavailable" ? (
-            <Link href={signInTarget} className="border-b border-primary text-primary">Sign in</Link>
+            <Link href={signInTarget} className="inline-flex min-h-10 items-center rounded-md bg-deep-raised px-4 text-on-deep transition-colors hover:bg-primary">Sign in</Link>
           ) : null}
         </div>
 
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="inline-flex size-11 items-center justify-center border-2 border-border bg-surface text-text min-[961px]:hidden">
+          <SheetTrigger className="inline-flex size-11 items-center justify-center rounded-md bg-deep-raised text-on-deep transition-colors hover:bg-primary min-[961px]:hidden">
             <MenuIcon aria-hidden="true" className="size-5" />
             <span className="sr-only">Open menu</span>
           </SheetTrigger>
@@ -96,7 +90,7 @@ export function SiteHeader() {
               ))}
               {signedIn ? (
                 <>
-                  <Link href="/account" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Account</Link>
+                  <Link href="/profile" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Preferences</Link>
                   <button type="button" className="min-h-12 text-left" disabled={signOut.isPending} onClick={leave}>Sign out</button>
                 </>
               ) : (
@@ -106,6 +100,7 @@ export function SiteHeader() {
           </SheetContent>
         </Sheet>
       </div>
+     </div>
     </header>
   );
 }

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TrustChip } from "./trust-chip";
 import type { PlaceSearchResult } from "@/lib/api";
-import { Search, MapPin, Tag } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 
 interface ActivityPickerDialogProps {
   isOpen: boolean;
@@ -82,20 +82,20 @@ export function ActivityPickerDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="max-w-xl max-h-[85vh] flex flex-col p-6 overflow-hidden bg-surface border border-border">
+      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="font-ui text-h3 text-text font-semibold">{title}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3 my-2">
           <div className="relative">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-text-muted" />
+            <Search className="absolute left-3.5 top-4 size-4 text-text-muted" />
             <Input
               type="search"
-              placeholder="Search places by name or category..."
+              placeholder="Search places by name or category"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="pl-9 min-h-[44px] bg-bg border-border text-sm"
+              className="pl-10"
               autoFocus
             />
           </div>
@@ -106,10 +106,10 @@ export function ActivityPickerDialog({
                 key={cat.value}
                 type="button"
                 onClick={() => setSelectedCategory(cat.value)}
-                className={`px-3 py-1.5 rounded text-xs font-medium capitalize transition-colors min-h-[36px] cursor-pointer ${
+                className={`min-h-11 cursor-pointer rounded-md px-4 text-[15px] font-semibold transition-colors ${
                   selectedCategory === cat.value
-                    ? "bg-accent-1 text-text-on-primary"
-                    : "bg-surface-raised text-text-muted hover:text-text border border-border"
+                    ? "bg-primary text-text-on-primary"
+                    : "bg-accent-2 text-text hover:bg-accent-1"
                 }`}
                 aria-pressed={selectedCategory === cat.value}
               >
@@ -120,20 +120,20 @@ export function ActivityPickerDialog({
         </div>
 
         {searchError && (
-          <div className="p-3 my-2 rounded bg-accent-2 border border-border text-xs text-danger" role="alert">
+          <div className="my-2 rounded-lg border border-danger px-4 py-3 text-[15px] text-danger" role="alert">
             {searchError}
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto space-y-2.5 my-2 pr-1" role="list">
+        <div className="flex-1 overflow-y-auto my-2 divide-y divide-border pr-1" role="list">
           {isLoading && (
-            <div className="py-8 text-center text-xs font-mono text-text-muted animate-pulse">
-              Searching local verified places...
+            <div className="py-8 text-center text-[15px] text-text-muted">
+              Looking for places
             </div>
           )}
 
           {!isLoading && results.length === 0 && (
-            <div className="py-8 text-center text-sm text-text-muted">
+            <div className="py-8 text-center text-[15px] text-text-muted">
               No venues found matching your search in {destination}.
             </div>
           )}
@@ -146,22 +146,19 @@ export function ActivityPickerDialog({
                 <div
                   key={place.poi_id}
                   role="listitem"
-                  className={`p-3.5 rounded border border-border bg-surface flex items-start justify-between gap-3 hover:border-border transition-colors ${
-                    isCurrent ? "opacity-60 bg-surface-raised" : ""
+                  className={`flex items-center justify-between gap-4 py-4 ${
+                    isCurrent ? "opacity-60" : ""
                   }`}
                 >
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm text-text truncate">{place.name}</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-text-muted border border-border px-1.5 py-0.5 rounded">
-                        <Tag className="w-2.5 h-2.5" />
-                        {place.category}
-                      </span>
+                      <span className="break-words text-[16px] font-semibold text-text">{place.name}</span>
+                      <span className="text-[14px] capitalize text-text-muted">{place.category}</span>
                     </div>
 
                     {place.area && (
-                      <div className="flex items-center gap-1 text-xs text-text-muted">
-                        <MapPin className="w-3 h-3 shrink-0" />
+                      <div className="flex items-center gap-1.5 text-[14px] text-text-muted">
+                        <MapPin className="size-3.5 shrink-0" />
                         <span>{place.area}</span>
                       </div>
                     )}
@@ -181,7 +178,7 @@ export function ActivityPickerDialog({
                       onSelect(place.poi_id);
                       handleClose();
                     }}
-                    className="min-h-[44px] min-w-[70px] shrink-0 text-xs font-medium cursor-pointer"
+                    className="shrink-0"
                     aria-label={`Select ${place.name}`}
                   >
                     {isCurrent ? "Current" : "Select"}

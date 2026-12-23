@@ -1,45 +1,54 @@
 /* ============================================================
-   Natural (Fallback)
+   Natural: the app's own look on every page without a destination pack.
+   Dusk blue, lamp amber, white paper. The covers in public/img/covers use the same colours.
    ============================================================ */
 .theme-natural {
-  --th-font-display: var(--font-poiret-one);
-  --th-font-ui: var(--font-schibsted-grotesk);
+  --th-font-display: var(--font-manrope);
+  --th-font-ui: var(--font-manrope);
   --th-font-mono: var(--font-roboto-mono);
+  --th-font-display-weight: 650;
+  --th-font-display-tracking: -0.028em;
 
-  --th-display-stroke-hero: 3px;
-  --th-display-stroke-mark: 1.5px;
+  --th-display-stroke-hero: 0px;
+  --th-display-stroke-mark: 0px;
 
-  --th-radius-s: 0px;
-  --th-radius-m: 0px;
-  --th-radius-l: 0px;
+  --th-radius-s: 6px;
+  --th-radius-m: 8px;
+  --th-radius-l: 12px;
 
-  --th-bg: oklch(0.970 0.005 85.0);
-  --th-surface: oklch(0.985 0.005 85.0);
-  --th-surface-raised: oklch(0.995 0.003 85.0);
-  --th-overlay: oklch(0.985 0.005 85.0 / 0.88);
-  --th-border: oklch(0.350 0.015 60.0);
+  --th-bg: #f3f7fb;
+  --th-surface: #ffffff;
+  --th-surface-raised: #ffffff;
+  --th-overlay: rgb(255 255 255 / 0.92);
+  --th-border: #d5e0ea;
 
-  --th-text: oklch(0.350 0.015 60.0);
-  --th-text-muted: oklch(0.500 0.012 60.0);
-  --th-text-faint: oklch(0.650 0.010 60.0);
-  --th-on-primary: oklch(0.985 0.005 85.0);
+  --th-text: #142a3d;
+  --th-text-muted: #4c6274;
+  --th-text-faint: #6d8396;
+  --th-on-primary: #ffffff;
 
-  --th-primary: oklch(0.350 0.015 60.0);
-  --th-primary-hover: oklch(0.300 0.010 60.0);
-  --th-accent-1: oklch(0.850 0.020 60.0);
-  --th-accent-2: oklch(0.920 0.010 60.0);
-  --th-accent-3: oklch(0.600 0.020 120.0);
-  --th-accent-4: oklch(0.500 0.020 60.0);
+  --th-primary: #1c5fa8;
+  --th-primary-hover: #123f78;
+  --th-accent-1: #d9e8f7;
+  --th-accent-2: #e9f1f8;
+  --th-accent-3: #ffb547;
+  --th-accent-4: #a83e32;
 
-  --th-success: oklch(0.600 0.040 130.0);
-  --th-success-text: oklch(0.400 0.040 130.0);
-  --th-warning: oklch(0.700 0.050 70.0);
-  --th-warning-text: oklch(0.450 0.050 70.0);
-  --th-danger: oklch(0.500 0.060 25.0);
-  --th-savings: oklch(0.650 0.050 70.0);
-  --th-savings-text: oklch(0.450 0.050 70.0);
+  /* The dark blue of the header and the covers, and what sits on it. */
+  --th-deep: #0a2747;
+  --th-deep-raised: #12385f;
+  --th-on-deep: #ffffff;
+  --th-on-deep-muted: #c3d8ec;
 
-  --th-shadow-1: 6px 6px 0 oklch(0.500 0.020 60.0);
-  --th-shadow-2: 8px 8px 0 oklch(0.500 0.020 60.0);
-  --th-shadow-3: 10px 10px 0 oklch(0.350 0.015 60.0 / 0.45);
+  --th-success: #2b8a63;
+  --th-success-text: #17603f;
+  --th-warning: #d98a1c;
+  --th-warning-text: #7a4a06;
+  --th-danger: #b3261e;
+  --th-savings: #2b8a63;
+  --th-savings-text: #17603f;
+
+  --th-shadow-1: 0 1px 2px rgb(10 39 71 / 0.06), 0 3px 10px rgb(10 39 71 / 0.06);
+  --th-shadow-2: 0 10px 28px rgb(10 39 71 / 0.14);
+  --th-shadow-3: 0 22px 56px rgb(10 39 71 / 0.24);
 }

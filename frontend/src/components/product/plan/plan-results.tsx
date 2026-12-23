@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type {
   AddItem,
@@ -11,6 +10,7 @@ import type {
   ReorderDay,
   ReplaceItem,
 } from "@/lib/api";
+import { AppFrame } from "@/components/product/app-frame";
 import { VerdictHeader } from "@/components/product/verdict-header";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
@@ -21,11 +21,9 @@ import { TrustChip } from "@/components/product/trust-chip";
 import { TripMap } from "@/components/product/trip-map";
 import { AssumptionsFooter } from "@/components/product/assumptions-footer";
 import { TravelInventory } from "@/components/product/travel-inventory";
-
-const GsapEntrance = dynamic(
-  () => import("@/components/product/gsap-entrance").then((m) => ({ default: m.GsapEntrance })),
-  { ssr: false }
-);
+import { placeName } from "@/lib/plan/places";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { allPlaces } from "@/lib/trips/trip-text";
 
 export function ResultsView({ report: initialReport, onRetry }: {
   report: NonNullable<PlanJobStatus["report"]>;
@@ -45,6 +43,8 @@ export function ResultsView({ report: initialReport, onRetry }: {
 
   const bt = report.budget_totals;
   const destination = report.trip_spec?.destination_city ?? "destination";
+  const { data: options } = usePlanOptions();
+  const cityName = placeName(allPlaces(options), destination) || destination;
   const numDays = report.itinerary?.days?.length ?? 0;
 
   const handleEdit = async (
@@ -122,219 +122,174 @@ export function ResultsView({ report: initialReport, onRetry }: {
     }
   };
 
+  const assignments = report.optimizer_result?.assignments ?? [];
+  const strategyRows = assignments.length === 0 ? report.payment_strategy ?? [] : [];
+  const checklist = report.booking_checklist ?? [];
+  const warnings = report.provenance_warnings ?? [];
+  const gaps = report.region_capability?.known_gaps ?? [];
+  const catalog = report.region_capability?.catalog_status;
+  const sections = [
+    ["itinerary", "Itinerary"],
+    ["budget", "Budget"],
+    ...(assignments.length + strategyRows.length > 0 ? [["payment", "How to pay"]] : []),
+    ...(report.transfer_advice ? [["points", "Points"]] : []),
+    ...(checklist.length > 0 ? [["checklist", "Checklist"]] : []),
+  ] as [string, string][];
+
   return (
-    <div className="min-h-screen bg-bg font-ui text-text" data-testid="results-view">
-      <div className="mx-auto max-w-2xl px-6 py-12 space-y-8">
+    <div data-testid="results-view">
+      <AppFrame
+        className="space-y-16 pt-0 sm:pt-0"
+        cover={<VerdictHeader totals={bt} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} summary={report.summary} />}
+      >
+        <nav aria-label="Parts of this plan" className="sticky top-0 z-30 -mx-5 mb-10 flex gap-7 overflow-x-auto border-b border-border bg-bg px-5 text-[15px] font-semibold sm:mx-0 sm:px-0">
+          {sections.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="relative inline-flex min-h-14 shrink-0 items-center text-text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-3 after:transition-transform hover:text-text hover:after:scale-x-100">{label}</a>
+          ))}
+        </nav>
 
-        <VerdictHeader
-          totals={bt}
-          destination={destination}
-          days={numDays}
-          confidence={report.confidence}
-        />
-
-        {report.summary && (
-          <p className="text-sm text-text-muted text-center -mt-4">{report.summary}</p>
-        )}
-
-        {report.travel_inventory && <><hr className="border-border" /><TravelInventory inventory={report.travel_inventory} /></>}
-
-        {report.freshness?.prose === "stale" && (
-          <div className="flex flex-wrap items-center justify-center gap-2 -mt-4" data-testid="stale-prose-marker">
-            <TrustChip variant="needs-verification" label="Written before your last edit" />
-            <button
-              type="button"
-              onClick={handleRefreshProse}
-              disabled={isRefreshingProse || isRecomputing}
-              className="text-xs font-medium text-accent-1 hover:underline cursor-pointer disabled:opacity-50"
-            >
-              {isRefreshingProse ? "Refreshing explanation..." : "Refresh explanation"}
-            </button>
-          </div>
-        )}
-
-        {proseError && (
-          <div className="p-3 rounded bg-accent-2 border border-border text-xs text-danger flex items-center justify-between gap-2" role="alert">
-            <span>{proseError}</span>
-            <button
-              type="button"
-              onClick={handleRefreshProse}
-              className="px-2 py-0.5 bg-danger text-text-on-primary text-xs rounded hover:opacity-90 transition-opacity font-medium cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {recomputeError && (
-          <div className="p-3 rounded bg-accent-2 border border-border text-xs text-danger flex items-center justify-between gap-2" role="alert">
-            <span>{recomputeError}</span>
-            {lastFailedEdit && (
-              <button
-                type="button"
-                onClick={() => handleEdit(lastFailedEdit)}
-                className="px-2 py-0.5 bg-danger text-text-on-primary text-xs rounded hover:opacity-90 transition-opacity font-medium cursor-pointer"
-              >
-                Retry
-              </button>
+        {report.freshness?.prose === "stale" || proseError || recomputeError || report.region_capability ? (
+          <div className="-mt-6 space-y-4">
+            {report.freshness?.prose === "stale" && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="stale-prose-marker">
+                <TrustChip variant="needs-verification" label="Written before your last edit" />
+                <button
+                  type="button"
+                  onClick={handleRefreshProse}
+                  disabled={isRefreshingProse || isRecomputing}
+                  className="min-h-11 cursor-pointer text-[15px] font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
+                >
+                  {isRefreshingProse ? "Refreshing explanation..." : "Refresh explanation"}
+                </button>
+              </div>
+            )}
+            {proseError && (
+              <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-[15px] text-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                <span>{proseError}</span>
+                <button type="button" onClick={handleRefreshProse} className="min-h-10 rounded-md bg-danger px-4 text-[14px] font-semibold text-text-on-primary transition-opacity hover:opacity-90 cursor-pointer">Retry</button>
+              </div>
+            )}
+            {recomputeError && (
+              <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-[15px] text-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                <span>{recomputeError}</span>
+                {lastFailedEdit && (
+                  <button type="button" onClick={() => handleEdit(lastFailedEdit)} className="min-h-10 rounded-md bg-danger px-4 text-[14px] font-semibold text-text-on-primary transition-opacity hover:opacity-90 cursor-pointer">Retry</button>
+                )}
+              </div>
+            )}
+            {report.region_capability && (
+              <div className="flex flex-wrap items-center gap-2" data-testid="region-capability-note">
+                {catalog === "provisioning" && (
+                  <TrustChip variant="needs-verification" label="Places catalog is being prepared offline; using curated highlights for this run" />
+                )}
+                {catalog === "absent" && (
+                  <TrustChip variant="needs-verification" label={`Curated highlights only — no open data place catalog active for ${report.region_capability.region}`} />
+                )}
+                {gaps.map((gap, i) => <TrustChip key={i} variant="needs-verification" label={gap} />)}
+              </div>
             )}
           </div>
-        )}
+        ) : null}
 
-        {report.region_capability && (
-          <div className="flex flex-wrap items-center justify-center gap-2 -mt-4" data-testid="region-capability-note">
-            {report.region_capability.catalog_status === "provisioning" && (
-              <TrustChip
-                variant="needs-verification"
-                label="Places catalog is being prepared offline; using curated highlights for this run"
+        <section id="itinerary" aria-busy={isRecomputing}>
+          <SectionHeading intro={report.itinerary_overview} chip={report.freshness?.itinerary === "recomputed" ? "Recomputed after edit" : undefined}>Itinerary</SectionHeading>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,44%)] lg:gap-10">
+            <div className="order-2 lg:order-1">
+              <ItineraryTimeline
+                itinerary={report.itinerary}
+                assignments={report.optimizer_result?.assignments}
+                destination={destination}
+                onEdit={handleEdit}
+                isRecomputing={isRecomputing}
               />
-            )}
-            {report.region_capability.catalog_status === "absent" && (
-              <TrustChip
-                variant="needs-verification"
-                label={`Curated highlights only — no open data place catalog active for ${report.region_capability.region}`}
-              />
-            )}
-            {(report.region_capability.known_gaps?.length ?? 0) > 0 &&
-              report.region_capability.known_gaps!.map((gap, i) => (
-                <TrustChip key={i} variant="needs-verification" label={gap} />
-              ))}
-          </div>
-        )}
-
-        <GsapEntrance />
-
-        {/* Itinerary */}
-        <section className="gsap-section" aria-busy={isRecomputing}>
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="font-ui font-semibold text-h2">Itinerary</h2>
-            {report.freshness?.itinerary === "recomputed" && (
-              <TrustChip variant="verified" label="Recomputed after edit" />
-            )}
-          </div>
-          {report.itinerary_overview && <p className="text-sm text-text-muted mb-4">{report.itinerary_overview}</p>}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <ItineraryTimeline
-              itinerary={report.itinerary}
-              assignments={report.optimizer_result?.assignments}
-              destination={destination}
-              onEdit={handleEdit}
-              isRecomputing={isRecomputing}
-            />
-            <div>
-              <div className="sticky top-24">
-                <TripMap 
-                  itinerary={report.itinerary} 
-                  destination={destination}
-                />
+            </div>
+            <div className="order-1 lg:order-2">
+              <div className="lg:sticky lg:top-20">
+                <TripMap itinerary={report.itinerary} destination={destination} />
               </div>
             </div>
           </div>
         </section>
 
-        <hr className="border-border" />
+        {report.travel_inventory && <TravelInventory inventory={report.travel_inventory} />}
 
-        {/* Budget breakdown */}
-        <section className="gsap-section">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="font-ui font-semibold text-h2">Budget</h2>
-            {report.freshness?.budget === "recomputed" && (
-              <TrustChip variant="verified" label="Recomputed live" />
-            )}
-          </div>
-          <div className="border border-border rounded-sm">
-            <div className="px-4 py-2 border-b border-border">
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">Cost breakdown</span>
-            </div>
-            <div className="px-4 space-y-1 py-2">
-              <Row label="Gross cost" minor={bt.gross_minor} />
-              <Row label="Discounts" minor={bt.discounts_minor} />
-              <Row label="Rewards value" minor={bt.rewards_value_minor} />
-              <Row label="Forex fees" minor={bt.forex_fees_minor} />
-              <Row label="Effective cost" minor={bt.effective_cost_minor} bold />
-              <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} />
-              <Row label="Deferred value" minor={bt.deferred_value_minor} />
-            </div>
-          </div>
-          {bt.savings_pct_bp != null && (
-            /* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values compile to direct CSS values, not class names */
-            <div className="flex items-center justify-between px-4 py-3 mt-2 bg-accent-2/50 rounded-sm">
-              <span className="text-sm font-medium text-text">Total savings</span>
-              <span className="text-lg font-semibold text-savings-text tabular-nums">
-                {(bt.savings_pct_bp / 100).toFixed(1)}%
-              </span>
-            </div>
-          )}
-          {report.payment_overview && <p className="text-xs text-text-muted mt-4">{report.payment_overview}</p>}
-        </section>
-
-        <hr className="border-border" />
-
-        {/* Payment strategy */}
-        {report.optimizer_result?.assignments && report.optimizer_result.assignments.length > 0 && (
-          <section className="gsap-section">
-            <h2 className="font-ui font-semibold text-h2 mb-4">Payment strategy</h2>
-            <div className="space-y-3">
-              {report.optimizer_result.assignments.map((assignment) => (
-                <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />
-              ))}
-            </div>
-          </section>
-        )}
-        {report.payment_strategy && report.payment_strategy.length > 0 && !report.optimizer_result?.assignments?.length && (
-          <section className="gsap-section">
-            <h2 className="font-ui font-semibold text-h2 mb-4">Payment strategy</h2>
-            <div className="space-y-2 text-sm">
-              {report.payment_strategy.map((row, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span className="font-mono text-xs text-text-muted w-16 shrink-0">{row.line_id}</span>
-                  <span className="flex-1">{row.action_sentence}</span>
+        <section id="budget">
+          <SectionHeading chip={report.freshness?.budget === "recomputed" ? "Recomputed live" : undefined}>Budget</SectionHeading>
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex flex-col justify-between gap-8 rounded-lg bg-accent-2 p-6 sm:p-8">
+              <CostBars gross={bt.gross_minor} effective={bt.effective_cost_minor} />
+              {bt.savings_pct_bp != null && (
+                <div className="flex items-baseline justify-between gap-4 border-t border-text/10 pt-5">
+                  <span className="text-[16px] font-semibold text-text">Total savings</span>
+                  <span className="text-[34px] font-bold leading-none tracking-[-0.03em] text-savings-text tabular-nums">{(bt.savings_pct_bp / 100).toFixed(1)}%</span>
                 </div>
-              ))}
+              )}
+            </div>
+            <div>
+              <h3 className="text-[16px] font-semibold text-text">Cost breakdown</h3>
+              <div className="mt-2 divide-y divide-border">
+                <Row label="Gross cost" minor={bt.gross_minor} />
+                <Row label="Discounts" minor={bt.discounts_minor} />
+                <Row label="Rewards value" minor={bt.rewards_value_minor} />
+                <Row label="Forex fees" minor={bt.forex_fees_minor} />
+                <Row label="Effective cost" minor={bt.effective_cost_minor} bold />
+                <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} />
+                <Row label="Deferred value" minor={bt.deferred_value_minor} />
+              </div>
+            </div>
+          </div>
+          {report.payment_overview && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">{report.payment_overview}</p>}
+        </section>
+
+        {assignments.length > 0 && (
+          <section id="payment">
+            <SectionHeading>Payment strategy</SectionHeading>
+            <div className="grid items-start gap-5 md:grid-cols-2">
+              {assignments.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
             </div>
           </section>
         )}
+        {strategyRows.length > 0 && (
+          <section id="payment">
+            <SectionHeading>Payment strategy</SectionHeading>
+            <ul className="divide-y divide-border border-y border-border text-[16px]">
+              {strategyRows.map((row, i) => (
+                <li key={i} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+                  <span className="break-words text-[14px] text-text-muted">{row.line_id}</span>
+                  <span>{row.action_sentence}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        {/* Transfer advice */}
         {report.transfer_advice && (
-          <>
-            <hr className="border-border" />
-            <section className="gsap-section">
-              <h2 className="font-ui font-semibold text-h2 mb-4">Points & transfers</h2>
-              <TransferPlanPanel advice={report.transfer_advice} />
-            </section>
-          </>
+          <section id="points">
+            <SectionHeading>Points & transfers</SectionHeading>
+            <TransferPlanPanel advice={report.transfer_advice} />
+          </section>
         )}
 
-        {/* Booking checklist */}
-        {report.booking_checklist && report.booking_checklist.length > 0 && (
-          <>
-            <hr className="border-border" />
-            <section className="gsap-section">
-              <BookingChecklist steps={report.booking_checklist} />
-            </section>
-          </>
+        {checklist.length > 0 && (
+          <section id="checklist">
+            <BookingChecklist steps={checklist} />
+          </section>
         )}
 
-        {/* Provenance warnings */}
-        {report.provenance_warnings && report.provenance_warnings.length > 0 && (
-          <>
-            <hr className="border-border" />
-            <section className="gsap-section">
-              <h2 className="font-ui font-semibold text-h2 mb-4">Data quality</h2>
-              <div className="space-y-2">
-                {report.provenance_warnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-2 text-sm">
-                    <TrustChip variant="warning" label="needs verification" />
-                    <span className="text-text-muted">{w}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
+        {warnings.length > 0 && (
+          <section>
+            <SectionHeading>Data quality</SectionHeading>
+            <ul className="divide-y divide-border border-y border-border">
+              {warnings.map((w, i) => (
+                <li key={i} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3.5 text-[15px]">
+                  <TrustChip variant="warning" label="needs verification" />
+                  <span className="min-w-0 flex-1 basis-60 text-text">{w}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
-        {/* Assumptions and footer */}
         <AssumptionsFooter
           assumptions={report.assumptions ?? []}
           disclaimers={report.caveats}
@@ -342,28 +297,53 @@ export function ResultsView({ report: initialReport, onRetry }: {
           footer={report.footer}
         />
 
-        {/* Transfer advice NO_DATA note */}
         {report.transfer_advice?.recommendation?.kind === "NO_DATA" && !report.transfer_advice?.plans?.length && (
-          <div className="text-center">
-            <p className="text-sm text-text-muted">Share your points balances to unlock transfer recommendations.</p>
-          </div>
+          <p className="text-[15px] text-text-muted">Share your points balances to unlock transfer recommendations.</p>
         )}
 
-        <div className="text-center py-4">
-          <Button variant="outline" onClick={onRetry}>Plan another trip</Button>
-        </div>
+        <Button variant="outline" size="lg" onClick={onRetry}>Plan another trip</Button>
+      </AppFrame>
+    </div>
+  );
+}
+
+function SectionHeading({ children, intro, chip }: { children: ReactNode; intro?: string | null; chip?: string }) {
+  return (
+    <div className="mb-7">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">{children}</h2>
+        {chip ? <TrustChip variant="verified" label={chip} /> : null}
       </div>
+      {intro ? <p className="mt-2 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">{intro}</p> : null}
+    </div>
+  );
+}
+
+/** The two totals on one scale. The amounts are the server's; only the bar lengths are worked out here. */
+function CostBars({ gross, effective }: { gross: number; effective: number }) {
+  const most = Math.max(gross, effective, 1);
+  return (
+    <div className="space-y-6">
+      {([["Before cards and points", gross, "bg-text-faint"], ["After cards and points", effective, "bg-accent-3"]] as const).map(([label, minor, fill]) => (
+        <div key={label}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <span className="text-[15px] text-text-muted">{label}</span>
+            <MoneyText minor={minor} className="text-[22px] font-semibold tracking-[-0.02em] text-text" />
+          </div>
+          <div aria-hidden="true" className="mt-2 h-4 overflow-hidden rounded-full bg-surface">
+            <div className={`h-full rounded-full ${fill}`} style={{ width: `${Math.max(0, (minor / most) * 100)}%` }} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
 function Row({ label, minor, bold }: { label: string; minor: number; bold?: boolean }) {
   return (
-    <div className="flex justify-between py-1.5">
-      <span className="text-sm text-text-muted">{label}</span>
-      <span className={`tabular-nums text-sm ${bold ? "font-semibold text-text" : "text-text"}`}>
-        <MoneyText minor={minor} />
-      </span>
+    <div className="flex items-baseline justify-between gap-4 py-3 text-[16px]">
+      <span className={bold ? "font-semibold text-text" : "text-text-muted"}>{label}</span>
+      <MoneyText minor={minor} className={bold ? "font-bold text-text" : "text-text"} />
     </div>
   );
 }

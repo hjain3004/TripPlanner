@@ -46,7 +46,7 @@ export function QuickForm(props: QuickFormProps) {
   }
   if (options.isError) {
     return (
-      <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4">
+      <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4">
         <p>We couldn&rsquo;t load the list of cities and cards. {failureFrom(options.error).code === "network" ? "The server could not be reached." : ""}</p>
         <Button variant="outline" className="mt-4 min-h-11" onClick={() => void options.refetch()}>Try again</Button>
       </div>
@@ -95,15 +95,20 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
 
   return (
     <div>
-      <ol aria-label="Steps" className="mb-8 flex gap-2">
+      <ol aria-label="Steps" className="mb-9 flex gap-2">
         {STEPS.map((label, index) => {
           const number = index + 1;
           return (
-            <li key={label} aria-current={number === step ? "step" : undefined} className={cn("flex-1 border-t-4 pt-2 text-[13px]", number <= step ? "border-primary text-text" : "border-accent-2 text-text-muted", number === step ? "font-semibold" : "")}>{label}</li>
+            <li key={label} aria-current={number === step ? "step" : undefined} className={cn("flex-1 text-[14px]", number === step ? "font-semibold text-text" : "text-text-muted")}>
+              <span aria-hidden="true" className="mb-2 block h-1 overflow-hidden rounded-full bg-accent-1">
+                <span className={cn("block h-full origin-left rounded-full bg-primary transition-transform dur-base", number <= step ? "scale-x-100" : "scale-x-0")} />
+              </span>
+              {label}
+            </li>
           );
         })}
       </ol>
-      <h1 ref={headingRef} tabIndex={-1} className="mb-7 font-display display-hero text-h1 outline-none">{stepHeading(step, questions.length > 0)}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mb-8 font-display display-hero text-h1 leading-[1.08] outline-none">{stepHeading(step, questions.length > 0)}</h1>
 
       <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) submit.mutate(); else next(); }}>
         {step === 1 ? <StepTripBasics wizard={wizard} update={update} options={options} errors={errors} />
@@ -111,11 +116,11 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
           : step === 3 ? <StepPreferences wizard={wizard} update={update} />
           : <StepReview wizard={wizard} options={options} saved={saved} questions={questions} goTo={goTo} />}
         {submit.isError ? (
-          <p role="alert" className="mt-6 border-2 border-warning bg-accent-2 px-5 py-4 text-[15px]">Your plan was not started. {failureFrom(submit.error).message}</p>
+          <p role="alert" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">Your plan was not started. {failureFrom(submit.error).message}</p>
         ) : null}
-        <div className="mt-9 flex items-center justify-between gap-4">
-          {step > 1 ? <Button type="button" variant="outline" className="min-h-12 px-6 text-[15px]" onClick={() => goTo(step - 1)}>Back</Button> : <span />}
-          <Button type="submit" className="min-h-12 px-6 text-[15px]" disabled={submit.isPending || walletBlocked}>
+        <div className="mt-10 flex items-center justify-between gap-4">
+          {step > 1 ? <Button type="button" variant="outline" size="lg" onClick={() => goTo(step - 1)}>Back</Button> : <span />}
+          <Button type="submit" size="lg" disabled={submit.isPending || walletBlocked}>
             {last ? submit.isPending ? "Starting…" : "Make my plan" : "Next"}
           </Button>
         </div>

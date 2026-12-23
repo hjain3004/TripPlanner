@@ -28,8 +28,8 @@ export function tripProblem(value: StructuredAnswerValue, options: PlanOptionsOu
   return Object.values(basicsErrors(basicsFromAnswer(value), options, today()))[0] ?? null;
 }
 
-const FIELD = "h-12 rounded-none bg-surface text-base md:text-base";
-const LABEL = "mb-1.5 block text-[13px] font-semibold text-text";
+const FIELD = "tabular-nums";
+const LABEL = "mb-1.5 block text-[15px] font-semibold text-text";
 
 export function TripEssentialsControl({ id, label, value, onChange, disabled, describedBy }: {
   id: string;
@@ -43,7 +43,7 @@ export function TripEssentialsControl({ id, label, value, onChange, disabled, de
   if (options.isPending) return <div role="status" aria-label="Loading cities"><Skeleton className="h-40 w-full" /></div>;
   if (options.isError) {
     return (
-      <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px]">
+      <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
         <p>We couldn&rsquo;t load the list of cities.</p>
         <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => void options.refetch()}>Try again</Button>
       </div>
@@ -70,17 +70,17 @@ export function TripEssentialsControl({ id, label, value, onChange, disabled, de
         <div>
           <label htmlFor={`${id}-start`} className={LABEL}>Leave on</label>
           <Input id={`${id}-start`} type="date" min={today()} value={trip.startDate} onChange={(event) => set({ start_date: event.target.value })} aria-invalid={shown.startDate ? true : undefined} className={FIELD} />
-          {shown.startDate ? <p role="alert" className="mt-1.5 text-[13px] text-danger">{shown.startDate}</p> : null}
+          {shown.startDate ? <p role="alert" className="mt-1.5 text-[14px] text-danger">{shown.startDate}</p> : null}
         </div>
         <div>
           <label htmlFor={`${id}-end`} className={LABEL}>Come back on</label>
           <Input id={`${id}-end`} type="date" min={trip.startDate ? addDays(trip.startDate, least) : today()} max={trip.startDate ? addDays(trip.startDate, most) : undefined} value={trip.endDate} onChange={(event) => set({ end_date: event.target.value })} aria-invalid={shown.endDate ? true : undefined} className={FIELD} />
-          <p role={shown.endDate ? "alert" : undefined} className={shown.endDate ? "mt-1.5 text-[13px] text-danger" : "mt-1.5 text-[13px] text-text-muted"}>{shown.endDate ?? (nights ? `${nights} nights` : `${least} to ${most} nights`)}</p>
+          <p role={shown.endDate ? "alert" : undefined} className={shown.endDate ? "mt-1.5 text-[14px] text-danger" : "mt-1.5 text-[14px] text-text-muted"}>{shown.endDate ?? (nights ? `${nights} nights` : `${least} to ${most} nights`)}</p>
         </div>
         <div>
           <label htmlFor={`${id}-travelers`} className={LABEL}>Travelers</label>
           <Input id={`${id}-travelers`} type="number" inputMode="numeric" min={1} max={maxTravelers} value={trip.travelers ?? ""} onChange={(event) => set({ travelers: Number(event.target.value) || 0 })} aria-invalid={shown.travelers ? true : undefined} className={FIELD} />
-          {shown.travelers ? <p role="alert" className="mt-1.5 text-[13px] text-danger">{shown.travelers}</p> : null}
+          {shown.travelers ? <p role="alert" className="mt-1.5 text-[14px] text-danger">{shown.travelers}</p> : null}
         </div>
         <div>
           <label htmlFor={`${id}-flex`} className={LABEL}>Days you could shift either way</label>
