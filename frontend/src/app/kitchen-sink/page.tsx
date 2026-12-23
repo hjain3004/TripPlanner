@@ -33,7 +33,7 @@ export default function KitchenSinkPage() {
 
   return (
     /* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values compile to direct CSS values, not class names */
-    <div className={`min-h-screen bg-bg text-text font-ui selection:bg-primary/20 relative z-0 theme-${resolved.globalTheme}`}>
+    <main className={`min-h-screen bg-bg text-text font-ui selection:bg-primary/20 relative z-0 theme-${resolved.globalTheme}`}>
       <AbstractBackground />
 
       {/* Navbar */}
@@ -105,6 +105,6 @@ export default function KitchenSinkPage() {
           {activeTab === 'ui' && <UiComponentsView key="ui" />}
         </AnimatePresence>
       </div>
-    </div>
+    </main>
   );
 }

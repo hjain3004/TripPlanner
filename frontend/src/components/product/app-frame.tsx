@@ -9,8 +9,10 @@ export function AppFrame({ cover, children, className }: { cover?: ReactNode; ch
   return (
     <div className="flex min-h-screen flex-col bg-bg font-ui text-text">
       <SiteHeader />
-      {cover}
-      <div className={cn("mx-auto w-full max-w-[1240px] flex-1 px-5 py-10 sm:px-8 sm:py-14", className)}>{children}</div>
+      <main id="content" className="flex flex-1 flex-col">
+        {cover}
+        <div className={cn("mx-auto w-full max-w-[1240px] flex-1 px-5 py-10 sm:px-8 sm:py-14", className)}>{children}</div>
+      </main>
       <SiteFooter />
     </div>
   );
@@ -24,7 +26,7 @@ export function SplitFrame({ view, aside, children }: { view: string; aside?: Re
   return (
     <div className="flex min-h-screen flex-col bg-surface font-ui text-text">
       <SiteHeader />
-      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,42%)]">
+      <main id="content" className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,42%)]">
         <div className="order-2 flex flex-col lg:order-1">
           <div className="w-full flex-1 px-5 py-9 sm:px-8 lg:max-w-none lg:py-14 lg:pl-[max(2rem,calc((100vw-1240px)/2+2rem))] lg:pr-16 xl:pr-20">{children}</div>
         </div>
@@ -38,7 +40,7 @@ export function SplitFrame({ view, aside, children }: { view: string; aside?: Re
             {aside ? <div className="px-5 pb-6 sm:px-8 lg:px-10 lg:pb-10">{aside}</div> : null}
           </div>
         </div>
-      </div>
+      </main>
       <SiteFooter />
     </div>
   );

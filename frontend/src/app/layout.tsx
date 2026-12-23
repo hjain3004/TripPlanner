@@ -60,9 +60,7 @@ export default function RootLayout({
         <TooltipProvider>
           <Providers>
             <MSWProvider>
-              <main>
-                <PageTransition>{children}</PageTransition>
-              </main>
+              <PageTransition>{children}</PageTransition>
             </MSWProvider>
           </Providers>
         </TooltipProvider>

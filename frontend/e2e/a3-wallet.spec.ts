@@ -355,6 +355,10 @@ test.describe("A3: the planning review shows the session wallet", () => {
   }
 
   test("names the cards the session will plan with", async ({ page }) => {
+    await page.route("**/planning/options", (route) => route.fulfill({ json: {
+      origins: [], destinations: [], points_programs: [], min_nights: 3, max_nights: 7, max_travelers: 20,
+      cards: [{ card_id: "hdfc-infinia", issuer: "HDFC Bank", display_name: "Infinia Metal" }],
+    } }));
     await openReview(page, {
       card_ids: ["hdfc-infinia"],
       points_balances: { "hdfc-reward-points": 1200 },
@@ -362,7 +366,7 @@ test.describe("A3: the planning review shows the session wallet", () => {
 
     const summary = page.getByTestId("session-wallet-summary");
     await expect(summary).toBeVisible();
-    await expect(page.getByTestId("session-wallet-cards")).toContainText("hdfc-infinia");
+    await expect(page.getByTestId("session-wallet-cards")).toHaveText("HDFC Infinia Metal");
     await expect(page.getByTestId("session-wallet-points")).toContainText(
       "hdfc-reward-points",
     );

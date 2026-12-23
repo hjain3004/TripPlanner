@@ -147,7 +147,7 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
     <div className={frame}>
       {/* `inert` accessibility isolation */}
       <div className="absolute inset-0" aria-hidden="true" inert>
-        <div ref={containerRef} className="size-full" data-testid="map-container" />
+        <div ref={containerRef} className="size-full" data-testid="map-container" aria-hidden="true" />
       </div>
     </div>
   );
