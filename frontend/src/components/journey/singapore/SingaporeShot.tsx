@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useRouter } from "next/navigation";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES } from "../stops";
-import { isHeld, useReducedMotion } from "../use-journey-mode";
+import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import styles from "../journey.module.css";
 import type { SingaporeScene } from "./sg-scene";
 import { GLOBE_START, OPENING_SCREENS, SHOT_SCREENS, TURN_SCREENS } from "./sg-timeline";
@@ -28,6 +28,7 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
   const progressRef = useRef(GLOBE_START);
 
   const reduced = useReducedMotion();
+  const cut = useFilmCut();
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
   const [phase, setPhase] = useState<"globe" | "selected" | "moving">("globe");
@@ -60,7 +61,7 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
   useEffect(() => {
     const section = sectionRef.current, poster = posterRef.current, host = hostRef.current;
     const overlay = overlayRef.current, pins = pinsRef.current;
-    if (!section || !poster || !host || !overlay || !pins || mode !== "shot") return;
+    if (!section || !poster || !host || !overlay || !pins || !cut || mode !== "shot") return;
     let cancelled = false;
     let scene: SingaporeScene | null = null;
     const fail = (reason: string) => {
@@ -86,7 +87,7 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
             setPhase(progress === GLOBE_START ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected" : "moving");
           },
           onFail: fail,
-        }, !isHeld());
+        }, cut, !isHeld());
         sceneRef.current = scene;
         scene.setProgress(progressRef.current);
         onScreen.observe(section);
@@ -105,7 +106,7 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
       sceneRef.current = null;
       setLive(false);
     };
-  }, [mode]);
+  }, [mode, cut]);
 
   const fly = () => scrollRef.current?.playTo(TURN_SCREENS / TOTAL, 1.8);
   const away = mode === "shot" && !orbit;

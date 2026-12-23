@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES } from "../stops";
-import { isHeld, useReducedMotion } from "../use-journey-mode";
+import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
 import styles from "./fuji.module.css";
 import { FUJI_PLACES, TOTAL_SCREENS, TURN_SCREENS } from "./fuji-path";
@@ -31,6 +31,7 @@ export function FujiShot({ header }: { header?: ReactNode }) {
   const scrollRef = useRef<SectionScroll | null>(null);
   const screensRef = useRef(0);
   const reduced = useReducedMotion();
+  const cut = useFilmCut();
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
   const [held, setHeld] = useState(false);
@@ -40,7 +41,7 @@ export function FujiShot({ header }: { header?: ReactNode }) {
 
   useEffect(() => {
     const section = sectionRef.current, host = hostRef.current, overlay = overlayRef.current, pins = pinsRef.current, places = placesRef.current;
-    if (!section || !host || !overlay || !pins || !places || quiet) return;
+    if (!section || !host || !overlay || !pins || !places || !cut || quiet) return;
     let cancelled = false, scene: FujiScene | null = null;
     const fail = (reason: string) => {
       if (cancelled) return;
@@ -69,7 +70,7 @@ export function FujiShot({ header }: { header?: ReactNode }) {
           },
           onHold: setHeld,
           onFail: fail,
-        }, !isHeld());
+        }, cut, !isHeld());
         sceneRef.current = scene;
         scene.setScreens(screensRef.current);
         onScreen.observe(section);
@@ -90,7 +91,7 @@ export function FujiShot({ header }: { header?: ReactNode }) {
       sceneRef.current = null;
       setLive(false);
     };
-  }, [quiet]);
+  }, [cut, quiet]);
 
   const close = useCallback(() => {
     setOpen(null);

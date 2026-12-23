@@ -1,6 +1,7 @@
+import type { FilmCutName } from "../shot-film";
 import { createShotProgram } from "../shot-program";
 import { SingaporeDescent } from "./sg-descent";
-import { FILM_HEADER, FILM_SIZES, FLIGHT_TRAVEL, FLOW, FLOW_RANGE, LIFE, SKY, TO_OPENING, TO_TITLE } from "./sg-film";
+import { FILM_CUTS, FILM_HEADER, FILM_SIZES, FLIGHT_TRAVEL, FLOW, FLOW_RANGE, LIFE, SKY, TO_OPENING, TO_TITLE } from "./sg-film";
 import { FILM_FRAGMENT } from "./sg-shader";
 import { descentAt, GLOBE_START, travelAt } from "./sg-timeline";
 
@@ -103,6 +104,7 @@ export class SingaporeScene {
     overlay: HTMLCanvasElement,
     pins: HTMLButtonElement[],
     private readonly events: SingaporeEvents,
+    private readonly cut: FilmCutName,
     /** Off only for rendering tests on machines without a graphics card. */
     private readonly adaptive: boolean,
   ) {
@@ -225,7 +227,9 @@ export class SingaporeScene {
 
   /** Pictures become usable one by one, so the flight can start long before the download ends. */
   private async streamFilm(): Promise<void> {
-    const reader = (await this.fetch("film.bin")).body?.getReader();
+    const cut = FILM_CUTS[this.cut];
+    let sizes: readonly number[] | null = cut.listed ? null : FILM_SIZES;
+    const reader = (await this.fetch(cut.file)).body?.getReader();
     if (!reader) throw new Error("no film stream");
     let parts: Uint8Array<ArrayBuffer>[] = [];
     let held = 0;
@@ -238,7 +242,19 @@ export class SingaporeScene {
       skip -= value.byteLength - bytes.byteLength;
       parts.push(bytes);
       held += bytes.byteLength;
-      let size = FILM_SIZES[next];
+      if (!sizes) {
+        const listEnd = 4 + 4 * FRAMES; // how many pictures there are, then the size of each
+        if (held < listEnd) continue;
+        const list = new DataView(await new Blob(parts).arrayBuffer());
+        if (list.getUint32(0, true) !== FRAMES) throw new Error("another film");
+        const [first = 0, ...others] = Array.from({ length: FRAMES }, (_, i) => list.getUint32(4 + 4 * i, true));
+        if (held < listEnd + first) continue;
+        // The first picture is not needed: the descent already has it.
+        parts = [new Uint8Array(list.buffer).slice(listEnd + first)];
+        held -= listEnd + first;
+        sizes = others;
+      }
+      let size = sizes[next];
       if (size === undefined || held < size) continue;
       let rest = new Uint8Array(await new Blob(parts).arrayBuffer());
       while (size !== undefined && rest.byteLength >= size) {
@@ -246,7 +262,7 @@ export class SingaporeScene {
         this.blobs[next] = new Blob([rest.slice(0, size)], { type: "image/avif" });
         this.downloaded = next;
         rest = rest.subarray(size);
-        size = FILM_SIZES[next];
+        size = sizes[next];
       }
       parts = [rest];
       held = rest.byteLength;
@@ -432,6 +448,8 @@ export class SingaporeScene {
     this.place = { index: a, t: between };
     this.bindFrame(0, a);
     this.bindFrame(1, b);
+    const { left, width } = FILM_CUTS[this.cut];
+    gl.uniform4f(this.at("cuts"), a ? left : 0, a ? width : 1, b ? left : 0, b ? width : 1); // picture 0 is always the whole view
     this.fixed.forEach((texture, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);

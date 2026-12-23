@@ -1,3 +1,5 @@
+import type { FilmCutName } from "../shot-film";
+
 /** `film.bin` starts with 8 plain bytes. Without them some tools mistake it for a picture and rewrite it. */
 export const FILM_HEADER = 8;
 
@@ -18,6 +20,13 @@ export const FILM_SIZES: readonly number[] = [
   299668, 288167, 278446, 270988, 262420, 255580, 253480, 253960, 259451, 266709, 274034, 286900,
   296512, 292906,
 ];
+
+/** `left` and `width` are the part of the view a cut shows. `listed` files name their own sizes and hold the first picture too. */
+export const FILM_CUTS = {
+  full: { file: "film.bin", listed: false, left: 0, width: 1 },
+  light: { file: "film-light.bin", listed: true, left: 0, width: 1 },
+  portrait: { file: "film-portrait.bin", listed: true, left: 800 / 2560, width: 960 / 2560 },
+} as const satisfies Record<FilmCutName, { file: string; listed: boolean; left: number; width: number }>;
 
 /** Average picture movement since the start, in pixels at 1280 wide. Entry 0 is the opening still, the last one is on the walkway. */
 export const FLIGHT_TRAVEL: readonly number[] = [

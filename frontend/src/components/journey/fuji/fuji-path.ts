@@ -1,3 +1,6 @@
+import type { Framing } from "../picture-film";
+import type { FilmCutName } from "../shot-film";
+
 /** Screen heights of scrolling: turn the globe, fall through the clouds, glide past the pagoda, rest. */
 export const TURN_SCREENS = 1.25;
 const FALL_SCREENS = 6;
@@ -47,9 +50,22 @@ export function inPicture([x, y, z]: Point, glide: number): { x: number; y: numb
 }
 
 /** Which part of the 16:9 picture fills the window. Tall windows look towards the pagoda, or it would be cut off. */
-export function framing(width: number, height: number) {
+export function framing(width: number, height: number): Framing {
   const crop = width / height / (16 / 9);
   const w = Math.min(1, crop), h = Math.min(1, 1 / crop);
   const centre = Math.min(1 - w / 2, Math.max(w / 2, 0.5 + 0.12 * unit((1 - w) / 0.5)));
   return { left: centre - w / 2, top: (1 - h) / 2, width: w, height: h };
+}
+
+/** The film files, with the part of the picture's width each one holds. Portrait is cut around where tall windows look. */
+export const FUJI_CUTS: Record<FilmCutName, { src: string; name: string; left: number; width: number }> = {
+  full: { src: "/journey/fuji/film.bin", name: "BLOSSOM1", left: 0, width: 1 },
+  light: { src: "/journey/fuji/film-light.bin", name: "TWFILM2", left: 0, width: 1 },
+  portrait: { src: "/journey/fuji/film-portrait.bin", name: "TWFILM2", left: 830 / 1920, width: 720 / 1920 },
+};
+
+/** The same framing, measured in the cut's own picture. */
+export function framingIn(cut: FilmCutName, width: number, height: number): Framing {
+  const part = framing(width, height), held = FUJI_CUTS[cut];
+  return { ...part, left: (part.left - held.left) / held.width, width: part.width / held.width };
 }

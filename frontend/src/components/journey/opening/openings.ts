@@ -49,8 +49,9 @@ export const OPENINGS: readonly Opening[] = [
     alt: "Marina Bay in early sun, then a flight over the water to the raised walkway between the Supertrees at Gardens by the Bay.",
     lat: 1.283,
     lon: 103.86,
-    // The film made for /journey/singapore, which does not list its own pictures.
+    // The film made for /journey/singapore. Only its full cut does not list its own pictures.
     cuts: {
+      ...importedCuts("singapore"),
       full: {
         film: { src: "/journey/singapore/film.bin", name: "TWFILM1", unlisted: { first: "/journey/singapore/start.webp", sizes: FILM_SIZES } },
         poster: "/journey/singapore/start.webp",

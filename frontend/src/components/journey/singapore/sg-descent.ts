@@ -1,3 +1,4 @@
+import { earthFile } from "../globe-scene";
 import { createShotProgram } from "../shot-program";
 import { PLACES } from "../stops";
 import { DESCENT_FRAGMENT } from "./sg-shader";
@@ -138,9 +139,8 @@ export class SingaporeDescent {
     // Two samplers of different kinds never share a unit, even before their picture is there.
     gl.useProgram(this.program);
     ["tEarth", "tClouds", ...CITY.map(([name]) => name)].forEach((name, i) => gl.uniform1i(this.at(name), FIRST_UNIT + i));
-    const earth = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 ? "earth-8k.webp" : "earth.webp";
     await Promise.all([
-      this.picture("tEarth", GLOBE + earth, FIRST_UNIT, gl.REPEAT),
+      this.picture("tEarth", GLOBE + earthFile(gl), FIRST_UNIT, gl.REPEAT),
       this.picture("tClouds", GLOBE + "clouds.webp", FIRST_UNIT + 1, gl.REPEAT),
     ]);
   }

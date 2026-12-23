@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cover, openingAt, totalScreens } from "../src/components/journey/opening/opening-path";
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pack } from "../scripts/import-film.mjs";
+import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
 import { OPENINGS, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
@@ -70,5 +71,13 @@ describe("journey opening", () => {
     });
     expect(cutsFor(1280, 720, 1).full).toEqual({ width: 1280, height: 720 });
     expect(cutsFor(1280, 720, 1).portrait).toEqual({ width: 480, height: 720, left: 800 });
+  });
+
+  it.each([[390, 844], [360, 800], [620, 1000]])("shows a %d x %d phone the same part of the blossom film from the portrait cut", (width, height) => {
+    const part = framingIn("portrait", width, height), cut = FUJI_CUTS.portrait, whole = framing(width, height);
+    expect(part.left).toBeGreaterThanOrEqual(0);
+    expect(part.left + part.width).toBeLessThanOrEqual(1);
+    expect(cut.left + part.left * cut.width).toBeCloseTo(whole.left);
+    expect(part.width * cut.width).toBeCloseTo(whole.width);
   });
 });

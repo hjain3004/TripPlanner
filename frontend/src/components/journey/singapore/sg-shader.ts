@@ -42,15 +42,16 @@ vec2 framed(){
 export const FILM_FRAGMENT = `#version 300 es
 precision highp float; out vec4 o;
 uniform sampler2D f0,f1,flow,mask,title,sky; uniform float t, range, pic, titleOn;
-uniform vec4 tile; uniform vec3 lifeGrid, skyGrid; uniform mat3 toOpening, toTitle;
+uniform vec4 tile, cuts; uniform vec3 lifeGrid, skyGrid; uniform mat3 toOpening, toTitle;
 ${FRAME}${WATER}
 vec2 motion(vec2 u){ vec2 n=vec2(320.,180.);
   vec2 q=(clamp(u*n,vec2(.5),n-.5)+tile.xy*n)/(tile.zw*n); return (textureLod(flow,q,0.).rg*255.-128.)/127.*range/vec2(1280.,720.); }
 float inside(vec2 u){ vec2 e=smoothstep(vec2(-.002),vec2(.002),u)*smoothstep(vec2(1.002),vec2(.998),u); return e.x*e.y+1e-3; }
+vec2 cutTo(vec2 u, vec2 cut){ return vec2((u.x-cut.x)/cut.y,u.y); }                // the portrait film holds only the middle of the view
 vec3 fly(vec2 u){
   vec2 F=motion(u), a=u-F*t, b=u+F*(1.-t); float k=smoothstep(.22,.78,t); // let the nearer picture dominate: both are lined up, so one stays crisp
   float pa=(1.-k)*inside(a), pb=k*inside(b), l=log2(max(K,1.));
-  return (textureLod(f0,a,l).rgb*pa+textureLod(f1,b,l).rgb*pb)/(pa+pb); }
+  return (textureLod(f0,cutTo(a,cuts.xy),l).rgb*pa+textureLod(f1,cutTo(b,cuts.zw),l).rgb*pb)/(pa+pb); }
 vec4 cell(sampler2D s, vec3 grid, float n, vec2 u){ vec2 k=grid.xy, c=vec2(mod(n,k.x),floor(n/k.x)), z=vec2(320.,180.);
   return n<grid.z ? textureLod(s,(clamp(u*z,vec2(.5),z-.5)+c*z)/(k*z),0.) : vec4(0.); }
 vec3 bay(vec2 u){

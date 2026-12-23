@@ -25,6 +25,13 @@ const REACH = 180;
 export const LAYERS = [0, 0.62, 0.9, 1.35, 1.9, 2.6, 3.5, 4.6];
 const DELHI = { lat: 28.61, lon: 77.21 };
 
+/** The map of the Earth. `earth-5k` is the large one made smaller for phones; `earth` has other colours and is only for old machines. */
+export const earthFile = (gl: WebGL2RenderingContext) => {
+  const most = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if (most >= 5120 && Math.min(innerWidth, innerHeight) <= 500) return "earth-5k.webp";
+  return most >= 8192 ? "earth-8k.webp" : "earth.webp";
+};
+
 export type V3 = [number, number, number];
 export const nrm = (a: V3): V3 => {
   const l = Math.hypot(...a);
@@ -149,7 +156,7 @@ export class GlobeScene {
     gl.useProgram(this.program);
     const base = "/journey/globe/";
     const files: Record<string, string> = {
-      tEarth: base + (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 ? "earth-8k.webp" : "earth.webp"),
+      tEarth: base + earthFile(gl),
       tClouds: base + "clouds.webp",
     };
     if (aerial && cut) {

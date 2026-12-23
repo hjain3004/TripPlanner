@@ -1,9 +1,9 @@
 import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene, clamp } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
-import { FUJI_PLACES, framing, fujiAt, inPicture, screensAtFall } from "./fuji-path";
+import type { FilmCutName } from "../shot-film";
+import { FUJI_CUTS, FUJI_PLACES, framing, framingIn, fujiAt, inPicture, screensAtFall } from "./fuji-path";
 
-const FILM = { src: "/journey/fuji/film.bin", name: "BLOSSOM1" };
 const MAX_WIDTH = 2560;
 /** The fall may not leave the closed cloud bank before the first pictures are there. */
 const WAIT_AT = 0.45;
@@ -46,6 +46,7 @@ export class FujiScene {
     globePins: HTMLButtonElement[],
     private readonly places: HTMLElement[],
     private readonly events: Events,
+    private readonly cut: FilmCutName,
     /** Off only for rendering tests on machines without a graphics card. */
     private readonly adaptive: boolean,
   ) {
@@ -54,7 +55,7 @@ export class FujiScene {
     this.gl = gl;
     this.canvas.setAttribute("aria-hidden", "true");
     gl.bindVertexArray(gl.createVertexArray());
-    this.film = new PictureFilm(gl, FILM, this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
+    this.film = new PictureFilm(gl, FUJI_CUTS[cut], this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
     this.globe = new GlobeScene(gl, overlay, globePins, GLOBE_OVERLAY_FRAGMENT);
     this.globe.bindDrag(this.canvas, () => this.shown === 0);
     this.petalColour = getComputedStyle(overlay).getPropertyValue("--jr-petal");
@@ -147,7 +148,7 @@ export class FujiScene {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND);
     const clouds = fall < 1;
-    if (fall > 0.4) this.film.draw(framing(canvas.width, canvas.height));
+    if (fall > 0.4) this.film.draw(framingIn(this.cut, canvas.width, canvas.height));
     if (clouds) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
