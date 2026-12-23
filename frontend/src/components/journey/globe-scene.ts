@@ -121,12 +121,14 @@ export class GlobeScene {
     private readonly gl: WebGL2RenderingContext,
     private readonly overlay: HTMLCanvasElement,
     private readonly pins: HTMLButtonElement[],
+    /** `GLOBE_OVERLAY_FRAGMENT` draws only the globe and clouds, to go over another scene. */
+    fragment = GLOBE_FRAGMENT,
   ) {
     const style = getComputedStyle(overlay);
     this.routeColor = style.getPropertyValue("--jr-track");
     this.labelColor = style.getPropertyValue("--jr-paper");
     this.labelFont = style.fontFamily;
-    this.program = createShotProgram(gl, GLOBE_FRAGMENT);
+    this.program = createShotProgram(gl, fragment);
     this.aerialTexture = gl.createTexture();
   }
 
@@ -135,17 +137,19 @@ export class GlobeScene {
     return this.uniforms.get(name) ?? null;
   }
 
-  async load(aerial: string, cut: FilmCut) {
+  /** Without an aerial picture only the globe and the clouds are loaded, for use as an overlay. */
+  async load(aerial?: string, cut?: FilmCut) {
     const gl = this.gl;
+    gl.useProgram(this.program);
     const base = "/journey/globe/";
-    const files = {
+    const files: Record<string, string> = {
       tEarth: base + (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 ? "earth-8k.webp" : "earth.webp"),
       tClouds: base + "clouds.webp",
-      tAerial: aerial,
-      tWide: base + "l1.webp",
-      tDepth: base + "lake-depth.bin",
     };
-    gl.uniform2f(this.at("uCut"), cut.left, cut.width);
+    if (aerial && cut) {
+      Object.assign(files, { tAerial: aerial, tWide: base + "l1.webp", tDepth: base + "lake-depth.bin" });
+      gl.uniform2f(this.at("uCut"), cut.left, cut.width);
+    }
     await Promise.all(
       Object.entries(files).map(async ([name, url], i) => {
         const response = await fetch(url, { signal: this.abort.signal });

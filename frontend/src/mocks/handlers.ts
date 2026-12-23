@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, passthrough } from "msw";
 import type {
   CredentialsIn,
   FinalReport,
@@ -437,6 +437,8 @@ export const handlers = [
 
   http.get("*/plan/:jobId", ({ params }) => {
     const { jobId } = params;
+    // The pattern also matches pictures such as /journey/plan/flight.webp. Those are real files.
+    if (String(jobId).endsWith(".webp")) return passthrough();
     const entry = jobStore[jobId as string];
     if (!entry) {
       return HttpResponse.json(

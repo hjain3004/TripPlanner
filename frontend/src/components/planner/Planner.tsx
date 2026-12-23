@@ -9,7 +9,7 @@ import { ArrowLeft, GripVertical, MapPin, Plus, Search, Trash2, X } from "lucide
 import { SAMPLE_LABEL, StopTicket } from "@/components/landing/ticket/StopTicket";
 import { cardLabel, channelLabel, formatMinor, formatPoints } from "@/components/landing/ticket/format";
 import { getJapanTicket, type JapanTicket } from "@/lib/japan-sample";
-import { SNOW_FROM, SUGGESTIONS, addedItem, city, loadTrip, type PlannerItem, type Suggestion } from "./trip-data";
+import { LAKE_DAY, SNOW_FROM, SUGGESTIONS, addedItem, city, loadTrip, type PlannerItem, type Suggestion } from "./trip-data";
 import type { MapColors } from "./map-style";
 import type { PlannerMap } from "./planner-map";
 import styles from "./planner.module.css";
@@ -174,6 +174,18 @@ export function Planner() {
     mapRef.current?.fly(item.camera);
     window.setTimeout(() => guide(listRef.current?.querySelector(`[data-item="${item.id}"]`) ?? null, "center"), 80);
   };
+
+  /** `?place=chureito` arrives from the globe with that place already on the lake day. */
+  const arrive = useRef(add);
+  useEffect(() => { arrive.current = add; });
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (mapState === "loading" || arrived.current) return;
+    arrived.current = true;
+    const wanted = new URLSearchParams(window.location.search).get("place");
+    const place = SUGGESTIONS.find(entry => entry.id === wanted);
+    if (place) arrive.current(LAKE_DAY, place);
+  }, [mapState]);
 
   const remove = (id: string) => {
     const name = items[id]?.name ?? "Place";
