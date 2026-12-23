@@ -36,7 +36,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   // The destination comes first. The other pins only show where else the globe could go.
   const places = useMemo(() => [
     { id: opening.id, name: opening.place, sub: opening.sub, lat: opening.lat, lon: opening.lon },
-    ...PLACES.filter((place) => place.id !== opening.id),
+    ...PLACES.filter((place) => Math.hypot(place.lat - opening.lat, place.lon - opening.lon) > 3), // not two pins on one spot
   ], [opening]);
 
   useEffect(() => {

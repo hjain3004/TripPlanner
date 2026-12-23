@@ -1,7 +1,7 @@
 import type { PictureFile } from "../picture-film";
 import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
-import { ASIA } from "../stops";
+import { ASIA, LAKE } from "../stops";
 
 /** One encoding of a film, with the still that stands in for it. The still is the film's first picture. */
 export type OpeningCut = {
@@ -91,6 +91,24 @@ export const OPENINGS: readonly Opening[] = [
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
       href: "/plan?quick=1&to=SIN",
+    },
+  },
+  {
+    // A trial of a longer camera move for the blossom page. /journey/fuji stays as it is until the owner chooses.
+    id: "fuji-rise",
+    place: "Mount Fuji",
+    sub: "Over the cherry blossom",
+    alt: "An illustrated spring morning above Fujiyoshida: the camera rises out of cherry trees in flower, past the roof of a red five-storey pagoda, to snow-capped Mount Fuji.",
+    lat: LAKE.lat,
+    lon: LAKE.lon,
+    cuts: importedCuts("fuji-rise"),
+    screens: 7,
+    focus: 0.5,
+    end: {
+      title: "Ready to plan Japan?",
+      text: "Open a sample trip from Delhi, 20 to 24 December, with the card to use for each booking. The blossom you see here is a spring view.",
+      action: "Plan this trip",
+      href: "/journey/plan",
     },
   },
   waiting("new-york", "New York", "The tip of Manhattan", 40.706, -74.012, daysOnly("New York", "NYC")),

@@ -24,7 +24,10 @@ async function take(browser, id) {
     const now = performance.now.bind(performance), start = now();
     performance.now = () => start + (now() - start) / 1000;
   });
-  await page.goto(`http://localhost:${port}/journey/to/${id}`);
+  const address = `http://localhost:${port}/journey/to/${id}`;
+  let answer = await page.goto(address);
+  if (answer?.status() === 404) answer = await page.goto(address); // the server notices a new place only at the second visit
+  if (!answer?.ok()) throw new Error(`${address} answered ${answer?.status()}`);
   await page.waitForSelector('[data-live="true"]');
   await page.addStyleTag({ content: "section > div > *:not([class*=canvas]), nextjs-portal { visibility: hidden !important }" });
   await page.waitForTimeout(500);

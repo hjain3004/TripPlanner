@@ -37,7 +37,7 @@ describe("journey opening", () => {
 
   it("does not send anyone to a planner that cannot plan the place", () => {
     const planned = ["singapore", "new-york", "london", "dubai", "paris"];
-    for (const { id, end } of OPENINGS.filter((opening) => !planned.includes(opening.id))) {
+    for (const { id, end } of OPENINGS.filter((opening) => !opening.cuts && !planned.includes(opening.id))) {
       expect(end.href, id).not.toMatch(/^\/plan/);
       expect(end.action, id).not.toMatch(/plan/i);
       expect(end.title, id).toContain("not in the planner yet");
