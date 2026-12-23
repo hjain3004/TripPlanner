@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SplitFrame } from "@/components/product/app-frame";
 import { SignInForm } from "@/components/product/auth/sign-in-form";
-import { SiteHeader } from "@/components/product/site-header";
+import { coverFor } from "@/components/product/city-cover";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
@@ -11,13 +12,10 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <>
-      <SiteHeader />
-      <div className="mx-auto w-full max-w-[480px] px-[18px] py-14">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <SignInForm />
-        </Suspense>
-      </div>
-    </>
+    <SplitFrame view={coverFor(null, "bay")}>
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <SignInForm />
+      </Suspense>
+    </SplitFrame>
   );
 }

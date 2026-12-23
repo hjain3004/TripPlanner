@@ -11,7 +11,7 @@ const VIEWS = ["hkg", "sfo", "lon", "nyc", "tyo", "bom"] as const;
 
 function pick(cardId: string): number {
   let sum = 0;
-  for (const letter of cardId) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
+  for (const letter of cardId) sum = (sum * 21 + letter.charCodeAt(0)) >>> 0;
   return sum % TINTS.length;
 }
 

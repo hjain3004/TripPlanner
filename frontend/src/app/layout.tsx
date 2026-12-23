@@ -53,6 +53,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${themeClass} ${manrope.variable} ${schibstedGrotesk.variable} ${robotoMono.variable} ${poiretOne.variable}`}
     >
       <body>

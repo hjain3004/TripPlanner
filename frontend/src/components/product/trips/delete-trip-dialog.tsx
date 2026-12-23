@@ -28,12 +28,12 @@ export function DeleteTripDialog({ tripId, name, versions, onDeleted }: {
       <DialogTrigger asChild>
         <Button variant="outline" className="min-h-11 px-4" aria-label={`Delete ${name}`}>Delete</Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false} className="rounded-none bg-surface p-6 sm:max-w-md">
+      <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogTitle className="text-[20px] font-semibold text-text">Delete this trip?</DialogTitle>
         <DialogDescription className="text-[15px] text-text">
           {name} will be deleted with {versions === 1 ? "its saved plan" : `all ${versions} of its saved versions`} and the answers it was planned from. This can&rsquo;t be undone.
         </DialogDescription>
-        {failure ? <p role="alert" className="border-2 border-warning bg-accent-2 px-4 py-3 text-[14px]">The trip was not deleted. {failure.message}</p> : null}
+        {failure ? <p role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-[15px]">The trip was not deleted. {failure.message}</p> : null}
         <div className="mt-2 flex flex-wrap gap-4">
           <Button
             variant="destructive"

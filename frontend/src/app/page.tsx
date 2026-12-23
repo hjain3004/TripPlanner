@@ -1,266 +1,145 @@
 import Link from "next/link";
-import { SiteHeader } from "@/components/product/site-header";
+import { CalendarDaysIcon, CoinsIcon, SearchCheckIcon, WalletCardsIcon, type LucideIcon } from "lucide-react";
+import { AppFrame } from "@/components/product/app-frame";
+import { CardChip } from "@/components/product/card-face";
+import { CoverImage, coverFor } from "@/components/product/city-cover";
+import { MoneyText } from "@/components/product/money-text";
+import { Destinations } from "@/components/product/plan/destinations";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/** Fixed sample figures, copied from the project's fixtures. They are shown as samples and never worked out here. */
+const WAYS = [
+  { title: "Transfer, then book", how: "Flights with bank points, the hotel on the card that earns the most.", cost: 9_640_000, unit: "effective trip cost", saving: 3_860_000 },
+  { title: "Keep your points", how: "Pay cash today and hold on to every point.", cost: 13_500_000, unit: "cash total", note: "0 points used" },
+  { title: "Lowest cash today", how: "Use more points so less money leaves your account.", cost: 2_180_000, unit: "and 112,000 points", note: "Cash-first option" },
+] as const;
+
+const PARTS: readonly { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: CalendarDaysIcon, title: "A plan for each day", text: "Places in a sensible order, with travel times. Move, swap or remove anything." },
+  { icon: CoinsIcon, title: "The full cost", text: "What the trip costs before and after your cards and points." },
+  { icon: WalletCardsIcon, title: "A card for every payment", text: "Which card to use where, and why that one." },
+  { icon: SearchCheckIcon, title: "Where each number came from", text: "Every price shows its source and when it was last checked." },
+];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-bg font-ui text-text">
-      <SiteHeader />
+    <AppFrame cover={<Hero />} className="space-y-20 sm:space-y-28 sm:py-24">
+      <WaysToPay />
+      <InsideAPlan />
+      <Destinations />
+    </AppFrame>
+  );
+}
 
-      <div className="w-full max-w-[1440px] mx-auto bg-surface shadow-3">
-        {/* ── Hero ── */}
-        <section className="grid grid-cols-[53%_47%] min-h-[630px] border-b border-border max-[960px]:grid-cols-1">
-          {/* Left: Hero Copy */}
-          <div className="flex flex-col pr-[62px] pl-[62px] pt-[74px] pb-[42px] border-r border-border max-[960px]:border-r-0 max-[960px]:border-b max-[960px]:min-h-[610px] max-[650px]:min-h-[560px] max-[650px]:p-[52px_22px_28px]">
-            {/* Overline */}
-            <span className="flex items-center gap-[10px] text-text-muted font-mono font-medium text-[10px] leading-[1.4] uppercase tracking-[.09em]">
-              <span className="w-[27px] h-[2px] bg-accent-4" aria-hidden="true" />
-              Travel intelligence · made human
-            </span>
+function Hero() {
+  return (
+    <section className="on-deep relative isolate overflow-hidden bg-deep text-on-deep">
+      <CoverImage view={coverFor("NYC")} eager className="-z-20" />
+      <div aria-hidden="true" className="cover-shade absolute inset-0 -z-10" />
+      <div className="mx-auto flex min-h-[560px] w-full max-w-[1240px] flex-col justify-end px-5 pb-14 pt-24 sm:min-h-[calc(100dvh-68px)] sm:max-h-[860px] sm:px-8 sm:pb-20">
+        <h1 className="font-display display-hero text-hero leading-[1.0]">
+          One journey.
+          <br />
+          Every advantage.
+        </h1>
+        <p className="mt-6 max-w-[46ch] text-[18px] leading-[1.55] sm:text-[20px]">
+          Say where you want to go. Get a day-by-day plan, what it will cost, and which of your cards and points to pay with.
+        </p>
+        <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <Button asChild size="lg" variant="cover"><Link href="/plan">Plan a trip</Link></Button>
+          <Link href="/wallet" className="inline-flex min-h-11 items-center text-[16px] font-semibold underline decoration-on-deep/50 underline-offset-4 transition-colors hover:decoration-on-deep">Add your cards</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-            {/* H1 — Display face (Poiret One) */}
-            <h1 className="font-display display-hero text-hero leading-[1.0] tracking-[-0.02em] mt-[31px] max-w-[720px]">
-              One journey.
-              <br />
-              <em className="text-primary not-italic font-normal">Every advantage.</em>
-            </h1>
+function WaysToPay() {
+  return (
+    <section aria-labelledby="ways-heading">
+      <h2 id="ways-heading" className="max-w-[22ch] font-display display-hero text-h1 leading-[1.08] text-balance text-text">One trip can be paid for in three ways</h2>
+      <p className="mt-4 max-w-[60ch] text-[18px] leading-[1.6] text-text-muted">TripPlanner compares them and says which one leaves you best off.</p>
 
-            {/* Lede */}
-            <p className="text-text-muted mt-[30px] max-w-[560px] text-[17px] leading-[1.65]">
-              Flights, stays, points and card offers—resolved into one composed, understandable way
-              to travel.
-            </p>
-
-            {/* Trust line */}
-            <div className="grid grid-cols-3 gap-[14px] mt-auto pt-[34px] border-t border-border">
-              <div className="text-text-muted font-mono font-medium text-[10px] leading-[1.45] uppercase">
-                <strong className="block mb-[4px] text-primary font-ui font-semibold text-[13px] leading-[1.2] uppercase tracking-none">
-                  Trip-first
-                </strong>
-                Not another flight-search wall
-              </div>
-              <div className="text-text-muted font-mono font-medium text-[10px] leading-[1.45] uppercase">
-                <strong className="block mb-[4px] text-primary font-ui font-semibold text-[13px] leading-[1.2] uppercase tracking-none">
-                  Explainable
-                </strong>
-                Every number has a source
-              </div>
-              <div className="text-text-muted font-mono font-medium text-[10px] leading-[1.45] uppercase">
-                <strong className="block mb-[4px] text-primary font-ui font-semibold text-[13px] leading-[1.2] uppercase tracking-none">
-                  Human-controlled
-                </strong>
-                You approve every next step
-              </div>
-</div>
-            </div>
-
-            {/* Right: Planner Panel */}
-          <div className="relative grid grid-rows-[auto_1fr_auto] bg-accent-2 grid-paper p-0 max-[650px]:grid-rows-[auto_1fr_auto]">
-            {/* Planner Head */}
-            <div className="flex justify-between items-center px-[34px] pt-[25px] pb-[25px] border-b border-border bg-surface-overlay">
-              <span className="font-mono font-medium text-[10px] uppercase tracking-[.08em]">
-                Journey draft · 01/04
-              </span>
-              <b className="flex items-center gap-[7px] text-primary text-[11px]">
-                <span className="w-[7px] h-[7px] rounded-full bg-success" aria-hidden="true" />
-                Ready
-              </b>
-            </div>
-
-            {/* Route Form */}
-            <div className="relative px-[39px] pb-[30px] pt-[44px] pl-[82px] max-[650px]:pr-[22px]">
-              {/* Vertical spine line */}
-              <span className="absolute left-[49px] top-[76px] bottom-[78px] w-[2px] bg-primary" aria-hidden="true" />
-
-              {/* Route Row 1: Origin */}
-              <div className="relative grid grid-cols-[1fr_82px] gap-[24px] min-h-[116px] py-[15px_0_23px] border-b border-border">
-                <span
-                  /* token-lint-disable-next-line no-direct-var -- route node marker needs 2px ring in accent color; no Tailwind utility for 2px box-shadow ring */
-                  className="absolute left-[-41px] top-[25px] w-[11px] h-[11px] rounded-full border-[3px] border-accent-2 bg-accent-4 shadow-[0_0_0_2px_theme(colors.accent.4)]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <label className="block text-text-muted font-mono font-medium text-[9px] tracking-[.08em] uppercase">
-                    Origin
-                  </label>
-                  <strong className="block mt-[7px] text-primary font-ui font-semibold text-[26px] leading-none tracking-[-0.01em]">
-                    Mumbai
-                  </strong>
-                  <small className="block mt-[7px] text-text-muted text-[11px]">
-                    Chhatrapati Shivaji Maharaj International
-                  </small>
+      <div className="mt-10 grid overflow-hidden rounded-xl border border-border bg-surface lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="on-deep relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden bg-deep p-6 text-on-deep sm:p-8 lg:min-h-[460px]">
+          <CoverImage view={coverFor("SIN")} sizes="(min-width: 1024px) 900px, 100vw" className="-z-20" />
+          <span aria-hidden="true" className="cover-shade-foot absolute inset-0 -z-10" />
+          <p className="text-[28px] font-semibold leading-[1.1] tracking-[-0.028em] sm:text-[36px]">Mumbai to Singapore</p>
+          <p className="mt-1.5 text-[16px] tabular-nums">12 to 18 October, 6 nights</p>
+        </div>
+        <div className="flex flex-col">
+          {WAYS.map((way, index) => (
+            <article key={way.title} className={cn("grid flex-1 content-center gap-x-6 gap-y-3 border-t border-border px-6 py-6 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-8", index === 0 && "bg-accent-2")}>
+              <div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-text">{way.title}</h3>
+                  {index === 0 ? <span className="rounded-full bg-accent-3 px-2.5 py-0.5 text-[13px] font-semibold text-text">Recommended</span> : null}
                 </div>
-                <span className="self-start pt-[16px] text-primary font-mono font-medium text-[12px] text-right">
-                  BOM
-                </span>
+                <p className="mt-1.5 max-w-[42ch] text-[15px] leading-[1.55] text-text-muted">{way.how}</p>
               </div>
-
-              {/* Route Row 2: Destination */}
-              <div className="relative grid grid-cols-[1fr_82px] gap-[24px] min-h-[116px] py-[15px_0_23px] border-b border-border">
-                <span
-                  /* token-lint-disable-next-line no-direct-var -- route node marker needs 2px ring in primary color; no Tailwind utility for 2px box-shadow ring */
-                  className="absolute left-[-41px] top-[25px] w-[11px] h-[11px] rounded-full border-[3px] border-accent-2 bg-primary shadow-[0_0_0_2px_theme(colors.primary.DEFAULT)]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <label className="block text-text-muted font-mono font-medium text-[9px] tracking-[.08em] uppercase">
-                    Destination
-                  </label>
-                  <strong className="block mt-[7px] text-primary font-ui font-semibold text-[26px] leading-none tracking-[-0.01em]">
-                    Singapore
-                  </strong>
-                  <small className="block mt-[7px] text-text-muted text-[11px]">
-                    Changi International Airport
-                  </small>
-                </div>
-                <span className="self-start pt-[16px] text-primary font-mono font-medium text-[12px] text-right">
-                  SIN
-                </span>
+              <div className="sm:text-right">
+                <p className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-text"><MoneyText minor={way.cost} /></p>
+                <p className="mt-1.5 text-[14px] text-text-muted">{way.unit}</p>
+                <p className={cn("mt-0.5 text-[14px]", "saving" in way ? "font-semibold text-savings-text" : "text-text-muted")}>{"saving" in way ? <>Save <MoneyText minor={way.saving} /></> : way.note}</p>
               </div>
+            </article>
+          ))}
+        </div>
+      </div>
+      <p className="mt-4 text-[14px] text-text-muted">Sample prices, last checked 25 Jul 2026. Your plan uses your own dates and cards.</p>
+    </section>
+  );
+}
 
-              {/* Route Row 3: Travel Window */}
-              <div className="relative grid grid-cols-[1fr_82px] gap-[24px] min-h-[116px] py-[15px_0_23px]">
-                <span
-                  /* token-lint-disable-next-line no-direct-var -- route node marker needs 2px ring in brass color; no Tailwind utility for 2px box-shadow ring */
-                  className="absolute left-[-41px] top-[25px] w-[11px] h-[11px] rounded-full border-[3px] border-accent-2 bg-accent-3 shadow-[0_0_0_2px_var(--color-accent-3)]"
-                  aria-hidden="true"
-                />
-                <div>
-                  <label className="block text-text-muted font-mono font-medium text-[9px] tracking-[.08em] uppercase">
-                    Travel window
-                  </label>
-                  <strong className="block mt-[7px] text-primary font-ui font-semibold text-[26px] leading-none tracking-[-0.01em]">
-                    12–18 October
-                  </strong>
-                  <small className="block mt-[7px] text-text-muted text-[11px]">
-                    Flexible by two days
-                  </small>
-                </div>
-                <span className="self-start pt-[16px] text-primary font-mono font-medium text-[12px] text-right">
-                  6 NTS
-                </span>
+function InsideAPlan() {
+  return (
+    <section aria-labelledby="inside-heading" className="grid items-center gap-x-20 gap-y-12 lg:grid-cols-2">
+      <div>
+        <h2 id="inside-heading" className="max-w-[16ch] font-display display-hero text-h1 leading-[1.08] text-balance text-text">What you get in a plan</h2>
+        <ul className="mt-8 space-y-6">
+          {PARTS.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex gap-4">
+              <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" strokeWidth={1.75} />
+              <div>
+                <h3 className="text-[18px] font-semibold tracking-[-0.01em] text-text">{title}</h3>
+                <p className="mt-1 max-w-[48ch] text-[16px] leading-[1.6] text-text-muted">{text}</p>
               </div>
-            </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <SampleDay />
+    </section>
+  );
+}
 
-            {/* Planner Action */}
-            <div className="grid grid-cols-[1fr_auto] border-t border-border bg-surface-overlay max-[650px]:grid-cols-1">
-              <p className="m-0 px-[24px] py-[19px] text-text-muted text-[12px]">
-                Next: add the cards and point balances you already have.
-              </p>
-              <Link
-                href="/plan/conversation"
-                className="min-w-[210px] border-0 border-l border-border rounded-none bg-primary text-text-on-primary font-semibold text-[12px] max-[650px]:border-l-0 max-[650px]:border-t max-[650px]:min-h-[54px] flex items-center justify-center px-6"
-              >
-                Start your consultation →
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Recommendations Section ── */}
-        <section className="bg-surface px-[62px] py-[70px_0_76px] max-[650px]:px-[22px] max-[650px]:py-[52px_0]">
-          {/* Section Heading */}
-          <div className="grid grid-cols-[1fr_1fr] items-end gap-[38px] pb-[25px] border-b border-border max-[960px]:grid-cols-1 max-[960px]:gap-[0]">
-            <h2 className="font-ui font-semibold text-h2 leading-[1.05] tracking-[-0.015em] text-primary">
-              A clear route<br />
-              through the trade-offs.
-            </h2>
-            <p className="max-w-[500px] justify-self-end text-text-muted text-[14px] leading-[1.65] max-[960px]:justify-self-start max-[960px]:mt-[8px]">
-              The recommendation is obvious at a glance. Cash cost, point usage, assumptions
-              and provenance stay available without competing for attention.
-            </p>
-          </div>
-
-          {/* Decision List */}
-          <div className="mt-[28px] border-t border-border">
-            {/* Row 1: Featured / Recommended */}
-            {/* token-lint-disable-next-line no-direct-var -- featured decision row needs 34% opacity primary border; no Tailwind utility for arbitrary opacity on border-color */}
-            <article className="relative grid grid-cols-[66px_1.6fr_1fr_180px_130px] gap-[22px] items-center min-h-[126px] border-b border-border bg-accent-2 border border-[theme(colors.primary.DEFAULT)/0.34] m-[0_-20px] p-[0_20px] max-[960px]:grid-cols-[50px_1.4fr_1fr_130px] max-[650px]:grid-cols-[36px_1fr] max-[650px]:gap-[14px] max-[650px]:m-0 max-[650px]:p-[28px_12px_22px]">
-              {/* Recommended notch */}
-              <span className="absolute -top-[11px] left-[88px] inline-block px-[8px] py-[4px] text-text-on-primary bg-accent-4 font-mono font-medium text-[9px] uppercase tracking-[.06em] leading-none max-[650px]:top-[-11px] max-[650px]:left-[12px]">
-                Recommended
-              </span>
-
-              <span className="text-text-muted font-mono font-medium text-[11px] max-[650px]:text-[10px]">01</span>
-              <h3 className="text-primary font-ui font-semibold text-[24px] leading-[1.15] tracking-[-0.005em] max-[650px]:text-[20px]">
-                Transfer, then book
-              </h3>
-              <span className="text-text-muted text-[12px] leading-[1.55] max-[960px]:hidden">
-                Flights with bank points; hotel on the card that earns the most.
-              </span>
-              <span className="text-text font-ui font-semibold text-[22px] leading-none tabular-nums tracking-[-0.01em] max-[650px]:text-[18px]">
-                ₹96,400
-                <small className="block mt-[7px] text-text-muted font-ui font-normal text-[10px] leading-none tracking-normal">
-                  effective trip cost
-                </small>
-              </span>
-              <span className="text-savings-text font-mono font-semibold text-[11px] tabular-nums max-[650px]:text-[10px]">
-                Save ₹38,600
-              </span>
-              <button className="justify-self-end py-[9px] border-0 border-b border-primary text-primary bg-transparent font-semibold text-[11px] max-[650px]:justify-self-start max-[650px]:col-span-2">
-                Why this? +
-              </button>
-            </article>
-
-            {/* Row 2 */}
-            <article className="grid grid-cols-[66px_1.6fr_1fr_180px_130px] gap-[22px] items-center min-h-[126px] border-b border-border max-[960px]:grid-cols-[50px_1.4fr_1fr_130px] max-[650px]:grid-cols-[36px_1fr] max-[650px]:gap-[14px] max-[650px]:p-[22px_0]">
-              <span className="text-text-muted font-mono font-medium text-[11px] max-[650px]:text-[10px]">02</span>
-              <h3 className="text-primary font-ui font-semibold text-[24px] leading-[1.15] tracking-[-0.005em] max-[650px]:text-[20px]">
-                Keep your points
-              </h3>
-              <span className="text-text-muted text-[12px] leading-[1.55] max-[960px]:hidden">
-                Pay cash today and preserve every transferable point.
-              </span>
-              <span className="text-text font-ui font-semibold text-[22px] leading-none tabular-nums tracking-[-0.01em] max-[650px]:text-[18px]">
-                ₹135,000
-                <small className="block mt-[7px] text-text-muted font-ui font-normal text-[10px] leading-none tracking-normal">
-                  cash total
-                </small>
-              </span>
-              <span className="text-savings-text font-mono font-semibold text-[11px] tabular-nums max-[650px]:text-[10px]">
-                0 points used
-              </span>
-              <button className="justify-self-end py-[9px] border-0 border-b border-primary text-primary bg-transparent font-semibold text-[11px] max-[650px]:justify-self-start max-[650px]:col-span-2">
-                Compare +
-              </button>
-            </article>
-
-            {/* Row 3 */}
-            <article className="grid grid-cols-[66px_1.6fr_1fr_180px_130px] gap-[22px] items-center min-h-[126px] max-[960px]:grid-cols-[50px_1.4fr_1fr_130px] max-[650px]:grid-cols-[36px_1fr] max-[650px]:gap-[14px] max-[650px]:p-[22px_0]">
-              <span className="text-text-muted font-mono font-medium text-[11px] max-[650px]:text-[10px]">03</span>
-              <h3 className="text-primary font-ui font-semibold text-[24px] leading-[1.15] tracking-[-0.005em] max-[650px]:text-[20px]">
-                Lowest cash today
-              </h3>
-              <span className="text-text-muted text-[12px] leading-[1.55] max-[960px]:hidden">
-                Use more points to minimize immediate out-of-pocket spend.
-              </span>
-              <span className="text-text font-ui font-semibold text-[22px] leading-none tabular-nums tracking-[-0.01em] max-[650px]:text-[18px]">
-                ₹21,800
-                <small className="block mt-[7px] text-text-muted font-ui font-normal text-[10px] leading-none tracking-normal">
-                  + 112,000 points
-                </small>
-              </span>
-              <span className="text-savings-text font-mono font-semibold text-[11px] tabular-nums max-[650px]:text-[10px]">
-                Cash-first option
-              </span>
-              <button className="justify-self-end py-[9px] border-0 border-b border-primary text-primary bg-transparent font-semibold text-[11px] max-[650px]:justify-self-start max-[650px]:col-span-2">
-                Compare +
-              </button>
-            </article>
-          </div>
-
-          {/* Provenance Footer */}
-          <div className="grid grid-cols-[1fr_auto] gap-[20px] mt-[30px] py-[17px] border-t border-border border-b border-border text-text-muted font-mono text-[10px] leading-[1.5]">
-            <span>
-              <b className="text-primary font-medium">Verified inputs:</b> flight fixture · hotel fixture · card rules · transfer rules
-            </span>
-            <span className="justify-self-end">
-              Last verified 25 Jul 2026 · sample data
-            </span>
-          </div>
-        </section>
-
-        {/* Swatch strip is Phase 0 proof scaffolding — do not build */}
+/** A piece of a real plan page, in the same dress as the page itself. */
+function SampleDay() {
+  return (
+    <div className="on-deep relative isolate overflow-hidden rounded-xl bg-deep p-5 sm:p-10">
+      <CoverImage view={coverFor("LON")} sizes="(min-width: 1024px) 900px, 100vw" className="-z-20" />
+      <div className="rounded-lg bg-surface p-5 text-text shadow-2 sm:p-7">
+        <p className="flex items-center gap-3 text-[18px] font-semibold tracking-[-0.01em]">
+          <span className="grid size-9 place-items-center rounded-full bg-accent-3 text-[16px] font-semibold tabular-nums">1</span>
+          First day
+        </p>
+        <ul className="mt-5 divide-y divide-border">
+          <SamplePlace name="Gardens by the Bay" detail="Morning, nature" cardId="hdfc-infinia" card="HDFC Infinia" />
+          <SamplePlace name="Merlion Park" detail="Afternoon, landmark" />
+          <SamplePlace name="Singapore Botanic Gardens" detail="Evening, nature" />
+        </ul>
       </div>
     </div>
+  );
+}
+
+function SamplePlace({ name, detail, cardId, card }: { name: string; detail: string; cardId?: string; card?: string }) {
+  return (
+    <li className="py-4 first:pt-0 last:pb-0">
+      <p className="text-[17px] font-semibold">{name}</p>
+      <p className="text-[15px] text-text-muted">{detail}</p>
+      {cardId ? <p className="mt-3 flex items-center gap-3 text-[15px] font-medium"><CardChip cardId={cardId} />Use {card} here</p> : null}
+    </li>
   );
 }

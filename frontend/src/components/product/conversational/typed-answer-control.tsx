@@ -58,20 +58,17 @@ function ChoiceCard({
   onChange: () => void;
   disabled?: boolean;
 }) {
-  const shapeClass = type === "radio" ? "rounded-full" : "rounded-sm";
-  /* token-lint-disable-next-line no-vendor-utilities -- peer focus ring is the accessible native-control state. */
-  const markerClasses = "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border-2 border-primary text-[11px] font-bold text-text-on-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50";
-
   return (
     <label
       className={cn(
-        "group flex min-h-[56px] cursor-pointer items-start gap-3 rounded-md border-2 px-4 py-3 transition-[background-color,border-color,transform] duration-180 ease-out motion-reduce:transition-none",
-        checked ? "border-primary bg-accent-2 shadow-1" : "border-border bg-surface hover:border-primary/60",
-        disabled ? "cursor-not-allowed opacity-50" : "",
+        "press flex min-h-[60px] gap-3 rounded-md border bg-surface px-4 py-3.5 transition-[background-color,border-color] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
+        checked ? "border-primary bg-accent-2" : "border-text-faint hover:border-primary",
+        option.description ? "items-start" : "items-center",
+        disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
       )}
     >
       <input
-        className="peer sr-only"
+        className={cn("size-[18px] shrink-0 accent-primary outline-none", option.description && "mt-0.5")}
         type={type}
         name={name}
         value={option.value}
@@ -79,19 +76,9 @@ function ChoiceCard({
         onChange={onChange}
         disabled={disabled}
       />
-      <span
-        aria-hidden="true"
-        className={cn(
-          markerClasses,
-          shapeClass,
-          checked ? "bg-primary" : "bg-surface",
-        )}
-      >
-        {checked ? "✓" : null}
-      </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-text">{option.label}</span>
-        {option.description ? <span className="mt-1 block text-xs leading-5 text-text-muted">{option.description}</span> : null}
+        <span className="block text-[16px] font-semibold leading-snug text-text">{option.label}</span>
+        {option.description ? <span className="mt-1 block text-[14px] leading-[1.5] text-text-muted">{option.description}</span> : null}
       </span>
     </label>
   );
@@ -109,7 +96,7 @@ function ListInput({ id, label, items, disabled, onChange }: { id: string; label
   const [text, setText] = useState(Array.isArray(items) ? items.join(", ") : "");
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-text">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-text">{label}</label>
       <Input
         id={id}
         type="text"
@@ -117,7 +104,6 @@ function ListInput({ id, label, items, disabled, onChange }: { id: string; label
         placeholder="Separate with commas"
         disabled={disabled}
         onChange={(event) => { setText(event.target.value); onChange(event.target.value.split(",").map((item) => item.trim()).filter(Boolean)); }}
-        className="h-12 rounded-none bg-surface text-base md:text-base"
       />
     </div>
   );
@@ -187,7 +173,7 @@ export function TypedAnswerControl({
           ))}
         </div>
         {control.maxSelections ? (
-          <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-text-muted">
+          <p className="text-[14px] text-text-muted">
             Choose up to {control.maxSelections}
           </p>
         ) : null}
@@ -222,7 +208,7 @@ export function TypedAnswerControl({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor={`${inputId}-adults`} className="mb-2 block text-xs font-medium uppercase tracking-[0.06em] text-text-muted">Adults</label>
+            <label htmlFor={`${inputId}-adults`} className="mb-1.5 block text-[15px] font-semibold text-text">Adults</label>
             <Input
               id={`${inputId}-adults`}
               type="number"
@@ -231,11 +217,10 @@ export function TypedAnswerControl({
               value={typeof party.adults === "number" ? party.adults : control.defaultAdults}
               onChange={(event) => onChange(updateStructured(value, "adults", Number(event.target.value) || 1))}
               disabled={disabled}
-              className="min-h-[48px] rounded-md bg-surface text-base"
             />
           </div>
           <div>
-            <label htmlFor={`${inputId}-children`} className="mb-2 block text-xs font-medium uppercase tracking-[0.06em] text-text-muted">Children’s ages</label>
+            <label htmlFor={`${inputId}-children`} className="mb-1.5 block text-[15px] font-semibold text-text">Children’s ages</label>
             <Input
               id={`${inputId}-children`}
               type="text"
@@ -244,7 +229,6 @@ export function TypedAnswerControl({
               value={children}
               onChange={(event) => onChange(updateStructured(value, "children_ages", event.target.value.split(",").map((item) => Number(item.trim())).filter((age) => Number.isInteger(age) && age >= 0)))}
               disabled={disabled}
-              className="min-h-[48px] rounded-md bg-surface text-base"
             />
           </div>
         </div>
@@ -295,11 +279,11 @@ export function TypedAnswerControl({
             disabled={disabled}
             {...descriptionProps}
           />
-          <output className="min-w-[5rem] text-right font-mono text-sm font-semibold tabular-nums text-primary" htmlFor={inputId}>
+          <output className="min-w-[5rem] text-right text-[16px] font-semibold tabular-nums text-text" htmlFor={inputId}>
             {sliderValue}{control.unit ? ` ${control.unit}` : ""}
           </output>
         </div>
-        <div className="flex justify-between gap-4 text-xs text-text-muted" aria-hidden="true">
+        <div className="flex justify-between gap-4 text-[14px] text-text-muted" aria-hidden="true">
           <span>{control.minLabel ?? control.min}</span>
           <span>{control.maxLabel ?? control.max}</span>
         </div>
@@ -320,7 +304,6 @@ export function TypedAnswerControl({
           onChange={(event) => onChange(event.target.value)}
           disabled={disabled}
           {...descriptionProps}
-          className="min-h-[48px] rounded-md bg-surface text-base"
         />
       </div>
     );
@@ -341,7 +324,7 @@ export function TypedAnswerControl({
           onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}
           disabled={disabled}
           {...descriptionProps}
-          className="min-h-[48px] max-w-[14rem] rounded-md bg-surface text-base"
+          className="max-w-[14rem] tabular-nums"
         />
         {control.unit ? <span className="text-sm text-text-muted">{control.unit}</span> : null}
       </div>
@@ -359,10 +342,10 @@ export function TypedAnswerControl({
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
         {...descriptionProps}
-        className="min-h-[112px] rounded-md bg-surface text-base"
+        className="min-h-[112px]"
       />
       {control.maxLength ? (
-        <p className="mt-2 text-right font-mono text-[10px] tabular-nums text-text-muted">
+        <p className="mt-2 text-right text-[14px] tabular-nums text-text-muted">
           {typeof value === "string" ? value.length : 0}/{control.maxLength}
         </p>
       ) : null}

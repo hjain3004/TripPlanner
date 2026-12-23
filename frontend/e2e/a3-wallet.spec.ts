@@ -171,7 +171,7 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toHaveCount(1);
     await expect(page.getByTestId("wallet-entry")).toContainText("Everyday card");
     await expect(page.getByTestId("wallet-entry")).toContainText("ends 1234");
-    await expect(page.getByTestId("wallet-projection-cards")).toContainText("hdfc-infinia");
+    await expect(page.getByTestId("wallet-projection-cards")).toContainText("HDFC Infinia Metal");
     await expect(page.getByTestId("wallet-projection-points")).toContainText(
       "hdfc-reward-points",
     );
@@ -192,7 +192,7 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toHaveCount(0);
     await expect(page.getByTestId("wallet-empty")).toBeVisible();
     await expect(page.getByTestId("wallet-projection-empty")).toBeVisible();
-    await expect(page.getByTestId("wallet-projection")).not.toContainText("hdfc-infinia");
+    await expect(page.getByTestId("wallet-projection")).not.toContainText("HDFC Infinia Metal");
   });
 
   test("a destructive removal can be declined", async ({ page }) => {

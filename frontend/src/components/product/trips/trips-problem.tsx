@@ -32,5 +32,5 @@ export function TripsProblem({ error, what, next, onRetry }: {
 }
 
 export function Notice({ children, testId }: { children: ReactNode; testId?: string }) {
-  return <div role="alert" data-testid={testId} className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px] text-text">{children}</div>;
+  return <div role="alert" data-testid={testId} className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">{children}</div>;
 }
