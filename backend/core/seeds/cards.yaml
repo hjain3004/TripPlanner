@@ -42,9 +42,10 @@
   name: Cashback
   annual_fee_minor: 99900          # ₹999 — VERIFY
   fee_currency: INR
-  forex_markup_bp: 375             # VERIFY
+  forex_markup_bp: 350             # SBI general terms, 14 December 2026
   forex_markup_tax_bp: 1800
-  base_earn: { points: 1, per_amount_minor: 10000, currency: INR }
+  # 0 because SBI pays nothing once a cap is used up; sbi-online and sbi-offline hold the rates.
+  base_earn: { points: 0, per_amount_minor: 10000, currency: INR }
   lounge_intl_visits_per_year: null
   provenance:
     source_type: manual_curation
@@ -57,7 +58,7 @@
   network: mastercard
   country: IN
   name: Emeralde Private Metal
-  annual_fee_minor: 1299900        # ₹12,999 — VERIFY
+  annual_fee_minor: 1249900        # ₹12,499 — ICICI card page, 22 December 2026
   fee_currency: INR
   forex_markup_bp: 200
   forex_markup_tax_bp: 1800

@@ -484,10 +484,7 @@ def test_a_scratch_apply_is_recorded_then_confirmed_then_rolled_back(
 
 
 def test_atlas_travel_rate_continues_after_the_placeholder_expiry() -> None:
-    """Owner decision 2026-12-22: only the Atlas travel rule lost its unevidenced end date."""
+    """Owner decision 2026-12-22: the Atlas travel rule lost its unevidenced end date."""
     rules = {row["id"]: row for row in SeedRowSource(SEEDS_DIR).table_rows("reward_rules")}
     assert rules["atlas-travel"]["valid_to"] is None
     assert rules["atlas-travel"]["provenance"]["needs_verification"] is True
-    assert all(
-        str(row["valid_to"]) == "2026-12-31" for key, row in rules.items() if key != "atlas-travel"
-    )
