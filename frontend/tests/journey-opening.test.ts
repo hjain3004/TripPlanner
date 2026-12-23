@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cover, openingAt, totalScreens } from "../src/components/journey/opening/opening-path";
+// @ts-expect-error -- a plain script without types
+import { cutsFor, pack } from "../scripts/import-film.mjs";
 import { OPENINGS, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
@@ -25,5 +27,20 @@ describe("journey opening", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z-]+$/);
     expect(importedCuts("paris").portrait.film.src).toBe("/journey/paris/film-portrait.bin");
+  });
+
+  it("packs a film the way the player reads it", () => {
+    const film: Buffer = pack([Buffer.from("ab"), Buffer.from("cde")]);
+    expect(film.toString("latin1", 0, 8)).toBe("TWFILM2\0");
+    expect([film.readUInt32LE(8), film.readUInt32LE(12), film.readUInt32LE(16)]).toEqual([2, 2, 3]);
+    expect(film.toString("latin1", 20)).toBe("abcde");
+  });
+
+  it("never enlarges a video, and keeps the tall cut inside it", () => {
+    expect(cutsFor(3840, 2160, 0.5)).toEqual({
+      full: { width: 2560, height: 1440 }, light: { width: 1440, height: 810 }, portrait: { width: 960, height: 1440, left: 800 },
+    });
+    expect(cutsFor(1280, 720, 1).full).toEqual({ width: 1280, height: 720 });
+    expect(cutsFor(1280, 720, 1).portrait).toEqual({ width: 480, height: 720, left: 800 });
   });
 });

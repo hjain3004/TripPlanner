@@ -43,7 +43,7 @@ export class OpeningScene {
     pins: HTMLButtonElement[],
     places: readonly { lat: number; lon: number }[],
     private readonly opening: Opening,
-    cut: OpeningCut,
+    private readonly cut: OpeningCut,
     private readonly events: Events,
     /** Off only for rendering tests on machines without a graphics card. */
     private readonly adaptive: boolean,
@@ -139,7 +139,7 @@ export class OpeningScene {
     this.film.seek(at.film, this.shown === this.target, dt);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND);
-    if (at.fall > 0.4) this.film.draw(cover(canvas.width / canvas.height, this.film.aspect, this.opening.focus));
+    if (at.fall > 0.4) this.film.draw(cover(canvas.width / canvas.height, this.film.aspect, this.cut.focus ?? this.opening.focus));
     if (at.fall < 1) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

@@ -3,7 +3,12 @@ import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
 
 /** One encoding of a film, with the still that stands in for it. The still is the film's first picture. */
-export type OpeningCut = { film: PictureFile; poster: string };
+export type OpeningCut = {
+  film: PictureFile;
+  poster: string;
+  /** Replaces the opening's own `focus`, for a cut that is already cropped around it. */
+  focus?: number;
+};
 
 /** Everything that differs between two destinations. A new one needs its film files and an entry in `OPENINGS`. */
 export type Opening = {
@@ -30,7 +35,7 @@ export function importedCuts(id: string): Record<FilmCutName, OpeningCut> {
     film: { src: `/journey/${id}/film-${name}.bin`, name: "TWFILM2" },
     poster: `/journey/${id}/poster-${name}.webp`,
   });
-  return { full: cut("full"), light: cut("light"), portrait: cut("portrait") };
+  return { full: cut("full"), light: cut("light"), portrait: { ...cut("portrait"), focus: 0.5 } };
 }
 
 export const OPENINGS: readonly Opening[] = [
