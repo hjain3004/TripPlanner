@@ -81,6 +81,11 @@ export const JAPAN_SHOT: JourneyShotConfig = {
 };
 
 export const LAKE = { lat: 35.505, lon: 138.76 };
+/** Where the globe starts: from Dubai to Japan. */
+export const ASIA = { lat: 19, lon: 98 };
+/** Tall windows show a narrow strip of the globe. Around `ASIA` that strip leaves out Japan. */
+export const TALL_WINDOW = "(max-aspect-ratio: 4/5)";
+export const japanHome = () => (window.matchMedia(TALL_WINDOW).matches ? { lat: 25, lon: 135 } : ASIA);
 export const PLACES = [
   { id: 'japan', name: 'Japan', sub: 'Lake Kawaguchiko, Mount Fuji and a tea room', lat: LAKE.lat, lon: LAKE.lon, live: true },
   { id: 'singapore', name: 'Singapore', sub: 'Coming next', lat: 1.283, lon: 103.86, live: false },

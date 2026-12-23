@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import styles from "../journey.module.css";
+import cards from "../fuji/fuji.module.css";
 import type { SingaporeScene } from "./sg-scene";
 import { GLOBE_START, OPENING_SCREENS, SHOT_SCREENS, TURN_SCREENS } from "./sg-timeline";
 
-const TOTAL = OPENING_SCREENS + SHOT_SCREENS;
+/** Scrolling after the camera stops, so the card can be read. */
+const REST = 0.5;
+const TOTAL = OPENING_SCREENS + SHOT_SCREENS + REST;
 const STILLS = [
   { src: "/journey/singapore/start.webp", alt: "Marina Bay in early sun: the Merlion, the ArtScience Museum and the three towers of Marina Bay Sands across the water." },
   { src: "/journey/singapore/end.webp", alt: "The raised walkway between the Supertrees at Gardens by the Bay, with ships on the sea behind." },
@@ -31,7 +35,7 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
   const cut = useFilmCut();
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
-  const [phase, setPhase] = useState<"globe" | "selected" | "moving">("globe");
+  const [phase, setPhase] = useState<"globe" | "selected" | "moving" | "arrived">("globe");
   const orbit = phase === "globe";
   const mode = reduced ? "quiet" : failed ? "still" : "shot";
 
@@ -84,7 +88,9 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
           onMove: (progress) => {
             if (cancelled) return;
             const screens = progress * SHOT_SCREENS + OPENING_SCREENS;
-            setPhase(progress === GLOBE_START ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected" : "moving");
+            setPhase(
+              progress === GLOBE_START ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected"
+                : progress > 1 - 0.15 / SHOT_SCREENS ? "arrived" : "moving");
           },
           onFail: fail,
         }, cut, !isHeld());
@@ -153,6 +159,11 @@ export function SingaporeShot({ header }: { header?: ReactNode }) {
                 ← Back to globe
               </button>
             )}
+            <div className={cards.plan} data-on={phase === "arrived"}>
+              <h2>Ready to plan Singapore?</h2>
+              <p>Add your dates and the cards you hold.</p>
+              <Link href="/plan?quick=1&to=SIN" className={styles.cta}>Plan my trip</Link>
+            </div>
           </>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element

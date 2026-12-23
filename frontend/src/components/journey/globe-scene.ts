@@ -1,4 +1,4 @@
-import { LAKE, PLACES } from "./stops";
+import { ASIA, LAKE, PLACES } from "./stops";
 import { GLOBE_FRAGMENT } from "./globe-shader";
 import { createShotProgram } from "./shot-program";
 import type { FilmCut } from "./shot-film";
@@ -10,8 +10,7 @@ const H_GLOBE = 8 * R;
 const LENS_FILM = 720 / 1668;
 /** A long lens at the start: the Earth fills the screen, only its curve shows in the corners, and Dubai to Japan fit. */
 const LENS_GLOBE = 0.0585;
-/** The idle globe sways around Asia, so there is always somewhere to fly to in view. */
-const HOME_LON = 98;
+/** The idle globe sways around its home, so there is always somewhere to fly to in view. */
 const SWAY = 7;
 
 /** Shares of the fall: down to the cloud tops, down into the closed bank, then the camera looks ahead. */
@@ -104,7 +103,7 @@ export function lens(q: number) {
 }
 
 export class GlobeScene {
-  private readonly orbit: Orbit = { lat: 19, lon: HOME_LON };
+  private readonly orbit: Orbit;
   private sway = 1;
   private readonly velocity: Orbit = { lat: 0, lon: 0 };
   private dragging: number | null = null;
@@ -133,7 +132,10 @@ export class GlobeScene {
     target: Orbit = LAKE,
     /** One for each pin, in the same order. */
     places: readonly Orbit[] = PLACES,
+    /** What the globe shows before the flight. The first still must show the same. */
+    private readonly home: Orbit = ASIA,
   ) {
+    this.orbit = { ...home };
     this.target = nAt(target.lat, target.lon);
     this.targetFrame = frameAt(this.target);
     this.positions = places.map((place) => nAt(place.lat, place.lon));
@@ -266,7 +268,7 @@ export class GlobeScene {
       this.velocity.lon *= damping;
       this.velocity.lat *= damping;
       if (performance.now() - this.lastInput > 2500) {
-        const off = ((((view.lon - HOME_LON + 180) % 360) + 360) % 360) - 180;
+        const off = ((((view.lon - this.home.lon + 180) % 360) + 360) % 360) - 180;
         const wanted = off > SWAY ? -1 : off < -SWAY ? 1 : Math.sign(this.sway) || 1;
         this.sway += (wanted - this.sway) * Math.min(1, dt * 0.8);
         view.lon += dt * 0.9 * this.sway * (1 - this.calm);

@@ -1,6 +1,7 @@
 import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene, clamp } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
+import { japanHome } from "../stops";
 import type { FilmCutName } from "../shot-film";
 import { FUJI_CUTS, FUJI_PLACES, framing, framingIn, fujiAt, inPicture, screensAtFall } from "./fuji-path";
 
@@ -56,7 +57,7 @@ export class FujiScene {
     this.canvas.setAttribute("aria-hidden", "true");
     gl.bindVertexArray(gl.createVertexArray());
     this.film = new PictureFilm(gl, FUJI_CUTS[cut], this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
-    this.globe = new GlobeScene(gl, overlay, globePins, GLOBE_OVERLAY_FRAGMENT);
+    this.globe = new GlobeScene(gl, overlay, globePins, GLOBE_OVERLAY_FRAGMENT, undefined, undefined, japanHome());
     this.globe.bindDrag(this.canvas, () => this.shown === 0);
     this.petalColour = getComputedStyle(overlay).getPropertyValue("--jr-petal");
     this.canvas.addEventListener("webglcontextlost", (event) => {

@@ -3,6 +3,7 @@ import { LIFE, TO_FAR, TO_LAKE } from "./shot-life";
 import { SHOT_FRAGMENT } from "./shot-shader";
 import { createShotProgram } from "./shot-program";
 import { GlobeScene } from "./globe-scene";
+import { japanHome } from "./stops";
 import { DOOR, LIVE_FROM, shotAt, GLOBE_START, globeAt } from "./shot-timeline";
 
 const MAX_WIDTH = 2560;
@@ -103,7 +104,7 @@ export class ShotScene {
     this.gl = gl;
     this.canvas.setAttribute("aria-hidden", "true");
     this.filmProgram = this.buildProgram();
-    this.globe = new GlobeScene(gl, overlay, pins);
+    this.globe = new GlobeScene(gl, overlay, pins, undefined, undefined, undefined, japanHome());
     this.globe.bindDrag(this.canvas, () => this.shown === GLOBE_START);
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     document.addEventListener("visibilitychange", this.resetSpeed);

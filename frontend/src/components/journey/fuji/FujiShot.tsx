@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
-import { PLACES } from "../stops";
+import { PLACES, TALL_WINDOW } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
 import styles from "./fuji.module.css";
@@ -139,8 +139,10 @@ export function FujiShot({ header }: { header?: ReactNode }) {
       style={{ "--screens": TOTAL_SCREENS + 1 } as CSSProperties} data-testid="journey-fuji" aria-labelledby="fuji-title"
     >
       <div className={shared.stage}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
-        <img className={shared.globePoster} src="/journey/globe/orbit.webp" alt="" fetchPriority="high" />
+        <picture>
+          <source media={TALL_WINDOW} srcSet="/journey/globe/orbit-japan.webp" />
+          <img className={shared.globePoster} src="/journey/globe/orbit.webp" alt="" fetchPriority="high" />
+        </picture>
         <div ref={hostRef} className={shared.canvas} data-live={live} data-orbit={!away} role="img" aria-label={away ? ALT : "A globe turned to Asia"} />
         <canvas ref={overlayRef} className={shared.route} aria-hidden="true" />
         <div ref={pinsRef} className={shared.pins} inert={!live || away} hidden={!live || away}>

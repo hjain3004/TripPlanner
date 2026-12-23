@@ -1,3 +1,4 @@
+import { pace } from "./scroll-pace";
 import { FLIGHT_TRAVEL, TRAVEL_PER_LENGTH } from "./shot-film";
 
 /** Distances on foot are in corridor lengths. The front door is at depth -0.3; the tea room still is at 0.6833. */
@@ -16,7 +17,9 @@ const TAKE_OFF = 0.7;
 const FLIGHT_LENGTH = FLIGHT_TRAVEL[FLIGHT_TRAVEL.length - 1] ?? 0;
 const FLIGHT = TAKE_OFF / 2 + FLIGHT_LENGTH / PACE;
 
-export const SHOT_SCREENS = FLIGHT + WALK;
+/** Between the front door and the tea room there is only dark timber, so that part takes a third less scrolling. */
+const PACED = pace(FLIGHT + WALK, [{ from: 6.2, to: 8.2, by: -0.65 }]);
+export const SHOT_SCREENS = PACED.length;
 
 /** Area under a smoothstep that rises over `width`. */
 const ramp = (x: number, width: number) => { const q = x / width; return width * (q ** 3 - q ** 4 / 2); };
@@ -25,7 +28,7 @@ export type ShotPosition = { part: "flight"; travel: number } | { part: "walk"; 
 
 /** Where the camera is for a given progress, 0 to 1. Soft start, soft stop, one even speed between them. */
 export function shotAt(progress: number): ShotPosition {
-  const s = Math.min(1, Math.max(0, progress)) * SHOT_SCREENS;
+  const s = PACED.at(Math.min(1, Math.max(0, progress)) * SHOT_SCREENS);
   if (s < FLIGHT) {
     const travel = PACE * (s < TAKE_OFF ? ramp(s, TAKE_OFF) : s - TAKE_OFF / 2);
     return { part: "flight", travel: Math.min(FLIGHT_LENGTH, travel) };

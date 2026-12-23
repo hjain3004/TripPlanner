@@ -18,7 +18,7 @@ import { attachScroll, type SectionScroll } from "./journey-scroll";
 import { CUE_WORLD, projectRoomPoint } from "./room-anchor";
 import { lockAt, throughLock } from "./room-lock";
 import { FILM_CUTS, PORTRAIT_UP_TO } from "./shot-film";
-import { PLACES, type JourneyShotConfig } from "./stops";
+import { PLACES, TALL_WINDOW, type JourneyShotConfig } from "./stops";
 import { GLOBE_START, OPENING_SCREENS, TURN_SCREENS, SHOT_SCREENS } from "./shot-timeline";
 import type { ShotScene } from "./shot-scene";
 import type { RoomScene } from "./room-scene";
@@ -45,7 +45,7 @@ const HOLD = 0.9;
 const FLIGHT_ONLY = OPENING_SCREENS + SHOT_SCREENS;
 const TOTAL = FLIGHT_ONLY + HOLD;
 /** The camera is all but still, and the tea room fills the view. */
-const TICKET_IN = 0.958;
+const TICKET_IN = 1 - 0.41 / SHOT_SCREENS;
 /** The tray and the bill are fetched as the flight leaves the lake, long before the doors open. */
 const ROOM_LOAD_AT = 0.04;
 
@@ -417,14 +417,11 @@ export function JourneyShot({ shot, header }: { shot: JourneyShotConfig; header?
       <div className={styles.stage}>
         {mode === "shot" ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
-            <img
-              ref={pictureRef}
-              className={styles.globePoster}
-              src="/journey/globe/orbit.webp"
-              alt=""
-              fetchPriority="high"
-            />
+            <picture>
+              <source media={TALL_WINDOW} srcSet="/journey/globe/orbit-japan.webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
+              <img ref={pictureRef} className={styles.globePoster} src="/journey/globe/orbit.webp" alt="" fetchPriority="high" />
+            </picture>
             <div ref={canvasRef} className={styles.canvas} data-live={live} data-orbit={orbit} />
             <canvas hidden={arrived} ref={overlayRef} className={styles.route} aria-hidden="true" />
             <div ref={room3dRef} className={styles.room3d} aria-hidden="true" />
