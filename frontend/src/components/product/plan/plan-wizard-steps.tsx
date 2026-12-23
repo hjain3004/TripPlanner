@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import {
+  CoffeeIcon, DramaIcon, FootprintsIcon, GemIcon, LandmarkIcon, PiggyBankIcon, ScaleIcon, TreesIcon, UtensilsIcon, ZapIcon, type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardChip } from "@/components/product/card-face";
 import { CityPicker } from "@/components/product/plan/city-picker";
 import type { PlanOptionsOut, UserWallet } from "@/lib/api";
 import { addDays, formatDay, nightsBetween, today } from "@/lib/plan/dates";
@@ -23,11 +27,11 @@ export type SavedWallet =
   | { state: "error"; retry: () => void }
   | { state: "ready"; wallet: UserWallet };
 
-const FIELD = "h-12 rounded-none bg-surface text-base md:text-base";
-const LABEL = "mb-1.5 block text-[13px] font-semibold text-text";
+const FIELD = "tabular-nums";
+const LABEL = "mb-1.5 block text-[15px] font-semibold text-text";
 
 function FieldError({ id, children }: { id: string; children?: string }) {
-  return children ? <p id={id} role="alert" className="mt-1.5 text-[13px] text-danger">{children}</p> : null;
+  return children ? <p id={id} role="alert" className="mt-1.5 text-[14px] font-medium text-danger">{children}</p> : null;
 }
 
 export function StepTripBasics({ wizard, update, options, errors }: {
@@ -61,7 +65,7 @@ export function StepTripBasics({ wizard, update, options, errors }: {
             className={FIELD}
           />
           {errors.endDate ? <FieldError id="end-date-note">{errors.endDate}</FieldError> : (
-            <p id="end-date-note" className="mt-1.5 text-[13px] text-text-muted">
+            <p id="end-date-note" className="mt-1.5 text-[14px] text-text-muted">
               {nights !== null && nights > 0 ? `${nights} nights` : `${options.min_nights} to ${options.max_nights} nights`}
             </p>
           )}
@@ -75,6 +79,10 @@ export function StepTripBasics({ wizard, update, options, errors }: {
     </div>
   );
 }
+
+const CHOICE = "relative flex cursor-pointer items-center rounded-lg border transition-[background-color,border-color,box-shadow] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-primary";
+const CHOSEN = "border-primary bg-accent-2 shadow-[inset_0_0_0_1px_var(--color-primary)]";
+const UNCHOSEN = "border-text-faint bg-surface hover:border-primary";
 
 const count = (value: number) => value.toLocaleString("en-IN");
 const cardName = (options: PlanOptionsOut, id: string) => options.cards.find((card) => card.card_id === id)?.display_name ?? "A card we no longer list";
@@ -98,7 +106,7 @@ export function StepWallet({ wizard, update, options, saved }: {
     if (saved.state === "loading") return <div role="status" aria-label="Loading your wallet"><Skeleton className="h-24 w-full" /></div>;
     if (saved.state === "error") {
       return (
-        <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4 text-text">
+        <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-text">
           <p>We couldn&rsquo;t load your wallet, so this plan would leave your cards out.</p>
           <Button className="mt-4 min-h-11" variant="outline" onClick={saved.retry}>Try again</Button>
         </div>
@@ -107,7 +115,7 @@ export function StepWallet({ wizard, update, options, saved }: {
     return (
       <div className="space-y-4">
         <p className="text-[15px] text-text-muted">We&rsquo;ll use the wallet saved in your account.</p>
-        <div className="border-2 border-border bg-surface p-5">
+        <div className="rounded-lg bg-accent-2 p-5">
           <WalletSummary cards={saved.wallet.card_ids ?? []} points={saved.wallet.points_balances ?? {}} options={options} />
         </div>
         <Link href="/wallet" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline underline-offset-4">Change your wallet</Link>
@@ -125,12 +133,13 @@ export function StepWallet({ wizard, update, options, saved }: {
     <div className="space-y-8">
       <fieldset>
         <legend className={LABEL}>Cards you hold</legend>
-        <p className="mb-3 text-[13px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
+        <p className="mb-4 text-[15px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {options.cards.map((card) => (
-            <label key={card.card_id} className={cn("flex min-h-14 cursor-pointer items-center gap-3 border-2 px-4 py-2 focus-within:border-primary", wizard.cardIds.includes(card.card_id) ? "border-primary bg-accent-2" : "border-border bg-surface")}>
-              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={wizard.cardIds.includes(card.card_id)} onChange={() => toggle(card.card_id)} />
-              <span><span className="block text-[15px] font-semibold text-text">{card.display_name}</span><span className="block text-[13px] text-text-muted">{card.issuer}</span></span>
+            <label key={card.card_id} className={cn(CHOICE, "min-h-[68px] gap-3.5 px-4 py-3", wizard.cardIds.includes(card.card_id) ? CHOSEN : UNCHOSEN)}>
+              <input type="checkbox" className="order-last ml-auto size-5 shrink-0 accent-primary" checked={wizard.cardIds.includes(card.card_id)} onChange={() => toggle(card.card_id)} />
+              <CardChip cardId={card.card_id} />
+              <span className="min-w-0"><span className="block text-[16px] font-semibold leading-snug text-text">{card.display_name}</span><span className="block text-[14px] text-text-muted">{card.issuer}</span></span>
             </label>
           ))}
         </div>
@@ -138,11 +147,11 @@ export function StepWallet({ wizard, update, options, saved }: {
       {options.points_programs.length > 0 ? (
         <fieldset>
           <legend className={LABEL}>Points you have</legend>
-          <p className="mb-3 text-[13px] text-text-muted">Leave a box empty if you have none or don&rsquo;t know.</p>
+          <p className="mb-4 text-[15px] text-text-muted">Leave a box empty if you have none or don&rsquo;t know.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {options.points_programs.map((program) => (
               <div key={program.program_id}>
-                <label htmlFor={`points-${program.program_id}`} className="mb-1 block text-[13px] text-text">{program.display_name}</label>
+                <label htmlFor={`points-${program.program_id}`} className="mb-1 block text-[15px] font-medium text-text">{program.display_name}</label>
                 <Input id={`points-${program.program_id}`} inputMode="numeric" value={wizard.pointsBalances[program.program_id] ? count(wizard.pointsBalances[program.program_id] ?? 0) : ""} onChange={(event) => setPoints(program.program_id, event.target.value)} className={FIELD} />
               </div>
             ))}
@@ -153,21 +162,23 @@ export function StepWallet({ wizard, update, options, saved }: {
   );
 }
 
-const STYLES = [["budget", "Keep it cheap"], ["balanced", "Balanced"], ["luxury", "Treat ourselves"]] as const;
-const PACES = [["relaxed", "Relaxed"], ["moderate", "Steady"], ["packed", "Packed"]] as const;
-const INTERESTS = [["food", "Food"], ["culture", "Culture"], ["nature", "Nature"], ["landmark", "Famous sights"]] as const;
+type Choice = readonly [value: string, label: string, icon: LucideIcon];
+const STYLES: readonly Choice[] = [["budget", "Keep it cheap", PiggyBankIcon], ["balanced", "Balanced", ScaleIcon], ["luxury", "Treat ourselves", GemIcon]];
+const PACES: readonly Choice[] = [["relaxed", "Relaxed", CoffeeIcon], ["moderate", "Steady", FootprintsIcon], ["packed", "Packed", ZapIcon]];
+const INTERESTS: readonly Choice[] = [["food", "Food", UtensilsIcon], ["culture", "Culture", DramaIcon], ["nature", "Nature", TreesIcon], ["landmark", "Famous sights", LandmarkIcon]];
 
 function Choices({ legend, name, type, options, selected, onPick }: {
-  legend: string; name: string; type: "radio" | "checkbox"; options: ReadonlyArray<readonly [string, string]>;
+  legend: string; name: string; type: "radio" | "checkbox"; options: readonly Choice[];
   selected: (value: string) => boolean; onPick: (value: string) => void;
 }) {
   return (
     <fieldset>
       <legend className={LABEL}>{legend}</legend>
-      <div className="flex flex-wrap gap-3">
-        {options.map(([value, label]) => (
-          <label key={value} className={cn("flex min-h-12 cursor-pointer items-center gap-2.5 border-2 px-4 text-[15px] font-medium text-text focus-within:border-primary", selected(value) ? "border-primary bg-accent-2" : "border-border bg-surface")}>
-            <input type={type} name={name} value={value} checked={selected(value)} onChange={() => onPick(value)} className="size-4 accent-primary" />
+      <div className={cn("grid gap-3", options.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+        {options.map(([value, label, Icon]) => (
+          <label key={value} className={cn(CHOICE, "min-h-[104px] flex-col justify-center gap-2.5 px-2 py-4 text-center text-[15px] font-semibold leading-tight text-text", selected(value) ? CHOSEN : UNCHOSEN)}>
+            <input type={type} name={name} value={value} checked={selected(value)} onChange={() => onPick(value)} className="absolute right-2.5 top-2.5 size-4 accent-primary" />
+            <Icon aria-hidden="true" className={cn("size-7 stroke-[1.6]", selected(value) ? "text-primary" : "text-text-muted")} />
             {label}
           </label>
         ))}
@@ -178,7 +189,7 @@ function Choices({ legend, name, type, options, selected, onPick }: {
 
 export function StepPreferences({ wizard, update }: { wizard: WizardData; update: Update }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       <Choices legend="Spending" name="budget-style" type="radio" options={STYLES} selected={(value) => wizard.budgetStyle === value} onPick={(value) => update({ budgetStyle: value as WizardData["budgetStyle"] })} />
       <Choices legend="Pace" name="pace" type="radio" options={PACES} selected={(value) => wizard.pace === value} onPick={(value) => update({ pace: value as WizardData["pace"] })} />
       <Choices legend="What you enjoy (pick any)" name="interests" type="checkbox" options={INTERESTS} selected={(value) => wizard.interests.includes(value)} onPick={(value) => update({ interests: wizard.interests.includes(value) ? wizard.interests.filter((item) => item !== value) : [...wizard.interests, value] })} />
@@ -190,15 +201,15 @@ function ReviewRow({ label, onEdit, children }: { label: string; onEdit: () => v
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-4 last:border-b-0">
       <div className="min-w-0">
-        <dt className="text-[13px] text-text-muted">{label}</dt>
-        <dd className="mt-1 text-[15px] text-text">{children}</dd>
+        <dt className="text-[14px] text-text-muted">{label}</dt>
+        <dd className="mt-1 text-[16px] leading-relaxed text-text">{children}</dd>
       </div>
       <button type="button" onClick={onEdit} aria-label={`Change ${label.toLowerCase()}`} className="min-h-11 shrink-0 px-2 text-[14px] font-semibold text-primary underline underline-offset-4">Change</button>
     </div>
   );
 }
 
-const labelOf = (options: ReadonlyArray<readonly [string, string]>, value: string) => options.find(([key]) => key === value)?.[1] ?? value;
+const labelOf = (options: readonly Choice[], value: string) => options.find(([key]) => key === value)?.[1] ?? value;
 
 export function StepReview({ wizard, options, saved, questions, goTo }: {
   wizard: WizardData; options: PlanOptionsOut; saved: SavedWallet | null; questions: string[]; goTo: (step: number) => void;
@@ -209,12 +220,12 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
   return (
     <div className="space-y-6">
       {questions.length > 0 ? (
-        <div role="alert" className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px] text-text">
+        <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">
           <p className="font-semibold">We need these before we can plan:</p>
           <ul className="mt-2 list-inside list-disc space-y-1">{questions.map((question) => <li key={question}>{question}</li>)}</ul>
         </div>
       ) : null}
-      <dl className="border-2 border-border bg-surface px-5">
+      <dl className="rounded-lg border border-border bg-surface px-5">
         <ReviewRow label="Trip" onEdit={() => goTo(1)}>
           <span className="block font-semibold">{placeName(options.origins, wizard.origin)} to {destination?.name ?? wizard.destination}</span>
           {formatDay(wizard.startDate)} to {formatDay(wizard.endDate, true)}{nights ? `, ${nights} nights` : ""}, {wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`}
@@ -227,9 +238,9 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
         </ReviewRow>
       </dl>
       {destination && !destination.prices_available ? (
-        <p className="border-2 border-warning bg-accent-2 px-5 py-4 text-[15px] text-text">We have places to visit in {destination.name}, but no prices yet. Your plan will have an itinerary without a budget.</p>
+        <p className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">We have places to visit in {destination.name}, but no prices yet. Your plan will have an itinerary without a budget.</p>
       ) : null}
-      <p className="text-[13px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
+      <p className="text-[14px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
     </div>
   );
 }

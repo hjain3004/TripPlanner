@@ -10,6 +10,7 @@ import { ResultsView } from "@/components/product/plan/plan-results";
 import { PlanStart } from "@/components/product/plan/plan-start";
 import { PlanStopped, type StoppedAction } from "@/components/product/plan/plan-stopped";
 import { QuickForm } from "@/components/product/plan/quick-form";
+import { TripSoFar } from "@/components/product/plan/trip-so-far";
 import { failureFrom } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
@@ -30,6 +31,13 @@ export function PlanScreen() {
 
   const session = params.get("session");
   const job = params.get("job");
+  // `&to=SIN` opens the quick form with that city filled in; the form still checks it against the server's list.
+  const to = /^[A-Z]{3}$/.test(params.get("to") ?? "") ? params.get("to") : null;
+  const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  if (to && to !== filledFrom) {
+    setFilledFrom(to);
+    setWizard((current) => ({ ...current, destination: to }));
+  }
   const source: PlanSource | null = session ? { kind: "session", id: session } : job ? { kind: "job", id: job } : null;
 
   if (source) {
@@ -46,11 +54,11 @@ export function PlanScreen() {
   if (status === "loading") {
     return <PlanFrame><div role="status" aria-label="Checking your account" className="space-y-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-40 w-full" /></div></PlanFrame>;
   }
-  if (status === "signed-in" && params.get("quick") === null) return <PlanFrame><PlanStart headingRef={headingRef} /></PlanFrame>;
+  if (status === "signed-in" && params.get("quick") === null) return <PlanStart headingRef={headingRef} />;
   return (
-    <PlanFrame>
+    <PlanFrame place={wizard.destination} aside={<TripSoFar wizard={wizard} />}>
       {status === "unavailable" ? (
-        <div role="alert" className="mb-8 border-2 border-warning bg-accent-2 px-5 py-4 text-[15px]">
+        <div role="alert" className="mb-8 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
           <p>We couldn&rsquo;t check whether you&rsquo;re signed in, so your saved wallet isn&rsquo;t used here.</p>
           <Button variant="outline" className="mt-3 min-h-11" onClick={retry}>Try again</Button>
         </div>
@@ -111,5 +119,5 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
       </PlanFrame>
     );
   }
-  return <PlanFrame><PollingView jobStatus={plan.data ?? null} headingRef={headingRef} destination={destination || "_generic"} planId={source.id} /></PlanFrame>;
+  return <PlanFrame place={destination}><PollingView jobStatus={plan.data ?? null} headingRef={headingRef} destination={destination || "_generic"} planId={source.id} /></PlanFrame>;
 }
