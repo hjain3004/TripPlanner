@@ -9,13 +9,12 @@ import { signInHref } from "@/lib/auth/safe-next";
 import { useSession, useSignOut } from "@/lib/auth/use-session";
 import { cn } from "@/lib/utils";
 
-/** The dark bar runs straight into the cover below it. The lamp-amber line marks where you are. */
+/** The dark bar runs straight into the cover below it. The lamp-amber line marks where you are.
+ * Only pages that exist are listed: every page prefetches these links. */
 const DESTINATIONS = [
   { href: "/plan", label: "Plan a trip" },
   { href: "/trips", label: "Your trips" },
   { href: "/wallet", label: "Your wallet" },
-  { href: "/advisor", label: "Card advisor" },
-  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -62,7 +61,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-[18px] max-[960px]:hidden">
           {signedIn ? (
             <>
-              <Link href="/account" className="inline-flex min-h-11 items-center text-on-deep-muted transition-colors hover:text-on-deep">Account</Link>
+              <Link href="/profile" className="inline-flex min-h-11 items-center text-on-deep-muted transition-colors hover:text-on-deep">Preferences</Link>
               <button type="button" className="min-h-11 cursor-pointer text-on-deep-muted transition-colors hover:text-on-deep" disabled={signOut.isPending} onClick={leave}>
                 Sign out
               </button>
@@ -90,7 +89,7 @@ export function SiteHeader() {
               ))}
               {signedIn ? (
                 <>
-                  <Link href="/account" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Account</Link>
+                  <Link href="/profile" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Preferences</Link>
                   <button type="button" className="min-h-12 text-left" disabled={signOut.isPending} onClick={leave}>Sign out</button>
                 </>
               ) : (

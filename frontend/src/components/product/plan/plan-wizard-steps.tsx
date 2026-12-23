@@ -81,7 +81,7 @@ export function StepTripBasics({ wizard, update, options, errors }: {
 }
 
 const CHOICE = "relative flex cursor-pointer items-center rounded-lg border transition-[background-color,border-color,box-shadow] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-primary";
-const CHOSEN = "border-primary bg-accent-2 shadow-[inset_0_0_0_1px_var(--color-primary)]";
+const CHOSEN = "border-primary bg-accent-2 ring-1 ring-inset ring-primary";
 const UNCHOSEN = "border-text-faint bg-surface hover:border-primary";
 
 const count = (value: number) => value.toLocaleString("en-IN");

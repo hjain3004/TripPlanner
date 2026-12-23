@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SplitFrame } from "@/components/product/app-frame";
 import { SignInForm } from "@/components/product/auth/sign-in-form";
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
   description: "Sign in or create an account to keep your cards, points balances and trips.",
 };
 
-export default function SignInPage() {
+/** Per request, for the reason given in app/plan/page.tsx: `?mode=` switches between the two forms. */
+export default async function SignInPage() {
+  await connection();
   return (
     <SplitFrame view={coverFor(null, "bay")}>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>

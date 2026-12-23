@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PlanScreen } from "@/components/product/plan/plan-screen";
 
@@ -7,6 +8,11 @@ export const metadata: Metadata = {
   description: "A day-by-day plan, what it costs, and which of your cards to use.",
 };
 
-export default function PlanPage() {
+/**
+ * Rendered per request on purpose. Next keeps a prefetched copy of a static page and, when only the
+ * `?…` part changes, leaves the old address on screen: a finished quick form never reached its plan.
+ */
+export default async function PlanPage() {
+  await connection();
   return <Suspense><PlanScreen /></Suspense>;
 }
