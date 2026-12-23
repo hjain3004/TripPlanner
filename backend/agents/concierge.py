@@ -31,17 +31,15 @@ from core.awards import (
     REFERENCE_PARTNER_CHARTS,
     DealFinderRequest,
     DealFinderResult,
+    PointsTransferAnswer,
+    PointsTransferOption,
     RankedPointDeal,
     build_award_booking_roadmap,
+    evaluate_points_transfer,
     find_best_point_deals,
     reverse_engineer_award_claim,
 )
 from core.awards.contracts import CabinClass
-from core.awards.points_transfer import (
-    PointsTransferAnswer,
-    PointsTransferOption,
-    evaluate_points_transfer,
-)
 from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
