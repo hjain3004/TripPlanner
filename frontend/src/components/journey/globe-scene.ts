@@ -61,10 +61,6 @@ export function slerp(a: V3, b: V3, t: number): V3 {
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
-const nP = nAt(LAKE.lat, LAKE.lon);
-const fP = frameAt(nP);
-const positions = PLACES.map((place) => nAt(place.lat, place.lon));
-
 type Orbit = { lat: number; lon: number };
 type Camera = { n: V3; h: number };
 
@@ -116,6 +112,9 @@ export class GlobeScene {
   private readonly labelColor: string;
   private readonly labelFont: string;
   private readonly aerialTexture: WebGLTexture;
+  private readonly target: V3;
+  private readonly targetFrame: ReturnType<typeof frameAt>;
+  private readonly positions: V3[];
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -123,7 +122,14 @@ export class GlobeScene {
     private readonly pins: HTMLButtonElement[],
     /** `GLOBE_OVERLAY_FRAGMENT` draws only the globe and clouds, to go over another scene. */
     fragment = GLOBE_FRAGMENT,
+    /** Where the camera comes down. */
+    target: Orbit = LAKE,
+    /** One for each pin, in the same order. */
+    places: readonly Orbit[] = PLACES,
   ) {
+    this.target = nAt(target.lat, target.lon);
+    this.targetFrame = frameAt(this.target);
+    this.positions = places.map((place) => nAt(place.lat, place.lon));
     const style = getComputedStyle(overlay);
     this.routeColor = style.getPropertyValue("--jr-track");
     this.labelColor = style.getPropertyValue("--jr-paper");
@@ -260,7 +266,7 @@ export class GlobeScene {
       }
     }
     gl.useProgram(this.program);
-    const n = slerp(nAt(view.lat, view.lon), nP, ease(turn));
+    const n = slerp(nAt(view.lat, view.lon), this.target, ease(turn));
     const cam = { n, h: altitude(q) };
     const fr = frameAt(n);
     const asp = w / h;
@@ -278,8 +284,8 @@ export class GlobeScene {
     gl.uniform3fv(this.at("uF"), fr.f);
     gl.uniform3fv(this.at("uU"), fr.up);
     gl.uniform3fv(this.at("uR"), fr.r);
-    gl.uniform3fv(this.at("uEP"), fP.east);
-    gl.uniform3fv(this.at("uNorthP"), fP.north);
+    gl.uniform3fv(this.at("uEP"), this.targetFrame.east);
+    gl.uniform3fv(this.at("uNorthP"), this.targetFrame.north);
     gl.uniform1fv(this.at("uAlt"), LAYERS);
     gl.uniform1f(this.at("uDeck"), ease(clamp(Math.log(3600 / cam.h) / Math.log(3600 / 560))));
     gl.uniform3fv(this.at("uSun"), nrm(add(cam.n, add(fr.up, fr.r, -0.4), 0.55)));
@@ -290,7 +296,7 @@ export class GlobeScene {
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.clearRect(0, 0, w, h);
     if (q >= 0.1) return;
-    positions.forEach((pos, i) => {
+    this.positions.forEach((pos, i) => {
       const el = this.pins[i];
       if (!el) return;
       const point = project(mul(pos, R), cam, fr, T, asp, width, height);
@@ -303,7 +309,7 @@ export class GlobeScene {
       const k = ov.width / width;
       octx.scale(k, k);
       const a = nAt(DELHI.lat, DELHI.lon),
-        b = nP;
+        b = this.target;
       const prog = ease(clamp(turn * 1.4));
       octx.lineWidth = 2.5;
       octx.lineCap = "round";
