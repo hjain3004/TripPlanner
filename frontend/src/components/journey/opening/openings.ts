@@ -62,7 +62,7 @@ export const OPENINGS: readonly Opening[] = [
       title: "Plan Singapore with your own cards",
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
-      href: "/plan",
+      href: "/plan?quick=1&to=SIN",
     },
   },
   // These three wait for their films. Once one is imported: `cuts: importedCuts("<id>")`, and describe the film in `alt`.
@@ -80,7 +80,7 @@ export const OPENINGS: readonly Opening[] = [
       title: "Plan New York with your own cards",
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
-      href: "/plan",
+      href: "/plan?quick=1&to=NYC",
     },
   },
   {
@@ -97,7 +97,7 @@ export const OPENINGS: readonly Opening[] = [
       title: "Plan London with your own cards",
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
-      href: "/plan",
+      href: "/plan?quick=1&to=LON",
     },
   },
   {

@@ -14,6 +14,7 @@ import { failureFrom, unwrap } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
+import { linkedDestination } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
 import type { WizardData } from "@/lib/wizard/types";
@@ -25,6 +26,8 @@ interface QuickFormProps {
   onChange: (next: WizardData) => void;
   /** What planning asked for last time, if it came back with questions. */
   questions: string[];
+  /** The destination the address asked for, as written there. */
+  asked: string | null;
   onStarted: (jobId: string) => void;
 }
 
@@ -41,6 +44,15 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 
 export function QuickForm(props: QuickFormProps) {
   const options = usePlanOptions();
+  const { wizard, onChange, asked } = props;
+  const filled = useRef(false);
+  // Once only, so that a visitor who clears the box is not overruled.
+  useEffect(() => {
+    if (!options.data || filled.current) return;
+    filled.current = true;
+    const destination = linkedDestination(options.data.destinations, asked);
+    if (destination && !wizard.destination) onChange({ ...wizard, destination });
+  }, [asked, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
   }
@@ -55,7 +67,7 @@ export function QuickForm(props: QuickFormProps) {
   return <Steps {...props} options={options.data} />;
 }
 
-function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormProps & { options: PlanOptionsOut }) {
+function Steps({ wizard, onChange, questions, onStarted, options }: Omit<QuickFormProps, "asked"> & { options: PlanOptionsOut }) {
   const { status } = useSession();
   const saved = useSavedWallet(status === "signed-in");
   const [step, setStep] = useState(questions.length > 0 ? STEPS.length : 1);

@@ -43,6 +43,21 @@ test.describe("Quick form", () => {
     await expect(page.getByText("We don’t cover Tokyo yet.")).toBeVisible();
   });
 
+  test("a link can fill in the destination, which stays the visitor's to change", async ({ page }) => {
+    await page.goto(`${PLAN_URL}&to=SIN`);
+    await expect(page.locator("#destination")).toHaveValue("Singapore (SIN)");
+    await page.fill("#destination", "");
+    await expect(page.locator("#destination")).toHaveValue("");
+    await page.fill("#destination", "London");
+    await page.locator("#origin").focus();
+    await expect(page.locator("#destination")).toHaveValue("London (LON)");
+    for (const unusable of ["PAR", "SFO", "%3Cscript%3E"]) {
+      await page.goto(`${PLAN_URL}&to=${unusable}`);
+      await expect(page.locator("#origin")).toBeVisible();
+      await expect(page.locator("#destination")).toHaveValue("");
+    }
+  });
+
   test("a city can be picked with the keyboard alone", async ({ page }) => {
     await page.goto(PLAN_URL);
     await page.locator("#destination").focus();

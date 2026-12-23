@@ -11,6 +11,12 @@ export function exactPlace(options: PlaceOption[], text: string): PlaceOption | 
   ) ?? null;
 }
 
+/** The destination a link such as `/plan?quick=1&to=SIN` asks for, if planning can use it. Anything else is ignored. */
+export function linkedDestination(destinations: PlaceOption[], asked: string | null): string {
+  const place = exactPlace(destinations, asked ?? "");
+  return place?.available ? place.code : "";
+}
+
 export function matchingPlaces(options: PlaceOption[], text: string): PlaceOption[] {
   const wanted = clean(text);
   if (!wanted) return options;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlaceOption } from "@/lib/api";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
 import { formatMoney } from "@/lib/plan/money";
-import { exactPlace, matchingPlaces } from "@/lib/plan/places";
+import { exactPlace, linkedDestination, matchingPlaces } from "@/lib/plan/places";
 import { basicsErrors } from "@/lib/wizard/validate";
 
 const place = (code: string, name: string, airports: string[] = [], available = true): PlaceOption =>
@@ -20,6 +20,16 @@ describe("choosing a place", () => {
     expect(exactPlace(limits.destinations, "lhr")?.code).toBe("LON");
     expect(exactPlace(limits.destinations, "sing")).toBeNull();
     expect(matchingPlaces(limits.destinations, "sing").map((p) => p.code)).toEqual(["SIN"]);
+  });
+});
+
+describe("a destination in the link", () => {
+  it("fills in a place planning can use", () => {
+    expect(linkedDestination(limits.destinations, "SIN")).toBe("SIN");
+    expect(linkedDestination(limits.destinations, "london")).toBe("LON");
+  });
+  it.each([null, "", "  ", "PAR", "SFO", "sing", "DEL", "<script>", "SIN&job=1"])("ignores %j", (asked) => {
+    expect(linkedDestination(limits.destinations, asked)).toBe("");
   });
 });
 
