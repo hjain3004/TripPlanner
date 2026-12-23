@@ -27,11 +27,10 @@
 .card.card h2 { margin-right: 0; text-wrap: balance; }
 
 /* The globe with many places: a short list under the words. */
-.list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; pointer-events: auto; width: fit-content; }
+.list { composes: placeList from "../../../themes/journey.module.css"; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; pointer-events: auto; width: fit-content; }
 /* Four classes, to win over the narrow column that keeps the words off a single place. */
 .wide.wide.wide.wide { max-width: min(640px, calc(100vw - 40px)); }
 .list a, .list button {
-  border-radius: var(--jr-control-radius);
   display: block;
   min-height: 44px;
   box-sizing: border-box;
@@ -51,6 +50,7 @@
 .list a:hover, .list button:hover { background: var(--jr-accent); color: var(--jr-button-text); }
 .list a:focus-visible, .list button:focus-visible { outline: 3px solid var(--jr-paper); outline-offset: 3px; }
 /* The lake is a page of its own, so its pin is a link. It stands on the same spot as Mount Fuji, with its name above. */
+.manyPins { composes: placePins from "../../../themes/journey.module.css"; }
 .manyPins a {
   position: absolute;
   top: -20px;
@@ -62,7 +62,6 @@
 }
 .manyPins a[hidden] { display: none; }
 .manyPins a span {
-  border-radius: var(--jr-control-radius);
   position: absolute;
   left: 35px;
   bottom: 32px;

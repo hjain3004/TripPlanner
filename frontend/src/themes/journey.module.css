@@ -38,5 +38,5 @@
   --jr-block-shade: #a99f90;
 }
 
-.control, .pins button span { border-radius: var(--jr-control-radius); }
+.control, .pins button span, .placeList a, .placeList button, .placePins a span { border-radius: var(--jr-control-radius); }
 .dot, .pins button::before { border-radius: var(--radius-full); }

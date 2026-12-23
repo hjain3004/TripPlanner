@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { lastPicture, releaseLastPicture } from "@/components/journey/opening/last-picture";
 import { arrivalFrom } from "@/components/journey/opening/openings";
 import { useFilmCut } from "@/components/journey/use-journey-mode";
-import styles from "./plan-arrival.module.css";
+import styles from "@/themes/plan-arrival.module.css";
 
 /**
  * `/plan?...&from=singapore-sunrise`: the film's last picture stays behind the form, so the flight seems to end in the planner.
