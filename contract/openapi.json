@@ -4808,7 +4808,8 @@
               "award_roadmap",
               "reverse_engineer",
               "hotel_arbitrage",
-              "find_deals"
+              "find_deals",
+              "points_transfer"
             ],
             "title": "Intent Kind"
           },
