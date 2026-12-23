@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PlanArrival } from "@/components/product/plan/plan-arrival";
 import { PlanScreen } from "@/components/product/plan/plan-screen";
 
 export const metadata: Metadata = {
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function PlanPage() {
-  return <Suspense><PlanScreen /></Suspense>;
+  return <Suspense><PlanArrival /><PlanScreen /></Suspense>;
 }

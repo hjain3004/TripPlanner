@@ -4,7 +4,7 @@
  *
  *   node scripts/import-film.mjs ~/Downloads/clip.mov paris
  *
- * Writes film-full, film-light and film-portrait (.bin) and poster-* (.webp) to public/journey/<id>/, then prints
+ * Writes film-full, film-light and film-portrait (.bin), and poster-* and last-* (.webp), to public/journey/<id>/, then prints
  * the entry for src/components/journey/opening/openings.ts. The files stay out of git. Needs ffmpeg.
  *
  *   --from 2 --to 14     use only this part, in seconds
@@ -102,7 +102,7 @@ async function main() {
   if (full.width < 1920) console.warn(`Warning: only ${full.width} x ${full.height} is left after cropping. It will look soft on large screens.`);
 
   const folder = join(dirname(fileURLToPath(import.meta.url)), "../public/journey", id);
-  const files = Object.keys(cuts).flatMap((cut) => [`film-${cut}.bin`, `poster-${cut}.webp`]);
+  const files = Object.keys(cuts).flatMap((cut) => [`film-${cut}.bin`, `poster-${cut}.webp`, `last-${cut}.webp`]);
   // Folders of the older openings hold other files, so an existing folder is never taken over by accident.
   if (existsSync(folder) && !(values.replace && existsSync(join(folder, "film-full.bin")))) throw new Error(`${folder} already exists. Pick another id${existsSync(join(folder, "film-full.bin")) ? ", or add --replace" : ""}.`);
 
@@ -156,8 +156,9 @@ async function main() {
     for (const name of Object.keys(cuts)) {
       const pictures = values.reverse ? films[name].reverse() : films[name];
       const poster = await picture(values.reverse ? edges[1] : edges[0], name).webp({ quality: 86 }).toBuffer();
+      const last = await picture(values.reverse ? edges[0] : edges[1], name).webp({ quality: 86 }).toBuffer();
       const film = pack(pictures);
-      for (const [file, data] of [[`film-${name}.bin`, film], [`poster-${name}.webp`, poster]]) {
+      for (const [file, data] of [[`film-${name}.bin`, film], [`poster-${name}.webp`, poster], [`last-${name}.webp`, last]]) {
         await writeFile(join(folder, `${file}.new`), data);
         written.push(file);
       }

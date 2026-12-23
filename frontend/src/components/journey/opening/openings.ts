@@ -7,6 +7,8 @@ import { ASIA, JAPAN_SHOT, LAKE } from "../stops";
 export type OpeningCut = {
   film: PictureFile;
   poster: string;
+  /** The film's last picture. It stays behind the planner when the card leads there with `&from=<id>`. */
+  last?: string;
   /** Replaces the opening's own `focus`, for a cut that is already cropped around it. */
   focus?: number;
 };
@@ -40,6 +42,12 @@ export function importedCuts(id: string): Record<FilmCutName, OpeningCut> {
     poster: `/journey/${id}/poster-${name}.webp`,
   });
   return { full: cut("full"), light: cut("light"), portrait: { ...cut("portrait"), focus: 0.5 } };
+}
+
+/** The same with the last pictures, for an opening whose card leads into the planner in one movement. */
+function withLast(id: string): Record<FilmCutName, OpeningCut> {
+  const { full, light, portrait } = importedCuts(id), last = (name: FilmCutName) => `/journey/${id}/last-${name}.webp`;
+  return { full: { ...full, last: last("full") }, light: { ...light, last: last("light") }, portrait: { ...portrait, last: last("portrait") } };
 }
 
 /** A place without a film. Once one is imported, give it `cuts: importedCuts("<id>")` and describe the film in `alt`. */
@@ -137,14 +145,14 @@ export const OPENINGS: readonly Opening[] = [
     alt: "Sunrise from the air: past the towers of the financial district to Marina Bay Sands, with ships at anchor on a golden sea.",
     lat: 1.283,
     lon: 103.86,
-    cuts: importedCuts("singapore-sunrise"),
+    cuts: withLast("singapore-sunrise"),
     screens: 8,
     focus: 0.42,
     end: {
       title: "Plan Singapore with your own cards",
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
-      href: "/plan?quick=1&to=SIN",
+      href: "/plan?quick=1&to=SIN&from=singapore-sunrise",
     },
   },
   {
@@ -186,3 +194,6 @@ export const OPENINGS: readonly Opening[] = [
   waiting("zion", "Zion", "The canyon between red walls", 37.269, -112.948, notYet("Zion")),
   waiting("arches", "Arches", "Delicate Arch", 38.744, -109.499, notYet("Arches")),
 ];
+
+/** The opening a visitor has just flown, if its last picture can stay behind the planner. Anything else is ignored. */
+export const arrivalFrom = (id: string | null) => OPENINGS.find((opening) => opening.id === id && opening.cuts?.full.last) ?? null;

@@ -4,7 +4,7 @@ import { REST, WAIT_AT, cover, filmStart, openingAt, screensAtFall, totalScreens
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
-import { EXPLORE, OPENINGS, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
+import { EXPLORE, OPENINGS, arrivalFrom, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
   it("runs every part from start to end over the page", () => {
@@ -77,6 +77,12 @@ describe("journey opening", () => {
 
   it.each(["new-york", "london", "dubai", "paris"])("does not promise a budget for %s, which has no prices", (id) => {
     expect(OPENINGS.find((opening) => opening.id === id)?.end.text).toContain("no prices");
+  });
+
+  it("keeps a film's last picture behind the planner only for the opening that has one", () => {
+    expect(arrivalFrom("singapore-sunrise")?.cuts?.full.last).toBe("/journey/singapore-sunrise/last-full.webp");
+    for (const id of [null, "", "new-york", "london", "https://example.com/a.webp"]) expect(arrivalFrom(id), String(id)).toBeNull();
+    for (const { id, end, cuts } of OPENINGS) expect(end.href.includes("&from="), id).toBe(Boolean(cuts?.full.last));
   });
 
   it("does not send anyone to a planner that cannot plan the place", () => {

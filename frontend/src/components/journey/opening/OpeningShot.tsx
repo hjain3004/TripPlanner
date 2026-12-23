@@ -9,6 +9,7 @@ import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
 import styles from "../fuji/fuji.module.css";
 import own from "./opening.module.css";
+import { holdLastPicture, lastPicture } from "./last-picture";
 import { TURN_SCREENS, totalScreens } from "./opening-path";
 import type { OpeningScene } from "./opening-scene";
 import { EXPLORE, OPENINGS, globeStill, homeOf, type Opening } from "./openings";
@@ -180,13 +181,14 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
   }, [away]);
 
   const hint = held !== null ? `Loading ${opening.place}` : phase === "selected" && !flying ? "Scroll to descend ↓" : null;
+  const last = cutName ? (cuts?.[cutName] ?? cuts?.full)?.last : undefined;
   const titleId = `${id ?? "explore"}-title`;
   const planFor = ({ cuts: film, end }: Opening) => (
     <>
       {!film && <p className={own.label}>Film to come</p>}
       <h2>{end.title}</h2>
       <p>{end.text}</p>
-      <Link href={end.href} className={shared.cta}>{end.action}</Link>
+      <Link href={end.href} className={shared.cta} onClick={() => cutName && !quiet && holdLastPicture(lastPicture(opening, cutName))}>{end.action}</Link>
     </>
   );
 
@@ -254,7 +256,12 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
         </div>
         {hint && <p className={shared.hint} role="status">{hint}{held !== null && <span aria-hidden="true"> {Math.round(held * 100)}%</span>}</p>}
         {away && <button type="button" className={shared.back} onClick={back}>← Back to globe</button>}
-        <div ref={cardRef} tabIndex={-1} className={`${styles.plan} ${own.card}`} data-on={phase === "arrived"}>{planFor(opening)}</div>
+        <div ref={cardRef} tabIndex={-1} className={`${styles.plan} ${own.card}`} data-on={phase === "arrived"}>
+          {planFor(opening)}
+          {/* Fetched on the way, so the planner can open on it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {away && last && <img src={last} alt="" hidden />}
+        </div>
         {header}
         <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade} ${many ? own.wide : ""}`} data-gone={away} inert={away}>
           <h1 id={titleId} className={shared.title}>Where to next?</h1>
