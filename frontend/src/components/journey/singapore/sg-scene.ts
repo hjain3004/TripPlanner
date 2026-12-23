@@ -444,7 +444,9 @@ export class SingaporeScene {
     const toOpening = this.mapping(TO_OPENING), toTitle = this.mapping(TO_TITLE);
     if (toOpening) gl.uniformMatrix3fv(this.at("toOpening"), true, toOpening);
     if (toTitle) gl.uniformMatrix3fv(this.at("toTitle"), true, toTitle);
-    gl.uniform1f(this.at("titleOn"), smooth(0, 26, travel) * (1 - smooth(20, 28, index + t)));
+    // Tall windows would cut the word down to "GAP".
+    const fits = this.canvas.width / this.canvas.height > 1.2 ? 1 : 0;
+    gl.uniform1f(this.at("titleOn"), fits * smooth(0, 26, travel) * (1 - smooth(20, 28, index + t)));
     return true;
   }
 

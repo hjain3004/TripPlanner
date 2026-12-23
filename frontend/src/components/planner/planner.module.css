@@ -150,3 +150,5 @@
   .page *, .page *::before { transition: none !important; }
   .detail { animation: none; }
 }
+/* The column's smallest width does not fit on a phone. The map has no room there either way. */
+@media (max-width: 500px) { .page { grid-template-columns: 76px minmax(0, 1fr) 0; } }

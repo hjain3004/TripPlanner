@@ -290,3 +290,5 @@
 .pins button:focus-visible span, .back:focus-visible { outline: 3px solid var(--jr-ink); }
 .back { top: 20px; left: 50%; transform: translateX(-50%); cursor: pointer; z-index: 3; }
 .hint { bottom: 32px; left: 50%; transform: translateX(-50%); }
+/* On phones the skip link needs that place, so the button goes below the bar. */
+@media (max-width: 480px) { .stage:has(.skip) .back { top: 68px; } }
