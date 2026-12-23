@@ -25,8 +25,9 @@ export class OpeningScene {
   private readonly canvas = document.createElement("canvas");
   private readonly gl: WebGL2RenderingContext;
   /** Null while the destination has no film: only sky lies behind the clouds. */
-  private readonly film: PictureFilm | null;
-  private readonly screens: number | null;
+  private film: PictureFilm | null = null;
+  private filmAbort = new AbortController();
+  private screens: number | null = null;
   private readonly sky: readonly number[];
   private readonly globe: GlobeScene;
   private readonly abort = new AbortController();
@@ -45,10 +46,14 @@ export class OpeningScene {
   constructor(
     private readonly host: HTMLElement,
     private readonly overlay: HTMLCanvasElement,
-    pins: HTMLButtonElement[],
+    pins: HTMLElement[],
     places: readonly { lat: number; lon: number }[],
-    private readonly opening: Opening,
-    private readonly cut: OpeningCut | null,
+    private opening: Opening,
+    private cut: OpeningCut | null,
+    /** What the globe shows first. */
+    home: { lat: number; lon: number },
+    /** More than one destination: the globe then comes back above the last one. */
+    private readonly many: boolean,
     private readonly events: Events,
     /** Off only for rendering tests on machines without a graphics card. */
     private readonly adaptive: boolean,
@@ -58,11 +63,10 @@ export class OpeningScene {
     this.gl = gl;
     this.canvas.setAttribute("aria-hidden", "true");
     gl.bindVertexArray(gl.createVertexArray());
-    this.film = cut && new PictureFilm(gl, cut.film, this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
-    this.screens = cut && opening.screens;
+    this.useFilm();
     const sky = getComputedStyle(overlay).getPropertyValue("--jr-stage").trim();
     this.sky = [1, 3, 5].map((at) => parseInt(sky.slice(at, at + 2), 16) / 255);
-    this.globe = new GlobeScene(gl, overlay, pins, GLOBE_OVERLAY_FRAGMENT, opening, places, homeOf(opening));
+    this.globe = new GlobeScene(gl, overlay, pins, GLOBE_OVERLAY_FRAGMENT, opening, places, home);
     this.globe.bindDrag(this.canvas, () => this.shown === 0);
     this.canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -81,6 +85,15 @@ export class OpeningScene {
     this.draw(0);
     this.events.onReady();
     this.setScreens(this.target);
+  }
+
+  /** Another destination, while the globe is shown. The film of the last one is let go. */
+  choose(opening: Opening, cut: OpeningCut | null): void {
+    if (opening === this.opening) return;
+    this.opening = opening;
+    this.cut = cut;
+    this.useFilm();
+    this.globe.aim(opening);
   }
 
   setScreens(screens: number): void {
@@ -121,9 +134,18 @@ export class OpeningScene {
     this.abort.abort();
     cancelAnimationFrame(this.raf);
     this.globe.dispose();
+    this.filmAbort.abort();
     this.film?.dispose();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
     this.canvas.remove();
+  }
+
+  private useFilm(): void {
+    this.filmAbort.abort();
+    this.film?.dispose();
+    const { signal } = (this.filmAbort = new AbortController()), { cut } = this;
+    this.film = cut && new PictureFilm(this.gl, cut.film, signal, () => this.wake(), (reason) => this.fail(reason));
+    this.screens = cut && this.opening.screens;
   }
 
   private fail(reason: string): void {
@@ -163,6 +185,7 @@ export class OpeningScene {
 
   private draw(dt: number): void {
     const { gl, canvas, overlay, film } = this, at = openingAt(this.shown, this.screens);
+    if (this.many && at.fall > 0.3) this.globe.settle(homeOf(this.opening));
     film?.seek(at.film, this.shown === this.target, dt);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND);

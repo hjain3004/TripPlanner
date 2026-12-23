@@ -2,61 +2,79 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
-import { PLACES } from "../stops";
+import { ASIA, PLACES, TALL_WINDOW } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
 import styles from "../fuji/fuji.module.css";
 import own from "./opening.module.css";
 import { TURN_SCREENS, totalScreens } from "./opening-path";
 import type { OpeningScene } from "./opening-scene";
-import { OPENINGS, globeStill } from "./openings";
+import { EXPLORE, OPENINGS, globeStill, homeOf, type Opening } from "./openings";
 
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
-/** Any destination in `OPENINGS`: the globe, a fall through the clouds, its film, and the way into the planner. */
-export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) {
+const find = (id: string): Opening => {
   const opening = OPENINGS.find((candidate) => candidate.id === id);
   if (!opening) throw new Error(`No opening called ${id}`);
+  return opening;
+};
+const lengthOf = ({ cuts, screens }: Opening) => totalScreens(cuts && screens);
+
+/**
+ * The globe, a fall through the clouds, a destination's film, and the way into the planner.
+ * With an `id` it is about that one destination in `OPENINGS`; without one, the visitor chooses from `EXPLORE`.
+ */
+export function OpeningShot({ id, header }: { id?: string; header?: ReactNode }) {
+  const many = id === undefined;
+  const openings = useMemo(() => (id === undefined ? EXPLORE.ids : [id]).map(find), [id]);
+  const [chosenId, setChosenId] = useState(id);
+  const opening = openings.find((candidate) => candidate.id === chosenId) ?? find(id ?? EXPLORE.ids[0] ?? "");
   const { cuts } = opening;
-  const total = totalScreens(cuts && opening.screens);
+  /** Null until a place is chosen: there is nothing to scroll to yet. */
+  const tripRef = useRef<Opening | null>(id === undefined ? null : opening);
+  const total = chosenId === undefined ? 0 : lengthOf(opening);
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const pinsRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const flyRef = useRef<HTMLButtonElement>(null);
+  const returningRef = useRef(false);
   const sceneRef = useRef<OpeningScene | null>(null);
   const scrollRef = useRef<SectionScroll | null>(null);
   const screensRef = useRef(0);
   const reduced = useReducedMotion();
   const wanted = useFilmCut();
-  const cutName = wanted && (cuts?.[wanted] ? wanted : "full");
+  const cutName = wanted && (openings.some((candidate) => candidate.cuts?.[wanted]) ? wanted : "full");
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
   const [held, setHeld] = useState<number | null>(null);
   const [flying, setFlying] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<"globe" | "selected" | "moving" | "arrived">("globe");
   const quiet = reduced || failed;
-  // The destination comes first. The other pins only show where else the globe could go.
+  // Destinations come first. Around a single one, the other pins only show where else the globe could go.
   const places = useMemo(() => [
-    { id: opening.id, name: opening.place, sub: opening.sub, lat: opening.lat, lon: opening.lon },
-    ...PLACES.filter((place) => Math.hypot(place.lat - opening.lat, place.lon - opening.lon) > 3), // not two pins on one spot
-  ], [opening]);
+    ...openings.map((place) => ({ ...place, name: place.place })),
+    ...(many ? EXPLORE.elsewhere.map((place) => ({ ...place, name: place.place }))
+      : PLACES.filter((place) => openings.every(({ lat, lon }) => Math.hypot(place.lat - lat, place.lon - lon) > 3))), // not two pins on one spot
+  ], [many, openings]);
 
   useEffect(() => {
     const section = sectionRef.current, host = hostRef.current, overlay = overlayRef.current, pins = pinsRef.current;
-    const cut = cutName && cuts?.[cutName];
-    if (!section || !host || !overlay || !pins || !cutName || (cuts && !cut) || quiet) return;
+    const first = tripRef.current ?? openings[0];
+    if (!section || !host || !overlay || !pins || !cutName || !first || quiet) return;
     let cancelled = false, scene: OpeningScene | null = null;
     const fail = (reason: string) => {
       if (cancelled) return;
-      console.warn(`[journey] ${opening.id}: showing the still instead (${reason})`);
+      console.warn(`[journey] ${(tripRef.current ?? first).id}: showing the still instead (${reason})`);
       setFailed(true);
     };
     const onScreen = new IntersectionObserver(([entry]) => scene?.setVisible(Boolean(entry?.isIntersecting)));
     const resizer = new ResizeObserver(() => scene?.resize());
     void attachScroll(section, (progress) => {
-      screensRef.current = progress * total;
+      screensRef.current = tripRef.current ? progress * lengthOf(tripRef.current) : 0;
       sceneRef.current?.setScreens(screensRef.current);
     }).then((scroll) => {
       if (cancelled) scroll.detach();
@@ -66,13 +84,15 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
       try {
         const { OpeningScene: Scene } = await import("./opening-scene");
         if (cancelled) return;
-        scene = new Scene(host, overlay, Array.from(pins.querySelectorAll("button")), places, opening, cut || null, {
+        const buttons = Array.from(pins.querySelectorAll<HTMLElement>("[data-pin]"));
+        scene = new Scene(host, overlay, buttons, places, first, first.cuts && (first.cuts[cutName] ?? first.cuts.full), many && !window.matchMedia(TALL_WINDOW).matches ? ASIA : homeOf(many ? openings[0] ?? first : first), many, {
           onReady: () => { if (!cancelled) setLive(true); },
           onScreens: (screens) => setPhase(
-            screens < 0.01 ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected" : screens > total - 0.6 ? "arrived" : "moving"),
+            screens < 0.01 ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected"
+              : screens > lengthOf(tripRef.current ?? first) - 0.6 ? "arrived" : "moving"),
           onHold: setHeld,
           onFlight: (screens, done) => {
-            scrollRef.current?.jumpTo(screens / total);
+            scrollRef.current?.jumpTo(screens / lengthOf(tripRef.current ?? first));
             if (!done) return;
             setFlying(false);
             // The button that started the flight is gone, so the keyboard goes on from the card.
@@ -100,8 +120,9 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
       sceneRef.current = null;
       setLive(false);
       setFlying(false);
+      setHeld(null);
     };
-  }, [cutName, cuts, opening, places, quiet, total]);
+  }, [cutName, many, openings, places, quiet]);
 
   const takeOver = useCallback(() => {
     sceneRef.current?.stopFlight();
@@ -109,12 +130,21 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   }, []);
   const back = useCallback(() => {
     takeOver();
+    returningRef.current = true;
     scrollRef.current?.playTo(0, 2.6);
   }, [takeOver]);
-  const fly = () => {
-    if (!scrollRef.current || !sceneRef.current) return;
+  const fly = (to: Opening) => {
+    const scroll = scrollRef.current, scene = sceneRef.current;
+    if (!scroll || !scene || !cutName) return;
+    returningRef.current = false;
+    if (to !== tripRef.current) {
+      tripRef.current = to;
+      flushSync(() => setChosenId(to.id)); // each film has its own length, and so has the page
+      scroll.refresh();
+      scene.choose(to, to.cuts && (to.cuts[cutName] ?? to.cuts.full));
+    }
     setFlying(true);
-    sceneRef.current.fly();
+    scene.fly();
   };
 
   useEffect(() => {
@@ -142,16 +172,49 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   }, [flying, takeOver]);
 
   const away = phase !== "globe";
+  // "Back to globe" is gone once the globe is there, so the keyboard goes on from the place just visited.
+  useEffect(() => {
+    if (away || !returningRef.current) return;
+    returningRef.current = false;
+    if (document.activeElement === document.body) flyRef.current?.focus({ preventScroll: true });
+  }, [away]);
+
   const hint = held !== null ? `Loading ${opening.place}` : phase === "selected" && !flying ? "Scroll to descend ↓" : null;
-  const titleId = `${opening.id}-title`;
-  const plan = (
+  const titleId = `${id ?? "explore"}-title`;
+  const planFor = ({ cuts: film, end }: Opening) => (
     <>
-      {!cuts && <p className={own.label}>Film to come</p>}
-      <h2>{opening.end.title}</h2>
-      <p>{opening.end.text}</p>
-      <Link href={opening.end.href} className={shared.cta}>{opening.end.action}</Link>
+      {!film && <p className={own.label}>Film to come</p>}
+      <h2>{end.title}</h2>
+      <p>{end.text}</p>
+      <Link href={end.href} className={shared.cta}>{end.action}</Link>
     </>
   );
+
+  if (quiet && many)
+    return (
+      <section data-testid="journey-opening" data-mode="quiet" className={own.gallery} aria-labelledby={titleId}>
+        {header}
+        <h1 id={titleId} className={shared.title}>Where to next?</h1>
+        <ul>
+          {EXPLORE.elsewhere.map((place) => (
+            <li key={place.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={place.poster} alt={place.alt} loading="lazy" />
+              <h2>{place.place}</h2>
+              <p>{place.sub}</p>
+              <Link href={place.href} className={shared.cta}>Open {place.place}</Link>
+            </li>
+          ))}
+          {openings.map((place) => (
+            <li key={place.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={(place.cuts?.light ?? place.cuts?.full)?.poster} alt={place.alt} loading="lazy" />
+              {planFor(place)}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
 
   if (quiet)
     return (
@@ -162,38 +225,50 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
           {header}
           <div className={cuts ? shared.intro : `${shared.intro} ${own.onSky}`}><h1 id={titleId} className={shared.title}>{opening.place}</h1></div>
         </div>
-        <div className={styles.quiet}><div className={styles.plan} data-on="true">{plan}</div></div>
+        <div className={styles.quiet}><div className={styles.plan} data-on="true">{planFor(opening)}</div></div>
       </section>
     );
 
+  const globeLabel = many ? "A globe with pins for the places in the list" : `A globe turned to ${opening.place}`;
   return (
     <section
       ref={sectionRef} className={shared.shot} data-mode="shot" data-live={live}
       style={{ "--screens": total + 1 } as CSSProperties} data-testid="journey-opening" aria-labelledby={titleId}
     >
-      <div className={shared.stage}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
-        <img className={shared.globePoster} src={globeStill(opening)} alt="" fetchPriority="high" />
-        <div ref={hostRef} className={shared.canvas} data-live={live} data-orbit={!away} role="img" aria-label={away ? opening.alt : `A globe turned to ${opening.place}`} />
+      <div className={`${shared.stage} ${own.fit}`}>
+        <picture>
+          {many && openings[0] && <source media={TALL_WINDOW} srcSet={globeStill(openings[0])} />}
+          <img className={shared.globePoster} src={many ? "/journey/globe/orbit.webp" : globeStill(opening)} alt="" fetchPriority="high" />
+        </picture>
+        <div ref={hostRef} className={shared.canvas} data-live={live} data-orbit={!away} role="img" aria-label={away ? opening.alt : globeLabel} />
         <canvas ref={overlayRef} className={shared.route} aria-hidden="true" />
-        <div ref={pinsRef} className={shared.pins} inert={!live || away} hidden={!live || away}>
+        {/* With many places the list says the same as the pins, so only the pointer needs them. */}
+        <div ref={pinsRef} className={many ? `${shared.pins} ${own.manyPins}` : shared.pins} inert={!live || away} hidden={!live || away} aria-hidden={many || undefined}>
           {places.map((place) => {
-            const here = place.id === opening.id;
-            return (
-              <button key={place.id} type="button" disabled={!here} onClick={fly} aria-label={here ? `Fly to ${place.name}` : place.name}>
-                <span>{place.name}{here && <small>{place.sub}</small>}</span>
-              </button>
-            );
+            const to = openings.find((candidate) => candidate.id === place.id), href = "href" in place ? place.href : undefined;
+            const label = <span>{place.name}{(to || href) && <small>{place.sub}</small>}</span>;
+            return href
+              ? <Link key={place.id} href={href} data-pin tabIndex={-1} prefetch={false} draggable={false}>{label}</Link>
+              : <button key={place.id} type="button" data-pin tabIndex={many ? -1 : undefined} disabled={!to} onClick={() => to && fly(to)} aria-label={to ? `Fly to ${place.name}` : place.name}>{label}</button>;
           })}
         </div>
         {hint && <p className={shared.hint} role="status">{hint}{held !== null && <span aria-hidden="true"> {Math.round(held * 100)}%</span>}</p>}
         {away && <button type="button" className={shared.back} onClick={back}>← Back to globe</button>}
-        <div ref={cardRef} tabIndex={-1} className={`${styles.plan} ${own.card}`} data-on={phase === "arrived"}>{plan}</div>
+        <div ref={cardRef} tabIndex={-1} className={`${styles.plan} ${own.card}`} data-on={phase === "arrived"}>{planFor(opening)}</div>
         {header}
-        <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade}`} data-gone={away} inert={away}>
+        <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade} ${many ? own.wide : ""}`} data-gone={away} inert={away}>
           <h1 id={titleId} className={shared.title}>Where to next?</h1>
-          <p>Drag the globe to look around.</p>
-          <button type="button" className={shared.button} onClick={fly} disabled={!live}>Fly to {opening.place}</button>
+          <p>{many ? "Drag the globe, or pick a place." : "Drag the globe to look around."}</p>
+          {many ? (
+            <ul className={own.list}>
+              {EXPLORE.elsewhere.map((place) => <li key={place.id}><Link href={place.href} prefetch={false} aria-label={`Open ${place.place}: ${place.sub}`}>{place.place}</Link></li>)}
+              {openings.map((place) => (
+                <li key={place.id}>
+                  <button ref={place.id === chosenId ? flyRef : undefined} type="button" onClick={() => fly(place)} disabled={!live} aria-label={`Fly to ${place.place}: ${place.sub}`}>{place.place}</button>
+                </li>
+              ))}
+            </ul>
+          ) : <button ref={flyRef} type="button" className={shared.button} onClick={() => fly(opening)} disabled={!live}>Fly to {opening.place}</button>}
         </div>
       </div>
     </section>

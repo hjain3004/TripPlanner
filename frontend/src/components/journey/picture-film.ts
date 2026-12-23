@@ -85,6 +85,9 @@ export class PictureFilm {
   dispose(): void {
     this.decoded.forEach((bitmap) => bitmap.close());
     this.decoded.clear();
+    this.onCard.forEach((texture) => this.gl.deleteTexture(texture));
+    this.onCard.clear();
+    this.gl.deleteProgram(this.program);
   }
 
   /** Goes towards a position, 0 to 1. A `dt` of 0 goes there at once. */

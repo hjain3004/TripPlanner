@@ -118,14 +118,14 @@ export class GlobeScene {
   private readonly labelColor: string;
   private readonly labelFont: string;
   private readonly aerialTexture: WebGLTexture;
-  private readonly target: V3;
-  private readonly targetFrame: ReturnType<typeof frameAt>;
+  private target: V3;
+  private targetFrame: ReturnType<typeof frameAt>;
   private readonly positions: V3[];
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
     private readonly overlay: HTMLCanvasElement,
-    private readonly pins: HTMLButtonElement[],
+    private readonly pins: HTMLElement[],
     /** `GLOBE_OVERLAY_FRAGMENT` draws only the globe and clouds, to go over another scene. */
     fragment = GLOBE_FRAGMENT,
     /** Where the camera comes down. */
@@ -133,7 +133,7 @@ export class GlobeScene {
     /** One for each pin, in the same order. */
     places: readonly Orbit[] = PLACES,
     /** What the globe shows before the flight. The first still must show the same. */
-    private readonly home: Orbit = ASIA,
+    private home: Orbit = ASIA,
   ) {
     this.orbit = { ...home };
     this.target = nAt(target.lat, target.lon);
@@ -202,6 +202,19 @@ export class GlobeScene {
   dispose() {
     this.abort.abort();
     this.gl.deleteProgram(this.program);
+  }
+
+  /** The camera will come down here from now on. */
+  aim({ lat, lon }: Orbit) {
+    this.target = nAt(lat, lon);
+    this.targetFrame = frameAt(this.target);
+  }
+
+  /** What the globe will show when the camera comes back up. Call it only while the camera is down. */
+  settle({ lat, lon }: Orbit) {
+    this.home = { lat, lon };
+    this.orbit.lat = lat;
+    this.orbit.lon = lon;
   }
 
   /** How far the globe has to turn to the target, in degrees. */

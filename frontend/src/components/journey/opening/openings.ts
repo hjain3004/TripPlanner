@@ -1,7 +1,7 @@
 import type { PictureFile } from "../picture-film";
 import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
-import { ASIA, LAKE } from "../stops";
+import { ASIA, JAPAN_SHOT, LAKE } from "../stops";
 
 /** One encoding of a film, with the still that stands in for it. The still is the film's first picture. */
 export type OpeningCut = {
@@ -67,6 +67,24 @@ const notYet = (place: string): Opening["end"] => ({
 export const homeOf = ({ id, lat, lon }: Opening) => (id === "singapore" ? ASIA : { lat: lat - 12, lon: lon + 2 });
 /** The first still. It must show the same as `homeOf`; `scripts/globe-still.mjs` makes it. */
 export const globeStill = ({ id }: Opening) => `/journey/globe/${id === "singapore" ? "orbit" : `from-${id}`}.webp`;
+
+/** A place on the globe of /journey/explore whose film has a page of its own. */
+export type Elsewhere = Pick<Opening, "id" | "place" | "sub" | "alt" | "lat" | "lon"> & { href: string; poster: string };
+
+/** What /journey/explore offers. Only places with a film. */
+export const EXPLORE: { ids: readonly string[]; elsewhere: readonly Elsewhere[] } = {
+  ids: ["singapore-sunrise", "new-york", "san-francisco", "fuji-rise"],
+  elsewhere: [{
+    id: "japan",
+    place: "Japan",
+    sub: "Lake Kawaguchiko and a tea room",
+    alt: JAPAN_SHOT.alt.replace(/ Scrolling .*$/, ""),
+    lat: LAKE.lat,
+    lon: LAKE.lon,
+    href: "/journey",
+    poster: JAPAN_SHOT.still.small,
+  }],
+};
 
 export const OPENINGS: readonly Opening[] = [
   {

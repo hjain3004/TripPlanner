@@ -4,7 +4,7 @@ import { REST, WAIT_AT, cover, filmStart, openingAt, screensAtFall, totalScreens
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
-import { OPENINGS, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
+import { EXPLORE, OPENINGS, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
   it("runs every part from start to end over the page", () => {
@@ -86,6 +86,12 @@ describe("journey opening", () => {
       expect(end.action, id).not.toMatch(/plan/i);
       expect(end.title, id).toContain("not in the planner yet");
     }
+  });
+
+  it("offers only places with a film on the globe with many places", () => {
+    expect(EXPLORE.ids.length).toBeGreaterThan(0);
+    for (const id of EXPLORE.ids) expect(OPENINGS.find((opening) => opening.id === id)?.cuts, id).toBeTruthy();
+    for (const { href } of EXPLORE.elsewhere) expect(href).toBe("/journey");
   });
 
   it("starts the globe where the place can be seen, also on a phone", () => {
