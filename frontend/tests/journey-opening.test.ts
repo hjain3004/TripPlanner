@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cover, openingAt, totalScreens } from "../src/components/journey/opening/opening-path";
 // @ts-expect-error -- a plain script without types
-import { cutsFor, pack } from "../scripts/import-film.mjs";
+import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
 import { OPENINGS, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
 
@@ -36,8 +36,8 @@ describe("journey opening", () => {
   });
 
   it("does not send anyone to a planner that cannot plan the place", () => {
-    const planned = ["singapore", "new-york", "london", "dubai", "paris"];
-    for (const { id, end } of OPENINGS.filter((opening) => !opening.cuts && !planned.includes(opening.id))) {
+    const planned = ["singapore", "singapore-sunrise", "new-york", "london", "dubai", "paris"], sample = "fuji-rise";
+    for (const { id, end } of OPENINGS.filter((opening) => opening.id !== sample && !planned.includes(opening.id))) {
       expect(end.href, id).not.toMatch(/^\/plan/);
       expect(end.action, id).not.toMatch(/plan/i);
       expect(end.title, id).toContain("not in the planner yet");
@@ -83,6 +83,26 @@ describe("journey opening", () => {
     });
     expect(cutsFor(1280, 720, 1).full).toEqual({ width: 1280, height: 720 });
     expect(cutsFor(1280, 720, 1).portrait).toEqual({ width: 480, height: 720, left: 800 });
+  });
+
+  it("takes pictures from a video at an even pace", () => {
+    expect(pace(347, 240)).toEqual({ step: 2, count: 173 });
+    expect(pace(200, 240)).toEqual({ step: 1, count: 200 });
+  });
+
+  it("pushes in towards the chosen point and stays inside the video, also backwards", () => {
+    const corners = (filter: string, picture: number) => Object.fromEntries([...filter.matchAll(/([xy]\d)='([^']+)'/g)].map(([, name, sum]) =>
+      [name, new Function("W", "H", "n", "pow", "min", "max", `return ${sum?.replace(/\bin\b/g, "n")}`)(3840, 2160, picture, Math.pow, Math.min, Math.max)]));
+    const whole = { x0: 0, y0: 0, x3: 3840, y3: 2160 };
+    for (const [backwards, first, last] of [[false, 0, 99], [true, 99, 0]] as const) {
+      const filter = pushIn(1.5, [1, 0], 100, backwards);
+      expect(corners(filter, first)).toMatchObject(whole);
+      const end = corners(filter, last);
+      expect(end.x0).toBeCloseTo(1280);
+      expect(end.x1).toBeCloseTo(3840);
+      expect(end.y0).toBeCloseTo(0);
+      expect(end.y3).toBeCloseTo(1440);
+    }
   });
 
   it.each([[390, 844], [360, 800], [620, 1000]])("shows a %d x %d phone the same part of the blossom film from the portrait cut", (width, height) => {
