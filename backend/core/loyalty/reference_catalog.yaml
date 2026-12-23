@@ -542,19 +542,22 @@ transfer_edges:
   - id: ref-chase-ur-hyatt
     from_id: chase-ur
     to_id: world-of-hyatt
-    ratio_from: 1
-    ratio_to: 1
+    ratio_from: 4
+    ratio_to: 3
     min_transfer: 1000
     increment: 1000
     transfer_time_hours_typical: 0
     transfer_time_hours_max: 2
     provenance:
-      source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire
-      source_type: manual_curation
-      last_verified: 2026-11-27
+      source_url: https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred
+      source_type: official_page
+      last_verified: 2026-12-22
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.7
+      notes: >-
+        Chase transfers to World of Hyatt at 4:3 from Sapphire Preferred and Ink Business Preferred.
+        Sapphire Reserve cards are reported to keep 1:1. Check the rate in your Chase account first.
   - id: ref-chase-ur-ba-avios
     from_id: chase-ur
     to_id: ba-avios
