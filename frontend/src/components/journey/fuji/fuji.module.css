@@ -1,0 +1,71 @@
+.place {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.name {
+  composes: control from "../../../themes/journey.module.css";
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 8px 13px;
+  border: 0;
+  background: color-mix(in srgb, var(--jr-paper) 94%, transparent);
+  box-shadow: var(--jr-control-shadow);
+  color: var(--jr-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.name:hover { background: var(--jr-paper); text-decoration: underline; text-underline-offset: 4px; }
+.name:focus-visible, .close:focus-visible { outline: 3px solid var(--jr-ink); outline-offset: 2px; }
+.dot {
+  composes: dot from "../../../themes/journey.module.css";
+  position: absolute;
+  inset: -7px auto auto -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--jr-pin);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--jr-pin) 28%, transparent);
+  pointer-events: none;
+}
+.card, .plan {
+  composes: control from "../../../themes/journey.module.css";
+  position: absolute;
+  z-index: 3;
+  left: clamp(20px, 5vw, 76px);
+  bottom: clamp(28px, 6vh, 64px);
+  width: min(360px, calc(100vw - 40px));
+  padding: 20px 22px 22px;
+  box-sizing: border-box;
+  background: var(--jr-paper);
+  box-shadow: var(--jr-control-shadow);
+  color: var(--jr-ink);
+}
+.plan { visibility: hidden; opacity: 0; transform: translateY(14px); transition: opacity var(--jr-intro) var(--jr-ease), transform var(--jr-intro) var(--jr-ease), visibility 0s var(--jr-intro); }
+.plan[data-on="true"] { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.card h2, .plan h2 { margin: 0 32px 8px 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.card p, .plan p { margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
+.close {
+  composes: control from "../../../themes/journey.module.css";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.quiet { position: relative; padding: 32px clamp(20px, 5vw, 76px); }
+.quiet .plan { position: static; }
+@media (prefers-reduced-motion: reduce) { .plan { transition: none; } }

@@ -1,4 +1,4 @@
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { http, HttpResponse, passthrough, type JsonBodyType } from "msw";
 import type {
   ApiErrorBody,
   CredentialsIn,
@@ -1037,6 +1037,8 @@ export const handlers = [
 
   http.get("*/plan/:jobId", ({ params }) => {
     const { jobId } = params;
+    // The pattern also matches pictures such as /journey/plan/flight.webp. Those are real files.
+    if (String(jobId).endsWith(".webp")) return passthrough();
     const entry = jobStore[jobId as string];
     if (!entry) {
       return HttpResponse.json(

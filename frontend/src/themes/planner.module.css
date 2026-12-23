@@ -1,0 +1,49 @@
+/* Scoped to the trip planner. Continues the globe: daylight blues, white paper, amber route. */
+.planner {
+  --pl-ink: #1d2f3a;
+  --pl-muted: #566873;
+  --pl-paper: #ffffff;
+  --pl-mist: #eef4f9;
+  --pl-line: #dbe5ed;
+  --pl-blue: #1f64b0;
+  --pl-blue-deep: #123f78;
+  --pl-accent: #a83e32;
+  --pl-amber: #ffb547;
+  --pl-route: #ffb547;
+  --pl-route-casing: #4a2c00;
+  /* The drawn map */
+  --pl-low: #eef4e6;
+  --pl-green: #d8e8c6;
+  --pl-high: #e8dfc0;
+  --pl-rock: #cfc0ad;
+  --pl-snow: #ffffff;
+  --pl-wood: #bcd9ab;
+  --pl-park: #cde6b9;
+  --pl-sea: #69b1ec;
+  --pl-water: #8cc8f3;
+  --pl-road: #ffffff;
+  --pl-road-main: #ffe2a8;
+  --pl-road-edge: #d3d8d3;
+  --pl-rail: #a9b4bd;
+  --pl-building: #f6fafe;
+  --pl-building-tall: #dcebf8;
+  --pl-border: #9fb0a6;
+  --pl-label: #1d2f3a;
+  --pl-label-water: #1d5c96;
+  --pl-halo: rgb(255 255 255 / 85%);
+  --pl-shade: #7186b3;
+  --pl-light: #fffbea;
+  --pl-sky: #8cc3f0;
+  --pl-horizon: #e4f1fb;
+  --pl-on-photo: #ffffff;
+  --pl-photo-shade: linear-gradient(to top, rgb(8 30 56 / 62%), rgb(8 30 56 / 0%) 62%);
+  --pl-pin-shadow: 0 2px 10px rgb(8 30 56 / 45%);
+  --pl-lift: 0 12px 30px rgb(18 50 82 / 20%);
+  --pl-r-s: 8px;
+  --pl-r-m: 12px;
+  --pl-r-full: 999px;
+  --pl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --pl-quick: 180ms;
+  --pl-calm: 420ms;
+  --pl-toast: 4200ms;
+}

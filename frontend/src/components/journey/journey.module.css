@@ -1,0 +1,292 @@
+.page {
+  composes: journey from "../../themes/journey.module.css";
+  position: relative;
+  background: var(--jr-page);
+  color: var(--jr-ink);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Sits on the stage, so it stays for the whole flight and leaves with the picture. */
+.bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px clamp(20px, 3vw, 40px);
+  pointer-events: none;
+}
+
+.brand {
+  composes: control from "../../themes/journey.module.css";
+  padding: 6px 12px;
+  margin-left: -12px;
+  background: var(--jr-paper-glass); /* the picture behind it goes from sky to dark timber */
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.skip {
+  composes: control from "../../themes/journey.module.css";
+  pointer-events: auto;
+  padding: 8px 14px;
+  background: var(--jr-paper-glass);
+  color: inherit;
+  font-size: 15px;
+  text-decoration: none;
+}
+.skip:hover { background: var(--jr-paper); text-decoration: underline; text-underline-offset: 4px; }
+
+/* The scroll distance is the length of the flight. */
+.section { position: relative; height: 420vh; }
+/* Phones never load the 3D, so they get a shorter one. A late failure keeps its height: no jump. */
+.section[data-short="true"] { height: 240vh; }
+.section[data-mode="quiet"] { height: auto; }
+
+/* One camera move from the sky to the tea room. The scroll distance is the length of the move. */
+.shot { position: relative; height: calc(var(--screens) * 100vh); }
+/* Nothing lies below the tea room until the bill has been opened. */
+.shot[data-locked="true"] + .next { display: none; }
+/* Two stills instead, one after the other. */
+.shot:not([data-mode="shot"]) { height: auto; }
+.shot:not([data-mode="shot"]) .stage { position: relative; }
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: var(--jr-stage);
+}
+
+.still, .canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.still { object-fit: cover; transform-origin: 62% 52%; }
+
+.canvas { opacity: 0; }
+.canvas[data-live="true"] { opacity: 1; }
+.canvas canvas { display: block; width: 100%; height: 100%; }
+
+/* The tray, the bill and the steam (?room3d=1 preview). RoomScene moves this layer with the camera and sizes
+   its canvas to what it draws, so it can take pointer events without covering the film or the controls. */
+.room3d {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  transform-origin: 50% 50%;
+}
+.room3d canvas { display: block; }
+
+/* The words beside the tray. They say what the glint on the paper only hints at. */
+.billCue {
+  position: absolute;
+  z-index: 2;
+  left: var(--bill-x, -400px);
+  top: var(--bill-y, -400px);
+  transform: translateY(-50%);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.billCue[data-on="true"] {
+  visibility: visible;
+  opacity: 0.92;
+  transition: opacity var(--jr-cue-in) var(--jr-ease) var(--jr-cue-wait);
+}
+.billCue[data-on="true"][data-opened="true"] { transition: opacity var(--jr-cue-hover) var(--jr-ease); }
+/* While the bill is open the button only keeps its place for the keyboard. */
+.billCue[data-on="true"][data-open="true"] { opacity: 0; transition: opacity var(--jr-cue-hover) var(--jr-ease); }
+.billCue[data-on="true"]:not([data-open="true"]) .billButton { pointer-events: auto; }
+
+.billButton {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px 10px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--jr-cue-ink);
+  text-shadow: 0 0 8px var(--jr-cue-halo), 0 0 3px var(--jr-cue-halo);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.billButton span { text-decoration: underline transparent; text-underline-offset: 4px; transition: text-decoration-color var(--jr-cue-hover) var(--jr-ease); }
+.billCue[data-hot="true"] .billButton span { text-decoration-color: currentColor; }
+.billButton:focus-visible { outline: 3px solid var(--jr-ink); outline-offset: 0; }
+
+.billClose {
+  composes: control from "../../themes/journey.module.css";
+  display: block;
+  margin: 0 0 10px auto;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--jr-paper-glass);
+  box-shadow: var(--jr-control-shadow);
+  color: var(--jr-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.billClose:hover { background: var(--jr-paper); }
+.billClose:focus-visible { outline: 3px solid var(--jr-ink); outline-offset: 3px; }
+.ticket:focus { outline: none; }
+
+.intro {
+  position: absolute;
+  z-index: 2;
+  left: clamp(20px, 5vw, 76px);
+  top: clamp(88px, 14vh, 150px);
+  max-width: min(560px, 46vw);
+  transition: opacity var(--jr-intro) var(--jr-ease), transform var(--jr-intro) var(--jr-ease);
+}
+.intro[data-gone="true"] { opacity: 0; transform: translateY(-14px); }
+
+.title {
+  margin: 0 0 22px;
+  font-size: clamp(38px, 5vw, 72px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.button { composes: control from "../../themes/journey.module.css"; }
+.cta { composes: control from "../../themes/journey.module.css"; }
+.button, .cta {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 0;
+  background: var(--jr-accent);
+  color: var(--jr-button-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--jr-press) ease;
+}
+.button:hover, .cta:hover { background: var(--jr-button-hover); }
+
+.button:focus-visible, .cta:focus-visible, .skip:focus-visible { outline: 3px solid var(--jr-ink); outline-offset: 3px; }
+
+.ticket {
+  position: absolute;
+  z-index: 2;
+  left: clamp(20px, 5vw, 76px);
+  top: clamp(84px, 11vh, 120px);
+  width: min(400px, calc(100vw - 40px));
+  max-height: calc(100svh - 130px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Room for the ticket's own shadow inside the scroll box. */
+  padding: 12px 56px 64px;
+  margin: -12px -56px 0;
+  box-sizing: content-box;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity var(--jr-ticket) var(--jr-ease), transform var(--jr-ticket) var(--jr-ease);
+}
+.ticket[data-shown="true"] { opacity: 1; transform: none; }
+/* The paper from the tray lands exactly here, so the ticket only has to appear on it. */
+.ticket[data-origin="bill"] { transform: none; transition: opacity var(--jr-ticket-land) linear; }
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: clamp(56px, 10vh, 104px) clamp(20px, 5vw, 76px);
+}
+.next h2 { margin: 0; font-size: clamp(28px, 3vw, 44px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; }
+.next p { margin: 10px 0 0; max-width: 56ch; font-size: 17px; line-height: 1.55; }
+
+@media (max-width: 820px) {
+  .intro { max-width: calc(100vw - 40px); }
+  .ticket { top: auto; bottom: 0; max-height: 60svh; }
+}
+
+/* Without motion, the title and ticket sit on the picture together. */
+.section[data-mode="quiet"] .ticket { top: auto; bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro, .ticket, .canvas, .button, .cta { transition: none; }
+  .billCue, .billButton span { transition: none; }
+}
+
+.globePoster, .route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.canvas[data-orbit="true"] canvas { cursor: grab; touch-action: none; }
+.canvas[data-orbit="true"] canvas:active { cursor: grabbing; }
+.shot[data-mode="shot"] .intro {
+  top: auto;
+  bottom: clamp(56px, 9vh, 104px);
+  max-width: 44vw;
+  color: var(--jr-on-globe);
+  text-shadow: var(--jr-on-globe-shadow);
+  pointer-events: none; /* the globe can be dragged through the words */
+}
+.shot[data-mode="shot"] .intro .button { pointer-events: auto; text-shadow: none; }
+.shot[data-mode="shot"] .title { font-size: clamp(44px, 5.4vw, 92px); margin-bottom: 12px; }
+.intro p { margin: 0 0 20px; font-size: 18px; font-weight: 500; }
+.pins {
+  composes: pins from "../../themes/journey.module.css";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pins button {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--jr-ink);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.pins button::before {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  background: var(--jr-pin);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--jr-pin) 28%, transparent);
+}
+.pins button:disabled { cursor: default; }
+.pins button:disabled::before { background: var(--jr-pin-muted); box-shadow: none; }
+.back { composes: control from "../../themes/journey.module.css"; }
+.hint { composes: control from "../../themes/journey.module.css"; }
+.pins button span, .back, .hint {
+  position: absolute;
+  background: color-mix(in srgb, var(--jr-paper) 94%, transparent);
+  padding: 7px 12px;
+  box-shadow: var(--jr-control-shadow);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pins button span { left: 35px; top: 3px; text-align: left; }
+.pins small { display: none; font-weight: 400; }
+.pins button:is(:hover,:focus-visible) small { display: block; }
+.pins button:focus-visible span, .back:focus-visible { outline: 3px solid var(--jr-ink); }
+.back { top: 20px; left: 50%; transform: translateX(-50%); cursor: pointer; z-index: 3; }
+.hint { bottom: 32px; left: 50%; transform: translateX(-50%); }

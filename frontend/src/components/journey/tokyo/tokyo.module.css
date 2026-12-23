@@ -1,0 +1,48 @@
+.places { position: absolute; inset: 0; pointer-events: none; }
+.place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.label {
+  composes: control from "../../../themes/journey.module.css";
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  background: color-mix(in srgb, var(--jr-paper) 94%, transparent);
+  box-shadow: var(--jr-control-shadow);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity var(--jr-cue-hover) var(--jr-ease);
+}
+.place[data-named="false"] .label { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .label { transition: none; } }
+.label small { display: block; font-size: 13px; font-weight: 500; }
+.dot {
+  composes: dot from "../../../themes/journey.module.css";
+  position: absolute;
+  inset: -7px auto auto -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--jr-pin);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--jr-pin) 28%, transparent);
+}
+.credits {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 10px;
+  max-width: 60vw;
+  margin: 0;
+  color: var(--jr-on-globe);
+  text-shadow: var(--jr-on-globe-shadow);
+  font-size: 12px;
+  text-align: right;
+}
+.credits b { font-size: 16px; font-weight: 500; }
+.canvas[data-look="true"] canvas { cursor: grab; touch-action: none; }
+.canvas[data-look="true"] canvas:active { cursor: grabbing; }
