@@ -220,6 +220,14 @@ class ResolvedTransferBonus:
     increment: int
     source_description: str | None
     provenance_warning: str | None
+    ratio_note: str | None = None
+
+
+def _published_note(edge: TransferEdge) -> str | None:
+    """Return a note meant for travelers; other rows carry internal curation notes."""
+    if edge.provenance.source_type != "official_page":
+        return None
+    return edge.provenance.notes
 
 
 def resolve_active_transfer_bonus(
@@ -277,6 +285,7 @@ def resolve_active_transfer_bonus(
             increment=edge.increment,
             source_description=f"{edge.from_id}->{edge.to_id} ({best_bonus.id})",
             provenance_warning=warn,
+            ratio_note=_published_note(edge),
         )
 
     best_edge = max(
@@ -290,6 +299,7 @@ def resolve_active_transfer_bonus(
         increment=best_edge.increment,
         source_description=None,
         provenance_warning=None,
+        ratio_note=_published_note(best_edge),
     )
 
 
@@ -1382,6 +1392,10 @@ def execute_concierge_intent(
         operational_rules=DEFAULT_OPERATIONAL_RULES,
         charts=REFERENCE_PARTNER_CHARTS,
     )
+    if active_bonus.ratio_note:
+        roadmap = roadmap.model_copy(
+            update={"risks_and_gotchas": [*roadmap.risks_and_gotchas, active_bonus.ratio_note]}
+        )
     warnings.update(roadmap.provenance_warnings)
     return roadmap.model_dump(mode="json"), sorted(warnings)
 
