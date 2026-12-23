@@ -30,6 +30,10 @@ describe("journey opening", () => {
     }
   });
 
+  it.each(["new-york", "london"])("does not promise a budget for %s, which has no prices", (id) => {
+    expect(OPENINGS.find((opening) => opening.id === id)?.end.text).toContain("no prices");
+  });
+
   it("does not send San Francisco to a planner that cannot plan it", () => {
     const end = OPENINGS.find(({ id }) => id === "san-francisco")?.end;
     expect(end?.href).not.toMatch(/^\/plan/);

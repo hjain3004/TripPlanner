@@ -77,8 +77,8 @@ export const OPENINGS: readonly Opening[] = [
     screens: 9,
     focus: 0.5,
     end: {
-      title: "Plan New York with your own cards",
-      text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
+      title: "Plan your days in New York",
+      text: "Add your dates and get a day-by-day plan. TripWise has no prices for New York yet, so it cannot work out the budget.",
       action: "Plan my trip",
       href: "/plan?quick=1&to=NYC",
     },
@@ -94,8 +94,8 @@ export const OPENINGS: readonly Opening[] = [
     screens: 9,
     focus: 0.5,
     end: {
-      title: "Plan London with your own cards",
-      text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
+      title: "Plan your days in London",
+      text: "Add your dates and get a day-by-day plan. TripWise has no prices for London yet, so it cannot work out the budget.",
       action: "Plan my trip",
       href: "/plan?quick=1&to=LON",
     },
