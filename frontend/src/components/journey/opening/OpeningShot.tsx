@@ -94,10 +94,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
           onHold: setHeld,
           onFlight: (screens, done) => {
             scrollRef.current?.jumpTo(screens / lengthOf(tripRef.current ?? first));
-            if (!done) return;
-            setFlying(false);
-            // The button that started the flight is gone, so the keyboard goes on from the card.
-            if (document.activeElement === document.body) cardRef.current?.focus({ preventScroll: true });
+            if (done) setFlying(false);
           },
           onFail: fail,
         }, !isHeld());
@@ -171,6 +168,11 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
     }, options);
     return () => listening.abort();
   }, [flying, takeOver]);
+
+  // The button that started the flight is gone, so the keyboard goes on from the card as soon as it shows.
+  useEffect(() => {
+    if (flying && phase === "arrived" && document.activeElement === document.body) cardRef.current?.focus({ preventScroll: true });
+  }, [flying, phase]);
 
   const away = phase !== "globe";
   // "Back to globe" is gone once the globe is there, so the keyboard goes on from the place just visited.
