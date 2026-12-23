@@ -30,7 +30,7 @@ from core.models import (
     UserWallet,
 )
 from core.transfer.pathfinder import find_transfer_plans
-from core.transfer.pooling import PoolingConfig, solve_pooled_transfer
+from core.transfer.pooling import PoolingConfig, effective_lot_spec, solve_pooled_transfer
 
 LOYALTY_DIR = Path(__file__).resolve().parent.parent / "core" / "loyalty"
 BOOKING_DATE = date(2026, 11, 27)
@@ -605,3 +605,15 @@ def test_core_loyalty_ast_isolation_and_no_float_money_math() -> None:
                     raise AssertionError(
                         f"Unexpected float literal {node.value!r} in {py_path.name}"
                     )
+
+
+def test_bilt_to_hyatt_uses_the_ratio_bilt_announced_for_2027(tmp_path: Path) -> None:
+    db_path = tmp_path / "tripwise.sqlite"
+    seed_database(SEEDS_DIR, db_path)
+    overlay = load_loyalty_overlay_kb(load_kb(db_path))
+    edge = next(e for e in overlay.edges_from(["bilt-rewards"]) if e.to_id == "world-of-hyatt")
+
+    lot = effective_lot_spec(edge)
+
+    assert (lot.delta_tilde, lot.dest_per_lot) == (1_000, 750)
+    assert edge.provenance.needs_verification is True

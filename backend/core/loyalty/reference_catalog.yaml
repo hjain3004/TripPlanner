@@ -774,19 +774,20 @@ transfer_edges:
   - id: ref-bilt-hyatt
     from_id: bilt-rewards
     to_id: world-of-hyatt
-    ratio_from: 1
-    ratio_to: 1
+    ratio_from: 4
+    ratio_to: 3
     min_transfer: 1000
     increment: 1000
     transfer_time_hours_typical: 0
-    transfer_time_hours_max: 24
+    transfer_time_hours_max: 48
     provenance:
-      source_url: https://www.biltrewards.com/
-      source_type: manual_curation
-      last_verified: 2026-11-27
+      source_url: https://www.bilt.com/rewards/partner/world-of-hyatt
+      source_type: official_page
+      last_verified: 2026-12-22
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.7
+      notes: Bilt announced 4:3 from 1 January 2027 (1:1 until 31 December 2026).
   - id: ref-bilt-jal
     from_id: bilt-rewards
     to_id: jal-mileage-bank
