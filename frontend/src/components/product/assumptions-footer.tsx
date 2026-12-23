@@ -3,11 +3,10 @@ import { TrustChip } from "./trust-chip";
 interface AssumptionsFooterProps {
   assumptions: string[];
   disclaimers?: string[];
-  minVerifiedDate?: string;
   footer?: string;
 }
 
-export function AssumptionsFooter({ assumptions, disclaimers, minVerifiedDate, footer }: AssumptionsFooterProps) {
+export function AssumptionsFooter({ assumptions, disclaimers, footer }: AssumptionsFooterProps) {
   return (
     <div className="space-y-6 border-t border-border pt-8 text-[14px] leading-relaxed text-text-muted">
       <div className="grid gap-x-12 gap-y-6 md:grid-cols-2">
@@ -31,7 +30,6 @@ export function AssumptionsFooter({ assumptions, disclaimers, minVerifiedDate, f
           </div>
         )}
       </div>
-      {minVerifiedDate && <p>Data last verified: {minVerifiedDate}</p>}
       {footer && <p>{footer}</p>}
     </div>
   );
