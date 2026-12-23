@@ -8,7 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  CreditCard,
+  Footprints,
   GripVertical,
   Plus,
   Replace,
@@ -44,23 +44,14 @@ import type {
   ReorderDay,
   ReplaceItem,
 } from "@/lib/api";
+import { formatDay } from "@/lib/plan/dates";
+import { cardLabel } from "@/lib/plan/card-names";
+import { CardChip } from "./card-face";
+import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
 import { ActivityPickerDialog } from "./activity-picker-dialog";
 
-const CARD_NAMES: Record<string, string> = {
-  "hdfc-infinia": "HDFC Infinia",
-  "amex-plat-travel": "Amex Platinum Travel",
-  "axis-atlas": "Axis Atlas",
-  "icici-emeralde-pvt": "ICICI Emeralde Private",
-  "sbi-cashback": "SBI Cashback",
-  "axis-magnus": "Axis Magnus",
-  "hsbc-travel": "HSBC Travel",
-  "standard-chartered-ultimate": "Standard Chartered Ultimate",
-};
-
-function getCardLabel(cardId: string): string {
-  return CARD_NAMES[cardId] || cardId;
-}
+const ICON_BUTTON = "inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-text-muted transition-colors hover:bg-accent-2 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40";
 
 interface ItineraryTimelineProps {
   itinerary: DraftItineraryOutput;
@@ -121,52 +112,36 @@ function SortableTimelineItem({
   const isExpanded = expandedExplanation === item.poi_id;
   const isPayable = assignment && assignment.line.amount_minor > 0;
 
-  return (
-    <li
-      ref={setNodeRef}
-      style={style}
-      className={`flex flex-col gap-1 p-3 rounded border border-border bg-surface ${
-        isDragging ? "opacity-30 border-primary" : ""
-      }`}
-    >
-      {item.travel_from_previous && (
-        <div
-          className="text-xs text-text-muted mb-1 pl-2 border-l border-dashed border-border py-0.5"
-          data-testid={`travel-${itemIndex}`}
-        >
-          ↳ Travel: {item.travel_from_previous.duration_min} min ({item.travel_from_previous.status}) via{" "}
-          {item.travel_from_previous.source}
-        </div>
-      )}
+  const name = item.name || item.poi_id;
+  const details = [item.start_hint, item.category].filter(Boolean).join(", ");
 
-      <div className="flex items-start justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+  return (
+    <li ref={setNodeRef} style={style} className={isDragging ? "opacity-30" : ""}>
+      {item.travel_from_previous && (
+        <p className="flex items-center gap-2.5 py-2 pl-4 text-[14px] text-text-muted" data-testid={`travel-${itemIndex}`}>
+          <Footprints aria-hidden="true" className="size-4 shrink-0" />
+          <span>Travel: {item.travel_from_previous.duration_min} min ({item.travel_from_previous.status}) via {item.travel_from_previous.source}</span>
+        </p>
+      )}
+      <div className="rounded-lg border border-border bg-surface transition-[border-color,box-shadow] hover:border-text-faint hover:shadow-1">
+        <div className="flex items-start gap-1 pl-1 pr-4 pt-3">
           <button
             type="button"
             {...attributes}
             {...listeners}
             disabled={isRecomputing}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-grab active:cursor-grabbing text-text-muted hover:text-text p-1 -ml-1 rounded focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label={`Drag handle for ${item.name || item.poi_id}`}
+            className={`${ICON_BUTTON} shrink-0 cursor-grab touch-none active:cursor-grabbing`}
+            aria-label={`Drag handle for ${name}`}
             title="Drag to reorder"
           >
-            <GripVertical className="w-4 h-4" />
+            <GripVertical className="size-4" />
           </button>
-
-          <span className="text-text font-medium text-sm truncate">{item.name || item.poi_id}</span>
-
-          {item.category && (
-            <span className="text-[11px] text-text-muted uppercase tracking-wider border border-border px-1.5 py-0.5 rounded">
-              {item.category}
-            </span>
-          )}
-
-          {item.start_hint && (
-            <span className="text-xs text-text-muted font-mono">({item.start_hint})</span>
-          )}
-
+          <div className="min-w-0 flex-1 pt-1.5">
+            <h4 className="break-words text-[17px] font-semibold leading-snug text-text">{name}</h4>
+            {details ? <p className="mt-0.5 text-[15px] text-text-muted first-letter:uppercase">{details}</p> : null}
+          </div>
           {item.evidence && (
-            <span data-testid="evidence-badge">
+            <span data-testid="evidence-badge" className="mt-2 shrink-0">
               <TrustChip
                 variant={item.evidence.needs_verification ? "needs-verification" : "verified"}
                 label={item.evidence.needs_verification ? "Needs verification" : item.evidence.status}
@@ -175,17 +150,17 @@ function SortableTimelineItem({
           )}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 ml-auto flex-wrap">
+        <div className="flex items-center justify-end px-2 pb-1">
           {itemIndex > 0 && (
             <button
               type="button"
               disabled={isRecomputing}
               onClick={() => onMoveWithinDay(dayIndex, itemIndex, "up")}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-text-muted hover:text-text hover:bg-surface-raised focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={ICON_BUTTON}
               aria-label={`Move ${item.name || item.poi_id} up`}
               title="Move up"
             >
-              <ArrowUp className="w-4 h-4" />
+              <ArrowUp className="size-[18px]" />
             </button>
           )}
 
@@ -194,11 +169,11 @@ function SortableTimelineItem({
               type="button"
               disabled={isRecomputing}
               onClick={() => onMoveWithinDay(dayIndex, itemIndex, "down")}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-text-muted hover:text-text hover:bg-surface-raised focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={ICON_BUTTON}
               aria-label={`Move ${item.name || item.poi_id} down`}
               title="Move down"
             >
-              <ArrowDown className="w-4 h-4" />
+              <ArrowDown className="size-[18px]" />
             </button>
           )}
 
@@ -207,11 +182,11 @@ function SortableTimelineItem({
               type="button"
               disabled={isRecomputing}
               onClick={() => onMoveBetweenDays(dayIndex, itemIndex, "prev")}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-text-muted hover:text-text hover:bg-surface-raised focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={ICON_BUTTON}
               aria-label={`Move ${item.name || item.poi_id} to day ${dayIndex}`}
               title={`Move to day ${dayIndex}`}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="size-[18px]" />
             </button>
           )}
 
@@ -220,11 +195,11 @@ function SortableTimelineItem({
               type="button"
               disabled={isRecomputing}
               onClick={() => onMoveBetweenDays(dayIndex, itemIndex, "next")}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-text-muted hover:text-text hover:bg-surface-raised focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={ICON_BUTTON}
               aria-label={`Move ${item.name || item.poi_id} to day ${dayIndex + 2}`}
               title={`Move to day ${dayIndex + 2}`}
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="size-[18px]" />
             </button>
           )}
 
@@ -232,66 +207,55 @@ function SortableTimelineItem({
             type="button"
             disabled={isRecomputing}
             onClick={() => onOpenReplace(dayIndex, item.poi_id)}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-text-muted hover:text-text hover:bg-surface-raised focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className={ICON_BUTTON}
             aria-label={`Replace ${item.name || item.poi_id}`}
             title="Replace activity"
           >
-            <Replace className="w-4 h-4" />
+            <Replace className="size-[18px]" />
           </button>
 
           <button
             type="button"
             disabled={isRecomputing}
             onClick={() => onRemove(dayIndex, itemIndex)}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded text-danger hover:bg-accent-2 focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className={`${ICON_BUTTON} hover:text-danger`}
             aria-label={`Remove ${item.name || item.poi_id}`}
             title="Remove activity"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="size-[18px]" />
           </button>
         </div>
-      </div>
 
-      {isPayable && assignment && (
-        <div className="mt-2 pt-2 border-t border-border" data-testid="attached-payment-guidance">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
-              <CreditCard className="w-3.5 h-3.5 shrink-0" />
-              <span data-testid="card-badge">Use {getCardLabel(assignment.card_id)} here</span>
-              <span className="text-[11px] font-mono text-text-muted">({assignment.card_id})</span>
+        {isPayable && assignment && (
+          <div className="mx-4 border-t border-border" data-testid="attached-payment-guidance">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
+              <div className="flex items-center gap-2.5 text-[15px] font-semibold text-text">
+                <CardChip cardId={assignment.card_id} />
+                <span data-testid="card-badge">Use {cardLabel(assignment.card_id)} here</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onToggleExplanation(item.poi_id)}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-[15px] font-semibold text-primary transition-colors hover:text-primary-hover"
+                aria-expanded={isExpanded}
+                aria-label={`Why use ${cardLabel(assignment.card_id)} for ${name}`}
+              >
+                <span>Why this card?</span>
+                {isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => onToggleExplanation(item.poi_id)}
-              className="text-xs text-text-muted hover:text-text inline-flex items-center gap-0.5 min-h-[36px] px-2 rounded focus-visible:outline-none cursor-pointer"
-              aria-expanded={isExpanded}
-              aria-label={`Why use ${getCardLabel(assignment.card_id)} for ${item.name || item.poi_id}`}
-            >
-              <span>Why this card?</span>
-              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-
-          {isExpanded && (
-            <div className="mt-2 p-2.5 rounded bg-surface-raised border border-border text-xs space-y-1.5">
-              {(assignment.explanation || []).map((exp, idx) => (
-                <p key={idx} className="text-text-muted">
-                  • {exp}
-                </p>
-              ))}
-              {assignment.forex_fee_minor > 0 && (
-                <p className="text-text-muted font-mono">
-                  • Forex fee accounted: ₹{(assignment.forex_fee_minor / 100).toFixed(2)}
-                </p>
-              )}
-              <div className="pt-1">
+            {isExpanded && (
+              <div className="space-y-2 pb-4 text-[15px] leading-relaxed text-text-muted">
+                {(assignment.explanation || []).map((exp, idx) => <p key={idx}>{exp}</p>)}
+                {assignment.forex_fee_minor > 0 && (
+                  <p>Forex fee accounted: <MoneyText minor={assignment.forex_fee_minor} /></p>
+                )}
                 <TrustChip variant="verified" label="Optimized via deterministic rules" />
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -470,9 +434,7 @@ export function ItineraryTimeline({
       )}
 
       {isRecomputing && (
-        <div className="mb-3 p-2.5 bg-surface border border-border rounded text-xs font-mono text-text-muted animate-pulse flex items-center justify-between">
-          <span>Recomputing itinerary & payment strategy...</span>
-        </div>
+        <p role="status" className="mb-4 rounded-lg bg-accent-2 px-4 py-3 text-[15px] text-text">Recomputing itinerary & payment strategy...</p>
       )}
 
       <DndContext
@@ -482,44 +444,28 @@ export function ItineraryTimeline({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="relative">
-          <div className="absolute left-3.5 top-2 bottom-2 w-0.5 bg-border" />
-          <div className="space-y-6">
+        <div className="space-y-10">
             {itinerary.days.map((day, dayIndex) => {
               const sortableIds = (day.items || []).map((item) => `${dayIndex}:${item.poi_id}`);
+              const notes: [string, string[]][] = [
+                ["Unmet needs", day.unmet_needs ?? []],
+                ["Rejections", (day.rejections ?? []).map((rej) => `${rej.place_id}: ${rej.detail} (${rej.code})`)],
+              ];
 
               return (
-                <div key={dayIndex} className="relative pl-10">
-                  <div className="absolute left-0 top-1.5 w-7 h-7 rounded-full bg-surface border border-border flex items-center justify-center">
-                    <span className="text-xs font-mono tabular-nums text-text-muted">{dayIndex + 1}</span>
-                  </div>
-                  <div className="text-xs text-text-muted font-mono mb-2">{day.date}</div>
+                <section key={dayIndex} aria-label={`Day ${dayIndex + 1}`} className="relative pl-12 sm:pl-14">
+                  {dayIndex < itinerary.days.length - 1 ? <span aria-hidden="true" className="absolute -bottom-10 left-[17px] top-9 w-0.5 bg-accent-3" /> : null}
+                  <span aria-hidden="true" className="absolute left-0 top-0 flex size-9 items-center justify-center rounded-full bg-accent-3 text-[16px] font-bold tabular-nums text-text">{dayIndex + 1}</span>
+                  <h3 className="mb-4 flex min-h-9 items-center text-[19px] font-semibold tracking-[-0.01em] text-text">
+                    <time dateTime={day.date}>{formatDay(day.date)}</time>
+                  </h3>
 
-                  {day.unmet_needs && day.unmet_needs.length > 0 && (
-                    <div className="mb-2" data-testid="day-unmet">
-                      <span className="text-xs font-semibold text-warning-text uppercase tracking-wider">Unmet needs</span>
-                      <ul className="text-sm mt-0.5 space-y-0.5">
-                        {day.unmet_needs.map((need, idx) => (
-                          <li key={idx} className="text-text-muted">
-                            - {need}
-                          </li>
-                        ))}
-                      </ul>
+                  {notes.map(([title, list], n) => list.length > 0 ? (
+                    <div key={title} className="mb-4 rounded-lg bg-warning/10 px-4 py-3 text-[15px]" data-testid={n === 0 ? "day-unmet" : undefined}>
+                      <p className="font-semibold text-warning-text">{title}</p>
+                      <ul className="mt-1 space-y-1 text-text">{list.map((line, idx) => <li key={idx}>{line}</li>)}</ul>
                     </div>
-                  )}
-
-                  {day.rejections && day.rejections.length > 0 && (
-                    <div className="mb-2">
-                      <span className="text-xs font-semibold text-warning-text uppercase tracking-wider">Rejections</span>
-                      <ul className="text-sm mt-0.5 space-y-0.5">
-                        {day.rejections.map((rej, idx) => (
-                          <li key={idx} className="text-text-muted">
-                            - {rej.place_id}: {rej.detail} ({rej.code})
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  ) : null)}
 
                   <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
                     {day.items && day.items.length > 0 ? (
@@ -550,7 +496,7 @@ export function ItineraryTimeline({
                         })}
                       </ol>
                     ) : (
-                      <p className="text-sm text-text-muted italic py-2">Free / unscheduled</p>
+                      <p className="py-1 text-[16px] text-text-muted">Nothing planned yet</p>
                     )}
                   </SortableContext>
 
@@ -559,28 +505,22 @@ export function ItineraryTimeline({
                       type="button"
                       disabled={isRecomputing}
                       onClick={() => handleOpenAdd(dayIndex)}
-                      className="mt-3 min-h-[44px] w-full border border-dashed border-border rounded text-xs text-text-muted hover:text-text hover:bg-surface-raised flex items-center justify-center gap-1.5 focus-visible:outline-none transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold text-primary transition-colors hover:text-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label={`Add activity to day ${dayIndex + 1}`}
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="size-4" />
                       <span>Add activity to Day {dayIndex + 1}</span>
                     </button>
                   )}
-                </div>
+                </section>
               );
             })}
-          </div>
         </div>
 
         <DragOverlay>
           {draggedItem ? (
-            <div className="p-3 rounded border border-primary bg-surface shadow-lg opacity-90 text-sm">
-              <span className="font-medium text-text">{draggedItem.name || draggedItem.poi_id}</span>
-              {draggedItem.category && (
-                <span className="ml-2 text-[11px] text-text-muted uppercase tracking-wider border border-border px-1 rounded">
-                  {draggedItem.category}
-                </span>
-              )}
+            <div className="rounded-lg border border-primary bg-surface p-4 text-[17px] font-semibold text-text shadow-3">
+              {draggedItem.name || draggedItem.poi_id}
             </div>
           ) : null}
         </DragOverlay>

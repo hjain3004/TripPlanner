@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import type {
   AddItem,
@@ -22,11 +21,9 @@ import { TrustChip } from "@/components/product/trust-chip";
 import { TripMap } from "@/components/product/trip-map";
 import { AssumptionsFooter } from "@/components/product/assumptions-footer";
 import { TravelInventory } from "@/components/product/travel-inventory";
-
-const GsapEntrance = dynamic(
-  () => import("@/components/product/gsap-entrance").then((m) => ({ default: m.GsapEntrance })),
-  { ssr: false }
-);
+import { placeName } from "@/lib/plan/places";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { allPlaces } from "@/lib/trips/trip-text";
 
 export function ResultsView({ report: initialReport, onRetry }: {
   report: NonNullable<PlanJobStatus["report"]>;
@@ -46,6 +43,8 @@ export function ResultsView({ report: initialReport, onRetry }: {
 
   const bt = report.budget_totals;
   const destination = report.trip_spec?.destination_city ?? "destination";
+  const { data: options } = usePlanOptions();
+  const cityName = placeName(allPlaces(options), destination) || destination;
   const numDays = report.itinerary?.days?.length ?? 0;
 
   const handleEdit = async (
@@ -141,7 +140,7 @@ export function ResultsView({ report: initialReport, onRetry }: {
     <div data-testid="results-view">
       <AppFrame
         className="space-y-16 pt-0 sm:pt-0"
-        cover={<VerdictHeader totals={bt} destination={destination} days={numDays} confidence={report.confidence} summary={report.summary} />}
+        cover={<VerdictHeader totals={bt} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} summary={report.summary} />}
       >
         <nav aria-label="Parts of this plan" className="sticky top-0 z-30 -mx-5 mb-10 flex gap-7 overflow-x-auto border-b border-border bg-bg px-5 text-[15px] font-semibold sm:mx-0 sm:px-0">
           {sections.map(([id, label]) => (
@@ -192,9 +191,7 @@ export function ResultsView({ report: initialReport, onRetry }: {
           </div>
         ) : null}
 
-        <GsapEntrance />
-
-        <section id="itinerary" className="gsap-section" aria-busy={isRecomputing}>
+        <section id="itinerary" aria-busy={isRecomputing}>
           <SectionHeading intro={report.itinerary_overview} chip={report.freshness?.itinerary === "recomputed" ? "Recomputed after edit" : undefined}>Itinerary</SectionHeading>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,44%)] lg:gap-10">
             <div className="order-2 lg:order-1">
@@ -216,7 +213,7 @@ export function ResultsView({ report: initialReport, onRetry }: {
 
         {report.travel_inventory && <TravelInventory inventory={report.travel_inventory} />}
 
-        <section id="budget" className="gsap-section">
+        <section id="budget">
           <SectionHeading chip={report.freshness?.budget === "recomputed" ? "Recomputed live" : undefined}>Budget</SectionHeading>
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="flex flex-col justify-between gap-8 rounded-lg bg-accent-2 p-6 sm:p-8">
@@ -245,7 +242,7 @@ export function ResultsView({ report: initialReport, onRetry }: {
         </section>
 
         {assignments.length > 0 && (
-          <section id="payment" className="gsap-section">
+          <section id="payment">
             <SectionHeading>Payment strategy</SectionHeading>
             <div className="grid items-start gap-5 md:grid-cols-2">
               {assignments.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
@@ -253,7 +250,7 @@ export function ResultsView({ report: initialReport, onRetry }: {
           </section>
         )}
         {strategyRows.length > 0 && (
-          <section id="payment" className="gsap-section">
+          <section id="payment">
             <SectionHeading>Payment strategy</SectionHeading>
             <ul className="divide-y divide-border border-y border-border text-[16px]">
               {strategyRows.map((row, i) => (
@@ -267,20 +264,20 @@ export function ResultsView({ report: initialReport, onRetry }: {
         )}
 
         {report.transfer_advice && (
-          <section id="points" className="gsap-section">
+          <section id="points">
             <SectionHeading>Points & transfers</SectionHeading>
             <TransferPlanPanel advice={report.transfer_advice} />
           </section>
         )}
 
         {checklist.length > 0 && (
-          <section id="checklist" className="gsap-section">
+          <section id="checklist">
             <BookingChecklist steps={checklist} />
           </section>
         )}
 
         {warnings.length > 0 && (
-          <section className="gsap-section">
+          <section>
             <SectionHeading>Data quality</SectionHeading>
             <ul className="divide-y divide-border border-y border-border">
               {warnings.map((w, i) => (

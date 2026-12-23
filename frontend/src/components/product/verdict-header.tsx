@@ -11,6 +11,8 @@ interface VerdictHeaderProps {
   days: number;
   confidence?: number;
   summary?: string | null;
+  /** The city's name when the page knows it; otherwise the code is shown. */
+  destinationName?: string;
 }
 
 function confidenceLabel(score?: number): string {
@@ -20,14 +22,14 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence, summary }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, confidence, summary, destinationName }: VerdictHeaderProps) {
   useReducedMotionSafe();
 
   return (
     <PageCover
       tall
       place={destination}
-      title={<>Your {days}-day {destination} plan</>}
+      title={<>Your {days}-day {destinationName ?? destination} plan</>}
       intro={summary ? <p>{summary}</p> : undefined}
     >
       <dl data-motion="verdict" className="mt-8 flex flex-wrap items-end gap-x-12 gap-y-5">

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * A card drawn in our own colours, never the bank's artwork or logo. The tint is picked from the
  * product's id, so one card looks the same in the wallet, the form and a plan.
  */
-const TINTS = ["bg-deep", "bg-primary", "bg-accent-4", "bg-savings-text", "bg-warning-text", "bg-text-muted"] as const;
+const TINTS = ["bg-deep", "bg-primary", "bg-accent-4", "bg-savings-text", "bg-deep-raised", "bg-primary-hover"] as const;
 const VIEWS = ["hkg", "sfo", "lon", "nyc", "tyo", "bom"] as const;
 
 function pick(cardId: string): number {
