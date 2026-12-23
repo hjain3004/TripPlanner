@@ -209,12 +209,12 @@ def _sanity_findings(
                     field_path="earn",
                 )
             )
-        elif points * 100_000 < per_amount or points * 10_000 > per_amount * 30:
+        elif points * 100_000 < per_amount or points * 10_000 > per_amount * 35:
             findings.append(
                 ValidationFinding(
                     code="implausible_rate",
                     severity="blocking",
-                    message="earn rate must be between 0.1 and 30 points per 100 currency units",
+                    message="earn rate must be between 0.1 and 35 points per 100 currency units",
                     field_path="earn",
                 )
             )
