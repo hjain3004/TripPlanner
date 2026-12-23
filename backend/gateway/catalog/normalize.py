@@ -210,7 +210,11 @@ def normalize_overture(rows: list[dict[str, Any]], source: PinnedSource) -> list
             continue
         pid = f"overture:{row['id']}"
         names = row.get("names") or {}
-        name = _display_name(sanitize_text(str(names.get("primary", "")))) if isinstance(names, dict) else ""
+        name = (
+            _display_name(sanitize_text(str(names.get("primary", ""))))
+            if isinstance(names, dict)
+            else ""
+        )
         if name:
             claims.append(_claim(source, pid, "name", name))
         categories = row.get("categories") or {}

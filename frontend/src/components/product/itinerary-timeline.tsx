@@ -57,6 +57,7 @@ interface ItineraryTimelineProps {
   itinerary: DraftItineraryOutput;
   assignments?: LineAssignment[];
   destination?: string;
+  /** Without it the days are read-only: nothing to drag, move, swap or remove. */
   onEdit?: (
     edit:
       | ({ op: "move_item" } & MoveItem)
@@ -69,6 +70,7 @@ interface ItineraryTimelineProps {
 }
 
 interface SortableTimelineItemProps {
+  readOnly: boolean;
   item: ItineraryItemOutput;
   dayIndex: number;
   itemIndex: number;
@@ -85,6 +87,7 @@ interface SortableTimelineItemProps {
 }
 
 function SortableTimelineItem({
+  readOnly,
   item,
   dayIndex,
   itemIndex,
@@ -101,7 +104,7 @@ function SortableTimelineItem({
 }: SortableTimelineItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `${dayIndex}:${item.poi_id}`,
-    disabled: isRecomputing,
+    disabled: isRecomputing || readOnly,
   });
 
   const style = {
@@ -124,8 +127,8 @@ function SortableTimelineItem({
         </p>
       )}
       <div className="rounded-lg border border-border bg-surface transition-[border-color,box-shadow] hover:border-text-faint hover:shadow-1">
-        <div className="flex items-start gap-1 pl-1 pr-4 pt-3">
-          <button
+        <div className={readOnly ? "flex items-start gap-1 px-4 pb-3 pt-2" : "flex items-start gap-1 pl-1 pr-4 pt-3"}>
+          {!readOnly && <button
             type="button"
             {...attributes}
             {...listeners}
@@ -135,7 +138,7 @@ function SortableTimelineItem({
             title="Drag to reorder"
           >
             <GripVertical className="size-4" />
-          </button>
+          </button>}
           <div className="min-w-0 flex-1 pt-1.5">
             <h4 className="break-words text-[17px] font-semibold leading-snug text-text">{name}</h4>
             {details ? <p className="mt-0.5 text-[15px] text-text-muted first-letter:uppercase">{details}</p> : null}
@@ -150,7 +153,7 @@ function SortableTimelineItem({
           )}
         </div>
 
-        <div className="flex items-center justify-end px-2 pb-1">
+        {!readOnly && <div className="flex items-center justify-end px-2 pb-1">
           {itemIndex > 0 && (
             <button
               type="button"
@@ -224,7 +227,7 @@ function SortableTimelineItem({
           >
             <Trash2 className="size-[18px]" />
           </button>
-        </div>
+        </div>}
 
         {isPayable && assignment && (
           <div className="mx-4 border-t border-border" data-testid="attached-payment-guidance">
@@ -485,6 +488,7 @@ export function ItineraryTimeline({
                               totalItemsInDay={day.items?.length ?? 0}
                               assignment={assignment}
                               isRecomputing={isRecomputing}
+                              readOnly={!onEdit}
                               onMoveWithinDay={handleMoveWithinDay}
                               onMoveBetweenDays={handleMoveBetweenDays}
                               onRemove={handleRemove}
