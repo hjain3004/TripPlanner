@@ -34,15 +34,15 @@ export default function JourneyPage() {
       <JourneyShot shot={JAPAN_SHOT} header={
         <div className={styles.bar}>
           <span className={styles.brand}>TripWise</span>
-          <a href="#plan" className={styles.skip}>Skip to planning</a>
+          <a href="#plan" className={styles.skip}>Skip to the trip</a>
         </div>
       } />
       <section id="plan" className={styles.next} aria-labelledby="plan-title">
         <div>
-          <h2 id="plan-title">Plan a trip with your own cards</h2>
-          <p>Tell TripWise where you are going and which cards you carry. It tells you which one to use for each booking.</p>
+          <h2 id="plan-title">See a sample trip to Japan</h2>
+          <p>Five days from Delhi, with the card to use for each booking. The prices and card terms are examples, not live offers.</p>
         </div>
-        <Link href="/plan" className={styles.cta}>Plan my trip</Link>
+        <Link href="/journey/plan" className={styles.cta}>Open the sample trip</Link>
       </section>
     </div>
   );

@@ -124,8 +124,9 @@
 /* The first view, saved, so the page never opens on an empty panel. Same scale and centre as the live map (FLIGHT in trip-data.ts). */
 .poster { position: absolute; inset: 0; background: url("/journey/plan/map-first.webp") center / 1928px 1000px no-repeat; }
 .poster[data-gone="true"] { visibility: hidden; transition: visibility var(--pl-calm); }
-.map { position: absolute; inset: 0; opacity: 0; transition: opacity var(--pl-calm) var(--pl-ease); }
-.map[data-ready="true"] { opacity: 1; }
+/* Two classes: MapLibre sets position: relative on this element, and its stylesheet can load after this one. */
+.mapWrap .map { position: absolute; inset: 0; opacity: 0; transition: opacity var(--pl-calm) var(--pl-ease); }
+.mapWrap .map[data-ready="true"] { opacity: 1; }
 .mapNote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; max-width: 30ch; color: var(--pl-ink); font-weight: 600; text-align: center; }
 
 .map :global(.planner-pin) { width: 14px; height: 14px; padding: 0; border: 0; background: none; }
