@@ -423,7 +423,7 @@ export type AdvisorAskResponse = {
     /**
      * Intent Kind
      */
-    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage' | 'find_deals';
+    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage' | 'find_deals' | 'points_transfer';
     /**
      * Card Bank Active
      */
