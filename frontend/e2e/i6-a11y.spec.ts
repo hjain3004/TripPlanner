@@ -1,27 +1,13 @@
 import { test, expect } from "@playwright/test";
+import { makePlan } from "./quick-form";
 
 const BASE = "http://127.0.0.1:3000";
 
 test.describe("I6 A11y & Map Parity", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(BASE + "/plan");
+    await page.goto(BASE + "/plan?quick=1");
 
-    await page.fill("#origin", "DEL");
-    await page.fill("#destination", "SIN");
-    await page.fill("#start-date", "2026-08-01");
-    await page.fill("#end-date", "2026-08-05");
-    await page.fill("#travelers", "2");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.fill("#card-ids", "hdfc-infinia");
-    await page.fill("#points", "voyager-prime:140000");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.fill("#interests", "nature, food");
-    await page.locator("button").filter({ hasText: "Next" }).click();
-
-    await page.locator("button").filter({ hasText: "Next" }).click();
-    await page.locator("button").filter({ hasText: "Generate plan" }).click();
+    await makePlan(page);
 
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
   });

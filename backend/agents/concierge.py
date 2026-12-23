@@ -40,7 +40,7 @@ from core.awards import (
     reverse_engineer_award_claim,
 )
 from core.awards.contracts import CabinClass
-from core.db import DB_PATH, KnowledgeBase, load_kb, seed_database
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
     CardBankUnavailableError,
@@ -181,9 +181,7 @@ def load_advisor_kb_context(
     """Load seeded KB plus optional read-only ``structured_cards_bank`` SQLite overlay."""
     kb = base_kb
     if kb is None:
-        if not DB_PATH.exists():
-            seed_database()
-        kb = load_kb(DB_PATH)
+        kb = load_seeded_kb(DB_PATH)
 
     raw_path = (
         str(card_bank_path).strip()

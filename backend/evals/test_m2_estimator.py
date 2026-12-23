@@ -81,7 +81,7 @@ def test_estimator_uses_centrality_fallback_when_style_missing_in_area(tmp_path)
 
     assert result.hotel is not None
     assert result.hotel.id == "sg-hotel-marina-balanced"
-    assert any("fallback" in assumption.casefold() for assumption in result.assumptions)
+    assert any("most similar area" in assumption.casefold() for assumption in result.assumptions)
 
 
 def test_kernel_runs_optimizer_and_transfer_pathfinder(tmp_path) -> None:

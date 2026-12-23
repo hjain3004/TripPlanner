@@ -5,13 +5,14 @@ from datetime import date, timedelta
 from typing import Any
 
 from agents.discovery.contracts import SearchIntent
-from agents.llm import LLMClient
+from agents.llm import LLMClient, ModelNotUsed
 from agents.models import (
     DraftItinerary,
     PlannerResult,
     RetrievalContext,
     TripSpec,
 )
+from agents.no_model import plan_without_model
 from core.itinerary.compose import (
     ComposerResult,
     ScheduleWarning,
@@ -147,6 +148,8 @@ def run_planner(
                 repair_attempted=True,
                 caveats=[w.message for w in result.warnings]
             )
+    except ModelNotUsed:
+        return plan_without_model(spec, retrieval)
     except Exception as exc:
 
         from core.itinerary.compose import DAILY_TRAVEL_BUDGET_MIN

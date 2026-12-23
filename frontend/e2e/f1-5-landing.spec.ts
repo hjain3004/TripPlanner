@@ -21,16 +21,13 @@ test.describe("G2: product screenshots", () => {
       await page.goto(BASE + "/");
       await expect(page.locator("header")).toBeVisible();
       await expect(page.locator("h1")).toContainText("One journey");
-      await expect(page.locator("text=Travel intelligence")).toBeVisible();
-      await expect(page.locator("text=Mumbai")).toBeVisible();
-      await expect(page.locator("text=Singapore")).toBeVisible();
-      await expect(page.locator("text=Travel window")).toBeVisible();
-      await expect(page.locator("text=Start your consultation")).toBeVisible();
-      await expect(page.locator("h2")).toContainText("A clear route");
+      await expect(page.locator("main").getByRole("link", { name: "Plan a trip" })).toBeVisible();
+      await expect(page.getByText("Mumbai to Singapore")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "One trip can be paid for in three ways" })).toBeVisible();
       await expect(page.locator("text=Transfer, then book")).toBeVisible();
       await expect(page.locator("text=Keep your points")).toBeVisible();
       await expect(page.locator("text=Lowest cash today")).toBeVisible();
-      await expect(page.locator("text=Verified inputs")).toBeVisible();
+      await expect(page.locator("text=Sample prices")).toBeVisible();
 
       // Screenshot
       await page.screenshot({
@@ -42,7 +39,7 @@ test.describe("G2: product screenshots", () => {
     test(`plan page @ ${vp.name}px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(BASE + "/plan");
-      await expect(page.locator("h1")).toContainText("Where are you going?");
+      await expect(page.locator("h1")).toContainText("Plan a trip");
 
       await page.screenshot({
         path: path.join(REFS_DIR, `plan-${vp.name}.png`),
@@ -95,18 +92,16 @@ test.describe("Landing page structure", () => {
   test("has header with wordmark and CTA", async ({ page }) => {
     await page.goto(BASE + "/");
     await expect(page.locator("header")).toBeVisible();
-    await expect(page.locator("text=TripPlanner")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start your consultation →" })).toBeVisible();
+    await expect(page.locator("header").getByRole("link", { name: /^TripPlanner/ })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: "Plan a trip" })).toHaveAttribute("href", "/plan");
   });
 
-  test("hero renders asymmetric split with planner panel", async ({ page }) => {
+  test("hero says what the app does and every city on offer is a link or says why not", async ({ page }) => {
     await page.goto(BASE + "/");
     await expect(page.locator("h1")).toContainText("One journey");
-    await expect(page.locator("text=Every advantage")).toBeVisible();
-    await expect(page.locator("text=Travel intelligence")).toBeVisible();
-    await expect(page.locator("text=Mumbai")).toBeVisible();
-    await expect(page.locator("text=Singapore")).toBeVisible();
-    await expect(page.locator("text=Travel window")).toBeVisible();
+    await expect(page.locator("h1")).toContainText("Every advantage");
+    await expect(page.getByRole("heading", { name: "Pick a city" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Singapore/ })).toHaveAttribute("href", "/plan?quick=1&to=SIN");
   });
 
   test("three decision rows with one dominant (Recommended)", async ({ page }) => {
@@ -119,10 +114,9 @@ test.describe("Landing page structure", () => {
     await expect(page.locator("text=Lowest cash today")).toBeVisible();
   });
 
-  test("provenance footer renders", async ({ page }) => {
+  test("sample prices say that they are samples and when they were checked", async ({ page }) => {
     await page.goto(BASE + "/");
-    await expect(page.locator("text=Verified inputs")).toBeVisible();
-    await expect(page.locator("text=Last verified")).toBeVisible();
+    await expect(page.getByText(/Sample prices, last checked 25 Jul 2026/)).toBeVisible();
   });
 
   test("no horizontal overflow at 390px", async ({ page }) => {
@@ -141,7 +135,7 @@ test.describe("Landing page structure", () => {
 test.describe("G2: computed contrast on landing page", () => {
   test("CTA text has sufficient contrast against background", async ({ page }) => {
     await page.goto(BASE + "/");
-    const cta = page.locator('a[href="/plan"]').first();
+    const cta = page.locator('main a[href="/plan"]').first();
     await expect(cta).toBeVisible();
 
     const contrast = await cta.evaluate((el) => {

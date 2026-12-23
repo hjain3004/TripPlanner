@@ -8,6 +8,8 @@
 # * The image contains application code only. It contains NO secrets, NO databases, NO
 #   .env files and NO regional catalogs (those are untracked, ~140 MB, and mounted
 #   read-only at /app/catalogs when available - see docs/DEPLOYMENT.md).
+# * Plans trips by fixed rules, without an AI model, unless the deployment's environment file
+#   sets TRIPWISE_LLM_PROVIDER to something else.
 # * Runs as a non-root user; the only writable paths are the data volume (/data) and /tmp.
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:00ebdcac87ebf7fd62576d8bbe8f8f1e94198befcc4e38c4db9671e61e0dfcfe
 
@@ -24,7 +26,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app \
     PATH=/opt/venv/bin:$PATH \
     TRIPWISE_ENV=production \
-    TRIPWISE_DATA_DIR=/data
+    TRIPWISE_DATA_DIR=/data \
+    TRIPWISE_LLM_PROVIDER=deterministic
 RUN groupadd --system --gid 10001 tripwise \
  && useradd --system --uid 10001 --gid tripwise --no-create-home --home-dir /nonexistent \
         --shell /usr/sbin/nologin tripwise \

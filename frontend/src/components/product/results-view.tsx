@@ -182,7 +182,6 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
         <AssumptionsFooter
           assumptions={report.assumptions ?? []}
           disclaimers={report.caveats}
-          minVerifiedDate={report.trip_spec?.start_date}
           footer={report.footer}
         />
 

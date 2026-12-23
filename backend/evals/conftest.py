@@ -13,6 +13,20 @@ from gateway.evidence.nodes import (
 from gateway.places.contracts import Place, PlaceClaim
 
 
+@pytest.fixture(autouse=True)
+def _fresh_request_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Limits are process-wide; one test's calls and stubbed workers must not refuse another's.
+    test_api_security.py covers the limits themselves with the real values."""
+    from api.job_manager import job_manager
+    from api.limits import limiter
+
+    limiter.reset()
+    job_manager._slots.clear()
+    job_manager._cancelled.clear()
+    monkeypatch.setenv("TRIPWISE_MAX_PLANNING_JOBS", "100")
+    monkeypatch.setenv("TRIPWISE_MAX_PLANNING_JOBS_PER_USER", "100")
+
+
 @pytest.fixture
 def source_a() -> Source:
     return Source(

@@ -72,6 +72,10 @@ class LLMNotConfigured(LLMCallError):
     code = "LLM_NOT_CONFIGURED"
 
 
+class ModelNotUsed(LLMCallError):
+    """No model is behind this client by choice; the call site uses its rule-based version."""
+
+
 def llm_error_code(error: BaseException) -> str:
     """The job-level error code for an LLM failure; unknown failures are PIPELINE_ERROR."""
     code = getattr(error, "code", None)

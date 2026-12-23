@@ -19,7 +19,7 @@ from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import OperationalError
 
 from accounts.cards import (
@@ -38,7 +38,7 @@ from accounts.store import (
     WalletIdempotencyConflictError,
 )
 from api.auth import current_user, get_store, now_utc, require_csrf
-from core.db import DB_PATH, KnowledgeBase, load_kb
+from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.models import UserWallet
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -54,7 +54,10 @@ def get_kb() -> KnowledgeBase:
     Declared here rather than imported from ``api.main`` because ``main``
     imports this router, and importing back would be circular.
     """
-    return load_kb(DB_PATH)
+    return load_seeded_kb(DB_PATH)
+
+
+MAX_WALLET_ENTRIES = 50
 
 
 def _error(status_code: int, code: str, message: str) -> HTTPException:
@@ -106,16 +109,20 @@ class WalletEntryOut(BaseModel):
         )
 
 
+# Far above any real balance, and small enough that a browser keeps the number exact.
+PointsBalances = dict[str, Annotated[int, Field(ge=0, le=10**12)]]
+
+
 class WalletEntryCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    card_id: str
-    nickname: str
-    last4: str | None = None
+    card_id: str = Field(max_length=128)
+    nickname: str = Field(max_length=80)
+    last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
-    points_balances: dict[str, int] | None = None
-    client_event_id: str | None = None
+    points_balances: PointsBalances | None = Field(default=None, max_length=50)
+    client_event_id: str | None = Field(default=None, max_length=128)
 
 
 class WalletEntryPatchIn(BaseModel):
@@ -124,12 +131,12 @@ class WalletEntryPatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_version: int
-    nickname: str | None = None
-    last4: str | None = None
+    nickname: str | None = Field(default=None, max_length=80)
+    last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
-    points_balances: dict[str, int] | None = None
-    client_event_id: str | None = None
+    points_balances: PointsBalances | None = Field(default=None, max_length=50)
+    client_event_id: str | None = Field(default=None, max_length=128)
 
 
 def _patch_kwargs(payload: WalletEntryPatchIn) -> dict[str, Any]:
@@ -230,6 +237,12 @@ def create_wallet_entry(
 
     def call() -> WalletEntry:
         assert_known_card_id(kb, payload.card_id)
+        if len(store.wallet_entries(user.id)) >= MAX_WALLET_ENTRIES:
+            raise _error(
+                status.HTTP_409_CONFLICT,
+                "wallet_full",
+                f"A wallet holds up to {MAX_WALLET_ENTRIES} cards. Remove one to add another.",
+            )
         return store.add_wallet_entry(
             user_id=user.id,
             card_id=payload.card_id,

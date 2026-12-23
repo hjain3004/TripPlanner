@@ -99,7 +99,10 @@ def _select_flight_winner(
     quotes: list[FlightQuote], spec: TripSpec
 ) -> tuple[FlightQuote | None, list[str]]:
     if not quotes:
-        return None, [f"No sample flight exists for {spec.origin_city}-{spec.destination_city}."]
+        return None, [
+            f"No sample flight price is listed from {spec.origin_city} to "
+            f"{spec.destination_city}, so flights are not in the budget."
+        ]
     winner = min(
         quotes,
         key=lambda q: (q.total_minor, _flight_stops(q), q.evidence.provider_quote_id or ""),
@@ -111,7 +114,9 @@ def _select_hotel_winner(
     quotes: list[HotelQuote], itinerary: DraftItinerary, kb: KnowledgeBase, city: str
 ) -> tuple[HotelQuote | None, list[str]]:
     if not quotes:
-        return None, [f"No sample hotel exists for {city}."]
+        return None, [
+            f"No sample hotel price is listed for {city}, so a hotel is not in the budget."
+        ]
     # Casefold to match legacy KnowledgeBase.sample_hotels(city, style, area)'s
     # own casefold comparison (core/db.py) -- SampleAdapter does not filter by
     # area itself, so area matching happens here and must use the same

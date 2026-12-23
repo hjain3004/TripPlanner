@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { SiteHeader } from "@/components/product/site-header";
+import { AppFrame } from "@/components/product/app-frame";
+import { PageCover } from "@/components/product/city-cover";
 import { WalletPanel } from "@/components/product/wallet/wallet-panel";
 
 export const metadata: Metadata = {
@@ -11,15 +12,8 @@ export const metadata: Metadata = {
 
 export default function WalletPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-[860px] px-[38px] py-10 max-[650px]:px-[18px]">
-        <h1 className="text-[28px] font-semibold text-text mb-2">Your wallet</h1>
-        <p className="text-[14px] text-text-muted mb-8">
-          Cards saved here are the ones planning will optimise against.
-        </p>
-        <WalletPanel />
-      </main>
-    </>
+    <AppFrame cover={<PageCover plain="coast" title="Your wallet" intro="Every plan uses the cards and points you save here." />}>
+      <WalletPanel />
+    </AppFrame>
   );
 }

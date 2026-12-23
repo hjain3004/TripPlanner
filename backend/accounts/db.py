@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
-from sqlalchemy import Engine, Index, Table, Text, create_engine, inspect, text
+from sqlalchemy import Engine, Index, Table, Text, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from core.runtime_paths import state_path
@@ -196,6 +196,12 @@ class TripRevisionRow(AccountsBase):
 def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH) -> Engine:
     """Open (creating if needed) the accounts database. Never drops."""
     engine = create_engine(f"sqlite:///{db_path}")
+
+    @event.listens_for(engine, "connect")
+    def _overwrite_deleted_rows(connection: Any, _record: Any) -> None:
+        # Without this a deleted account stays readable in the free pages of the file.
+        connection.execute("PRAGMA secure_delete = ON")
+
     AccountsBase.metadata.create_all(engine)
     _migrate_existing_accounts_schema(engine)
     return engine

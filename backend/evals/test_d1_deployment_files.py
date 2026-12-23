@@ -199,6 +199,19 @@ class TestProxy:
         assert "Access-Control-Allow-Origin" not in self.conf
         assert "proxy_cookie" not in self.conf
 
+    def test_the_real_client_address_reaches_the_api_and_a_sent_one_does_not(self) -> None:
+        assert self.conf.count("proxy_set_header X-Forwarded-For $remote_addr;") == 2
+        assert "proxy_add_x_forwarded_for" not in self.conf
+        compose = yaml.safe_load(read(ROOT / "deploy" / "compose.yaml"))["services"]["backend"]
+        assert compose["environment"]["TRIPWISE_BEHIND_PROXY"] == "1"
+        assert "ports" not in compose  # reachable only through the proxy
+        assert "--no-proxy-headers" in read(BACKEND / "docker-entrypoint.sh")
+
+    def test_pages_and_answers_carry_a_content_security_policy(self) -> None:
+        assert "add_header Content-Security-Policy $tripwise_csp always;" in self.conf
+        assert "https://tiles.openfreemap.org" in self.conf
+        assert "unsafe-eval" not in self.conf
+
 
 class TestEnvironmentTemplate:
     template = read(ROOT / "deploy" / ".env.example")

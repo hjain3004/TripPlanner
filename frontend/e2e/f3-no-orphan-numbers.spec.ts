@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { makePlan } from "./quick-form";
 
 const BASE = "http://localhost:3000";
-const PLAN_URL = BASE + "/plan";
+const PLAN_URL = BASE + "/plan?quick=1";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -255,16 +256,7 @@ const FIXTURES: FixtureCase[] = [
 // ---------------------------------------------------------------------------
 
 async function fillAndSubmit(page: Page): Promise<void> {
-  await page.fill("#origin", "DEL");
-  await page.fill("#destination", "SIN");
-  await page.fill("#start-date", "2026-08-01");
-  await page.fill("#end-date", "2026-08-05");
-  await page.fill("#travelers", "1");
-  await page.locator("button").filter({ hasText: "Next" }).click();
-  await page.locator("button").filter({ hasText: "Next" }).click();
-  await page.locator("button").filter({ hasText: "Next" }).click();
-  await page.locator("button").filter({ hasText: "Next" }).click();
-  await page.locator("button").filter({ hasText: "Generate plan" }).click();
+  await makePlan(page);
 }
 
 async function overrideMsw(page: Page, report: Record<string, unknown>, jobId: string): Promise<void> {

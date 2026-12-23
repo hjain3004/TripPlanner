@@ -171,7 +171,7 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toHaveCount(1);
     await expect(page.getByTestId("wallet-entry")).toContainText("Everyday card");
     await expect(page.getByTestId("wallet-entry")).toContainText("ends 1234");
-    await expect(page.getByTestId("wallet-projection-cards")).toContainText("hdfc-infinia");
+    await expect(page.getByTestId("wallet-projection-cards")).toContainText("HDFC Infinia Metal");
     await expect(page.getByTestId("wallet-projection-points")).toContainText(
       "hdfc-reward-points",
     );
@@ -192,7 +192,7 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toHaveCount(0);
     await expect(page.getByTestId("wallet-empty")).toBeVisible();
     await expect(page.getByTestId("wallet-projection-empty")).toBeVisible();
-    await expect(page.getByTestId("wallet-projection")).not.toContainText("hdfc-infinia");
+    await expect(page.getByTestId("wallet-projection")).not.toContainText("HDFC Infinia Metal");
   });
 
   test("a destructive removal can be declined", async ({ page }) => {
@@ -296,17 +296,10 @@ test.describe("A3: the authenticated wallet journey", () => {
   });
 
   test("the header links to the wallet", async ({ page }, testInfo) => {
-    // The header nav block is `max-[960px]:hidden` in the approved composition,
-    // so "Your wallet" is only reachable from the header at desktop widths.
-    // That is a pre-existing navigation limitation, not something A3 changed:
-    // every other test in this file passes at 390px and 768px, so the wallet
-    // *page* is responsive -- it simply has no mobile header entry point yet.
-    // Logged in DEVIATIONS.md rather than papered over here.
     const width = testInfo.project.use.viewport?.width ?? 0;
-    test.skip(width < 960, "header nav is hidden below 960px by design");
-
     await mockWallet(page);
     await page.goto(`${BASE}/`);
+    if (width <= 960) await page.getByRole("button", { name: "Open menu" }).click();
     const link = page.getByRole("link", { name: "Your wallet" });
     await expect(link).toBeVisible();
     await link.click();
@@ -362,6 +355,10 @@ test.describe("A3: the planning review shows the session wallet", () => {
   }
 
   test("names the cards the session will plan with", async ({ page }) => {
+    await page.route("**/planning/options", (route) => route.fulfill({ json: {
+      origins: [], destinations: [], points_programs: [], min_nights: 3, max_nights: 7, max_travelers: 20,
+      cards: [{ card_id: "hdfc-infinia", issuer: "HDFC Bank", display_name: "Infinia Metal" }],
+    } }));
     await openReview(page, {
       card_ids: ["hdfc-infinia"],
       points_balances: { "hdfc-reward-points": 1200 },
@@ -369,7 +366,7 @@ test.describe("A3: the planning review shows the session wallet", () => {
 
     const summary = page.getByTestId("session-wallet-summary");
     await expect(summary).toBeVisible();
-    await expect(page.getByTestId("session-wallet-cards")).toContainText("hdfc-infinia");
+    await expect(page.getByTestId("session-wallet-cards")).toHaveText("HDFC Infinia Metal");
     await expect(page.getByTestId("session-wallet-points")).toContainText(
       "hdfc-reward-points",
     );

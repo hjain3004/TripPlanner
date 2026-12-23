@@ -55,11 +55,14 @@ def _pick_flight(spec: TripSpec, kb: KnowledgeBase) -> tuple[SampleFlight | None
     if not matches and cabin != "economy":
         matches = kb.sample_flights(spec.origin_city, spec.destination_city, "economy")
         assumptions.append(
-            f"No sample {cabin} cash flight exists for {spec.origin_city}-{spec.destination_city}; "
-            "using the cheapest economy fixture."
+            f"No sample {cabin} flight price is listed from {spec.origin_city} to "
+            f"{spec.destination_city}, so the cheapest economy price is used."
         )
     if not matches:
-        return None, [f"No sample flight exists for {spec.origin_city}-{spec.destination_city}."]
+        return None, [
+            f"No sample flight price is listed from {spec.origin_city} to "
+            f"{spec.destination_city}, so flights are not in the budget."
+        ]
     return min(matches, key=lambda row: (row.price_minor, row.stops, row.id)), assumptions
 
 
@@ -81,14 +84,17 @@ def _pick_hotel(
 
     same_style = kb.sample_hotels(city, spec.style)
     if not same_style:
-        return None, [f"No sample {spec.style} hotel exists for {city}."]
+        return None, [
+            f"No sample {spec.style} hotel price is listed for {city}, "
+            "so a hotel is not in the budget."
+        ]
 
     selected_area = area_by_id(kb, city, itinerary.hotel_area_id)
     centrality = selected_area.centrality_score if selected_area is not None else 1.0
     area_scores = {area.id: area.centrality_score for area in kb.areas(city)}
     assumptions.append(
-        f"No sample {spec.style} hotel exists in {itinerary.hotel_area_id}; "
-        "used closest available area by centrality fallback."
+        f"No sample {spec.style} hotel is listed in the suggested area of {city}, "
+        "so one in the most similar area is used."
     )
     return min(
         same_style,
@@ -141,8 +147,8 @@ def poi_lines(
                 )
             except ValueError:
                 assumptions.append(
-                    f"No verified FX rate for {poi.currency}->{home_ccy}; "
-                    f"omitted cash pricing for {poi.name} from budget estimation."
+                    f"There is no exchange rate from {poi.currency} to {home_ccy}, "
+                    f"so the price of {poi.name} is not in the budget."
                 )
                 continue
 
@@ -178,8 +184,8 @@ def per_diem_lines(spec: TripSpec, kb: KnowledgeBase) -> tuple[list[SpendLineIte
     if region and not region.budget_supported:
         city = region.city_name
         return [], [
-            f"No per-diem cost data for {city} yet; "
-            "dining and local transport are not included in the budget."
+            f"There are no daily costs (per-diem) for {city} yet, "
+            "so food and local transport are not in the budget."
         ]
 
     if region:
@@ -196,7 +202,7 @@ def per_diem_lines(spec: TripSpec, kb: KnowledgeBase) -> tuple[list[SpendLineIte
     lines = [
         SpendLineItem(
             id="per_diem:dining",
-            label="Dining per-diem estimate",
+            label="Food and drink (daily estimate)",
             category=SpendCategory.DINING,
             amount_minor=convert_minor(constants["dining"] * spec.travelers * days, fx),
             currency=home_ccy,
@@ -204,7 +210,7 @@ def per_diem_lines(spec: TripSpec, kb: KnowledgeBase) -> tuple[list[SpendLineIte
         ),
         SpendLineItem(
             id="per_diem:misc",
-            label="Local transport and misc per-diem estimate",
+            label="Local transport and extras (daily estimate)",
             category=SpendCategory.OTHER,
             amount_minor=convert_minor(constants["misc"] * spec.travelers * days, fx),
             currency=home_ccy,
@@ -212,9 +218,9 @@ def per_diem_lines(spec: TripSpec, kb: KnowledgeBase) -> tuple[list[SpendLineIte
         ),
     ]
     assumptions = [
-        f"Sample per-diem estimate uses {spec.style} Singapore constants: "
-        f"{constants['dining']} SGD cents dining and "
-        f"{constants['misc']} SGD cents misc per person-day."
+        f"Sample per-diem estimate for a {spec.style} trip: SGD {constants['dining'] // 100} for "
+        f"food and SGD {constants['misc'] // 100} for local transport and extras, "
+        "per person per day."
     ]
     return lines, assumptions
 

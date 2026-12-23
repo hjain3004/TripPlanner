@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { progressLabel, type AnswerValue, type InterviewQuestion } from "./conversational-types";
+import { type AnswerValue, type InterviewQuestion } from "./conversational-types";
 import { QuestionProgress } from "./question-progress";
 import { TypedAnswerControl } from "./typed-answer-control";
 
@@ -53,76 +52,58 @@ export function InterviewPanel({
   }, [question.id]);
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-7" aria-labelledby={headingId}>
-      <div className="space-y-5">
-        <QuestionProgress current={question.step} total={question.totalSteps} context="A trip brief, one decision at a time" />
-        <div className="flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.13em] text-text-muted">
-          <span>Travel consultation</span>
-          <span>{progressLabel(question.step, question.totalSteps)}</span>
-        </div>
+    <section aria-labelledby={headingId}>
+      <QuestionProgress current={question.step} total={question.totalSteps} />
+
+      <h1 ref={headingRef} id={headingId} tabIndex={-1} className="mt-9 max-w-[22ch] font-display display-hero text-h1 leading-[1.08] text-balance text-text outline-none">
+        {question.title}
+      </h1>
+      {question.description ? <p id={descriptionId} className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-text-muted">{question.description}</p> : null}
+
+      {question.profileDerived ? (
+        <p className="mt-5 rounded-lg bg-accent-2 px-4 py-3 text-[15px] text-text" data-testid="profile-derived-note">
+          <span className="font-semibold">From your preferences.</span> {question.profileDerived}
+        </p>
+      ) : null}
+      {question.tripOnly ? <p className="mt-3 text-[14px] text-text-muted">This choice applies to this trip only</p> : null}
+
+      <div className="mt-8 space-y-8">
+        <TypedAnswerControl
+          control={question.control}
+          value={value}
+          onChange={onChange}
+          disabled={isSubmitting || controlsDisabled}
+          label={question.title}
+          describedBy={question.description ? descriptionId : undefined}
+        />
+
+        {assistance}
       </div>
 
-      <div className="relative overflow-hidden rounded-lg border-2 border-border bg-surface shadow-2">
-        <div className="h-2 bg-primary" aria-hidden="true" />
-        <div className="space-y-7 p-6 sm:p-9">
-          <div className="space-y-3">
-            {question.eyebrow ? <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-4">{question.eyebrow}</p> : null}
-            <h1 ref={headingRef} id={headingId} tabIndex={-1} className="font-display text-h2 leading-[1.08] tracking-[-0.02em] text-primary outline-none">
-              {question.title}
-            </h1>
-            {question.description ? <p id={descriptionId} className="max-w-2xl text-sm leading-6 text-text-muted">{question.description}</p> : null}
-          </div>
-
-          {question.profileDerived ? (
-            <div className="flex items-start gap-3 border-l-4 border-accent-3 bg-accent-2 px-4 py-3 text-sm text-text" data-testid="profile-derived-note">
-              <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-primary">Profile</span>
-              <p>{question.profileDerived}</p>
-            </div>
-          ) : null}
-          {question.tripOnly ? (
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-text-muted">This choice applies to this trip only</p>
-          ) : null}
-
-          <TypedAnswerControl
-            control={question.control}
-            value={value}
-            onChange={onChange}
-            disabled={isSubmitting || controlsDisabled}
-            label={question.title}
-            describedBy={question.description ? descriptionId : undefined}
-          />
-
-          {assistance}
-
-          <div className="min-h-6" aria-live="polite" aria-atomic="true">
-            {announcement ? <p className="text-xs text-text-muted">{announcement}</p> : null}
-            {error ? <p className="text-sm font-medium text-danger" role="alert">{error}</p> : null}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 border-t-2 border-border bg-accent-2/60 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" size="lg" className="min-h-[44px]" onClick={onBack} disabled={!canGoBack || isSubmitting || actionsDisabled} aria-label="Go back to the previous question">
-              <ArrowLeft aria-hidden="true" /> Back
-            </Button>
-            {question.canSkip && onSkip ? (
-              <Button type="button" variant="ghost" size="lg" className="min-h-[44px]" onClick={onSkip} disabled={isSubmitting || actionsDisabled}>
-                No preference
-              </Button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            <Button type="button" variant="outline" size="lg" className="min-h-[44px]" onClick={onReview} disabled={isSubmitting || actionsDisabled}>
-              <ClipboardList aria-hidden="true" /> Review answers
-            </Button>
-            <Button type="button" size="lg" className="min-h-[44px]" onClick={onContinue} disabled={!canContinue || isSubmitting || actionsDisabled}>
-              {isSubmitting ? "Saving…" : continueLabel ?? (question.step === question.totalSteps ? "Review trip brief" : "Continue")}
-              {!isSubmitting ? <ArrowRight aria-hidden="true" /> : null}
-            </Button>
-          </div>
-        </div>
+      <div className="mt-4 min-h-6" aria-live="polite" aria-atomic="true">
+        {announcement ? <p className="text-[14px] text-text-muted">{announcement}</p> : null}
+        {error ? <p className="text-[15px] font-medium text-danger" role="alert">{error}</p> : null}
       </div>
-      <p className="text-center font-mono text-[10px] uppercase tracking-[0.1em] text-text-muted">Your answers stay in your account so you can resume on another device</p>
+
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1 max-sm:justify-between sm:gap-2">
+          <Button type="button" variant="outline" size="lg" onClick={onBack} disabled={!canGoBack || isSubmitting || actionsDisabled} aria-label="Go back to the previous question">
+            Back
+          </Button>
+          {question.canSkip && onSkip ? (
+            <Button type="button" variant="ghost" size="lg" className="max-sm:px-3" onClick={onSkip} disabled={isSubmitting || actionsDisabled}>
+              No preference
+            </Button>
+          ) : null}
+          <Button type="button" variant="ghost" size="lg" className="max-sm:px-3" onClick={onReview} disabled={isSubmitting || actionsDisabled}>
+            Review answers
+          </Button>
+        </div>
+        <Button type="button" size="lg" onClick={onContinue} disabled={!canContinue || isSubmitting || actionsDisabled}>
+          {isSubmitting ? "Saving…" : continueLabel ?? (question.step === question.totalSteps ? "Check your trip" : "Continue")}
+        </Button>
+      </div>
+      <p className="mt-9 border-t border-border pt-5 text-[14px] text-text-muted">Your answers are saved as you go. You can come back to them on any device.</p>
     </section>
   );
 }

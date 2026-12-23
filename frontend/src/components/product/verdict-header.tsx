@@ -1,6 +1,7 @@
 "use client";
 
 import type { BudgetTotals } from "@/lib/api";
+import { PageCover } from "./city-cover";
 import { CountUp } from "./count-up";
 import { useReducedMotionSafe } from "@/lib/motion/use-reduced-motion-safe";
 
@@ -9,6 +10,9 @@ interface VerdictHeaderProps {
   destination: string;
   days: number;
   confidence?: number;
+  summary?: string | null;
+  /** The city's name when the page knows it; otherwise the code is shown. */
+  destinationName?: string;
 }
 
 function confidenceLabel(score?: number): string {
@@ -18,39 +22,43 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence }: VerdictHeaderProps) {
-  useReducedMotionSafe();
-
+export function VerdictHeader({ totals, destination, days, confidence, summary, destinationName }: VerdictHeaderProps) {
   return (
-    <div className="text-center py-12 border-b-2 border-border" data-motion="verdict">
-      <h1 className="font-display display-hero text-h1 mb-4">
-        Your {days}-day {destination} plan
-      </h1>
-      <div className="flex flex-wrap justify-center gap-8 text-sm">
-        <div>
-          <span className="block text-xs text-text-muted">Gross cost</span>
-          <span className="block text-2xl font-ui tabular-nums">
-            <CountUp valueMinor={totals.gross_minor} />
-          </span>
-        </div>
-        <div>
-          <span className="block text-xs text-text-muted">Effective cost</span>
-          <span className="block text-2xl font-ui tabular-nums">
-            <CountUp valueMinor={totals.effective_cost_minor} />
-          </span>
-        </div>
-        <div>
-          <span className="block text-xs text-text-muted">Savings</span>
-          <span className="block text-2xl font-ui tabular-nums text-savings-text">
-            <CountUp valueMinor={totals.gross_minor - totals.effective_cost_minor} />
-          </span>
-        </div>
+    <PageCover
+      tall
+      place={destination}
+      title={<>Your {days}-day {destinationName ?? destination} plan</>}
+      intro={summary ? <p>{summary}</p> : undefined}
+    >
+      <VerdictFigures totals={totals} confidence={confidence} />
+    </PageCover>
+  );
+}
+
+/** What the plan costs, set large on a cover. A place without prices says so instead of showing zeros. */
+export function VerdictFigures({ totals, confidence }: Pick<VerdictHeaderProps, "totals" | "confidence">) {
+  useReducedMotionSafe();
+  if (totals.gross_minor === 0) return <p className="mt-6 text-[17px] font-semibold">No prices for this trip yet</p>;
+  return (
+    <dl data-motion="verdict" className="mt-8 flex flex-wrap items-end gap-x-12 gap-y-5">
+      <div className="flex flex-col-reverse">
+        <dt className="mt-1 text-[15px] text-on-deep-muted">Effective cost</dt>
+        <dd className="text-[40px] font-bold leading-none tracking-[-0.035em] tabular-nums sm:text-[52px]"><CountUp valueMinor={totals.effective_cost_minor} /></dd>
+      </div>
+      <div className="flex flex-col-reverse">
+        <dt className="mt-1 text-[15px] text-on-deep-muted">Gross cost</dt>
+        <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums"><CountUp valueMinor={totals.gross_minor} /></dd>
+      </div>
+      <div className="flex flex-col-reverse">
+        <dt className="mt-1 text-[15px] text-on-deep-muted">Savings</dt>
+        <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-accent-3 tabular-nums"><CountUp valueMinor={totals.gross_minor - totals.effective_cost_minor} /></dd>
       </div>
       {confidence != null && (
-        <p className="text-xs text-text-muted mt-2">
-          Confidence: <span className="font-medium">{confidenceLabel(confidence)}</span>
-        </p>
+        <div className="flex flex-col-reverse">
+          <dt className="mt-1 text-[15px] text-on-deep-muted">Confidence</dt>
+          <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em]">{confidenceLabel(confidence)}</dd>
+        </div>
       )}
-    </div>
+    </dl>
   );
 }

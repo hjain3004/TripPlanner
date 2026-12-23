@@ -30,8 +30,15 @@ from agents.llm import (
     ScriptedLLMClient,
 )
 from agents.llm_budget import LLMSpendLedger, SpendCaps
+from agents.no_model import DeterministicLLMClient
 
-LLMProvider = Literal["scripted", "replay", "openai_compatible", "anthropic"]
+LLMProvider = Literal[
+    "deterministic", "scripted", "replay", "openai_compatible", "anthropic"
+]
+# Planning by fixed rules, with no model and no network. `scripted` is the older name for running
+# without a model; from the environment it never had any scripts, so every plan failed. Tests that
+# script responses build ``ScriptedLLMClient`` themselves.
+NO_MODEL_PROVIDERS = frozenset({"deterministic", "scripted"})
 LLMRole = Literal["pipeline", "interview", "post_plan"]
 
 
@@ -70,6 +77,11 @@ def reset_dispatch_gate() -> None:
         _GLOBAL_GATE = None
 
 
+def build_no_cost_client() -> LLMClient:
+    """The client for planning without a model: no network, no credential, no cost."""
+    return DeterministicLLMClient()
+
+
 def build_llm_client(
     role: LLMRole = "pipeline",
     *,
@@ -88,19 +100,19 @@ def build_llm_client(
     Never crashes on startup if nothing is configured: returns a client that fails
     with a typed error at call time.
     """
+    provider = env.get("TRIPWISE_LLM_PROVIDER", "").strip().lower() or "openai_compatible"
+    # Checked before the kill switch, which stops model calls: this mode makes none.
+    if provider in NO_MODEL_PROVIDERS:
+        return build_no_cost_client()
+
     if env.get("TRIPWISE_LLM_KILL_SWITCH", "").strip() == "1":
         return RefusalLLMClient(
             LLMProviderUnavailable("LLM kill switch is active", reason="kill_switch")
         )
 
-    provider = env.get("TRIPWISE_LLM_PROVIDER", "").strip().lower() or "openai_compatible"
-
     max_concurrent_str = env.get("TRIPWISE_LLM_MAX_CONCURRENT_DISPATCH", "2").strip()
     max_concurrent = int(max_concurrent_str) if max_concurrent_str.isdigit() else 2
     dispatch_gate = gate or get_dispatch_gate(max_concurrent)
-
-    if provider == "scripted":
-        return ScriptedLLMClient({})
 
     if provider == "replay":
         return ScriptedLLMClient({})
@@ -123,9 +135,8 @@ def build_llm_client(
                 )
             )
 
-        # Anthropic with anonymous user returns typed refusal unless paid scope is 'all'
-        paid_scope = env.get("TRIPWISE_LLM_PAID_SCOPE", "").strip().lower()
-        if user_id is None and paid_scope != "all":
+        # A paid model needs a user to charge the per-user cap to; there is no setting around it.
+        if user_id is None:
             return RefusalLLMClient(
                 LLMSignInRequired(
                     "Sign-in required for planning; paid model dispatch is reserved for users"

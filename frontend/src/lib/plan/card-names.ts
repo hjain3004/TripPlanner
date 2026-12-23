@@ -1,0 +1,15 @@
+const CARD_NAMES: Record<string, string> = {
+  "hdfc-infinia": "HDFC Infinia",
+  "amex-plat-travel": "Amex Platinum Travel",
+  "axis-atlas": "Axis Atlas",
+  "icici-emeralde-pvt": "ICICI Emeralde Private",
+  "sbi-cashback": "SBI Cashback",
+  "axis-magnus": "Axis Magnus",
+  "hsbc-travel": "HSBC Travel",
+  "standard-chartered-ultimate": "Standard Chartered Ultimate",
+};
+
+/** The card's name when we know it, otherwise its id as the server sent it. */
+export function cardLabel(cardId: string): string {
+  return CARD_NAMES[cardId] ?? cardId;
+}

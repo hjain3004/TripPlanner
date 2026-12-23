@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
+import { CoverImage, coverFor } from "@/components/product/city-cover";
+import { MAP_PIN, paintDusk } from "@/themes/dusk-map";
 import type { DraftItineraryOutput as DraftItinerary, ItineraryDayOutput } from "@/lib/api";
 
 const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
@@ -71,7 +73,10 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
 
     const init = async () => {
       try {
-        const maplibregl = await import("maplibre-gl");
+        // The stylesheet is what pins markers to their places; without it they stack in the corner.
+        const [maplibregl] = await Promise.all([import("maplibre-gl"), import("maplibre-gl/dist/maplibre-gl.css")]);
+        // The bundler does not serve MapLibre's worker, and without it no streets are drawn.
+        maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
         if (!containerRef.current) return;
 
         const centerLng = validPoints[0]?.lon ?? destCentroid.lng;
@@ -82,29 +87,24 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
           style: "https://tiles.openfreemap.org/styles/liberty",
           center: [centerLng, centerLat],
           zoom: 12,
+          interactive: false,
+          // Credited in the page footer; this container is hidden from assistive technology.
           attributionControl: false,
         });
 
-        m.addControl(new maplibregl.NavigationControl(), "top-right");
+        m.once("style.load", () => paintDusk(m));
 
         // Plot real coordinates without fake offsets
         validPoints.forEach((point) => {
+          // The number is the day, matching the numbered days in the list.
           const el = document.createElement("div");
-          el.className = "custom-map-marker";
-          /* token-lint-disable-next-line no-color-literals -- MapLibre DOM marker styles */
-          el.style.backgroundColor = "#173A34";
-          /* token-lint-disable-next-line no-color-literals -- MapLibre DOM marker styles */
-          el.style.color = "#ffffff";
-          el.style.borderRadius = "9999px";
-          el.style.padding = "2px 6px";
-          el.style.fontSize = "11px";
-          el.style.fontFamily = "monospace";
-          el.style.fontWeight = "bold";
-          /* token-lint-disable-next-line no-color-literals -- MapLibre DOM marker styles */
-          el.style.border = "2px solid #ffffff";
-          /* token-lint-disable-next-line no-color-literals -- MapLibre DOM marker styles */
-          el.style.boxShadow = "0 2px 4px rgba(0,0,0,0.25)";
-          el.innerText = `D${point.dayIndex + 1}:${point.itemIndex + 1}`;
+          Object.assign(el.style, {
+            display: "flex", alignItems: "center", justifyContent: "center",
+            width: "30px", height: "30px", borderRadius: "50%",
+            background: MAP_PIN.fill, color: MAP_PIN.text, border: `2px solid ${MAP_PIN.edge}`,
+            fontSize: "14px", fontWeight: "700",
+          });
+          el.textContent = String(point.dayIndex + 1);
 
           new maplibregl.Marker({ element: el })
             .setLngLat([point.lon, point.lat])
@@ -114,7 +114,7 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
         if (validPoints.length > 1) {
           const bounds = new maplibregl.LngLatBounds();
           validPoints.forEach((p) => bounds.extend([p.lon, p.lat]));
-          m.fitBounds(bounds, { padding: 40, maxZoom: 14 });
+          m.fitBounds(bounds, { padding: 72, maxZoom: 14 });
         }
 
         map = m;
@@ -131,32 +131,24 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pointsKey, destCentroid.lat, destCentroid.lng]);
 
-  if (loadError) {
-    return (
-      <div className="aspect-video bg-accent-2 rounded-none flex items-center justify-center text-sm text-text-muted shadow-1">
-        Map unavailable — check your connection
-      </div>
-    );
-  }
+  const frame = "relative isolate aspect-[4/3] overflow-hidden rounded-lg bg-deep lg:aspect-auto lg:h-[min(calc(100dvh-7rem),680px)]";
 
-  if (validPoints.length === 0) {
+  if (loadError || validPoints.length === 0) {
     return (
-      <div className="aspect-video bg-surface rounded-none border border-border flex items-center justify-center p-6 text-center text-sm text-text-muted">
-        Map unavailable for these activities.
+      <div className={`${frame} on-deep flex items-end p-6 text-[15px] text-on-deep`}>
+        <CoverImage view={coverFor(destination)} sizes="(min-width: 1024px) 540px, 100vw" className="-z-20" />
+        <div aria-hidden="true" className="cover-shade-foot absolute inset-0 -z-10" />
+        {loadError ? "Map unavailable — check your connection" : "Map unavailable for these activities."}
       </div>
     );
   }
 
   return (
-    <div className="aspect-video relative overflow-hidden rounded-none border-2 border-border shadow-1">
+    <div className={frame}>
       {/* `inert` accessibility isolation */}
-      <div
-        ref={containerRef}
-        className="absolute inset-0 w-full h-full"
-        data-testid="map-container"
-        aria-hidden="true"
-        inert
-      />
+      <div className="absolute inset-0" aria-hidden="true" inert>
+        <div ref={containerRef} className="size-full" data-testid="map-container" aria-hidden="true" />
+      </div>
     </div>
   );
 }

@@ -60,6 +60,7 @@ from accounts.models import (
     PostPlanResult,
     PostPlanWorkspaceSnapshot,
     SavedTrip,
+    SignIn,
     TravelPreferenceProfile,
     TripMutationEvent,
     TripRevision,
@@ -229,6 +230,33 @@ def trip_event_fingerprint(
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+_COST_PATH = "$.budget_totals.effective_cost_minor"
+_GROSS_PATH = "$.budget_totals.gross_minor"
+_CURRENCY_PATH = "$.costed_trip.home_currency"
+
+
+def _checked_cost(
+    cost: object, gross: object, currency: object
+) -> tuple[int | None, str | None]:
+    """The amount with its currency, or nothing. A zero gross means no line had a price,
+    so the zero effective cost beside it is "unknown", not "free"."""
+    if type(cost) is int and type(gross) is int and gross > 0 and isinstance(currency, str):
+        return cost, currency
+    return None, None
+
+
+def _headline_cost(report_json: str) -> tuple[int | None, str | None]:
+    try:
+        report = json.loads(report_json)
+        return _checked_cost(
+            report["budget_totals"]["effective_cost_minor"],
+            report["budget_totals"]["gross_minor"],
+            report["costed_trip"]["home_currency"],
+        )
+    except (ValueError, KeyError, TypeError):
+        return None, None
+
+
 @dataclass(frozen=True)
 class RevisionMeta:
     """A revision without its report: what a list or detail view needs."""
@@ -237,14 +265,21 @@ class RevisionMeta:
     trace_id: str
     schema_version: str
     created_at: datetime
+    # The headline figure exactly as the stored report states it; both ``None`` when the
+    # report carries none or priced nothing. Never recomputed or defaulted to zero.
+    effective_cost_minor: int | None = None
+    currency: str | None = None
 
     @classmethod
     def of(cls, revision: TripRevision) -> RevisionMeta:
+        cost, currency = _headline_cost(revision.report_json)
         return cls(
             revision=revision.revision,
             trace_id=revision.trace_id,
             schema_version=revision.schema_version,
             created_at=revision.created_at,
+            effective_cost_minor=cost,
+            currency=currency,
         )
 
 
@@ -339,6 +374,7 @@ UNSET = _Unset()
 MAX_FAILED_ATTEMPTS = 10
 LOCKOUT_DURATION = timedelta(minutes=15)
 SESSION_TTL = timedelta(days=14)
+LAST_SEEN_PRECISION = timedelta(minutes=1)  # one write a minute, not one per request
 
 
 def hash_token(token: str) -> str:
@@ -371,7 +407,10 @@ class AccountStore:
             session.add(
                 UserRow(id=user.id, email=user.email, payload=user.model_dump_json())
             )
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError as exc:  # a concurrent registration of the same address won
+                raise DuplicateEmailError(f"email already registered: {user.email}") from exc
         return user
 
     def get_user(self, user_id: str) -> User | None:
@@ -386,6 +425,10 @@ class AccountStore:
             return None if row is None else User.model_validate_json(row.payload)
 
     def _require_user(self, session: Session, user_id: str) -> UserRow:
+        # Every caller goes on to write a row this user owns. Holding the write lock from the
+        # check to the commit is what stops a concurrent account deletion leaving it behind.
+        if not session.in_transaction():
+            self._begin_write(session)
         row = session.get(UserRow, user_id)
         if row is None:
             raise UnknownUserError(f"no such user: {user_id}")
@@ -1516,6 +1559,7 @@ class AccountStore:
         """
         if not trip_ids:
             return {}
+        report = func.json_extract(TripRevisionRow.payload, "$.report_json")
         rows = session.execute(
             select(
                 TripRevisionRow.trip_id,
@@ -1523,16 +1567,22 @@ class AccountStore:
                 func.json_extract(TripRevisionRow.payload, "$.trace_id"),
                 func.json_extract(TripRevisionRow.payload, "$.schema_version"),
                 func.json_extract(TripRevisionRow.payload, "$.created_at"),
+                func.json_extract(report, _COST_PATH),
+                func.json_extract(report, _GROSS_PATH),
+                func.json_extract(report, _CURRENCY_PATH),
             ).where(TripRevisionRow.trip_id.in_(trip_ids))
         ).all()
         grouped: dict[str, list[RevisionMeta]] = {trip_id: [] for trip_id in trip_ids}
-        for trip_id, number, trace_id, schema_version, created_at in rows:
+        for trip_id, number, trace_id, schema_version, created_at, cost, gross, currency in rows:
+            effective_cost_minor, home_currency = _checked_cost(cost, gross, currency)
             grouped[trip_id].append(
                 RevisionMeta(
                     revision=int(number),
                     trace_id=str(trace_id),
                     schema_version=str(schema_version),
                     created_at=datetime.fromisoformat(str(created_at)),
+                    effective_cost_minor=effective_cost_minor,
+                    currency=home_currency,
                 )
             )
         for metas in grouped.values():
@@ -2689,6 +2739,20 @@ class AccountStore:
             items = [PostPlanOperation.model_validate_json(r.payload) for r in rows]
         return sorted(items, key=lambda o: (o.session_id, o.created_at, o.operation_id))
 
+    def _sign_ins(self, user_id: str) -> list[SignIn]:
+        with Session(self._engine) as db:
+            rows = db.scalars(select(SessionRow).where(SessionRow.user_id == user_id)).all()
+            records = [SessionRecord.model_validate_json(r.payload) for r in rows]
+        return [
+            SignIn(
+                created_at=r.created_at,
+                last_seen_at=r.last_seen_at,
+                expires_at=r.expires_at,
+                revoked_at=r.revoked_at,
+            )
+            for r in sorted(records, key=lambda r: (r.created_at, r.id))
+        ]
+
     def export_user(self, user_id: str, *, now: datetime) -> UserExport:
         """Every row held about a user, in the layer's deterministic order."""
         user = self.get_user(user_id)
@@ -2712,6 +2776,7 @@ class AccountStore:
             travel_preferences=self.get_travel_preferences(user_id),
             planning_sessions=self.planning_session_snapshots(user_id),
             planning_jobs=self.planning_jobs(user_id),
+            sign_ins=self._sign_ins(user_id),
             exported_at=now,
         )
 
@@ -2816,32 +2881,38 @@ class AccountStore:
         hash, so the caller cannot distinguish the cases by response time.
         """
         user = self.get_user_by_email(email)
-        if user is None:
+        credential = None if user is None else self.get_credential(user.id)
+        if (
+            user is None
+            or credential is None
+            or (credential.locked_until is not None and now < credential.locked_until)
+        ):
             passwords.dummy_verify(plaintext)
             return None
 
+        ok = passwords.verify_password(plaintext, credential.password_hash)
         with Session(self._engine) as session:
+            # Re-read under the write lock: guesses sent in parallel must each be counted,
+            # and none may succeed once another has locked the account or changed the password.
+            self._begin_write(session)
             row = session.get(UserCredentialRow, user.id)
             if row is None:
-                passwords.dummy_verify(plaintext)
                 return None
-
-            credential = UserCredential.model_validate_json(row.payload)
-            if credential.locked_until is not None and now < credential.locked_until:
-                passwords.dummy_verify(plaintext)
+            current = UserCredential.model_validate_json(row.payload)
+            if current.password_hash != credential.password_hash or (
+                current.locked_until is not None and now < current.locked_until
+            ):
                 return None
-
-            ok = passwords.verify_password(plaintext, credential.password_hash)
             if ok:
-                updated = credential.model_copy(
+                updated = current.model_copy(
                     update={"failed_attempts": 0, "locked_until": None}
                 )
             else:
-                attempts = credential.failed_attempts + 1
+                attempts = current.failed_attempts + 1
                 locked = (
                     now + LOCKOUT_DURATION if attempts >= MAX_FAILED_ATTEMPTS else None
                 )
-                updated = credential.model_copy(
+                updated = current.model_copy(
                     update={"failed_attempts": attempts, "locked_until": locked}
                 )
             row.payload = updated.model_dump_json()
@@ -2899,10 +2970,17 @@ class AccountStore:
             record = SessionRecord.model_validate_json(row.payload)
             if not record.is_valid_at(now):
                 return None
-            record = record.model_copy(update={"last_seen_at": now})
-            row.payload = record.model_dump_json()
-            session.commit()
-        return record
+            seen = record.model_copy(update={"last_seen_at": now})
+            if now - record.last_seen_at >= LAST_SEEN_PRECISION:
+                # Only if the row is unchanged since it was read: a plain overwrite could
+                # undo a sign-out or password change that landed in between.
+                session.execute(
+                    update(SessionRow)
+                    .where(SessionRow.id == record.id, SessionRow.payload == row.payload)
+                    .values(payload=seen.model_dump_json())
+                )
+                session.commit()
+        return seen
 
     def revoke_session(self, session_id: str, *, now: datetime) -> None:
         with Session(self._engine) as session:

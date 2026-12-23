@@ -2,14 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { SiteHeader } from "@/components/product/site-header";
+import { useRouter } from "next/navigation";
+import { RequireSession } from "@/components/product/auth/require-session";
+import { AppFrame } from "@/components/product/app-frame";
+import { PageCover } from "@/components/product/city-cover";
+import { PlanFrame } from "@/components/product/plan/plan-frame";
+import { TripSoFar } from "@/components/product/plan/trip-so-far";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   InterviewPanel,
   ReviewTripBrief,
   controlFromServer,
   type AnswerValue,
   type InterviewQuestion,
-  type TripBriefPresentation,
+  type StructuredAnswerValue,
 } from "@/components/product/conversational";
 import {
   amendSessionPlanningSessionsSessionIdAmendPost,
@@ -19,16 +26,18 @@ import {
   confirmSessionPlanningSessionsSessionIdConfirmPost,
   createSessionPlanningSessionsPost,
   readSessionPlanningSessionsSessionIdGet,
-  sessionJobPlanningSessionsSessionIdJobGet,
   type AnswerRequest,
   type SessionOut,
 } from "@/lib/api";
 import { interpretSessionPlanningSessionsSessionIdInterpretPost } from "@/lib/api/generated/sdk.gen";
 import { payloadForValue, supportsInterpretation, valueFromPayload } from "@/components/product/conversational/answer-payload";
 import { AssistanceStatus, ContradictionReview, InterpretationControl } from "@/components/product/conversational/interview-assistance";
+import { presentBrief } from "@/components/product/conversational/brief-presentation";
+import { basicsFromAnswer, tripProblem } from "@/components/product/conversational/trip-essentials-control";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
+import { useSession } from "@/lib/auth/use-session";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
 
-type Structured = Record<string, unknown>;
 function hasPendingAssistance(session: SessionOut | null | undefined): boolean {
   return session?.status === "awaiting_assistant" || session?.assistance_pending === true;
 }
@@ -45,7 +54,7 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
   return {
     id: current.id,
     title: current.prompt,
-    description: current.required ? "A required part of your trip brief." : "Optional — skip it and let TripPlanner choose.",
+    description: current.required ? undefined : "Optional — skip it and let TripPlanner choose.",
     step: session.progress.completed + 1,
     totalSteps: session.progress.maximum_total,
     required: current.required,
@@ -55,33 +64,15 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
   };
 }
 
-function presentation(session: SessionOut): TripBriefPresentation {
-  if (!session.brief) return { sections: [], unresolvedRequirements: ["Complete the interview first."] };
-  const sectionIds = ["trip_essentials", "purpose_and_party", "budget_and_objective", "flight_preferences", "stay_preferences", "daily_rhythm", "experiences_and_food", "hard_constraints"];
-  const profileSections = new Set(session.brief.applied_profile_sections ?? []);
-  const sections = sectionIds.flatMap((id) => {
-    const value = session.brief?.[id as keyof typeof session.brief];
-    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-    const answer = session.answers[id as keyof typeof session.answers];
-    const source = answer?.delegated ? "delegated" : profileSections.has(id.replace("_preferences", "")) ? "profile" : "trip";
-    return [{ id, title: id.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()), items: Object.entries(value as Structured).map(([label, item]) => ({ id: `${id}-${label}`, label: label.replaceAll("_", " "), value: Array.isArray(item) ? item.join(", ") || "None" : String(item ?? "Not specified"), source: source as "trip" | "profile" | "delegated" })) }];
-  });
-  return {
-    title: "Your trip brief",
-    sections,
-    assumptions: session.brief.assumptions ?? [],
-    pendingProfileChanges: session.pending_profile_updates.map((proposal) => ({ id: proposal.proposal_id, label: `${proposal.section} preference`, value: "Suggested from this trip", reason: "Save only if you want this to become a future default." })),
-  };
-}
-
-export default function ConversationalPlanPage() {
+function Consultation() {
+  const router = useRouter();
+  const options = usePlanOptions();
   const [session, setSession] = useState<SessionOut | null>(null);
   const [value, setValue] = useState<AnswerValue>(null);
   const [draftPayload, setDraftPayload] = useState<AnswerRequest["payload"]>(null);
   const mutationInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [jobStatus, setJobStatus] = useState("");
   const [amendId, setAmendId] = useState<string | null>(null);
   const [assistancePollError, setAssistancePollError] = useState(false);
   const [resumeAttempt, setResumeAttempt] = useState(0);
@@ -94,11 +85,11 @@ export default function ConversationalPlanPage() {
   }, []);
   const load = useCallback(async (id?: string, answerId?: string) => {
     const result = id ? await readSessionPlanningSessionsSessionIdGet({ client: apiClient, path: { session_id: id } }) : await createSessionPlanningSessionsPost({ client: apiClient, headers: csrfHeaders() });
-    if (result.error || !result.data) throw new Error("Sign in to start your trip consultation.");
+    if (result.error || !result.data) throw new Error(result.response?.status === 401 ? "Your sign-in has expired. Sign in again to continue." : result.response?.status === 404 ? "These answers are no longer here. Start again from Plan a trip." : "We could not load your answers. Reload the page to try again.");
     hydrate(result.data, answerId);
     if (!id && typeof window !== "undefined") window.history.replaceState(null, "", `/plan/conversation?session=${result.data.id}`);
   }, [hydrate]);
-  useEffect(() => { void Promise.resolve().then(() => load(typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get("session") ?? undefined)).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not load the consultation.")); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load(typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get("session") ?? undefined)).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "We could not load your answers. Reload the page to try again.")); }, [load]);
   const question = useMemo(() => session ? questionView(session, value) : null, [session, value]);
   const awaitingAssistance = hasPendingAssistance(session);
   const assistanceSessionId = session?.id;
@@ -130,15 +121,8 @@ export default function ConversationalPlanPage() {
     if (!session || !amendId) return null;
     const definition = (session.question_catalog ?? []).find((item) => item.id === amendId);
     if (!definition) return null;
-    return { id: definition.id, title: definition.prompt, description: "Your brief stays in review until you save this change.", step: 1, totalSteps: 1, required: definition.required, canSkip: false, control: controlFromServer(definition.control), answer: { value, source: "trip" as const } };
+    return { id: definition.id, title: definition.prompt, description: undefined, step: 1, totalSteps: 1, required: definition.required, canSkip: false, control: controlFromServer(definition.control), answer: { value, source: "trip" as const } };
   }, [session, amendId, value]);
-  useEffect(() => {
-    if (session?.status !== "planning" || !session.planning_job_id) return;
-    let active = true;
-    const poll = async () => { const result = await sessionJobPlanningSessionsSessionIdJobGet({ client: apiClient, path: { session_id: session.id } }); if (!active || !result.data) return; const status = String((result.data as { status?: string }).status ?? "queued"); setJobStatus(status); if (status === "failed") { await load(session.id); return; } if (status !== "complete") window.setTimeout(() => void poll(), 1500); };
-    void poll();
-    return () => { active = false; };
-  }, [session, load]);
   // A synchronous guard covers double clicks before React has rendered busy.
   const mutate = async (action: () => Promise<void>, failureMessage: string) => {
     if (mutationInFlight.current || awaitingAssistance) return;
@@ -155,6 +139,13 @@ export default function ConversationalPlanPage() {
     }
   };
 
+  // An incomplete or impossible trip is explained next to the fields and cannot be sent.
+  const answerable = (questionId: string | undefined) => {
+    if (value === null || value === "") return false;
+    if (questionId !== "trip_essentials") return true;
+    return options.data !== undefined && typeof value === "object" && !Array.isArray(value) && tripProblem(value, options.data) === null;
+  };
+
   const submit = async (delegated = false) => {
     if (!session || !question) return;
     await mutate(async () => {
@@ -169,7 +160,7 @@ export default function ConversationalPlanPage() {
       const result = await answerSessionPlanningSessionsSessionIdAnswersPost({ client: apiClient, path: { session_id: session.id }, body, headers: csrfHeaders() });
       if (result.error || !result.data) throw new Error("answer");
       hydrate(result.data);
-    }, "That answer could not be saved. Reload the consultation and try again.");
+    }, "That answer could not be saved. Reload the page and try again.");
   };
   const goBack = async () => {
     if (!session) return;
@@ -177,7 +168,7 @@ export default function ConversationalPlanPage() {
       const result = await backSessionPlanningSessionsSessionIdBackPost({ client: apiClient, path: { session_id: session.id }, body: { expected_version: session.version, client_event_id: crypto.randomUUID() }, headers: csrfHeaders() });
       if (result.error || !result.data) throw new Error("back");
       hydrate(result.data);
-    }, "We could not go back. Reload to use the latest session.");
+    }, "We could not go back. Reload the page and try again.");
   };
   const openAmendment = (id: string) => {
     if (!session || busy || awaitingAssistance) return;
@@ -198,7 +189,7 @@ export default function ConversationalPlanPage() {
       if (result.error || !result.data) throw new Error("amend");
       setAmendId(null);
       hydrate(result.data);
-    }, "That change could not be saved. Your brief is unchanged.");
+    }, "That change could not be saved. Your earlier answer is unchanged.");
   };
   const confirm = async () => {
     if (!session?.brief || (session.contradictions ?? []).length > 0) return;
@@ -210,7 +201,8 @@ export default function ConversationalPlanPage() {
         throw new Error("confirm");
       }
       hydrate(result.data);
-    }, "Confirmation could not be completed. Your brief is still safe; retry when the session reloads.");
+      router.push(`/plan?session=${encodeURIComponent(session.id)}`);
+    }, "Planning did not start. Your answers are safe. Try again.");
   };
   const approve = async (proposalId: string) => {
     if (!session) return;
@@ -258,41 +250,59 @@ export default function ConversationalPlanPage() {
 
   const inReview = session?.status === "reviewing" || session?.status === "planning" || session?.status === "failed";
   const hasContradictions = Boolean(session?.contradictions?.length);
-  return (
-    <div className="min-h-screen bg-bg font-ui text-text">
-      <SiteHeader />
-      <div className="mx-auto w-full max-w-[1180px] bg-surface px-[62px] py-12 shadow-3 max-[650px]:px-[22px] max-[650px]:py-8">
-        <nav aria-label="Breadcrumb" className="mb-7 text-[11px] font-mono uppercase tracking-[.08em] text-text-muted">
-          <Link href="/" className="underline">TripPlanner</Link><span className="mx-2" aria-hidden="true">/</span><span>Plan a trip</span>
-        </nav>
-        {error ? <p role="alert" className="mb-5 border-2 border-warning bg-accent-2 px-4 py-3">{error}</p> : null}
+  const essentials = session?.answers["trip_essentials" as keyof typeof session.answers]?.payload;
+  const answeringTrip = (amendId ?? question?.id) === "trip_essentials" && value !== null && typeof value === "object" && !Array.isArray(value);
+  const trip = basicsFromAnswer((answeringTrip ? value : essentials ?? {}) as StructuredAnswerValue);
+  const brief = session && inReview && !amendId && session.status !== "planning" ? presentBrief(session, options.data) : null;
+  const body = (
+    <>
+        {error ? <p role="alert" className="mb-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">{error}</p> : null}
         {session ? <AssistanceStatus session={session} pending={awaitingAssistance} /> : null}
-        {awaitingAssistance ? <section className="mx-auto mb-6 max-w-3xl space-y-3 border-2 border-border bg-accent-2 p-5" aria-label="Assistance in progress">
-          <p role="status" className="text-sm text-text">Your interview assistance is in progress. This consultation will resume automatically when it finishes.</p>
-          {assistancePollError ? <div className="space-y-3"><p role="alert" className="text-sm text-text">We could not check assistance progress. Your saved answers are safe; we will keep trying.</p><button type="button" className="min-h-[44px] rounded-md border-2 border-border px-4 py-2 font-semibold text-text" onClick={() => setResumeAttempt((attempt) => attempt + 1)}>Check progress again</button></div> : null}
+        {awaitingAssistance ? <section className="mb-8 space-y-3 rounded-lg bg-accent-2 p-5" aria-label="Assistance in progress">
+          <p role="status" className="text-[15px] leading-[1.6] text-text">Your interview assistance is in progress. This consultation will resume automatically when it finishes.</p>
+          {assistancePollError ? <div className="space-y-3"><p role="alert" className="text-[15px] leading-[1.6] text-text">We could not check assistance progress. Your saved answers are safe; we will keep trying.</p><Button type="button" variant="outline" onClick={() => setResumeAttempt((attempt) => attempt + 1)}>Check progress again</Button></div> : null}
         </section> : null}
         {session && !amendId ? <ContradictionReview session={session} busy={busy || awaitingAssistance} onAmend={openAmendment} /> : null}
-        {session?.status === "reviewing" && session.pending_answer && !amendId ? <section className="mx-auto mb-6 max-w-3xl space-y-3 border-2 border-border bg-accent-2 p-5" aria-label="Pending answer suggestion">
-          <p className="text-sm text-text">A suggested answer is waiting for your review. It has not changed your trip brief.</p>
-          <button type="button" className="min-h-[44px] rounded-md border-2 border-border px-4 py-2 font-semibold text-text" disabled={busy || awaitingAssistance} onClick={() => openAmendment(session.pending_answer!.question_id)}>Review suggested answer</button>
+        {session?.status === "reviewing" && session.pending_answer && !amendId ? <section className="mb-8 space-y-3 rounded-lg bg-accent-2 p-5" aria-label="Pending answer suggestion">
+          <p className="text-[15px] leading-[1.6] text-text">A suggested answer is waiting for your review. It has not changed your trip brief.</p>
+          <Button type="button" variant="outline" disabled={busy || awaitingAssistance} onClick={() => openAmendment(session.pending_answer!.question_id)}>Review suggested answer</Button>
         </section> : null}
         {session && amendId && amendQuestion ? (
-          <InterviewPanel question={amendQuestion} value={value} onChange={changeValue} onContinue={() => void amend()} continueLabel="Save answer" onBack={() => { setAmendId(null); hydrate(session); }} canGoBack onReview={() => { setAmendId(null); hydrate(session); }} canContinue={value !== null && value !== ""} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(amendQuestion.id) ? <InterpretationControl key={amendQuestion.id} session={session} questionId={amendQuestion.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, amendQuestion.id)} onUseCandidate={useCandidate} /> : undefined} />
+          <InterviewPanel question={amendQuestion} value={value} onChange={changeValue} onContinue={() => void amend()} continueLabel="Save answer" onBack={() => { setAmendId(null); hydrate(session); }} canGoBack onReview={() => { setAmendId(null); hydrate(session); }} canContinue={answerable(amendQuestion.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(amendQuestion.id) ? <InterpretationControl key={amendQuestion.id} session={session} questionId={amendQuestion.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, amendQuestion.id)} onUseCandidate={useCandidate} /> : undefined} />
         ) : session && inReview && !amendId ? (
           session.status === "planning" ? (
-            <section className="mx-auto max-w-3xl space-y-5 py-12">
-              <p className="font-mono text-[11px] uppercase tracking-[.14em] text-accent-4">Planning in progress</p>
-              <h1 className="font-display text-h2 text-primary">Your confirmed brief is on its way.</h1>
-              <p className="text-sm text-text-muted">Current status: <strong>{jobStatus || "queued"}</strong>.</p>
-              <Link href={`/plan?session=${session.id}`} className="inline-flex min-h-12 items-center border-2 border-border bg-primary px-5 font-semibold text-text-on-primary">Open plan workspace →</Link>
+            <section>
+              <h1 className="max-w-[18ch] font-display display-hero text-h1 leading-[1.08] text-text">You already confirmed this trip</h1>
+              <p className="mt-3 max-w-[52ch] text-[17px] leading-[1.6] text-text-muted">Open the plan to see it, or to follow it while it is being made.</p>
+              <Button asChild size="lg" className="mt-7"><Link href={`/plan?session=${encodeURIComponent(session.id)}`}>Open your plan</Link></Button>
             </section>
           ) : (
-            <ReviewTripBrief brief={presentation(session)} wallet={session.wallet} actionsDisabled={awaitingAssistance} isReady={!awaitingAssistance && !hasContradictions && (session.status === "reviewing" || session.status === "failed")} readinessMessage={awaitingAssistance ? "Interview assistance is in progress. Your saved brief will be available when it finishes." : hasContradictions ? "Review and save an affected answer to resolve conflicting preferences before confirmation." : session.status === "failed" ? (session.planning_error ?? "Planning did not start. Review and retry confirmation.") : "Review every assumption, then confirm when you are ready."} onAmend={openAmendment} onApproveProfileChange={(id) => void approve(id)} onConfirm={() => void confirm()} confirming={busy} />
+            <ReviewTripBrief brief={brief ?? presentBrief(session, options.data)} wallet={session.wallet} cardNames={Object.fromEntries((options.data?.cards ?? []).map((card) => [card.card_id, `${card.issuer.replace(/ (Bank|Card)$/, "")} ${card.display_name}`]))} actionsDisabled={awaitingAssistance} isReady={!awaitingAssistance && !hasContradictions && (session.status === "reviewing" || session.status === "failed")} readinessMessage={awaitingAssistance ? "We are still checking your answers." : hasContradictions ? "Two of your answers disagree. Change one of them first." : session.status === "failed" ? (session.planning_error ?? "Planning did not start. Check your answers and try again.") : "Check your answers, then start planning."} onAmend={openAmendment} onApproveProfileChange={(id) => void approve(id)} onConfirm={() => void confirm()} confirming={busy} />
           )
         ) : session && question ? (
-          <InterviewPanel question={question} value={value} onChange={changeValue} onContinue={() => void submit()} onBack={() => void goBack()} canGoBack={session.progress.completed > 0} onSkip={question.canSkip ? () => void submit(true) : undefined} onReview={() => setError("Finish the required questions before review.")} canContinue={!busy && value !== null && value !== ""} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(question.id) ? <InterpretationControl key={question.id} session={session} questionId={question.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, question.id)} onUseCandidate={useCandidate} /> : undefined} />
-        ) : awaitingAssistance ? null : <p className="py-20 text-center text-text-muted">Loading your consultation…</p>}
-      </div>
-    </div>
+          <InterviewPanel question={question} value={value} onChange={changeValue} onContinue={() => void submit()} onBack={() => void goBack()} canGoBack={session.progress.completed > 0} onSkip={question.canSkip ? () => void submit(true) : undefined} onReview={() => setError("Finish the required questions before review.")} canContinue={!busy && answerable(question.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(question.id) ? <InterpretationControl key={question.id} session={session} questionId={question.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, question.id)} onUseCandidate={useCandidate} /> : undefined} />
+        ) : awaitingAssistance || error ? null : <div role="status" aria-label="Loading your questions" className="space-y-5"><Skeleton className="h-1 w-full" /><Skeleton className="h-12 w-3/4" /><Skeleton className="h-64 w-full" /></div>}
+    </>
+  );
+  if (brief) {
+    return (
+      <AppFrame cover={<PageCover place={trip.destination} title={brief.title ?? "Check your trip"} titleProps={{ id: "trip-brief-heading" }} intro={brief.subtitle} />}>
+        {body}
+      </AppFrame>
+    );
+  }
+  return <PlanFrame place={trip.destination} aside={<TripSoFar wizard={trip} />}>{body}</PlanFrame>;
+}
+
+export default function ConversationalPlanPage() {
+  const { status } = useSession();
+  if (status === "signed-in") return <Consultation />;
+  return (
+    <PlanFrame>
+      <h1 className="mb-8 font-display display-hero text-h1 leading-[1.08] text-text">Plan a trip</h1>
+      <RequireSession next="/plan/conversation" reason="The guided interview saves your answers as you go, uses the cards in your wallet, and lets you pick up where you left off.">
+        {null}
+      </RequireSession>
+    </PlanFrame>
   );
 }

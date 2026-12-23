@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { AccessibilityIcon, BedDoubleIcon, CoinsIcon, PlaneIcon, SlidersHorizontalIcon, SunriseIcon, UtensilsIcon, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { formatDay } from "@/lib/plan/dates";
 import { cn } from "@/lib/utils";
 import {
   getPreferenceSourceLabel,
@@ -25,6 +28,15 @@ interface PreferenceGroupCardProps {
   onRemove: (groupId: string) => boolean | Promise<boolean>;
 }
 
+const ICONS: Record<string, LucideIcon> = {
+  flight: PlaneIcon,
+  stay: BedDoubleIcon,
+  rhythm: SunriseIcon,
+  experiences: UtensilsIcon,
+  constraints: AccessibilityIcon,
+  optimization: CoinsIcon,
+};
+
 const statusClasses: Record<ProfilePreferenceGroup["updateStatus"], string> = {
   saved: "bg-success/15 text-success-text",
   pending: "bg-warning/20 text-warning-text",
@@ -44,25 +56,24 @@ function displayValue(field: ProfilePreferenceField): string {
   return field.value;
 }
 
+/** "Pace, day start and evening style", for a group with nothing saved in it yet. */
+function listed(labels: string[]): string {
+  const words = labels.map((label) => label.charAt(0).toLowerCase() + label.slice(1));
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
 function FieldValue({ field }: { field: ProfilePreferenceField }) {
   return (
     <div>
-      <dt className="text-[11px] font-medium uppercase tracking-[.08em] text-text-muted">
-        {field.label}
-      </dt>
-      <dd className="mt-1 text-[15px] leading-[1.45] text-text">
+      <dt className="text-[14px] text-text-muted">{field.label}</dt>
+      <dd className={cn("mt-0.5 text-[16px] leading-[1.45]", field.value === "Not set" ? "text-text-muted" : "font-semibold text-text")}>
         {displayValue(field)}
       </dd>
       {field.source && field.source !== "unset" && field.updatedAt ? (
-        <dd className="mt-1 font-mono text-[10px] uppercase tracking-[.06em] text-text-muted">
-          Updated {field.updatedAt.slice(0, 10)}
+        <dd className="mt-0.5 text-[13px] text-text-muted">
+          Updated {formatDay(field.updatedAt.slice(0, 10), true)}
         </dd>
       ) : null}
-      {field.description && (
-        <dd className="mt-1 text-[12px] leading-[1.5] text-text-muted">
-          {field.description}
-        </dd>
-      )}
     </div>
   );
 }
@@ -85,23 +96,22 @@ function EditableField({
   };
 
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={inputId} className="text-[12px] text-text">
+    <div className="grid content-start gap-2">
+      <Label htmlFor={inputId}>
         {field.label}
       </Label>
       {field.type === "select" ? (
-        <select
+        <NativeSelect
           {...commonProps}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-11 w-full rounded-md border-2 border-border bg-bg px-3 text-sm text-text outline-none transition-colors focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50"
         >
           {(field.options ?? []).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       ) : (
         <Input
           {...commonProps}
@@ -110,11 +120,10 @@ function EditableField({
           onChange={(event) =>
             onChange(field.type === "number" ? Number(event.target.value) : event.target.value)
           }
-          className="min-h-11"
         />
       )}
       {field.description && (
-        <p id={descriptionId} className="text-[12px] leading-[1.5] text-text-muted">
+        <p id={descriptionId} className="text-[14px] leading-[1.5] text-text-muted">
           {field.description}
         </p>
       )}
@@ -128,6 +137,7 @@ export function PreferenceGroupCard({
   onReset,
   onRemove,
 }: PreferenceGroupCardProps) {
+  const Icon = ICONS[group.id] ?? SlidersHorizontalIcon;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PreferenceDraft>(() => initialDraft(group));
   const [confirmation, setConfirmation] = useState<"reset" | "remove" | null>(null);
@@ -159,104 +169,66 @@ export function PreferenceGroupCard({
   };
 
   return (
-    <article
-      aria-labelledby={`${group.id}-title`}
-      className="border-b border-border py-7 first:border-t first:border-border"
-    >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,1.15fr)_auto] lg:items-start">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id={`${group.id}-title`} className="text-h3 font-ui font-semibold leading-[1.15] text-primary">
-              {group.title}
-            </h2>
-            <span
-              className="rounded-full border border-border px-2 py-1 text-[11px] font-medium text-text"
-              aria-label={`Source: ${getPreferenceSourceLabel(group.source)}`}
-            >
+    <article aria-labelledby={`${group.id}-title`} className="flex h-full flex-col rounded-lg border border-border bg-surface p-5 sm:p-7">
+      <div className="flex items-start gap-4">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-accent-1 text-primary"><Icon className="size-[22px]" /></span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id={`${group.id}-title`} className="text-h3 font-semibold leading-[1.2] tracking-[-0.02em] text-text">{group.title}</h2>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-medium", statusClasses[group.updateStatus])} aria-label={`Source: ${getPreferenceSourceLabel(group.source)}`}>
               {getPreferenceSourceLabel(group.source)}
             </span>
+            {group.updateStatus === "pending" || group.updateStatus === "needs-review" ? (
+              <span className="text-[14px] text-text-muted" aria-label={`Update status: ${getPreferenceStatusLabel(group.updateStatus)}`}>{getPreferenceStatusLabel(group.updateStatus)}</span>
+            ) : null}
           </div>
-          <p className="mt-2 max-w-[330px] text-[13px] leading-[1.55] text-text-muted">
-            {group.description}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-text-muted">
-            <span
-              className={cn("rounded-full px-2 py-1", statusClasses[group.updateStatus])}
-              aria-label={`Update status: ${getPreferenceStatusLabel(group.updateStatus)}`}
-            >
-              {getPreferenceStatusLabel(group.updateStatus)}
-            </span>
-            {group.updatedAt && <span>Updated {group.updatedAt}</span>}
-          </div>
+          <p className="mt-1 text-[15px] leading-[1.55] text-text-muted">{group.description}</p>
         </div>
+      </div>
 
+      {editing ? (
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          {group.fields.map((field) => (
+            <EditableField
+              key={field.id}
+              field={field}
+              value={draft[field.id] ?? ""}
+              onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}
+            />
+          ))}
+        </div>
+      ) : group.fields.every((field) => field.value === "Not set") ? (
+        <p className="mt-6 max-w-[56ch] text-[15px] leading-[1.6] text-text">Covers {listed(group.fields.map((field) => field.label))}.</p>
+      ) : (
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4">
+          {group.fields.map((field) => <FieldValue key={field.id} field={field} />)}
+        </dl>
+      )}
+
+      <div className="mt-auto flex flex-wrap gap-2 pt-7">
         {editing ? (
-          <div className="grid gap-4 rounded-md border border-border bg-accent-2/35 p-4 sm:grid-cols-2">
-            {group.fields.map((field) => (
-              <EditableField
-                key={field.id}
-                field={field}
-                value={draft[field.id] ?? ""}
-                onChange={(value) => setDraft((current) => ({ ...current, [field.id]: value }))}
-              />
-            ))}
-          </div>
+          <>
+            <Button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setSaving(true);
+                void Promise.resolve(onSave(group.id, draft)).then((saved) => {
+                  if (saved) setEditing(false);
+                }).finally(() => setSaving(false));
+              }}
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+            <Button type="button" variant="outline" onClick={cancelEditing}>Cancel</Button>
+          </>
         ) : (
-          <dl className="grid gap-5 sm:grid-cols-2">
-            {group.fields.map((field) => (
-              <FieldValue key={field.id} field={field} />
-            ))}
-          </dl>
+          <>
+            <Button type="button" variant="outline" onClick={startEditing}>Edit group</Button>
+            <Button type="button" variant="ghost" aria-label={`Reset ${group.title}`} onClick={() => setConfirmation("reset")}>Reset</Button>
+            {group.canRemove !== false ? <Button type="button" variant="ghost" aria-label={`Remove ${group.title}`} onClick={() => setConfirmation("remove")}>Remove</Button> : null}
+          </>
         )}
-
-        <div className="flex flex-wrap gap-2 lg:justify-end">
-          {editing ? (
-            <>
-              <Button type="button" variant="outline" className="min-h-11" onClick={cancelEditing}>
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                className="min-h-11"
-                disabled={saving}
-                onClick={() => {
-                  setSaving(true);
-                  void Promise.resolve(onSave(group.id, draft)).then((saved) => {
-                    if (saved) setEditing(false);
-                  }).finally(() => setSaving(false));
-                }}
-              >
-                {saving ? "Saving…" : "Save changes"}
-              </Button>
-            </>
-          ) : (
-            <Button type="button" variant="outline" className="min-h-11" onClick={startEditing}>
-              Edit group
-            </Button>
-          )}
-          {!editing && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              aria-label={`Reset ${group.title}`}
-              onClick={() => setConfirmation("reset")}
-            >
-              Reset
-            </Button>
-          )}
-          {!editing && group.canRemove !== false && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              aria-label={`Remove ${group.title}`}
-              onClick={() => setConfirmation("remove")}
-            >
-              Remove
-            </Button>
-          )}
-        </div>
       </div>
       <PreferenceConfirmationDialog
         action={confirmation}

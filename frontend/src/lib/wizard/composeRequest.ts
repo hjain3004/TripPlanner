@@ -15,7 +15,7 @@ export function composeRawRequest(data: WizardData): string {
     }
   }
 
-  if (data.travelers > 1) {
+  if (data.travelers !== null && data.travelers > 1) {
     parts.push(`${data.travelers} travelers`);
   }
 

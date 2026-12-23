@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -55,3 +56,14 @@ class TraceRecorder:
                 sort_keys=True,
             )
         )
+
+
+def prune_traces(trace_dir: Path, *, max_files: int = 1000, max_age_days: int = 30) -> None:
+    """Keep the newest traces only. They hold hashes and stage names, never trip details."""
+    if not trace_dir.is_dir():
+        return
+    cutoff = time.time() - max_age_days * 86_400
+    files = sorted(((p.stat().st_mtime, p) for p in trace_dir.glob("*.json")), reverse=True)
+    for index, (modified, path) in enumerate(files):
+        if index >= max_files or modified < cutoff:
+            path.unlink(missing_ok=True)
