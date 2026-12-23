@@ -419,7 +419,6 @@ export function JourneyShot({ shot, header }: { shot: JourneyShotConfig; header?
           <>
             <picture>
               <source media={TALL_WINDOW} srcSet="/journey/globe/orbit-japan.webp" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
               <img ref={pictureRef} className={styles.globePoster} src="/journey/globe/orbit.webp" alt="" fetchPriority="high" />
             </picture>
             <div ref={canvasRef} className={styles.canvas} data-live={live} data-orbit={orbit} />

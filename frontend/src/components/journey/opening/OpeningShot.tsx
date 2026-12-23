@@ -10,7 +10,7 @@ import styles from "../fuji/fuji.module.css";
 import own from "./opening.module.css";
 import { TURN_SCREENS, totalScreens } from "./opening-path";
 import type { OpeningScene } from "./opening-scene";
-import { OPENINGS } from "./openings";
+import { OPENINGS, globeStill } from "./openings";
 
 /** Any destination in `OPENINGS`: the globe, a fall through the clouds, its film, and the way into the planner. */
 export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) {
@@ -132,8 +132,8 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
     >
       <div className={shared.stage}>
         {/* eslint-disable-next-line @next/next/no-img-element -- local poster captured from the opening camera */}
-        <img className={shared.globePoster} src="/journey/globe/orbit.webp" alt="" fetchPriority="high" />
-        <div ref={hostRef} className={shared.canvas} data-live={live} data-orbit={!away} role="img" aria-label={away ? opening.alt : "A globe turned to Asia"} />
+        <img className={shared.globePoster} src={globeStill(opening)} alt="" fetchPriority="high" />
+        <div ref={hostRef} className={shared.canvas} data-live={live} data-orbit={!away} role="img" aria-label={away ? opening.alt : `A globe turned to ${opening.place}`} />
         <canvas ref={overlayRef} className={shared.route} aria-hidden="true" />
         <div ref={pinsRef} className={shared.pins} inert={!live || away} hidden={!live || away}>
           {places.map((place) => {
@@ -149,7 +149,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
         {away && <button type="button" className={shared.back} onClick={() => scrollRef.current?.playTo(0, 2.6)}>← Back to globe</button>}
         <div className={styles.plan} data-on={phase === "arrived"}>{plan}</div>
         {header}
-        <div className={shared.intro} data-gone={away} inert={away}>
+        <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade}`} data-gone={away} inert={away}>
           <h1 id={titleId} className={shared.title}>Where to next?</h1>
           <p>Drag the globe to look around.</p>
           <button type="button" className={shared.button} onClick={fly} disabled={!live}>Fly to {opening.place}</button>

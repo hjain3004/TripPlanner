@@ -149,7 +149,8 @@ async function main() {
 ${taken} pictures written to public/journey/${id}/
 
 Add this to OPENINGS in src/components/journey/opening/openings.ts, then open /journey/to/${id}
-(if ${id} is there already, only set its cuts to importedCuts("${id}") and describe the film in alt):
+(if ${id} is there already, replace its line; keep its place on the map and its card. For a new place, also run
+scripts/globe-still.mjs):
 
   {
     id: "${id}",

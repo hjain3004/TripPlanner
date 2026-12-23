@@ -1,6 +1,7 @@
 import type { PictureFile } from "../picture-film";
 import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
+import { ASIA } from "../stops";
 
 /** One encoding of a film, with the still that stands in for it. The still is the film's first picture. */
 export type OpeningCut = {
@@ -41,6 +42,32 @@ export function importedCuts(id: string): Record<FilmCutName, OpeningCut> {
   return { full: cut("full"), light: cut("light"), portrait: { ...cut("portrait"), focus: 0.5 } };
 }
 
+/** A place without a film. Once one is imported, give it `cuts: importedCuts("<id>")` and describe the film in `alt`. */
+function waiting(id: string, place: string, sub: string, lat: number, lon: number, end: Opening["end"]): Opening {
+  return { id, place, sub, lat, lon, end, alt: `White clouds in a blue sky. The film of ${place} is still to come.`, cuts: null, screens: 9, focus: 0.5 };
+}
+
+/** The planner knows these places but has no prices for them, so nothing here may promise a budget. */
+const daysOnly = (place: string, code: string): Opening["end"] => ({
+  title: `Plan your days in ${place}`,
+  text: `Add your dates and get a day-by-day plan. TripWise has no prices for ${place} yet, so it cannot work out the budget.`,
+  action: "Plan my trip",
+  href: `/plan?quick=1&to=${code}`,
+});
+
+/** The planner has no data for these places, so nothing here may promise a plan. */
+const notYet = (place: string): Opening["end"] => ({
+  title: `${place} is not in the planner yet`,
+  text: "TripWise cannot plan a trip here for now. The home page shows how it works for the places it covers.",
+  action: "Go to the TripWise home page",
+  href: "/",
+});
+
+/** What the globe shows before the flight: Asia for Singapore, otherwise the place itself, above the words. */
+export const homeOf = ({ id, lat, lon }: Opening) => (id === "singapore" ? ASIA : { lat: lat - 12, lon: lon + 2 });
+/** The first still. It must show the same as `homeOf`; `scripts/globe-still.mjs` makes it. */
+export const globeStill = ({ id }: Opening) => `/journey/globe/${id === "singapore" ? "orbit" : `from-${id}`}.webp`;
+
 export const OPENINGS: readonly Opening[] = [
   {
     id: "singapore",
@@ -66,57 +93,18 @@ export const OPENINGS: readonly Opening[] = [
       href: "/plan?quick=1&to=SIN",
     },
   },
-  // These three wait for their films. Once one is imported: `cuts: importedCuts("<id>")`, and describe the film in `alt`.
-  {
-    id: "new-york",
-    place: "New York",
-    sub: "The tip of Manhattan",
-    alt: "White clouds in a blue sky. The film of New York is still to come.",
-    lat: 40.706,
-    lon: -74.012,
-    cuts: null,
-    screens: 9,
-    focus: 0.5,
-    end: {
-      title: "Plan your days in New York",
-      text: "Add your dates and get a day-by-day plan. TripWise has no prices for New York yet, so it cannot work out the budget.",
-      action: "Plan my trip",
-      href: "/plan?quick=1&to=NYC",
-    },
-  },
-  {
-    id: "london",
-    place: "London",
-    sub: "Along the Thames",
-    alt: "White clouds in a blue sky. The film of London is still to come.",
-    lat: 51.505,
-    lon: -0.09,
-    cuts: null,
-    screens: 9,
-    focus: 0.5,
-    end: {
-      title: "Plan your days in London",
-      text: "Add your dates and get a day-by-day plan. TripWise has no prices for London yet, so it cannot work out the budget.",
-      action: "Plan my trip",
-      href: "/plan?quick=1&to=LON",
-    },
-  },
-  {
-    id: "san-francisco",
-    place: "San Francisco",
-    sub: "The Golden Gate",
-    alt: "White clouds in a blue sky. The film of San Francisco is still to come.",
-    lat: 37.82,
-    lon: -122.478,
-    cuts: null,
-    screens: 9,
-    focus: 0.5,
-    // The planner has no San Francisco data, so nothing here may promise a plan.
-    end: {
-      title: "San Francisco is not in the planner yet",
-      text: "TripWise cannot plan a trip here for now. The home page shows how it works for the places it covers.",
-      action: "Go to the TripWise home page",
-      href: "/",
-    },
-  },
+  waiting("new-york", "New York", "The tip of Manhattan", 40.706, -74.012, daysOnly("New York", "NYC")),
+  waiting("london", "London", "Along the Thames", 51.505, -0.09, daysOnly("London", "LON")),
+  waiting("dubai", "Dubai", "The Burj Khalifa and Downtown", 25.197, 55.274, daysOnly("Dubai", "DXB")),
+  waiting("paris", "Paris", "The Eiffel Tower and the Seine", 48.858, 2.295, daysOnly("Paris", "PAR")),
+  waiting("san-francisco", "San Francisco", "The Golden Gate", 37.82, -122.478, notYet("San Francisco")),
+  waiting("vienna", "Vienna", "Schönbrunn and the old town", 48.208, 16.373, notYet("Vienna")),
+  waiting("lake-como", "Lake Como", "Bellagio and the mountains", 45.987, 9.262, notYet("Lake Como")),
+  waiting("lauterbrunnen", "Lauterbrunnen", "The valley of waterfalls", 46.594, 7.908, notYet("Lauterbrunnen")),
+  waiting("munich", "Munich", "The Frauenkirche and the Alps", 48.139, 11.573, notYet("Munich")),
+  waiting("yellowstone", "Yellowstone", "Grand Prismatic Spring", 44.525, -110.838, notYet("Yellowstone")),
+  waiting("yosemite", "Yosemite", "El Capitan and Half Dome", 37.716, -119.677, notYet("Yosemite")),
+  waiting("bryce-canyon", "Bryce Canyon", "The amphitheatre of hoodoos", 37.623, -112.166, notYet("Bryce Canyon")),
+  waiting("zion", "Zion", "The canyon between red walls", 37.269, -112.948, notYet("Zion")),
+  waiting("arches", "Arches", "Delicate Arch", 38.744, -109.499, notYet("Arches")),
 ];

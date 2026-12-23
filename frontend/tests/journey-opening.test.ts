@@ -3,7 +3,7 @@ import { cover, openingAt, totalScreens } from "../src/components/journey/openin
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pack } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
-import { OPENINGS, importedCuts } from "../src/components/journey/opening/openings";
+import { OPENINGS, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
   it("runs every part from start to end over the page", () => {
@@ -31,14 +31,26 @@ describe("journey opening", () => {
     }
   });
 
-  it.each(["new-york", "london"])("does not promise a budget for %s, which has no prices", (id) => {
+  it.each(["new-york", "london", "dubai", "paris"])("does not promise a budget for %s, which has no prices", (id) => {
     expect(OPENINGS.find((opening) => opening.id === id)?.end.text).toContain("no prices");
   });
 
-  it("does not send San Francisco to a planner that cannot plan it", () => {
-    const end = OPENINGS.find(({ id }) => id === "san-francisco")?.end;
-    expect(end?.href).not.toMatch(/^\/plan/);
-    expect(end?.action).not.toMatch(/plan/i);
+  it("does not send anyone to a planner that cannot plan the place", () => {
+    const planned = ["singapore", "new-york", "london", "dubai", "paris"];
+    for (const { id, end } of OPENINGS.filter((opening) => !planned.includes(opening.id))) {
+      expect(end.href, id).not.toMatch(/^\/plan/);
+      expect(end.action, id).not.toMatch(/plan/i);
+      expect(end.title, id).toContain("not in the planner yet");
+    }
+  });
+
+  it("starts the globe where the place can be seen, also on a phone", () => {
+    for (const opening of OPENINGS.filter(({ id }) => id !== "singapore")) {
+      const home = homeOf(opening);
+      expect(Math.abs(home.lon - opening.lon)).toBeLessThan(6);
+      expect(Math.abs(home.lat - opening.lat)).toBeLessThan(20);
+      expect(globeStill(opening)).toContain(opening.id);
+    }
   });
 
   it.each([[1440 / 900, 0.5], [390 / 844, 0], [390 / 844, 1], [390 / 844, 0.5], [21 / 9, 0.5]])(

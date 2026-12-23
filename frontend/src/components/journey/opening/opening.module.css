@@ -12,3 +12,12 @@
 /* With no picture and no motion there is only a title on plain sky, so it takes less room. */
 .skyOnly.skyOnly { height: 34svh; min-height: 240px; }
 .onSky { color: var(--jr-on-globe); text-shadow: var(--jr-on-globe-shadow); }
+/* The words are white, and some globes have bright desert behind them. */
+.shade::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90px -120px -160px -120px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jr-ink) 62%, transparent), color-mix(in srgb, var(--jr-ink) 38%, transparent) 55%, transparent);
+  pointer-events: none;
+}

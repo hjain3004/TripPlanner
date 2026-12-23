@@ -2,7 +2,7 @@ import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
 import { cover, openingAt, screensAtFall } from "./opening-path";
-import type { Opening, OpeningCut } from "./openings";
+import { homeOf, type Opening, type OpeningCut } from "./openings";
 
 const MAX_WIDTH = 2560;
 /** The fall may not leave the closed cloud bank before the first pictures are there. */
@@ -60,7 +60,7 @@ export class OpeningScene {
     this.screens = cut && opening.screens;
     const sky = getComputedStyle(overlay).getPropertyValue("--jr-stage").trim();
     this.sky = [1, 3, 5].map((at) => parseInt(sky.slice(at, at + 2), 16) / 255);
-    this.globe = new GlobeScene(gl, overlay, pins, GLOBE_OVERLAY_FRAGMENT, opening, places);
+    this.globe = new GlobeScene(gl, overlay, pins, GLOBE_OVERLAY_FRAGMENT, opening, places, homeOf(opening));
     this.globe.bindDrag(this.canvas, () => this.shown === 0);
     this.canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
