@@ -6,17 +6,22 @@ const FALL_SCREENS = 6;
 /** The film is already moving when the clouds part. */
 const OVERLAP = 1.6;
 const REST = 0.5;
+/** Without a film the fall stops here, with cloud still around the camera and open sky ahead. */
+const CLOUDS = 0.56;
 
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 
-export const totalScreens = (film: number) => TURN_SCREENS + FALL_SCREENS - OVERLAP + film + REST;
+/** `film` is the film's own length in screens, or null when there is none. */
+export const totalScreens = (film: number | null) =>
+  TURN_SCREENS + (film === null ? FALL_SCREENS * CLOUDS : FALL_SCREENS - OVERLAP + film) + REST;
 
-/** Every part runs 0 to 1. */
-export function openingAt(screens: number, film: number) {
+/** Every part runs 0 to 1. Without a film, the fall ends early and `film` stays 0. */
+export function openingAt(screens: number, film: number | null) {
+  const fall = unit((screens - TURN_SCREENS) / FALL_SCREENS);
   return {
     turn: unit(screens / TURN_SCREENS),
-    fall: unit((screens - TURN_SCREENS) / FALL_SCREENS),
-    film: unit((screens - TURN_SCREENS - FALL_SCREENS + OVERLAP) / film),
+    fall: film === null ? Math.min(CLOUDS, fall) : fall,
+    film: film === null ? 0 : unit((screens - TURN_SCREENS - FALL_SCREENS + OVERLAP) / film),
   };
 }
 

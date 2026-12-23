@@ -7,6 +7,7 @@ import { PLACES } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
 import styles from "../fuji/fuji.module.css";
+import own from "./opening.module.css";
 import { TURN_SCREENS, totalScreens } from "./opening-path";
 import type { OpeningScene } from "./opening-scene";
 import { OPENINGS } from "./openings";
@@ -15,7 +16,8 @@ import { OPENINGS } from "./openings";
 export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) {
   const opening = OPENINGS.find((candidate) => candidate.id === id);
   if (!opening) throw new Error(`No opening called ${id}`);
-  const total = totalScreens(opening.screens);
+  const { cuts } = opening;
+  const total = totalScreens(cuts && opening.screens);
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -25,7 +27,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   const screensRef = useRef(0);
   const reduced = useReducedMotion();
   const wanted = useFilmCut();
-  const cutName = wanted && (opening.cuts[wanted] ? wanted : "full");
+  const cutName = wanted && (cuts?.[wanted] ? wanted : "full");
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
   const [held, setHeld] = useState(false);
@@ -39,8 +41,8 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
 
   useEffect(() => {
     const section = sectionRef.current, host = hostRef.current, overlay = overlayRef.current, pins = pinsRef.current;
-    const cut = cutName && opening.cuts[cutName];
-    if (!section || !host || !overlay || !pins || !cut || quiet) return;
+    const cut = cutName && cuts?.[cutName];
+    if (!section || !host || !overlay || !pins || !cutName || (cuts && !cut) || quiet) return;
     let cancelled = false, scene: OpeningScene | null = null;
     const fail = (reason: string) => {
       if (cancelled) return;
@@ -60,7 +62,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
       try {
         const { OpeningScene: Scene } = await import("./opening-scene");
         if (cancelled) return;
-        scene = new Scene(host, overlay, Array.from(pins.querySelectorAll("button")), places, opening, cut, {
+        scene = new Scene(host, overlay, Array.from(pins.querySelectorAll("button")), places, opening, cut || null, {
           onReady: () => { if (!cancelled) setLive(true); },
           onScreens: (screens) => setPhase(
             screens < 0.01 ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected" : screens > total - 0.6 ? "arrived" : "moving"),
@@ -87,7 +89,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
       sceneRef.current = null;
       setLive(false);
     };
-  }, [cutName, opening, places, quiet, total]);
+  }, [cutName, cuts, opening, places, quiet, total]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -103,6 +105,7 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   const titleId = `${opening.id}-title`;
   const plan = (
     <>
+      {!cuts && <p className={own.label}>Film to come</p>}
       <h2>{opening.end.title}</h2>
       <p>{opening.end.text}</p>
       <Link href={opening.end.href} className={shared.cta}>{opening.end.action}</Link>
@@ -112,11 +115,11 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   if (quiet)
     return (
       <section data-testid="journey-opening" data-mode="quiet" className={shared.shot} aria-labelledby={titleId}>
-        <div className={shared.stage}>
+        <div className={cuts ? shared.stage : `${shared.stage} ${own.skyOnly}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={shared.still} src={opening.cuts[cutName ?? "full"]?.poster} alt={opening.alt} />
+          {cuts && <img className={shared.still} src={cuts[cutName ?? "full"]?.poster} alt={opening.alt} />}
           {header}
-          <div className={shared.intro}><h1 id={titleId} className={shared.title}>{opening.place}</h1></div>
+          <div className={cuts ? shared.intro : `${shared.intro} ${own.onSky}`}><h1 id={titleId} className={shared.title}>{opening.place}</h1></div>
         </div>
         <div className={styles.quiet}><div className={styles.plan} data-on="true">{plan}</div></div>
       </section>

@@ -23,7 +23,10 @@ type Events = {
 export class OpeningScene {
   private readonly canvas = document.createElement("canvas");
   private readonly gl: WebGL2RenderingContext;
-  private readonly film: PictureFilm;
+  /** Null while the destination has no film: only sky lies behind the clouds. */
+  private readonly film: PictureFilm | null;
+  private readonly screens: number | null;
+  private readonly sky: readonly number[];
   private readonly globe: GlobeScene;
   private readonly abort = new AbortController();
   private ready = false;
@@ -43,7 +46,7 @@ export class OpeningScene {
     pins: HTMLButtonElement[],
     places: readonly { lat: number; lon: number }[],
     private readonly opening: Opening,
-    private readonly cut: OpeningCut,
+    private readonly cut: OpeningCut | null,
     private readonly events: Events,
     /** Off only for rendering tests on machines without a graphics card. */
     private readonly adaptive: boolean,
@@ -53,7 +56,10 @@ export class OpeningScene {
     this.gl = gl;
     this.canvas.setAttribute("aria-hidden", "true");
     gl.bindVertexArray(gl.createVertexArray());
-    this.film = new PictureFilm(gl, cut.film, this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
+    this.film = cut && new PictureFilm(gl, cut.film, this.abort.signal, () => this.wake(), (reason) => this.fail(reason));
+    this.screens = cut && opening.screens;
+    const sky = getComputedStyle(overlay).getPropertyValue("--jr-stage").trim();
+    this.sky = [1, 3, 5].map((at) => parseInt(sky.slice(at, at + 2), 16) / 255);
     this.globe = new GlobeScene(gl, overlay, pins, GLOBE_OVERLAY_FRAGMENT, opening, places);
     this.globe.bindDrag(this.canvas, () => this.shown === 0);
     this.canvas.addEventListener("webglcontextlost", (event) => {
@@ -76,10 +82,10 @@ export class OpeningScene {
   }
 
   setScreens(screens: number): void {
-    if (screens !== this.target) this.film.moved();
+    if (screens !== this.target) this.film?.moved();
     this.target = screens;
     // Nobody downloads the film before setting off.
-    if (this.ready && screens > 0) this.film.ask();
+    if (this.ready && screens > 0) this.film?.ask();
     this.wake();
   }
 
@@ -102,7 +108,7 @@ export class OpeningScene {
     this.abort.abort();
     cancelAnimationFrame(this.raf);
     this.globe.dispose();
-    this.film.dispose();
+    this.film?.dispose();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
     this.canvas.remove();
   }
@@ -122,8 +128,8 @@ export class OpeningScene {
     if (this.abort.signal.aborted || !this.visible) return;
     const elapsed = this.last ? now - this.last : 0, dt = Math.min(0.1, (elapsed || 16) / 1000);
     this.last = now;
-    const { fall } = openingAt(this.target, this.opening.screens);
-    const waiting = fall > WAIT_AT && !this.film.started;
+    const { fall } = openingAt(this.target, this.screens);
+    const waiting = this.film !== null && fall > WAIT_AT && !this.film.started;
     if (waiting !== this.held) this.events.onHold((this.held = waiting));
     // While it waits, the camera hangs in the closed cloud.
     const goal = waiting ? Math.min(this.target, screensAtFall(WAIT_AT)) : this.target;
@@ -135,11 +141,15 @@ export class OpeningScene {
   };
 
   private draw(dt: number): void {
-    const { gl, canvas, overlay } = this, at = openingAt(this.shown, this.opening.screens);
-    this.film.seek(at.film, this.shown === this.target, dt);
+    const { gl, canvas, overlay, film } = this, at = openingAt(this.shown, this.screens);
+    film?.seek(at.film, this.shown === this.target, dt);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.BLEND);
-    if (at.fall > 0.4) this.film.draw(cover(canvas.width / canvas.height, this.film.aspect, this.cut.focus ?? this.opening.focus));
+    if (!film) {
+      const [red = 0, green = 0, blue = 0] = this.sky;
+      gl.clearColor(red, green, blue, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    } else if (at.fall > 0.4) film.draw(cover(canvas.width / canvas.height, film.aspect, this.cut?.focus ?? this.opening.focus));
     if (at.fall < 1) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

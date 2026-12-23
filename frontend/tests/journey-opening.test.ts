@@ -6,10 +6,34 @@ import { OPENINGS, importedCuts } from "../src/components/journey/opening/openin
 
 describe("journey opening", () => {
   it("runs every part from start to end over the page", () => {
-    for (const { screens } of OPENINGS) {
+    for (const { screens } of OPENINGS.filter(({ cuts }) => cuts)) {
       expect(openingAt(0, screens)).toEqual({ turn: 0, fall: 0, film: 0 });
       expect(openingAt(totalScreens(screens), screens)).toEqual({ turn: 1, fall: 1, film: 1 });
     }
+  });
+
+  it("stops among the clouds when there is no film yet", () => {
+    const end = openingAt(totalScreens(null), null);
+    expect(end).toMatchObject({ turn: 1, film: 0 });
+    expect(end.fall).toBeGreaterThan(0.5);
+    expect(end.fall).toBeLessThan(0.6);
+    expect(totalScreens(null)).toBeLessThan(totalScreens(1));
+  });
+
+  it("never shows a film from another place, and says when a film is missing", () => {
+    for (const { id, cuts, alt } of OPENINGS) {
+      if (!cuts) expect(alt).toContain("still to come");
+      for (const cut of Object.values(cuts ?? {})) {
+        expect(cut.film.src).toContain(`/journey/${id}/`);
+        expect(cut.poster).toContain(`/journey/${id}/`);
+      }
+    }
+  });
+
+  it("does not send San Francisco to a planner that cannot plan it", () => {
+    const end = OPENINGS.find(({ id }) => id === "san-francisco")?.end;
+    expect(end?.href).not.toMatch(/^\/plan/);
+    expect(end?.action).not.toMatch(/plan/i);
   });
 
   it.each([[1440 / 900, 0.5], [390 / 844, 0], [390 / 844, 1], [390 / 844, 0.5], [21 / 9, 0.5]])(

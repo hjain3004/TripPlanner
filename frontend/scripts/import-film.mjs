@@ -148,7 +148,8 @@ async function main() {
   console.log(`
 ${taken} pictures written to public/journey/${id}/
 
-Add this to OPENINGS in src/components/journey/opening/openings.ts, then open /journey/to/${id}:
+Add this to OPENINGS in src/components/journey/opening/openings.ts, then open /journey/to/${id}
+(if ${id} is there already, only set its cuts to importedCuts("${id}") and describe the film in alt):
 
   {
     id: "${id}",

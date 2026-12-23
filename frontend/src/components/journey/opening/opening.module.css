@@ -1,0 +1,14 @@
+/* Says that a place has no film yet. Not shown once it has one. */
+.label {
+  composes: control from "../../../themes/journey.module.css";
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--jr-ink);
+  color: var(--jr-paper);
+  font-weight: 600;
+}
+/* Two classes, to win over the card's own text rule. */
+.label.label { margin: 0 0 12px; font-size: 13px; }
+/* With no picture and no motion there is only a title on plain sky, so it takes less room. */
+.skyOnly.skyOnly { height: 34svh; min-height: 240px; }
+.onSky { color: var(--jr-on-globe); text-shadow: var(--jr-on-globe-shadow); }

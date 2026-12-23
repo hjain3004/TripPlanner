@@ -16,13 +16,16 @@ export type Opening = {
   place: string;
   /** Shown under the name on the globe. */
   sub: string;
-  /** What the film shows, for people who cannot see it. */
+  /** What the picture shows at the end, for people who cannot see it. */
   alt: string;
   lat: number;
   lon: number;
-  /** `light` and `portrait` are optional: without them phones and slow connections get `full`. */
-  cuts: { full: OpeningCut } & Partial<Record<FilmCutName, OpeningCut>>;
-  /** Screen heights of scrolling for the film. More is slower. */
+  /**
+   * `light` and `portrait` are optional: without them phones and slow connections get `full`.
+   * Null until there is a film: the flight then ends among the clouds and says the film is still to come.
+   */
+  cuts: ({ full: OpeningCut } & Partial<Record<FilmCutName, OpeningCut>>) | null;
+  /** Screen heights of scrolling for the film. More is slower. Not used without a film. */
   screens: number;
   /** The part of the picture tall windows keep, 0 (left) to 1 (right). */
   focus: number;
@@ -60,6 +63,59 @@ export const OPENINGS: readonly Opening[] = [
       text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
       action: "Plan my trip",
       href: "/plan",
+    },
+  },
+  // These three wait for their films. Once one is imported: `cuts: importedCuts("<id>")`, and describe the film in `alt`.
+  {
+    id: "new-york",
+    place: "New York",
+    sub: "The tip of Manhattan",
+    alt: "White clouds in a blue sky. The film of New York is still to come.",
+    lat: 40.706,
+    lon: -74.012,
+    cuts: null,
+    screens: 9,
+    focus: 0.5,
+    end: {
+      title: "Plan New York with your own cards",
+      text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
+      action: "Plan my trip",
+      href: "/plan",
+    },
+  },
+  {
+    id: "london",
+    place: "London",
+    sub: "Along the Thames",
+    alt: "White clouds in a blue sky. The film of London is still to come.",
+    lat: 51.505,
+    lon: -0.09,
+    cuts: null,
+    screens: 9,
+    focus: 0.5,
+    end: {
+      title: "Plan London with your own cards",
+      text: "Add your dates and the cards you hold. The planner works out the budget and which card to use for each booking.",
+      action: "Plan my trip",
+      href: "/plan",
+    },
+  },
+  {
+    id: "san-francisco",
+    place: "San Francisco",
+    sub: "The Golden Gate",
+    alt: "White clouds in a blue sky. The film of San Francisco is still to come.",
+    lat: 37.82,
+    lon: -122.478,
+    cuts: null,
+    screens: 9,
+    focus: 0.5,
+    // The planner has no San Francisco data, so nothing here may promise a plan.
+    end: {
+      title: "San Francisco is not in the planner yet",
+      text: "TripWise cannot plan a trip here for now. The home page shows how it works for the places it covers.",
+      action: "Go to the TripWise home page",
+      href: "/",
     },
   },
 ];
