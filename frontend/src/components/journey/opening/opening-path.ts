@@ -31,6 +31,15 @@ export function openingAt(screens: number, film: number | null) {
 
 export const screensAtFall = (fall: number) => TURN_SCREENS + FALL_SCREENS * fall;
 
+/** A part of the picture to keep, 0 (left) to 1 (right). Two numbers when what matters moves: at the start and at the end of the film. */
+export type Focus = number | readonly [start: number, end: number];
+
+export function focusAt(focus: Focus, film: number): number {
+  if (typeof focus === "number") return focus;
+  const [start, end] = focus;
+  return start + (end - start) * film * film * (3 - 2 * film);
+}
+
 /** Fills the window with the picture and cuts off what is left over, around `focus`. */
 export function cover(windowAspect: number, pictureAspect: number, focus: number): Framing {
   const crop = windowAspect / pictureAspect;

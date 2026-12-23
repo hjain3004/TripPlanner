@@ -23,6 +23,8 @@
 }
 /* Takes the focus when the flight ends, only so that the next Tab reaches its button. */
 .card:focus { outline: none; }
+/* No close button here, so the title may use the whole width. */
+.card.card h2 { margin-right: 0; text-wrap: balance; }
 
 /* The globe with many places: a short list under the words. */
 .list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; pointer-events: auto; width: fit-content; }

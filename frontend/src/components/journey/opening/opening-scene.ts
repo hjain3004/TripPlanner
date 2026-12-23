@@ -2,10 +2,12 @@ import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
 import { Flight } from "./opening-flight";
-import { WAIT_AT, cover, openingAt, screensAtFall } from "./opening-path";
+import { WAIT_AT, cover, focusAt, openingAt, screensAtFall } from "./opening-path";
 import { homeOf, type Opening, type OpeningCut } from "./openings";
 
 const MAX_WIDTH = 2560;
+/** Hides the steps in smooth skies. In shades out of 255, too fine to see as grain. */
+const GRAIN = 1.6;
 /** Loading makes the first seconds slow. That says nothing about the machine. */
 const SETTLE_IN_MS = 4000;
 const HOPELESS_FRAME_MS = 60;
@@ -144,7 +146,7 @@ export class OpeningScene {
     this.filmAbort.abort();
     this.film?.dispose();
     const { signal } = (this.filmAbort = new AbortController()), { cut } = this;
-    this.film = cut && new PictureFilm(this.gl, cut.film, signal, () => this.wake(), (reason) => this.fail(reason));
+    this.film = cut && new PictureFilm(this.gl, cut.film, signal, () => this.wake(), (reason) => this.fail(reason), GRAIN);
     this.screens = cut && this.opening.screens;
   }
 
@@ -193,7 +195,7 @@ export class OpeningScene {
       const [red = 0, green = 0, blue = 0] = this.sky;
       gl.clearColor(red, green, blue, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-    } else if (at.fall > 0.4) film.draw(cover(canvas.width / canvas.height, film.aspect, this.cut?.focus ?? this.opening.focus));
+    } else if (at.fall > 0.4) film.draw(cover(canvas.width / canvas.height, film.aspect, focusAt(this.cut?.focus ?? this.opening.focus, at.film)));
     if (at.fall < 1) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

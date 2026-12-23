@@ -8,9 +8,10 @@ const ON_CARD = 10;
 const HEADER = 8;
 
 const FRAGMENT = `#version 300 es
-precision highp float; out vec4 o; uniform sampler2D f0, f1; uniform vec2 res; uniform vec4 part; uniform float t;
+precision highp float; out vec4 o; uniform sampler2D f0, f1; uniform vec2 res; uniform vec4 part; uniform float t, grain;
+float noise(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){ vec2 u=part.xy+vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res*part.zw;
-  o=vec4(mix(texture(f0,u).rgb,texture(f1,u).rgb,smoothstep(.2,.8,t)),1.); }`;
+  o=vec4(mix(texture(f0,u).rgb,texture(f1,u).rgb,smoothstep(.2,.8,t))+(noise(gl_FragCoord.xy)-noise(gl_FragCoord.yx+71.))*grain/255.,1.); }`;
 
 /** The file lists its own pictures: 8 bytes of name, how many, their sizes, then the pictures in scroll order. */
 export type PictureFile = {
@@ -49,12 +50,15 @@ export class PictureFilm {
     /** Something new can be drawn. */
     private readonly onChange: () => void,
     private readonly onFail: (reason: string) => void,
+    /** Fine noise over the picture, in shades out of 255. */
+    grain = 0,
   ) {
     this.program = createShotProgram(gl, FRAGMENT);
     const at = (name: string) => gl.getUniformLocation(this.program, name);
     this.at = { res: at("res"), part: at("part"), t: at("t") };
     gl.uniform1i(at("f0"), 0);
     gl.uniform1i(at("f1"), 1);
+    gl.uniform1f(at("grain"), grain);
   }
 
   /** Starts the download, once. */

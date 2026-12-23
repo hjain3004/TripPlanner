@@ -1,6 +1,7 @@
 import type { PictureFile } from "../picture-film";
 import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
+import type { Focus } from "./opening-path";
 import { ASIA, JAPAN_SHOT, LAKE } from "../stops";
 
 /** One encoding of a film, with the still that stands in for it. The still is the film's first picture. */
@@ -10,7 +11,7 @@ export type OpeningCut = {
   /** The film's last picture. It stays behind the planner when the card leads there with `&from=<id>`. */
   last?: string;
   /** Replaces the opening's own `focus`, for a cut that is already cropped around it. */
-  focus?: number;
+  focus?: Focus;
 };
 
 /** Everything that differs between two destinations. A new one needs its film files and an entry in `OPENINGS`. */
@@ -30,8 +31,8 @@ export type Opening = {
   cuts: ({ full: OpeningCut } & Partial<Record<FilmCutName, OpeningCut>>) | null;
   /** Screen heights of scrolling for the film. More is slower. Not used without a film. */
   screens: number;
-  /** The part of the picture tall windows keep, 0 (left) to 1 (right). */
-  focus: number;
+  /** The part of the picture tall windows keep. */
+  focus: Focus;
   end: { title: string; text: string; action: string; href: string };
 };
 
@@ -45,9 +46,9 @@ export function importedCuts(id: string): Record<FilmCutName, OpeningCut> {
 }
 
 /** The same with the last pictures, for an opening whose card leads into the planner in one movement. */
-function withLast(id: string): Record<FilmCutName, OpeningCut> {
+function withLast(id: string, tallFocus: Focus): Record<FilmCutName, OpeningCut> {
   const { full, light, portrait } = importedCuts(id), last = (name: FilmCutName) => `/journey/${id}/last-${name}.webp`;
-  return { full: { ...full, last: last("full") }, light: { ...light, last: last("light") }, portrait: { ...portrait, last: last("portrait") } };
+  return { full: { ...full, last: last("full") }, light: { ...light, last: last("light") }, portrait: { ...portrait, last: last("portrait"), focus: tallFocus } };
 }
 
 /** A place without a film. Once one is imported, give it `cuts: importedCuts("<id>")` and describe the film in `alt`. */
@@ -145,7 +146,8 @@ export const OPENINGS: readonly Opening[] = [
     alt: "Sunrise from the air: past the towers of the financial district to Marina Bay Sands, with ships at anchor on a golden sea.",
     lat: 1.283,
     lon: 103.86,
-    cuts: withLast("singapore-sunrise"),
+    // On a phone the sun drifts to the right, so the view follows it. The hotel stays in the picture.
+    cuts: withLast("singapore-sunrise", [0.46, 0.65]),
     screens: 8,
     focus: 0.42,
     end: {

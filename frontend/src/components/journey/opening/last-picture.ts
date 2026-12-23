@@ -1,5 +1,5 @@
 import type { FilmCutName } from "../shot-film";
-import { cover } from "./opening-path";
+import { cover, focusAt } from "./opening-path";
 import type { Opening } from "./openings";
 
 /** Long enough for a slow page to open. The picture lies behind every page, so nobody sees it if the visitor went elsewhere. */
@@ -10,7 +10,7 @@ let held: HTMLElement | null = null;
 export function lastPicture({ cuts, focus }: Opening, cutName: FilmCutName) {
   const cut = cuts?.[cutName] ?? cuts?.full;
   if (!cut?.last) return null;
-  const { left, width } = cover(window.innerWidth / window.innerHeight, cutName === "portrait" ? 2 / 3 : 16 / 9, cut.focus ?? focus);
+  const { left, width } = cover(window.innerWidth / window.innerHeight, cutName === "portrait" ? 2 / 3 : 16 / 9, focusAt(cut.focus ?? focus, 1));
   return { src: cut.last, objectPosition: `${width < 1 ? (100 * left) / (1 - width) : 50}% 50%` };
 }
 

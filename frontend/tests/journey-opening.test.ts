@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Flight, flightPlan, type FilmProgress } from "../src/components/journey/opening/opening-flight";
-import { REST, WAIT_AT, cover, filmStart, openingAt, screensAtFall, totalScreens } from "../src/components/journey/opening/opening-path";
+import { REST, WAIT_AT, cover, focusAt, filmStart, openingAt, screensAtFall, totalScreens } from "../src/components/journey/opening/opening-path";
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
@@ -118,6 +118,13 @@ describe("journey opening", () => {
       }
       expect((part.width * (16 / 9)) / part.height).toBeCloseTo(aspect);
     });
+
+  it("lets the view follow what matters, from the first to the last picture", () => {
+    expect([0, 0.5, 1].map((film) => focusAt(0.3, film))).toEqual([0.3, 0.3, 0.3]);
+    expect(focusAt([0.46, 0.65], 0)).toBeCloseTo(0.46);
+    expect(focusAt([0.46, 0.65], 0.5)).toBeCloseTo(0.555);
+    expect(focusAt([0.46, 0.65], 1)).toBeCloseTo(0.65);
+  });
 
   it("gives every destination its own id, which is also its address", () => {
     const ids = OPENINGS.map(({ id }) => id);
