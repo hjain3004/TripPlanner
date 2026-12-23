@@ -25,7 +25,7 @@
   name: Atlas
   annual_fee_minor: 500000         # ₹5,000 — VERIFY
   fee_currency: INR
-  forex_markup_bp: 150             # VERIFY
+  forex_markup_bp: 350             # Axis Atlas page, 26 November 2026
   forex_markup_tax_bp: 1800
   base_earn: { points: 2, per_amount_minor: 10000, currency: INR }
   lounge_intl_visits_per_year: 8

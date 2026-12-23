@@ -98,6 +98,12 @@ def test_sbi_points_are_rupees_and_foreign_spend_costs_three_and_a_half_percent(
     assert line.forex_fee_minor == 111_510
 
 
+def test_atlas_foreign_spend_costs_three_and_a_half_percent(kb: KnowledgeBase) -> None:
+    line = only(book(kb, "axis-atlas", spend("dining", 27_000, "pos_abroad")))
+    # 3.5% of Rs 27,000 is Rs 945, plus 18% tax
+    assert line.forex_fee_minor == 111_510
+
+
 def test_infinia_smartbuy_rates_stop_when_hdfc_says_they_do(kb: KnowledgeBase) -> None:
     hotel = spend("hotels", 30_000, "bank_portal")
     assert only(book(kb, "hdfc-infinia", hotel, booked=date(2027, 3, 31))).points_earned == 10_000
