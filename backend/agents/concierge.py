@@ -31,8 +31,11 @@ from core.awards import (
     REFERENCE_PARTNER_CHARTS,
     DealFinderRequest,
     DealFinderResult,
+    PointsTransferAnswer,
+    PointsTransferOption,
     RankedPointDeal,
     build_award_booking_roadmap,
+    evaluate_points_transfer,
     find_best_point_deals,
     reverse_engineer_award_claim,
 )
@@ -62,6 +65,7 @@ ConciergeIntentKind = Literal[
     "reverse_engineer",
     "hotel_arbitrage",
     "find_deals",
+    "points_transfer",
 ]
 
 _REF_PROV_DATE = date(2026, 11, 28)
@@ -218,6 +222,14 @@ class ResolvedTransferBonus:
     increment: int
     source_description: str | None
     provenance_warning: str | None
+    ratio_note: str | None = None
+
+
+def _published_note(edge: TransferEdge) -> str | None:
+    """Return a note meant for travelers; other rows carry internal curation notes."""
+    if edge.provenance.source_type != "official_page":
+        return None
+    return edge.provenance.notes
 
 
 def resolve_active_transfer_bonus(
@@ -275,6 +287,7 @@ def resolve_active_transfer_bonus(
             increment=edge.increment,
             source_description=f"{edge.from_id}->{edge.to_id} ({best_bonus.id})",
             provenance_warning=warn,
+            ratio_note=_published_note(edge),
         )
 
     best_edge = max(
@@ -288,6 +301,7 @@ def resolve_active_transfer_bonus(
         increment=best_edge.increment,
         source_description=None,
         provenance_warning=None,
+        ratio_note=_published_note(best_edge),
     )
 
 
@@ -821,6 +835,115 @@ def _detect_cards(question: str, wallet_cards: Sequence[str]) -> list[str]:
     return cards
 
 
+_HOTEL_PROGRAM_WORDS: tuple[tuple[str, str], ...] = (
+    ("marriott", "marriott-bonvoy"),
+    ("hilton", "hilton-honors"),
+    ("ihg", "ihg-one-rewards"),
+    ("accor", "accor-all"),
+    ("hyatt", "world-of-hyatt"),
+)
+_POINT_SOURCE_WORDS: tuple[tuple[str, str], ...] = (
+    ("diners club black", "hdfc-diners-club-black"),
+    ("dcb", "hdfc-diners-club-black"),
+    ("regalia gold", "hdfc-regalia-gold"),
+    ("infinia", "hdfc-infinia"),
+    ("atlas", "axis-atlas"),
+    ("magnus", "axis-magnus"),
+    ("chase", "chase-ur"),
+    ("sapphire", "chase-ur"),
+    ("amex", "amex-mr-us"),
+    ("bilt", "bilt-rewards"),
+    ("capital one", "capital-one-miles"),
+    ("citi", "citi-typ"),
+)
+_COMPARISON_WORDS: tuple[str, ...] = (
+    "cash", "better", "worth", "versus", "vs", "smartbuy", "split", "fhr", "fnc",
+    "free night", "certificate",
+)
+_TRANSFER_WORDS: tuple[str, ...] = ("how many", "transfer", "convert", "ratio", "enough", "need")
+
+
+def _has_word(text: str, words: Sequence[str]) -> bool:
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
+
+
+def _parse_points_transfer(
+    lower: str,
+    *,
+    wallet_cards: Sequence[str],
+    points_balances: Mapping[str, int] | None,
+) -> ConciergeIntent | None:
+    """Read questions such as "how many Chase points for a 15,000 point Hyatt night"."""
+    target = next((pid for word, pid in _HOTEL_PROGRAM_WORDS if word in lower), None)
+    if (
+        target is None
+        or not _has_word(lower, _TRANSFER_WORDS)
+        or _has_word(lower, _COMPARISON_WORDS)
+    ):
+        return None
+
+    sources = list(
+        dict.fromkeys(pid for word, pid in _POINT_SOURCE_WORDS if _has_word(lower, [word]))
+    )
+    if "india" in lower:
+        sources = ["amex-mr-in" if pid == "amex-mr-us" else pid for pid in sources]
+    if not sources:
+        held = [resolve_program_id(c) or c.strip().lower() for c in wallet_cards]
+        held += [resolve_program_id(c) or c.strip().lower() for c in points_balances or {}]
+        sources = [pid for pid in dict.fromkeys(held) if pid and pid != target]
+    if not sources:
+        return None
+
+    hotel_words = "|".join(word for word, _ in _HOTEL_PROGRAM_WORDS)
+    source_words = "|".join(re.escape(word) for word, _ in _POINT_SOURCE_WORDS)
+    target_points: int | None = None
+    held_points: dict[str, int] = {}
+    for m in re.finditer(r"(?<![\w$₹€£.,])([0-9][0-9,]*(?:\.[0-9]+)?)\s*(k)?\b(?!\s*%)", lower):
+        raw = m.group(1).rstrip(",")
+        amount = int(Decimal(raw.replace(",", "")) * (1_000 if m.group(2) else 1))
+        if amount < 500:
+            continue
+        before, after = lower[: m.start()], lower[m.end() :]
+        named = re.match(
+            rf"[\s-]*(?:(?:points?|pts?)\s+(?:on|in|of|from)\s+)?(?:my\s+)?({source_words})\b",
+            after,
+        )
+        if named:
+            held_points[dict(_POINT_SOURCE_WORDS)[named.group(1)]] = amount
+            continue
+        is_hotel_amount = re.match(rf"[\s-]*(?:world of )?(?:{hotel_words})\b", after)
+        if re.search(r"\b(?:have|got)\s+(?:about\s+)?$", before) and is_hotel_amount:
+            continue
+        if re.search(r"\b(?:transfer|move|convert|have|got)\s+(?:about\s+)?$", before):
+            held_points[sources[0]] = amount
+            continue
+        is_amount = (
+            m.group(2)
+            or "," in raw
+            or is_hotel_amount
+            or re.match(r"[\s-]*(?:points?|pts?)\b", after)
+            or re.search(r"\bneed\s+$", before)
+        )
+        if is_amount and target_points is None:
+            target_points = amount
+
+    if not (
+        target_points
+        or held_points
+        or _has_word(lower, ("how many", "transfer", "convert", "ratio"))
+    ):
+        return None
+    nights = re.search(r"\b([0-9]{1,2})\s*nights?\b", lower)
+    return ConciergeIntent(
+        intent_kind="points_transfer",
+        hotel_program_id=target,
+        miles_required=target_points,
+        card_names=sources,
+        wallet_balances=held_points,
+        nights=max(1, min(30, int(nights.group(1)))) if nights else 1,
+    )
+
+
 def _detect_program_and_carrier(question: str) -> tuple[str | None, str | None]:
     lower = question.lower()
     program_id: str | None = None
@@ -950,6 +1073,13 @@ def _deterministic_parse_intent(
             or (origin in {"LAX", "JFK"} and carrier in {"AF", "QR"})
         )
     )
+
+    if is_hotel and cash_minor is None:
+        transfer_intent = _parse_points_transfer(
+            lower, wallet_cards=wallet_cards, points_balances=points_balances
+        )
+        if transfer_intent is not None:
+            return transfer_intent
 
     if is_hotel:
         is_cap_split = any(
@@ -1083,7 +1213,10 @@ def _intent_parse_system() -> str:
     return (
         "Classify the user's travel or rewards question into a typed ConciergeIntent JSON. "
         "Choose intent_kind among: wallet_audit, award_roadmap, reverse_engineer, "
-        "hotel_arbitrage, find_deals. "
+        "hotel_arbitrage, find_deals, points_transfer. "
+        "Use points_transfer when the user asks how many card points a hotel-program amount "
+        "takes, what a balance becomes, or the transfer ratio: set hotel_program_id, "
+        "card_names, miles_required (hotel points wanted) and wallet_balances (points held). "
         "Do NOT compute savings, point math, or prices. Copy explicit numbers/codes only."
     )
 
@@ -1134,6 +1267,69 @@ def parse_concierge_intent(
 # --------------------------------------------------------------------------- #
 # Step 2: Deterministic Execution                                             #
 # --------------------------------------------------------------------------- #
+
+
+def _answer_points_transfer(
+    intent: ConciergeIntent,
+    *,
+    kb: KnowledgeBase,
+    balances: Mapping[str, int],
+    on_date: date,
+) -> tuple[PointsTransferAnswer, set[str]]:
+    names = {p.id: p.name for p in kb.programs()}
+    target = resolve_program_id(intent.hotel_program_id) or intent.hotel_program_id
+    asked = {(resolve_program_id(k) or k): v for k, v in intent.wallet_balances.items()}
+    if intent.source_program_id and intent.source_points_available is not None:
+        asked.setdefault(
+            resolve_program_id(intent.source_program_id) or intent.source_program_id,
+            intent.source_points_available,
+        )
+    named = [*intent.card_names, *([intent.source_program_id] if intent.source_program_id else [])]
+    warnings: set[str] = set()
+    options: list[PointsTransferOption] = []
+    for source in dict.fromkeys(resolve_program_id(c) or c for c in (*named, *asked)):
+        name = names.get(source, source)
+        edges = [e for e in kb.edges_from([source]) if e.to_id == target]
+        if not edges:
+            options.append(
+                PointsTransferOption(source_program_id=source, source_name=name, route_found=False)
+            )
+            continue
+        rate = resolve_active_transfer_bonus(
+            kb, source_program_id=source, target_program_id=target, on_date=on_date
+        )
+        warnings.update(
+            f"transfer_edge:{e.id}:needs_verification"
+            for e in edges
+            if e.provenance.needs_verification
+        )
+        if rate.provenance_warning:
+            warnings.add(rate.provenance_warning)
+        options.append(
+            evaluate_points_transfer(
+                source_program_id=source,
+                source_name=name,
+                ratio_from=rate.ratio_from,
+                ratio_to=rate.ratio_to,
+                increment=rate.increment,
+                min_transfer=max(e.min_transfer for e in edges),
+                bonus_bp=rate.bonus_bp,
+                target_points=intent.miles_required,
+                available_points=asked.get(source, balances.get(source)),
+                note=rate.ratio_note,
+            )
+        )
+    return (
+        PointsTransferAnswer(
+            target_program_id=target,
+            target_name=names.get(target, target),
+            target_points=intent.miles_required,
+            options=options,
+            several_nights=intent.miles_required is not None and intent.nights > 1,
+            hotel_price_missing=intent.miles_required is None and not asked,
+        ),
+        warnings,
+    )
 
 
 def execute_concierge_intent(
@@ -1279,6 +1475,13 @@ def execute_concierge_intent(
         warnings.update(lux.provenance_warnings)
         return lux.model_dump(mode="json"), sorted(warnings)
 
+    if intent.intent_kind == "points_transfer":
+        answer, transfer_warnings = _answer_points_transfer(
+            intent, kb=kb, balances=balances, on_date=ref_today
+        )
+        warnings.update(transfer_warnings)
+        return answer.model_dump(mode="json"), sorted(warnings)
+
     if intent.intent_kind == "find_deals":
         ccy = (intent.currency or home_currency).strip().upper()
         target_date = intent.travel_date or date(ref_today.year + 1, 3, 15)
@@ -1380,6 +1583,10 @@ def execute_concierge_intent(
         operational_rules=DEFAULT_OPERATIONAL_RULES,
         charts=REFERENCE_PARTNER_CHARTS,
     )
+    if active_bonus.ratio_note:
+        roadmap = roadmap.model_copy(
+            update={"risks_and_gotchas": [*roadmap.risks_and_gotchas, active_bonus.ratio_note]}
+        )
     warnings.update(roadmap.provenance_warnings)
     return roadmap.model_dump(mode="json"), sorted(warnings)
 
@@ -1451,6 +1658,60 @@ def verify_numeric_groundedness(prose: str, artifact: Mapping[str, Any]) -> bool
         if token not in allowed:
             return False
     return True
+
+
+def _render_points_transfer(artifact: Mapping[str, Any]) -> str:
+    target = artifact["target_name"]
+    lines = [f"### Points Transfer to {target}"]
+    if not artifact["options"]:
+        lines.append("- Which card or bank points do you want to transfer?")
+        return "\n".join(lines)
+    any_route = any(opt["route_found"] for opt in artifact["options"])
+    if any_route:
+        lines.append(
+            f"- VERIFY (blocking): Confirm the night is bookable with {target} points, and the "
+            "rate in your card account, before you transfer. Transfers are irreversible."
+        )
+    for opt in artifact["options"]:
+        name = opt["source_name"]
+        if not opt["route_found"]:
+            lines.append(
+                f"- {name}: this app has no transfer rate to {target}. "
+                "Check with the card issuer."
+            )
+            continue
+        rate = f"{opt['ratio_from']}:{opt['ratio_to']}"
+        if opt["bonus_bp"]:
+            rate += f" plus a {_normalize_num_token(str(Decimal(opt['bonus_bp']) / 100))}% bonus"
+        if opt["source_points_needed"] is not None:
+            lines.append(
+                f"- {name}: {opt['source_points_needed']:,} points get you "
+                f"{artifact['target_points']:,} {target} points (rate {rate})."
+            )
+            if opt["shortfall"]:
+                lines.append(
+                    f"- You have {opt['source_points_available']:,}, so you are "
+                    f"{opt['shortfall']:,} short."
+                )
+            elif opt["shortfall"] == 0:
+                lines.append(f"- You have {opt['source_points_available']:,}, which is enough.")
+        elif opt["points_received"] is not None:
+            lines.append(
+                f"- {name}: {opt['source_points_moved']:,} points become "
+                f"{opt['points_received']:,} {target} points (rate {rate})."
+            )
+        else:
+            lines.append(f"- {name}: transfers at {rate}.")
+        if opt["note"]:
+            lines.append(f"- Caution: {opt['note']}")
+    if any_route and artifact["hotel_price_missing"]:
+        lines.append("- Tell me how many points the night costs to get the exact number you need.")
+    if any_route and artifact["several_nights"]:
+        lines.append(
+            "- The hotel points were treated as the total for the stay. "
+            "If that is the price per night, ask again with the total."
+        )
+    return "\n".join(lines)
 
 
 def _deterministic_render_summary(
@@ -1557,6 +1818,9 @@ def _deterministic_render_summary(
         for warn in artifact.get("expiry_warnings", []):
             lines.append(f"- Expiry warning: {warn}")
         return "\n".join(lines)
+
+    if intent_kind == "points_transfer":
+        return _render_points_transfer(artifact)
 
     # hotel_arbitrage
     if "best_option_kind" in artifact:

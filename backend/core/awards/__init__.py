@@ -40,6 +40,11 @@ from core.awards.global_charts import (
     expand_location_gateways,
     global_great_circle_distance_miles,
 )
+from core.awards.points_transfer import (
+    PointsTransferAnswer,
+    PointsTransferOption,
+    evaluate_points_transfer,
+)
 from core.awards.reality_profiles import (
     AWARD_PROFILES_FILENAME,
     AWARD_PROFILES_MANIFEST_FILENAME,
@@ -116,4 +121,7 @@ __all__ = [
     "reality_profile_for_program",
     "reload_award_reality_profiles",
     "reverse_engineer_award_claim",
+    "PointsTransferAnswer",
+    "PointsTransferOption",
+    "evaluate_points_transfer",
 ]

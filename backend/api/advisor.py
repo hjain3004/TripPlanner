@@ -450,6 +450,12 @@ def post_award_roadmap(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
 
+    uses_kb_ratio = payload.transfer_ratio_from is None and payload.transfer_ratio_to is None
+    if kb_bonus.ratio_note and uses_kb_ratio:
+        roadmap = roadmap.model_copy(
+            update={"risks_and_gotchas": [*roadmap.risks_and_gotchas, kb_bonus.ratio_note]}
+        )
+
     return AwardRoadmapResponse(
         card_bank_active=ctx.card_bank_active,
         active_bonus_source=(
