@@ -150,5 +150,23 @@
   .page *, .page *::before { transition: none !important; }
   .detail { animation: none; }
 }
-/* The column's smallest width does not fit on a phone. The map has no room there either way. */
-@media (max-width: 500px) { .page { grid-template-columns: 76px minmax(0, 1fr) 0; } }
+/* Phones, and tablets held upright: days across the top, then the map, then the itinerary. Keep the query equal to STACKED in planner-map.ts. */
+@media (max-width: 500px), (max-width: 820px) and (orientation: portrait) {
+  .page { grid-template: auto 34svh minmax(0, 1fr) / minmax(0, 1fr); }
+  .rail { grid-row: 1; flex-direction: row; gap: 4px; padding: 6px 8px; }
+  .home { flex: none; width: 44px; margin: 0; }
+  .dayTab { flex: 1; min-width: 0; padding: 4px 0 5px; }
+  .dayTab strong { font-size: 18px; }
+  .mapWrap { grid-row: 2; }
+  .column { grid-row: 3; }
+  /* The saved picture is 1928 wide. The live map shrinks by the same share: see NEEDED in planner-map.ts. */
+  .poster { background-size: min(214.2vw, 100.85svh) auto; }
+  .cover { height: 148px; }
+  .cover div { left: 20px; right: 20px; bottom: 14px; }
+  .cover h1 { font-size: 40px; }
+  .cover p { margin-top: 4px; font-size: 14px; }
+  .money { padding: 14px 20px 12px; }
+  .tabs { padding: 0 20px; }
+  .day { padding: 22px 20px 4px; }
+  .fine { margin: 20px 20px 24px; }
+}

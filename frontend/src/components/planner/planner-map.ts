@@ -7,6 +7,22 @@ const RELIEF_FROM = 7;
 /** The bundler does not serve the library's worker, so it is copied from node_modules/maplibre-gl/dist (6.0.0). */
 const WORKER = "/maplibre/maplibre-gl-worker.mjs";
 
+/** The phone layout, as in planner.module.css: the map is a wide, low strip above the itinerary. */
+const STACKED = "(max-width: 500px), (max-width: 820px) and (orientation: portrait)";
+/** The cameras were set for a map about 900 wide and high. This much of it has to stay in view. */
+const NEEDED = { width: 900, height: 650 };
+
+/** Zooms out so that a view of several places, or one tilted towards the horizon, still fits the strip. */
+function fitted(camera: Camera, host: HTMLElement) {
+  const { clientWidth: width, clientHeight: height } = host;
+  if (!width || !height || !window.matchMedia(STACKED).matches) return camera;
+  const tilted = camera.pitch >= 55;
+  // Tilted views keep their places in the lower half, where the strip has its credits.
+  const padding = { top: 0, left: 0, right: 0, bottom: tilted ? height * 0.35 : 0 };
+  if (camera.zoom >= 12 && !tilted) return { ...camera, padding };
+  return { ...camera, padding, zoom: camera.zoom + Math.log2(Math.min(1, width / NEEDED.width, height / NEEDED.height)) };
+}
+
 type Handlers = { onSelect: (id: string) => void; onHover: (id: string | null) => void };
 type View = { items: PlannerItem[]; numbers: Record<string, number>; dayIds: string[]; selected: string | null };
 
@@ -44,7 +60,7 @@ export class PlannerMap {
     lib.setWorkerUrl(WORKER);
     if (signal.aborted) return null;
     const style = drawnMap(colors, snow, { flight: greatCircle(DELHI, HANEDA), rail: RAIL });
-    const map = new lib.Map({ container: host, style, ...start, maxPitch: 65, attributionControl: false });
+    const map = new lib.Map({ container: host, style, ...fitted(start, host), maxPitch: 65, attributionControl: false });
     map.addControl(new lib.AttributionControl({ compact: true }), "bottom-right");
     map.addControl(new lib.NavigationControl({ visualizePitch: true }), "top-right");
     if (process.env.NODE_ENV === "development") (window as unknown as { __planner?: MapLibre }).__planner = map;
@@ -68,8 +84,9 @@ export class PlannerMap {
   }
 
   fly(camera: Camera) {
-    if (this.still) this.map.jumpTo(camera);
-    else this.map.flyTo({ ...camera, curve: 1.35, speed: 0.9, maxDuration: 4200, essential: true });
+    const view = fitted(camera, this.map.getContainer());
+    if (this.still) this.map.jumpTo(view);
+    else this.map.flyTo({ ...view, curve: 1.35, speed: 0.9, maxDuration: 4200, essential: true });
   }
 
   show(view: View) {
