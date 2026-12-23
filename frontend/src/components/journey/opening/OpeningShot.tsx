@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
@@ -11,6 +11,8 @@ import own from "./opening.module.css";
 import { TURN_SCREENS, totalScreens } from "./opening-path";
 import type { OpeningScene } from "./opening-scene";
 import { OPENINGS, globeStill } from "./openings";
+
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 /** Any destination in `OPENINGS`: the globe, a fall through the clouds, its film, and the way into the planner. */
 export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) {
@@ -30,7 +32,9 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
   const cutName = wanted && (cuts?.[wanted] ? wanted : "full");
   const [failed, setFailed] = useState(false);
   const [live, setLive] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<number | null>(null);
+  const [flying, setFlying] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<"globe" | "selected" | "moving" | "arrived">("globe");
   const quiet = reduced || failed;
   // The destination comes first. The other pins only show where else the globe could go.
@@ -67,6 +71,13 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
           onScreens: (screens) => setPhase(
             screens < 0.01 ? "globe" : Math.abs(screens - TURN_SCREENS) < 0.09 ? "selected" : screens > total - 0.6 ? "arrived" : "moving"),
           onHold: setHeld,
+          onFlight: (screens, done) => {
+            scrollRef.current?.jumpTo(screens / total);
+            if (!done) return;
+            setFlying(false);
+            // The button that started the flight is gone, so the keyboard goes on from the card.
+            if (document.activeElement === document.body) cardRef.current?.focus({ preventScroll: true });
+          },
           onFail: fail,
         }, !isHeld());
         sceneRef.current = scene;
@@ -88,20 +99,50 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
       scene?.dispose();
       sceneRef.current = null;
       setLive(false);
+      setFlying(false);
     };
   }, [cutName, cuts, opening, places, quiet, total]);
 
+  const takeOver = useCallback(() => {
+    sceneRef.current?.stopFlight();
+    setFlying(false);
+  }, []);
+  const back = useCallback(() => {
+    takeOver();
+    scrollRef.current?.playTo(0, 2.6);
+  }, [takeOver]);
+  const fly = () => {
+    if (!scrollRef.current || !sceneRef.current) return;
+    setFlying(true);
+    sceneRef.current.fly();
+  };
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") scrollRef.current?.playTo(0, 2.6);
+      if (event.key === "Escape") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [back]);
 
-  const fly = () => scrollRef.current?.playTo(TURN_SCREENS / total, 1.8);
+  // Any scrolling by hand takes over from the flight, from the very spot it has reached.
+  useEffect(() => {
+    if (!flying) return;
+    const listening = new AbortController(), options = { passive: true, signal: listening.signal };
+    const onScrollbar = (event: PointerEvent) => {
+      if (event.clientX >= document.documentElement.clientWidth) takeOver();
+    };
+    window.addEventListener("wheel", takeOver, options);
+    window.addEventListener("touchstart", takeOver, options);
+    window.addEventListener("pointerdown", onScrollbar, options);
+    window.addEventListener("keydown", (event) => {
+      if (SCROLL_KEYS.has(event.key)) takeOver();
+    }, options);
+    return () => listening.abort();
+  }, [flying, takeOver]);
+
   const away = phase !== "globe";
-  const hint = held ? `Loading ${opening.place}` : phase === "selected" ? "Scroll to descend ↓" : null;
+  const hint = held !== null ? `Loading ${opening.place}` : phase === "selected" && !flying ? "Scroll to descend ↓" : null;
   const titleId = `${opening.id}-title`;
   const plan = (
     <>
@@ -145,9 +186,9 @@ export function OpeningShot({ id, header }: { id: string; header?: ReactNode }) 
             );
           })}
         </div>
-        {hint && <p className={shared.hint} role="status">{hint}</p>}
-        {away && <button type="button" className={shared.back} onClick={() => scrollRef.current?.playTo(0, 2.6)}>← Back to globe</button>}
-        <div className={styles.plan} data-on={phase === "arrived"}>{plan}</div>
+        {hint && <p className={shared.hint} role="status">{hint}{held !== null && <span aria-hidden="true"> {Math.round(held * 100)}%</span>}</p>}
+        {away && <button type="button" className={shared.back} onClick={back}>← Back to globe</button>}
+        <div ref={cardRef} tabIndex={-1} className={`${styles.plan} ${own.card}`} data-on={phase === "arrived"}>{plan}</div>
         {header}
         <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade}`} data-gone={away} inert={away}>
           <h1 id={titleId} className={shared.title}>Where to next?</h1>

@@ -34,6 +34,7 @@ export class PictureFilm {
   private asked = false;
   private heading = 1;
   private movedAt = 0;
+  private askedAt = 0;
   /** How many pictures there are; 0 until the file has said so. */
   count = 0;
   /** The picture on screen now, with a fraction between two of them. */
@@ -60,11 +61,20 @@ export class PictureFilm {
   ask(): void {
     if (this.asked) return;
     this.asked = true;
+    this.askedAt = performance.now();
     this.stream().catch((error: unknown) => this.fail(error instanceof Error ? error.message : "film unavailable"));
   }
 
   get started(): boolean {
     return this.has(0) || this.onCard.size > 0;
+  }
+
+  /** How far the download has come. Pictures arrive in order. */
+  get progress() {
+    return {
+      loaded: this.blobs.length, count: this.count, picture: this.picture, started: this.started,
+      seconds: this.asked ? (performance.now() - this.askedAt) / 1000 : 0,
+    };
   }
 
   /** The visitor is moving, so the film may rest between two pictures. */

@@ -1,12 +1,11 @@
 import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
-import { cover, openingAt, screensAtFall } from "./opening-path";
+import { Flight } from "./opening-flight";
+import { WAIT_AT, cover, openingAt, screensAtFall } from "./opening-path";
 import { homeOf, type Opening, type OpeningCut } from "./openings";
 
 const MAX_WIDTH = 2560;
-/** The fall may not leave the closed cloud bank before the first pictures are there. */
-const WAIT_AT = 0.45;
 /** Loading makes the first seconds slow. That says nothing about the machine. */
 const SETTLE_IN_MS = 4000;
 const HOPELESS_FRAME_MS = 60;
@@ -14,8 +13,10 @@ const HOPELESS_FRAME_MS = 60;
 type Events = {
   onReady: () => void;
   onScreens: (screens: number) => void;
-  /** True while the clouds wait for the film. */
-  onHold: (held: boolean) => void;
+  /** How much of the film is there, 0 to 1, while the clouds wait for it. Null when nothing waits. */
+  onHold: (loaded: number | null) => void;
+  /** The flight by itself wants to be here. The page scrolls there, so scrolling by hand can take over at any point. */
+  onFlight: (screens: number, done: boolean) => void;
   onFail: (reason: string) => void;
 };
 
@@ -31,7 +32,8 @@ export class OpeningScene {
   private readonly abort = new AbortController();
   private ready = false;
   private visible = false;
-  private held = false;
+  private held: number | null = null;
+  private flight: Flight | null = null;
   private target = 0;
   private shown = 0;
   private raf = 0;
@@ -89,6 +91,17 @@ export class OpeningScene {
     this.wake();
   }
 
+  /** Plays the whole opening by itself, from the globe. */
+  fly(): void {
+    this.flight = new Flight(this.screens, this.globe.away());
+    this.wake();
+  }
+
+  /** The visitor takes over. */
+  stopFlight(): void {
+    this.flight = null;
+  }
+
   setVisible(visible: boolean): void {
     this.visible = visible;
     this.resetSpeed();
@@ -128,9 +141,12 @@ export class OpeningScene {
     if (this.abort.signal.aborted || !this.visible) return;
     const elapsed = this.last ? now - this.last : 0, dt = Math.min(0.1, (elapsed || 16) / 1000);
     this.last = now;
+    const progress = this.film?.progress ?? null, flight = this.flight;
     const { fall } = openingAt(this.target, this.screens);
     const waiting = this.film !== null && fall > WAIT_AT && !this.film.started;
-    if (waiting !== this.held) this.events.onHold((this.held = waiting));
+    // Steps of five percent, so the words do not flicker.
+    const held = waiting || flight?.waiting ? Math.floor((20 * (progress?.loaded ?? 0)) / (progress?.count || 1)) / 20 : null;
+    if (held !== this.held) this.events.onHold((this.held = held));
     // While it waits, the camera hangs in the closed cloud.
     const goal = waiting ? Math.min(this.target, screensAtFall(WAIT_AT)) : this.target;
     this.shown += (goal - this.shown) * (1 - Math.exp(-dt * 22)); // Lenis already smooths the wheel
@@ -138,6 +154,11 @@ export class OpeningScene {
     this.draw(dt);
     if (this.adaptive && elapsed) this.watchSpeed(elapsed);
     if (!this.raf && !this.abort.signal.aborted) this.raf = requestAnimationFrame(this.tick);
+    // Last, because moving the page wakes the scene, and that must not restart the clock of this frame.
+    if (!flight || flight !== this.flight || !elapsed) return;
+    const screens = flight.step(dt, progress), { done } = flight;
+    if (done) this.flight = null;
+    this.events.onFlight(screens, done);
   };
 
   private draw(dt: number): void {

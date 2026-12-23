@@ -3,6 +3,8 @@ import type Lenis from "lenis";
 export type SectionScroll = {
   /** Scrolls by itself to a point in the section, 0 to 1. */
   playTo: (progress: number, seconds: number) => void;
+  /** Goes to a point at once, for a move that keeps its own time. */
+  jumpTo: (progress: number) => void;
   /** Measures the section again after its length changed. */
   refresh: () => void;
   detach: () => void;
@@ -44,6 +46,7 @@ export async function attachScroll(section: HTMLElement, onProgress: (progress: 
     playTo: (progress, seconds) => shared.lenis.scrollTo(trigger.start + (trigger.end - trigger.start) * progress, {
       duration: seconds, easing: t => t * t * (3 - 2 * t),
     }),
+    jumpTo: progress => shared.lenis.scrollTo(trigger.start + (trigger.end - trigger.start) * progress, { immediate: true }),
     refresh: () => {
       shared.lenis.resize();
       trigger.refresh();

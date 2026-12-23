@@ -5,7 +5,11 @@ export const TURN_SCREENS = 1.25;
 const FALL_SCREENS = 6;
 /** The film is already moving when the clouds part. */
 const OVERLAP = 1.6;
-const REST = 0.5;
+export const REST = 0.5;
+/** The fall may not leave the closed cloud bank before the first pictures are there. */
+export const WAIT_AT = 0.45;
+/** Where the film starts, in screens. */
+export const filmStart = TURN_SCREENS + FALL_SCREENS - OVERLAP;
 /** Without a film the fall stops here, with cloud still around the camera and open sky ahead. */
 const CLOUDS = 0.56;
 
@@ -21,7 +25,7 @@ export function openingAt(screens: number, film: number | null) {
   return {
     turn: unit(screens / TURN_SCREENS),
     fall: film === null ? Math.min(CLOUDS, fall) : fall,
-    film: film === null ? 0 : unit((screens - TURN_SCREENS - FALL_SCREENS + OVERLAP) / film),
+    film: film === null ? 0 : unit((screens - filmStart) / film),
   };
 }
 

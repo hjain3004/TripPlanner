@@ -21,3 +21,5 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--jr-ink) 62%, transparent), color-mix(in srgb, var(--jr-ink) 38%, transparent) 55%, transparent);
   pointer-events: none;
 }
+/* Takes the focus when the flight ends, only so that the next Tab reaches its button. */
+.card:focus { outline: none; }

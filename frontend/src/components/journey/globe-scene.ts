@@ -204,6 +204,11 @@ export class GlobeScene {
     this.gl.deleteProgram(this.program);
   }
 
+  /** How far the globe has to turn to the target, in degrees. */
+  away(): number {
+    return Math.acos(clamp(dot(nAt(this.orbit.lat, this.orbit.lon), this.target), -1)) / D2R;
+  }
+
   bindDrag(canvas: HTMLCanvasElement, canTurn: () => boolean) {
     const options = { signal: this.abort.signal };
     canvas.addEventListener(

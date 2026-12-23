@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cover, openingAt, totalScreens } from "../src/components/journey/opening/opening-path";
+import { Flight, flightPlan, type FilmProgress } from "../src/components/journey/opening/opening-flight";
+import { REST, WAIT_AT, cover, filmStart, openingAt, screensAtFall, totalScreens } from "../src/components/journey/opening/opening-path";
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
@@ -19,6 +20,49 @@ describe("journey opening", () => {
     expect(end.fall).toBeGreaterThan(0.5);
     expect(end.fall).toBeLessThan(0.6);
     expect(totalScreens(null)).toBeLessThan(totalScreens(1));
+  });
+
+  it("flies the whole opening by itself in 16 to 20 seconds, calm at both ends and never backwards", () => {
+    for (const { screens } of OPENINGS.filter(({ cuts }) => cuts)) for (const degrees of [15, 40]) {
+      const { seconds, at } = flightPlan(screens, degrees);
+      expect(seconds).toBeGreaterThan(16);
+      expect(seconds).toBeLessThan(20);
+      expect(at(0)).toBe(0);
+      expect(at(seconds)).toBeCloseTo(totalScreens(screens) - REST);
+      const speeds = Array.from({ length: Math.floor(seconds * 60) }, (_, i) => (at((i + 1) / 60) - at(i / 60)) * 60);
+      expect(Math.min(...speeds)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...speeds)).toBeLessThan(1.6);
+      expect(speeds[0]).toBeLessThan(0.05);
+      expect(speeds.at(-1)).toBeLessThan(0.05);
+      for (let i = 1; i < speeds.length; i++) expect(Math.abs((speeds[i] ?? 0) - (speeds[i - 1] ?? 0))).toBeLessThan(0.05); // no jerk
+    }
+  });
+
+  it.each([[2, "fast"], [20, "slow"], [90, "very slow"]])("a film that needs %d seconds to arrive (%s) is waited for, and none of it is skipped", (length) => {
+    const film = 8, count = 240, flight = new Flight(film);
+    let asked = -1, time = 0, screens = 0, waited = false;
+    while (!flight.done && time < 200) {
+      if (asked < 0 && screens > 0) asked = time;
+      const seconds = asked < 0 ? 0 : time - asked, loaded = Math.min(count, Math.floor((seconds / length) * count));
+      const picture = openingAt(screens, film).film * (count - 1);
+      const progress: FilmProgress = { loaded, count: loaded ? count : 0, picture, started: loaded > 0, seconds };
+      screens = flight.step(1 / 60, progress);
+      waited ||= flight.waiting;
+      if (screens > filmStart) expect(openingAt(screens, film).film * (count - 1)).toBeLessThan(loaded);
+      time += 1 / 60;
+    }
+    expect(flight.done).toBe(true);
+    expect(waited).toBe(length > 2);
+    expect(time).toBeLessThan(Math.max(20, length * 1.4 + 12));
+  });
+
+  it("stays in the closed cloud while there is no film at all", () => {
+    const flight = new Flight(8);
+    let screens = 0;
+    for (let i = 0; i < 6000; i++) screens = flight.step(1 / 60, { loaded: 0, count: 0, picture: 0, started: false, seconds: i / 60 });
+    expect(screens).toBeLessThanOrEqual(screensAtFall(WAIT_AT));
+    expect(flight.waiting).toBe(true);
+    expect(flight.done).toBe(false);
   });
 
   it("never shows a film from another place, and says when a film is missing", () => {
