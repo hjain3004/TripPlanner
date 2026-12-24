@@ -52,17 +52,17 @@ const SPOTS: Record<string, Spot> = {
 };
 
 const DAYS: Record<string, { title: string; camera: Camera }> = {
-  "2026-12-20": { title: "Delhi to Tokyo", camera: FLIGHT },
-  "2026-12-21": { title: "Tokyo", camera: { center: [139.703, 35.692], zoom: 15, pitch: 48, bearing: -62 } },
-  "2026-12-22": { title: "Lake Kawaguchiko", camera: { center: [138.752, 35.445], zoom: 11.35, pitch: 58, bearing: FUJI_BEARING } },
-  "2026-12-23": { title: "Tokyo on foot", camera: { center: [139.796, 35.7125], zoom: 15, pitch: 48, bearing: 28 } },
-  "2026-12-24": { title: "Home to Delhi", camera: FLIGHT },
+  "2027-04-04": { title: "Delhi to Tokyo", camera: FLIGHT },
+  "2027-04-05": { title: "Tokyo", camera: { center: [139.703, 35.692], zoom: 15, pitch: 48, bearing: -62 } },
+  "2027-04-06": { title: "Lake Kawaguchiko", camera: { center: [138.752, 35.445], zoom: 11.35, pitch: 58, bearing: FUJI_BEARING } },
+  "2027-04-07": { title: "Tokyo on foot", camera: { center: [139.796, 35.7125], zoom: 15, pitch: 48, bearing: 28 } },
+  "2027-04-08": { title: "Home to Delhi", camera: FLIGHT },
 };
 
-/** Winter snow on Fuji starts here, metres. Other destinations can leave this out. */
+/** Snow on Fuji in early April starts here, metres. Other destinations can leave this out. */
 export const SNOW_FROM = 2700;
 
-export const LAKE_DAY = "2026-12-22";
+export const LAKE_DAY = "2027-04-06";
 
 /** Shinjuku to Kawaguchiko, sketched along the railway through Takao and Otsuki. */
 export const RAIL: [number, number][] = [

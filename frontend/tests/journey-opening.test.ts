@@ -1,9 +1,13 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Flight, flightPlan, type FilmProgress } from "../src/components/journey/opening/opening-flight";
 import { REST, WAIT_AT, cover, focusAt, filmStart, openingAt, screensAtFall, totalScreens } from "../src/components/journey/opening/opening-path";
 // @ts-expect-error -- a plain script without types
 import { cutsFor, pace, pack, pushIn } from "../scripts/import-film.mjs";
 import { FUJI_CUTS, framing, framingIn } from "../src/components/journey/fuji/fuji-path";
+import { openingFilesExist } from "../src/components/journey/opening/films-on-disk";
 import { EXPLORE, OPENINGS, arrivalFrom, globeStill, homeOf, importedCuts } from "../src/components/journey/opening/openings";
 
 describe("journey opening", () => {
@@ -97,7 +101,24 @@ describe("journey opening", () => {
   it("offers only places with a film on the globe with many places", () => {
     expect(EXPLORE.ids.length).toBeGreaterThan(0);
     for (const id of EXPLORE.ids) expect(OPENINGS.find((opening) => opening.id === id)?.cuts, id).toBeTruthy();
-    for (const { href } of EXPLORE.elsewhere) expect(href).toBe("/journey");
+    for (const { href } of EXPLORE.elsewhere) expect(href).toBe("/journey?fly=1");
+  });
+
+  it("puts the globe on the home page only when every film it offers is there", () => {
+    const folder = mkdtempSync(join(tmpdir(), "openings-"));
+    try {
+      expect(openingFilesExist(folder)).toBe(false);
+      const films = OPENINGS.filter(({ id }) => EXPLORE.ids.includes(id)).flatMap(({ cuts }) => Object.values(cuts ?? {}).map(({ film }) => film.src));
+      for (const file of ["/journey/globe/orbit.webp", ...films]) {
+        mkdirSync(dirname(join(folder, file)), { recursive: true });
+        writeFileSync(join(folder, file), "");
+      }
+      expect(openingFilesExist(folder)).toBe(true);
+      rmSync(join(folder, films[0] ?? ""));
+      expect(openingFilesExist(folder)).toBe(false);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("starts the globe where the place can be seen, also on a phone", () => {

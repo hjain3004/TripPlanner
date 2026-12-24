@@ -1,13 +1,13 @@
 # Japan report handoff
 
 This is a fixed, offline investor demonstration, not live travel inventory or current issuer
-terms. The sample is for two travelers from Delhi to Tokyo, 20–24 December 2026. Its wallet is
+terms. The sample is for two travelers from Delhi to Tokyo, 4–8 April 2027. Its wallet is
 HDFC Infinia and Axis Atlas; the optimization objective is `max_savings`. The flight is one
 illustrative round-trip party total, the stay is one illustrative four-night total, and the return
 stop links to the existing flight payment. Free walks are fixture assumptions, not verified claims.
 
-The generator (`backend/agents/japan_sample.py`) and its input are not on this branch; they are on
-`landing/journey-preview`. There, regenerate from the repository root:
+The generator (`backend/agents/japan_sample.py`) and its input are not on this branch; they are in
+commit `9fdc87c`. There, set the dates in the input and regenerate from the repository root:
 
 ```sh
 cd backend && .venv/bin/python -m agents.japan_sample

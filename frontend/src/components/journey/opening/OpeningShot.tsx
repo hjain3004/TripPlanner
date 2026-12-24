@@ -199,6 +199,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
       <section data-testid="journey-opening" data-mode="quiet" className={own.gallery} aria-labelledby={titleId}>
         {header}
         <h1 id={titleId} className={shared.title}>Where to next?</h1>
+        <p>The travel planner that knows your credit cards.</p>
         <ul>
           {EXPLORE.elsewhere.map((place) => (
             <li key={place.id}>
@@ -267,7 +268,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
         {header}
         <div className={opening.id === "singapore" ? shared.intro : `${shared.intro} ${own.shade} ${many ? own.wide : ""}`} data-gone={away} inert={away}>
           <h1 id={titleId} className={shared.title}>Where to next?</h1>
-          <p>{many ? "Drag the globe, or pick a place." : "Drag the globe to look around."}</p>
+          <p>{many ? "The travel planner that knows your credit cards. Pick a place and fly there." : "Drag the globe to look around."}</p>
           {many ? (
             <ul className={own.list}>
               {EXPLORE.elsewhere.map((place) => <li key={place.id}><Link href={place.href} prefetch={false} aria-label={`Open ${place.place}: ${place.sub}`}>{place.place}</Link></li>)}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { SingaporeShot } from "@/components/journey/singapore/SingaporeShot";
+import { JourneyBar } from "@/components/journey/JourneyBar";
 import styles from "@/components/journey/journey.module.css";
 
 const manrope = localFont({
@@ -22,10 +23,7 @@ export default function SingaporeJourneyPage() {
   return (
     <div className={`${manrope.variable} ${styles.page}`}>
       <SingaporeShot header={
-        <div className={styles.bar}>
-          <span className={styles.brand}>TripWise</span>
-          <a href="#plan" className={styles.skip}>Skip to planning</a>
-        </div>
+        <JourneyBar><a href="#plan" className={styles.skip}>Skip to planning</a></JourneyBar>
       } />
       <section id="plan" className={styles.next} aria-labelledby="plan-title">
         <div>

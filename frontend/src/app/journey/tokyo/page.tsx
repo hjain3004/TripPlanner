@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { TokyoShot } from "@/components/journey/tokyo/TokyoShot";
+import { JourneyBar } from "@/components/journey/JourneyBar";
 import styles from "@/components/journey/journey.module.css";
 
 const manrope = localFont({
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export default function TokyoJourneyPage() {
   return (
     <div className={`${manrope.variable} ${styles.page}`}>
-      <TokyoShot header={<div className={styles.bar}><span className={styles.brand}>TripWise</span></div>} />
+      <TokyoShot header={<JourneyBar />} />
     </div>
   );
 }

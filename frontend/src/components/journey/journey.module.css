@@ -27,7 +27,14 @@
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.02em;
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
 }
+.brand:hover { background: var(--jr-paper); }
+
+.barLinks { display: flex; gap: 8px; }
+@media (max-width: 560px) { .roomy.roomy { display: none; } }
 
 .skip {
   composes: control from "../../themes/journey.module.css";

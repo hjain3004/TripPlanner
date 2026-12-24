@@ -63,6 +63,7 @@ export function JourneyShot({ shot, header }: { shot: JourneyShotConfig; header?
   const roomSceneRef = useRef<RoomScene | null>(null);
   const scrollRef = useRef<SectionScroll | null>(null);
   const progressRef = useRef(GLOBE_START);
+  const flownRef = useRef(false);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const pinsRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
@@ -379,6 +380,12 @@ export function JourneyShot({ shot, header }: { shot: JourneyShotConfig; header?
 
   const titleHidden = mode === "shot" && !orbit;
   const fly = () => scrollRef.current?.playTo(TURN_SCREENS / totalRef.current, 1.8);
+  // A visitor who chose Japan on the home page's globe has already said "fly" (?fly=1). Once, and only from the globe.
+  useEffect(() => {
+    if (!live || flownRef.current || !new URLSearchParams(window.location.search).has("fly")) return;
+    flownRef.current = true;
+    if (progressRef.current === GLOBE_START) scrollRef.current?.playTo(TURN_SCREENS / totalRef.current, 1.8);
+  }, [live]);
   const ticket = (shown: boolean) => (
     <div
       ref={billMode ? ticketPanelRef : undefined}

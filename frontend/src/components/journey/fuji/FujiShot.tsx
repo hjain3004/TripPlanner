@@ -115,7 +115,7 @@ export function FujiShot({ header }: { header?: ReactNode }) {
   const plan = (
     <>
       <h2>Ready to plan Japan?</h2>
-      <p>Open a sample trip from Delhi, 20 to 24 December, with the card to use for each booking. The blossom you see here is a spring view.</p>
+      <p>Open a sample trip from Delhi, 4 to 8 April 2027, with the card to use for each booking. Blossom comes at a slightly different time each year.</p>
       <Link href="/journey/plan" className={shared.cta}>Plan this trip</Link>
     </>
   );

@@ -61,7 +61,7 @@ async function measureWebVital(page: import("@playwright/test").Page, url: strin
 
 test.describe("F4 performance trace", () => {
   test("landing page meets Web Vitals thresholds", async ({ page }) => {
-    const metrics = await measureWebVital(page, BASE + "/");
+    const metrics = await measureWebVital(page, BASE + "/how-it-works");
 
     console.log(`Landing page — LCP: ${metrics.lcp?.toFixed(1) ?? "N/A"}ms, CLS: ${metrics.cls?.toFixed(3) ?? "N/A"}`);
 

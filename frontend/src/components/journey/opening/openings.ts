@@ -67,9 +67,9 @@ const daysOnly = (place: string, code: string): Opening["end"] => ({
 /** The planner has no data for these places, so nothing here may promise a plan. */
 const notYet = (place: string): Opening["end"] => ({
   title: `${place} is not in the planner yet`,
-  text: "TripWise cannot plan a trip here for now. The home page shows how it works for the places it covers.",
-  action: "Go to the TripWise home page",
-  href: "/",
+  text: "TripWise cannot plan a trip here for now. See how it works for the places it covers.",
+  action: "See how it works",
+  href: "/how-it-works",
 });
 
 /** What the globe shows before the flight: Asia for Singapore, otherwise the place itself, above the words. */
@@ -77,10 +77,10 @@ export const homeOf = ({ id, lat, lon }: Opening) => (id === "singapore" ? ASIA 
 /** The first still. It must show the same as `homeOf`; `scripts/globe-still.mjs` makes it. */
 export const globeStill = ({ id }: Opening) => `/journey/globe/${id === "singapore" ? "orbit" : `from-${id}`}.webp`;
 
-/** A place on the globe of /journey/explore whose film has a page of its own. */
+/** A place on the home page's globe whose film has a page of its own. */
 export type Elsewhere = Pick<Opening, "id" | "place" | "sub" | "alt" | "lat" | "lon"> & { href: string; poster: string };
 
-/** What /journey/explore offers. Only places with a film. */
+/** What the globe on the home page offers. Only places with a film. */
 export const EXPLORE: { ids: readonly string[]; elsewhere: readonly Elsewhere[] } = {
   ids: ["singapore-sunrise", "new-york", "san-francisco", "fuji-rise"],
   elsewhere: [{
@@ -90,7 +90,7 @@ export const EXPLORE: { ids: readonly string[]; elsewhere: readonly Elsewhere[] 
     alt: JAPAN_SHOT.alt.replace(/ Scrolling .*$/, ""),
     lat: LAKE.lat,
     lon: LAKE.lon,
-    href: "/journey",
+    href: "/journey?fly=1",
     poster: JAPAN_SHOT.still.small,
   }],
 };
@@ -133,7 +133,7 @@ export const OPENINGS: readonly Opening[] = [
     focus: 0.5,
     end: {
       title: "Ready to plan Japan?",
-      text: "Open a sample trip from Delhi, 20 to 24 December, with the card to use for each booking. The blossom you see here is a spring view.",
+      text: "Open a sample trip from Delhi, 4 to 8 April 2027, with the card to use for each booking. Blossom comes at a slightly different time each year.",
       action: "Plan this trip",
       href: "/journey/plan",
     },

@@ -18,7 +18,7 @@ test.describe("G2: product screenshots", () => {
   for (const vp of viewports) {
     test(`landing page @ ${vp.name}px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto(BASE + "/");
+      await page.goto(BASE + "/how-it-works");
       await expect(page.locator("header")).toBeVisible();
       await expect(page.locator("h1")).toContainText("One journey");
       await expect(page.locator("text=Travel intelligence")).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("G2: product screenshots", () => {
   test("landing page @ reduced-motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     await expect(page.locator("header")).toBeVisible();
     await page.screenshot({
       path: path.join(REFS_DIR, "landing-reduced-motion.png"),
@@ -72,7 +72,7 @@ test.describe("G2: axe accessibility", () => {
   test("landing page has zero axe violations", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "axe only in chromium");
     const AxeBuilder = (await import("@axe-core/playwright")).default;
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
@@ -93,14 +93,14 @@ test.describe("G2: axe accessibility", () => {
 
 test.describe("Landing page structure", () => {
   test("has header with wordmark and CTA", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("text=TripPlanner")).toBeVisible();
     await expect(page.getByRole("link", { name: "Start your consultation →" })).toBeVisible();
   });
 
   test("hero renders asymmetric split with planner panel", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     await expect(page.locator("h1")).toContainText("One journey");
     await expect(page.locator("text=Every advantage")).toBeVisible();
     await expect(page.locator("text=Travel intelligence")).toBeVisible();
@@ -110,7 +110,7 @@ test.describe("Landing page structure", () => {
   });
 
   test("three decision rows with one dominant (Recommended)", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     const decisions = page.locator(".decision, article:has(h3)");
     await expect(decisions).toHaveCount(3);
     await expect(page.locator("text=Recommended")).toBeVisible();
@@ -120,14 +120,14 @@ test.describe("Landing page structure", () => {
   });
 
   test("provenance footer renders", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     await expect(page.locator("text=Verified inputs")).toBeVisible();
     await expect(page.locator("text=Last verified")).toBeVisible();
   });
 
   test("no horizontal overflow at 390px", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     const viewportWidth = await page.evaluate(() => window.innerWidth);
     expect(scrollWidth).toBeLessThanOrEqual(viewportWidth + 10);
@@ -140,7 +140,7 @@ test.describe("Landing page structure", () => {
 
 test.describe("G2: computed contrast on landing page", () => {
   test("CTA text has sufficient contrast against background", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
     const cta = page.locator('a[href="/plan"]').first();
     await expect(cta).toBeVisible();
 

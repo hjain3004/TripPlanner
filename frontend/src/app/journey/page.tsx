@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { JourneyShot } from "@/components/journey/JourneyShot";
 import { JAPAN_SHOT } from "@/components/journey/stops";
+import { JourneyBar } from "@/components/journey/JourneyBar";
 import styles from "@/components/journey/journey.module.css";
 
 const manrope = localFont({
@@ -24,7 +25,7 @@ const ibmPlexMono = localFont({
 
 export const metadata: Metadata = {
   title: "Lake Kawaguchiko | TripWise",
-  // A work-in-progress route for the new landing journey; not linked from the site.
+  // Reached from the globe on `/`. Kept out of search until the owner opens the site.
   robots: { index: false },
 };
 
@@ -32,10 +33,7 @@ export default function JourneyPage() {
   return (
     <div className={`${manrope.variable} ${ibmPlexMono.variable} ${styles.page}`}>
       <JourneyShot shot={JAPAN_SHOT} header={
-        <div className={styles.bar}>
-          <span className={styles.brand}>TripWise</span>
-          <a href="#plan" className={styles.skip}>Skip to the trip</a>
-        </div>
+        <JourneyBar><a href="#plan" className={styles.skip}>Skip to the trip</a></JourneyBar>
       } />
       <section id="plan" className={styles.next} aria-labelledby="plan-title">
         <div>

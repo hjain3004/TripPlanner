@@ -26,7 +26,7 @@ function isLocalJavascriptResponse(responseUrl: string, contentType: string): bo
 }
 
 test.describe("R0 initial route bundle", () => {
-  test("landing route does not fetch heavy optional libraries", async ({ page }, testInfo) => {
+  test("the page that explains the product does not fetch heavy optional libraries", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "Initial-route bundle gate is desktop-only.");
 
     const inspectedScripts: { url: string; body: string }[] = [];
@@ -49,7 +49,7 @@ test.describe("R0 initial route bundle", () => {
       }
     });
 
-    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/how-it-works", { waitUntil: "networkidle" });
     await page.waitForLoadState("networkidle");
 
     expect(

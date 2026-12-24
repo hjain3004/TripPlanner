@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { OpeningShot } from "@/components/journey/opening/OpeningShot";
 import { OPENINGS } from "@/components/journey/opening/openings";
+import { JourneyBar } from "@/components/journey/JourneyBar";
 import styles from "@/components/journey/journey.module.css";
 
 const manrope = localFont({
@@ -29,7 +30,7 @@ export default async function OpeningPage({ params }: Props) {
   const { place } = await params;
   return (
     <div className={`${manrope.variable} ${styles.page}`}>
-      <OpeningShot id={place} header={<div className={styles.bar}><span className={styles.brand}>TripWise</span></div>} />
+      <OpeningShot id={place} header={<JourneyBar />} />
     </div>
   );
 }

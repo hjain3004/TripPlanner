@@ -224,7 +224,7 @@ export function Planner() {
             <img src="/journey/shot/aerial-1440.webp" alt="" />
             <div>
               <h1>Japan</h1>
-              <p>Sample trip. 20 to 24 December 2026. Two people, from Delhi.</p>
+              <p>Sample trip. 4 to 8 April 2027. Two people, from Delhi.</p>
             </div>
           </header>
 

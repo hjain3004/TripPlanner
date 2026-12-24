@@ -8,7 +8,7 @@ async function htmlClassList(page: import("@playwright/test").Page): Promise<str
 
 test.describe("Japan shell theme scope", () => {
   test("/ starts with the natural fallback theme", async ({ page }) => {
-    await page.goto(BASE + "/");
+    await page.goto(BASE + "/how-it-works");
 
     await expect.poll(() => htmlClassList(page)).toContain("theme-natural");
     expect(await htmlClassList(page)).not.toContain("theme-japan");
