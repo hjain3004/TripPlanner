@@ -32,13 +32,7 @@ export function PlanScreen() {
 
   const session = params.get("session");
   const job = params.get("job");
-  // `&to=SIN` opens the quick form with that city filled in; the form still checks it against the server's list.
-  const to = /^[A-Z]{3}$/.test(params.get("to") ?? "") ? params.get("to") : null;
-  const [filledFrom, setFilledFrom] = useState<string | null>(null);
-  if (to && to !== filledFrom) {
-    setFilledFrom(to);
-    setWizard((current) => ({ ...current, destination: to }));
-  }
+  const asked = params.get("to");
   const source: PlanSource | null = session ? { kind: "session", id: session } : job ? { kind: "job", id: job } : null;
 
   if (source) {
@@ -57,14 +51,14 @@ export function PlanScreen() {
   }
   if (status === "signed-in" && params.get("quick") === null) return <PlanStart headingRef={headingRef} />;
   return (
-    <PlanFrame place={wizard.destination} aside={<TripSoFar wizard={wizard} />}>
+    <PlanFrame place={wizard.destination || asked || ""} aside={<TripSoFar wizard={wizard} />}>
       {status === "unavailable" ? (
         <div role="alert" className="mb-8 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
           <p>We couldn&rsquo;t check whether you&rsquo;re signed in, so your saved wallet isn&rsquo;t used here.</p>
           <Button variant="outline" className="mt-3 min-h-11" onClick={retry}>Try again</Button>
         </div>
       ) : null}
-      <QuickForm wizard={wizard} onChange={setWizard} questions={questions} asked={params.get("to")} onStarted={(jobId) => { setQuestions([]); router.push(`/plan?job=${encodeURIComponent(jobId)}`); }} />
+      <QuickForm wizard={wizard} onChange={setWizard} questions={questions} asked={asked} onStarted={(jobId) => { setQuestions([]); router.push(`/plan?job=${encodeURIComponent(jobId)}`); }} />
     </PlanFrame>
   );
 }

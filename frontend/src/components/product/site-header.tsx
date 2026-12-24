@@ -10,7 +10,7 @@ import { useSession, useSignOut } from "@/lib/auth/use-session";
 import { cn } from "@/lib/utils";
 
 /** The dark bar runs straight into the cover below it. The lamp-amber line marks where you are.
- * Only pages that exist are listed: every page prefetches these links. */
+ * Only pages that exist are listed: every page prefetches these links. The name is not prefetched: the globe is heavy. */
 const DESTINATIONS = [
   { href: "/plan", label: "Plan a trip" },
   { href: "/trips", label: "Your trips" },
@@ -36,7 +36,7 @@ export function SiteHeader() {
     <header className="on-deep relative bg-deep text-on-deep">
       <a href="#content" className="sr-only z-20 rounded-md bg-surface px-4 py-3 text-[15px] font-semibold text-text focus:not-sr-only focus:absolute focus:left-5 focus:top-3">Skip to content</a>
      <div className="mx-auto flex min-h-[68px] w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
-      <Link href="/" className="inline-flex min-h-11 items-center text-[20px] font-bold leading-none tracking-[-0.03em]">
+      <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center text-[20px] font-bold leading-none tracking-[-0.03em]">
         TripWise<span className="text-accent-3">/</span>
       </Link>
 

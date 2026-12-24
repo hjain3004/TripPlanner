@@ -298,7 +298,7 @@ test.describe("A3: the authenticated wallet journey", () => {
   test("the header links to the wallet", async ({ page }, testInfo) => {
     const width = testInfo.project.use.viewport?.width ?? 0;
     await mockWallet(page);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/how-it-works`);
     if (width <= 960) await page.getByRole("button", { name: "Open menu" }).click();
     const link = page.getByRole("link", { name: "Your wallet" });
     await expect(link).toBeVisible();

@@ -45,13 +45,14 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 export function QuickForm(props: QuickFormProps) {
   const options = usePlanOptions();
   const { wizard, onChange, asked } = props;
-  const filled = useRef(false);
-  // Once only, so that a visitor who clears the box is not overruled.
+  const filled = useRef<string | null>(null);
+  // Once for each link, so that a visitor who clears the box is not overruled.
   useEffect(() => {
-    if (!options.data || filled.current) return;
-    filled.current = true;
+    if (!options.data || !asked || filled.current === asked) return;
+    const first = filled.current === null;
+    filled.current = asked;
     const destination = linkedDestination(options.data.destinations, asked);
-    if (destination && !wizard.destination) onChange({ ...wizard, destination });
+    if (destination && !(first && wizard.destination)) onChange({ ...wizard, destination });
   }, [asked, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
