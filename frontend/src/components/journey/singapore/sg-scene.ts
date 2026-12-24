@@ -1,3 +1,4 @@
+import { freeContext } from "../free-context";
 import type { FilmCutName } from "../shot-film";
 import { createShotProgram } from "../shot-program";
 import { SingaporeDescent } from "./sg-descent";
@@ -178,7 +179,7 @@ export class SingaporeScene {
     document.removeEventListener("visibilitychange", this.resetSpeed);
     this.decoded.forEach((bitmap) => bitmap.close());
     this.decoded.clear();
-    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    freeContext(this.gl);
     this.canvas.remove();
   }
 

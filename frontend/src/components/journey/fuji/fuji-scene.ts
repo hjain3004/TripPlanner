@@ -1,3 +1,4 @@
+import { freeContext } from "../free-context";
 import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene, clamp } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
@@ -107,7 +108,7 @@ export class FujiScene {
     cancelAnimationFrame(this.raf);
     this.globe.dispose();
     this.film.dispose();
-    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    freeContext(this.gl);
     this.canvas.remove();
   }
 

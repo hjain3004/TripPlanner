@@ -1,3 +1,4 @@
+import { freeContext } from "./free-context";
 import { FILM_HEADER, FLIGHT_TRAVEL, FLOW, FLOW_RANGE, type FilmCut } from "./shot-film";
 import { LIFE, TO_FAR, TO_LAKE } from "./shot-life";
 import { SHOT_FRAGMENT } from "./shot-shader";
@@ -186,7 +187,7 @@ export class ShotScene {
     document.removeEventListener("visibilitychange", this.resetSpeed);
     this.decoded.forEach(bitmap => bitmap.close());
     this.decoded.clear();
-    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    freeContext(this.gl);
     this.canvas.remove();
   }
 

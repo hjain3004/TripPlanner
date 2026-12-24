@@ -1,3 +1,4 @@
+import { freeContext } from "../free-context";
 import { GLOBE_OVERLAY_FRAGMENT } from "../globe-shader";
 import { GlobeScene } from "../globe-scene";
 import { PictureFilm } from "../picture-film";
@@ -138,7 +139,7 @@ export class OpeningScene {
     this.globe.dispose();
     this.filmAbort.abort();
     this.film?.dispose();
-    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+    freeContext(this.gl);
     this.canvas.remove();
   }
 
