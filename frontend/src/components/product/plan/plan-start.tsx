@@ -71,7 +71,7 @@ function StartedTrips() {
   );
 }
 
-/** Where a signed-in visitor begins. Only plans made from the questions can be edited and saved. */
+/** Where a signed-in visitor begins. Both ways in lead to a plan that can be changed and saved. */
 export function PlanStart({ headingRef }: { headingRef: RefObject<HTMLHeadingElement | null> }) {
   return (
     <div data-testid="plan-start">
@@ -83,7 +83,7 @@ export function PlanStart({ headingRef }: { headingRef: RefObject<HTMLHeadingEle
               <Button asChild size="lg" variant="cover"><Link href="/plan/conversation">Start planning</Link></Button>
               <Link href="/plan?quick=1" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-on-deep underline decoration-on-deep/50 underline-offset-4 transition-colors hover:decoration-on-deep">Use the quick form</Link>
             </div>
-            <p className="mt-4 max-w-[56ch] text-[15px] text-on-deep-muted">About 5 minutes. Uses the cards in your wallet, saves your answers as you go, and lets you change and save the plan afterwards.</p>
+            <p className="mt-4 max-w-[56ch] text-[15px] text-on-deep-muted">The questions take about 5 minutes and keep your answers as you go. Both ways use the cards in your wallet, and you can change the plan and save it to your trips.</p>
           </PageCover>
         }
       >

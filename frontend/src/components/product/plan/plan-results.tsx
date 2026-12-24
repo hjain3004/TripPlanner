@@ -1,117 +1,90 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import type {
-  AddItem,
-  MoveItem,
-  PlanJobStatus,
-  RemoveItem,
-  ReorderDay,
-  ReplaceItem,
-} from "@/lib/api";
+import type { FinalReport, PlanJobStatus } from "@/lib/api";
 import { AppFrame } from "@/components/product/app-frame";
 import { PlanBody } from "@/components/product/plan/plan-body";
+import { SaveTrip } from "@/components/product/plan/save-trip";
 import { VerdictHeader } from "@/components/product/verdict-header";
 import { TrustChip } from "@/components/product/trust-chip";
+import { signInHref } from "@/lib/auth/safe-next";
+import { editPlan, editProblem, refreshPlanWords, type EditProblem, type PlanEdit } from "@/lib/plan/edit-plan";
 import { placeName } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { planJobKey, type PlanSource } from "@/lib/plan/use-plan-job";
+import { useSavePlan } from "@/lib/trips/use-save-plan";
 import { allPlaces } from "@/lib/trips/trip-text";
 
-export function ResultsView({ report: initialReport, onRetry }: {
-  report: NonNullable<PlanJobStatus["report"]>;
+export function ResultsView({ report: initialReport, source, onReload, onRetry }: {
+  report: FinalReport;
+  source: PlanSource;
+  /** Reads the plan again as the server has it now. */
+  onReload: () => Promise<FinalReport | null>;
   onRetry: () => void;
 }) {
+  const queryClient = useQueryClient();
   const [report, setReport] = useState(initialReport);
   const [isRecomputing, setIsRecomputing] = useState(false);
   const [isRefreshingProse, setIsRefreshingProse] = useState(false);
-  const [recomputeError, setRecomputeError] = useState<string | null>(null);
-  const [lastFailedEdit, setLastFailedEdit] = useState<
-    (({ op: "move_item" } & MoveItem) | ({ op: "remove_item" } & RemoveItem) | ({ op: "reorder_day" } & ReorderDay) | ({ op: "add_item" } & AddItem) | ({ op: "replace_item" } & ReplaceItem)) | null
-  >(null);
-  const [proseError, setProseError] = useState<string | null>(null);
-
-  const requestSeqRef = useRef(0);
-  const proseSeqRef = useRef(0);
+  const [recomputeError, setRecomputeError] = useState<EditProblem | null>(null);
+  const [lastFailedEdit, setLastFailedEdit] = useState<PlanEdit | null>(null);
+  const [proseError, setProseError] = useState<EditProblem | null>(null);
+  // One change at a time: each is made on the plan the one before it returned.
+  const busy = useRef(false);
 
   const destination = report.trip_spec?.destination_city ?? "destination";
   const { data: options } = usePlanOptions();
   const cityName = placeName(allPlaces(options), destination) || destination;
   const numDays = report.itinerary?.days?.length ?? 0;
 
-  const handleEdit = async (
-    edit: ({ op: "move_item" } & MoveItem) | ({ op: "remove_item" } & RemoveItem) | ({ op: "reorder_day" } & ReorderDay) | ({ op: "add_item" } & AddItem) | ({ op: "replace_item" } & ReplaceItem)
-  ) => {
-    if (isRecomputing) return;
-    const currentSeq = ++requestSeqRef.current;
+  const show = (next: FinalReport) => {
+    setReport(next);
+    // Coming back to this address must show the plan as changed, not as first made.
+    queryClient.setQueryData<PlanJobStatus>(planJobKey(source), (job) => job && { ...job, report: next });
+  };
+  const savePlan = useSavePlan({ sessionId: source.kind === "session" ? source.id : null, report, onServerPlan: show });
+
+  const handleEdit = async (edit: PlanEdit) => {
+    if (busy.current || savePlan.pending) return;
+    busy.current = true;
     setIsRecomputing(true);
     setRecomputeError(null);
     setLastFailedEdit(null);
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-      const resp = await fetch(`${apiBase}/plan/recompute`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          trip_spec: report.trip_spec,
-          itinerary: report.itinerary,
-          edit,
-          previous_freshness: report.freshness,
-        }),
-      });
-      if (currentSeq !== requestSeqRef.current) return;
-      if (!resp.ok) {
-        throw new Error(`Recompute failed (${resp.status}): ${resp.statusText}`);
-      }
-      const updated = await resp.json();
-      if (currentSeq !== requestSeqRef.current) return;
-      setReport(updated);
-    } catch (err: unknown) {
-      if (currentSeq !== requestSeqRef.current) return;
+      show(await editPlan(source, report, edit));
+    } catch (error) {
       setLastFailedEdit(edit);
-      setRecomputeError(err instanceof Error ? err.message : "Failed to recompute plan");
+      setRecomputeError(editProblem(error));
     } finally {
-      if (currentSeq === requestSeqRef.current) {
-        setIsRecomputing(false);
-      }
+      busy.current = false;
+      setIsRecomputing(false);
     }
   };
 
   const handleRefreshProse = async () => {
-    if (isRecomputing || isRefreshingProse) return;
-    const currentSeq = ++proseSeqRef.current;
+    if (busy.current || savePlan.pending) return;
+    busy.current = true;
     setIsRefreshingProse(true);
     setProseError(null);
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-      const resp = await fetch(`${apiBase}/plan/refresh-prose`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          trip_spec: report.trip_spec,
-          itinerary: report.itinerary,
-          kernel_result: {
-            optimizer_result: report.optimizer_result,
-            transfer_advice: report.transfer_advice,
-          },
-          previous_freshness: report.freshness,
-        }),
-      });
-      if (currentSeq !== proseSeqRef.current) return;
-      if (!resp.ok) {
-        throw new Error(`Prose refresh failed (${resp.status}): ${resp.statusText}`);
-      }
-      const updated = await resp.json();
-      if (currentSeq !== proseSeqRef.current) return;
-      setReport(updated);
-    } catch (err: unknown) {
-      if (currentSeq !== proseSeqRef.current) return;
-      setProseError(err instanceof Error ? err.message : "Failed to refresh explanation");
+      show(await refreshPlanWords(source, report));
+    } catch (error) {
+      setProseError(editProblem(error));
     } finally {
-      if (currentSeq === proseSeqRef.current) {
-        setIsRefreshingProse(false);
-      }
+      busy.current = false;
+      setIsRefreshingProse(false);
     }
+  };
+
+  const loadLatest = async () => {
+    const latest = await onReload();
+    if (!latest) return;
+    show(latest);
+    setRecomputeError(null);
+    setProseError(null);
   };
 
   const gaps = report.region_capability?.known_gaps ?? [];
@@ -131,20 +104,8 @@ export function ResultsView({ report: initialReport, onRetry }: {
                 </button>
               </div>
             )}
-            {proseError && (
-              <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-[15px] text-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-                <span>{proseError}</span>
-                <button type="button" onClick={handleRefreshProse} className="min-h-10 rounded-md bg-danger px-4 text-[14px] font-semibold text-text-on-primary transition-opacity hover:opacity-90 cursor-pointer">Retry</button>
-              </div>
-            )}
-            {recomputeError && (
-              <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-[15px] text-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-                <span>{recomputeError}</span>
-                {lastFailedEdit && (
-                  <button type="button" onClick={() => handleEdit(lastFailedEdit)} className="min-h-10 rounded-md bg-danger px-4 text-[14px] font-semibold text-text-on-primary transition-opacity hover:opacity-90 cursor-pointer">Retry</button>
-                )}
-              </div>
-            )}
+            {proseError ? <ChangeProblem problem={proseError} source={source} onAgain={handleRefreshProse} onReload={loadLatest} /> : null}
+            {recomputeError && lastFailedEdit ? <ChangeProblem problem={recomputeError} source={source} onAgain={() => handleEdit(lastFailedEdit)} onReload={loadLatest} /> : null}
             {report.region_capability && (
               <div className="flex flex-wrap items-center gap-2" data-testid="region-capability-note">
                 {catalog === "provisioning" && (
@@ -163,11 +124,27 @@ export function ResultsView({ report: initialReport, onRetry }: {
     <div data-testid="results-view">
       <AppFrame
         className="space-y-16 pt-0 sm:pt-0"
-        cover={<VerdictHeader totals={report.budget_totals} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} summary={report.summary} />}
+        cover={<VerdictHeader totals={report.budget_totals} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} summary={report.summary}>
+          <SaveTrip source={source} plan={savePlan} automaticName={`${placeName(allPlaces(options), report.trip_spec?.origin_city ?? "")} to ${cityName}`} busy={isRecomputing || isRefreshingProse} />
+        </VerdictHeader>}
       >
-        <PlanBody report={report} onEdit={handleEdit} isRecomputing={isRecomputing} notices={notices} />
+        <PlanBody report={report} onEdit={handleEdit} isRecomputing={isRecomputing || savePlan.pending} notices={notices} />
         <Button variant="outline" size="lg" onClick={onRetry}>Plan another trip</Button>
       </AppFrame>
+    </div>
+  );
+}
+
+/** A change that was not made, with whatever gets the visitor past it. */
+function ChangeProblem({ problem, source, onAgain, onReload }: {
+  problem: EditProblem; source: PlanSource; onAgain: () => Promise<void>; onReload: () => Promise<void>;
+}) {
+  return (
+    <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-[15px] text-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <span>{problem.message}</span>
+      {problem.way === "sign-in" ? <Link href={signInHref(`/plan?${source.kind}=${source.id}`)} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Sign in</Link> : null}
+      {problem.way === "reload-plan" ? <Button variant="outline" onClick={() => void onReload()}>Load the latest plan</Button> : null}
+      {problem.way === "again" ? <button type="button" onClick={() => void onAgain()} className="min-h-10 rounded-md bg-danger px-4 text-[14px] font-semibold text-text-on-primary transition-opacity hover:opacity-90 cursor-pointer">Retry</button> : null}
     </div>
   );
 }

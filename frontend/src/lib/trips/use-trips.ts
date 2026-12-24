@@ -18,7 +18,7 @@ export const tripKeys = {
 };
 
 /** A missing trip or an expired sign-in will not fix itself; a busy server might. */
-function worthRetrying(count: number, error: unknown): boolean {
+export function worthRetrying(count: number, error: unknown): boolean {
   const { status } = failureFrom(error);
   return count < 2 && (status === null || status >= 500);
 }
@@ -32,9 +32,10 @@ export function useTrips(enabled = true) {
   });
 }
 
-export function useTrip(tripId: string) {
+export function useTrip(tripId: string, enabled = true) {
   return useQuery({
     queryKey: tripKeys.trip(tripId),
+    enabled,
     retry: worthRetrying,
     queryFn: async () => unwrap(await getTripAccountTripsTripIdGet({ client: apiClient, path: { trip_id: tripId } })),
   });

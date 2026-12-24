@@ -14,7 +14,7 @@ export function Destinations() {
   return (
     <section aria-labelledby="cities-heading">
       <h2 id="cities-heading" className="text-h2 font-semibold tracking-[-0.02em] text-text">Pick a city</h2>
-      <p className="mt-1.5 max-w-[60ch] text-[16px] text-text-muted">Opens the quick form with the city filled in. Plans made there can&rsquo;t be saved.</p>
+      <p className="mt-1.5 max-w-[60ch] text-[16px] text-text-muted">Opens the quick form with the city filled in. You can save the plan to your trips.</p>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {options.destinations.map((place) => {
           const note = !place.available ? "Not ready yet" : place.prices_available ? "Day plan and prices" : "Day plan, no prices yet";

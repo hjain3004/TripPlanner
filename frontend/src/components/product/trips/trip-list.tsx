@@ -43,7 +43,7 @@ export function TripList() {
         <section data-testid="trips-empty" className="max-w-[640px]">
           <h2 className="text-h2 font-semibold tracking-[-0.02em] text-text">No saved trips yet</h2>
           <p className="mt-2 max-w-[52ch] text-[17px] leading-[1.6] text-text-muted">
-            Answer a few questions to get a plan, then save it. It will be kept here exactly as you saw it.
+            Make a plan, then press Save trip at the top of it. It will be kept here exactly as you saw it.
           </p>
           <Button asChild size="lg" className="mt-7"><Link href="/plan">Plan a trip</Link></Button>
         </section>

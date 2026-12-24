@@ -33,7 +33,7 @@ import type {
 import { accountHandlers } from "./areas/account";
 import { advisorHandlers } from "./areas/advisor";
 import { tripsHandlers } from "./areas/trips";
-import { workspaceHandlers } from "./areas/workspace";
+import { mswSessionReport, workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
 
 const SPEED_MULTIPLIER = 1;
@@ -612,6 +612,11 @@ export function resetMswTrips(): void {
   mswRerunStarts = new Map();
 }
 
+/** The trip a planning session was saved as, which the session itself reports. */
+export function mswTripIdFor(sessionId: string): string | null {
+  return mswTrips.find((trip) => trip.sessionId === sessionId)?.summary.id ?? null;
+}
+
 function tripError(
   status: number,
   code: ApiErrorBody["code"],
@@ -650,7 +655,7 @@ function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
   return {
     revision: n,
     computed_at: "2026-10-24T12:00:00+00:00",
-    trace_id: `msw-trace-${n}`,
+    trace_id: String(report.trace_id ?? `msw-trace-${n}`),
     schema_version: "1",
     is_current_schema: true,
     cost: mswCost(report),
@@ -658,8 +663,9 @@ function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
   };
 }
 
-function mswReport(): Record<string, unknown> {
-  return createHappyReport() as unknown as Record<string, unknown>;
+/** The plan the session holds now, edits included, as the API saves it. */
+function mswReport(sessionId?: string): Record<string, unknown> {
+  return (sessionId !== undefined ? mswSessionReport(sessionId) : null) ?? createHappyReport() as unknown as Record<string, unknown>;
 }
 
 function refreshSummary(record: MswTripRecord): void {
@@ -1497,7 +1503,7 @@ export const handlers = [
     }
     mswTripSeq += 1;
     const id = `msw-trip-${mswTripSeq}`;
-    const revision = mswRevision(1, mswReport());
+    const revision = mswRevision(1, mswReport(body.session_id));
     const record: MswTripRecord = {
       summary: {
         id,
@@ -1560,7 +1566,7 @@ export const handlers = [
     if (record.revisions.length >= MSW_MAX_REVISIONS) {
       return tripError(409, "REVISION_LIMIT_REACHED", "This trip has reached its maximum number of revisions.");
     }
-    const revision = mswRevision(record.revisions.length + 1, mswReport());
+    const revision = mswRevision(record.revisions.length + 1, mswReport(body.session_id));
     record.revisions.push(revision);
     refreshSummary(record);
     mswTripEvents.set(`append:${body.client_event_id}`, { fingerprint, body: revision });

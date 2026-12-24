@@ -98,6 +98,8 @@ const flightObservationSchema = z.object({
 });
 
 const travelInventorySchema = z.object({
+  // Which state of the plan this is: an edit must name the one it was made on.
+  inventory_revision: z.number().int().positive().optional(),
   flight: inventoryQuoteSchema.optional().nullable(),
   hotel: inventoryQuoteSchema.optional().nullable(),
   alternatives: z.array(inventoryQuoteSchema).optional(),

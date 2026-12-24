@@ -16,5 +16,7 @@ export const nextStep = (page: Page) => page.getByRole("button", { name: "Next",
 export async function makePlan(page: Page) {
   await fillTrip(page);
   for (let step = 0; step < 3; step += 1) await nextStep(page);
+  // Only asked of a signed-in visitor, which the mock visitor is.
+  await page.getByRole("radio", { name: /^No, nothing/ }).check();
   await page.getByRole("button", { name: "Make my plan" }).click();
 }
