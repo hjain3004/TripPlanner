@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 
 export default function FujiJourneyPage() {
   return (
-    <div className={`${manrope.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${styles.page}`}>
       <FujiShot header={<JourneyBar />} />
-    </div>
+    </main>
   );
 }

@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function OpeningPage({ params }: Props) {
   const { place } = await params;
   return (
-    <div className={`${manrope.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${styles.page}`}>
       <OpeningShot id={place} header={<JourneyBar />} />
-    </div>
+    </main>
   );
 }

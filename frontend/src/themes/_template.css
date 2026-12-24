@@ -40,4 +40,12 @@
   --th-danger:         oklch(0 0 0);
   --th-savings:        oklch(0 0 0);
   --th-savings-text:   oklch(0 0 0);
+
+  --th-font-display-weight: 400;
+  --th-font-display-tracking: 0em;
+
+  --th-deep: oklch(0 0 0);
+  --th-deep-raised: oklch(0 0 0);
+  --th-on-deep: oklch(0 0 0);
+  --th-on-deep-muted: oklch(0 0 0);
 }

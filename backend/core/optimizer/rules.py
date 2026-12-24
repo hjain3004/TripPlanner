@@ -76,11 +76,16 @@ def matching_rules(
 def expired_candidates(
     kb: KnowledgeBase, line: SpendLineItem, card: Card, channel: Channel, on_date: date
 ) -> list[RewardRule]:
-    """Rules that match on category/channel/currency but fail date validity (for notes)."""
+    """Rules that would match but ended before ``on_date`` (for notes).
+
+    A rule that has not started yet is ignored too, but it is not expired.
+    """
     return [
         r
         for r in kb.rules_for_card(card.id)
-        if _category_channel_currency_match(r, line, channel) and not _date_valid(r, on_date)
+        if r.valid_to is not None
+        and on_date > r.valid_to
+        and _category_channel_currency_match(r, line, channel)
     ]
 
 

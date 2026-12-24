@@ -1,61 +1,99 @@
-# seeds/reward_rules.yaml — PLACEHOLDER accelerated-earn structures. VERIFY.
-- id: infinia-portal
+# seeds/reward_rules.yaml — accelerated-earn rules. Owner-accepted drafts of 2026-12-22; all rows stay UNVERIFIED.
+- id: infinia-smartbuy-hotels
   card_id: hdfc-infinia
-  description: 10 pts per ₹100 on flights & hotels via SmartBuy portal (shared monthly cap)
-  earn: { points: 10, per_amount_minor: 10000, currency: INR }
-  categories: [flights, hotels]
+  description: 50 pts per ₹150 on hotels via SmartBuy (10X, shared monthly cap)
+  earn: { points: 50, per_amount_minor: 15000, currency: INR }
+  categories: [hotels]
   channels: [bank_portal]
   excluded_categories: []
-  cap: { max_points: 400000, period: statement_cycle, shared_cap_group: portal }
-  valid_to: 2026-12-31
+  # HDFC caps 15,000 bonus points a month and pays base points on top. The app caps total points:
+  # Rs 49,950 of hotels gives 14,985 bonus + 1,665 base = 16,650. Flights booked alone are
+  # understated by up to 1,680 points.
+  cap: { max_points: 16650, period: calendar_month, shared_cap_group: smartbuy }
+  valid_to: 2027-03-31
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://offers.smartbuy.hdfc.bank.in/offer_details/smartbuy/15282
+    source_type: official_page
+    last_verified: 2026-12-22
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
+    notes: >-
+      Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
+- id: infinia-smartbuy-flights
+  card_id: hdfc-infinia
+  description: 25 pts per ₹150 on flights via SmartBuy (5X, shared monthly cap)
+  earn: { points: 25, per_amount_minor: 15000, currency: INR }
+  categories: [flights]
+  channels: [bank_portal]
+  excluded_categories: []
+  # HDFC caps 15,000 bonus points a month and pays base points on top. The app caps total points:
+  # Rs 49,950 of hotels gives 14,985 bonus + 1,665 base = 16,650. Flights booked alone are
+  # understated by up to 1,680 points.
+  cap: { max_points: 16650, period: calendar_month, shared_cap_group: smartbuy }
+  valid_to: 2027-03-31
+  provenance:
+    source_url: https://offers.smartbuy.hdfc.bank.in/offer_details/smartbuy/15282
+    source_type: official_page
+    last_verified: 2026-12-22
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: >-
+      Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
 - id: atlas-travel
   card_id: axis-atlas
-  description: 5 pts per ₹100 on direct airline & hotel spend
+  description: 5 miles per ₹100 on direct airline & hotel spend, up to ₹2 lakh a month
   earn: { points: 5, per_amount_minor: 10000, currency: INR }
   categories: [flights, hotels]
   channels: [direct_airline, direct_hotel]
   excluded_categories: []
-  cap: { max_points: 250000, period: calendar_month, shared_cap_group: null }
+  cap: { max_points: 10000, period: calendar_month, shared_cap_group: null }
   valid_to: null                   # no end date known; the former 2026-12-31 was a placeholder
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.axis.bank.in/docs/default-source/atlas-credit-card/terms-and-conditions-of-features-of-axis-bank-atlas-credit-card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-22
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-- id: sbi-dining
+    notes: >-
+      Rate and Rs 2 lakh monthly spend limit read in the Axis terms, which do not say whether the month is a calendar month.
+- id: sbi-online
   card_id: sbi-cashback
-  description: 5 pts per ₹100 on dining & online forex spend
+  description: 5% cashback on online spend, up to ₹2,000 per statement cycle
   earn: { points: 5, per_amount_minor: 10000, currency: INR }
-  categories: [dining, forex_general]
-  channels: null
-  excluded_categories: [insurance]
-  cap: { max_points: 150000, period: calendar_month, shared_cap_group: null }
-  valid_to: 2026-12-31
-  provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
-    verified_by: UNVERIFIED
-    needs_verification: true
-    confidence: 0.5
-- id: emeralde-attractions
-  card_id: icici-emeralde
-  description: 6 pts per ₹100 on attractions & shopping abroad
-  earn: { points: 6, per_amount_minor: 10000, currency: INR }
-  categories: [attractions, shopping]
-  channels: null
+  categories: [flights, hotels, dining, grocery, attractions, shopping, forex_general, ota, car_rental, other]
+  channels: [direct_airline, direct_hotel, direct_car_rental, ota_generic, bank_portal]
   excluded_categories: []
-  cap: { max_points: 200000, period: statement_cycle, shared_cap_group: null }
-  valid_to: 2026-12-31
+  cap: { max_points: 2000, period: statement_cycle, shared_cap_group: null }
+  valid_from: 2026-04-01
+  valid_to: null
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/ekit-tncs/cashback-tnc-ekit.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-22
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
+    notes: >-
+      Rate and cap read in the SBI Cashback terms booklet. Insurance and transport are left out.
+- id: sbi-offline
+  card_id: sbi-cashback
+  description: 1% cashback on in-person spend, up to ₹2,000 per statement cycle
+  earn: { points: 1, per_amount_minor: 10000, currency: INR }
+  categories: [flights, hotels, dining, grocery, attractions, shopping, forex_general, ota, car_rental, other]
+  channels: [pos_abroad, pos_domestic]
+  excluded_categories: []
+  cap: { max_points: 2000, period: statement_cycle, shared_cap_group: null }
+  valid_from: 2026-04-01
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/ekit-tncs/cashback-tnc-ekit.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-22
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: >-
+      Rate and cap read in the SBI Cashback terms booklet. It treats every transaction not marked online as offline and lists no exclusion for spend abroad.

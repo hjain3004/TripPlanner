@@ -231,8 +231,11 @@ def test_oversized_and_misshapen_bodies_are_refused(store: AccountStore) -> None
     assert client.post("/plan", json={"raw_request": "a" * 9000}).status_code in {413, 422}
     many = {"wallet": {"card_ids": ["x"] * 500}}
     assert client.post("/opt/optimize-v2", json=many).status_code == 413
-    nested = b"[" * 100_000
-    assert client.post("/opt/optimize-v2", content=nested, headers=json_type).status_code == 400
+    # How deep the parser gets depends on the thread's stack: it gives up (400) or reads to the
+    # end and finds the body invalid (422). Either way it is refused and nothing crashes.
+    for nested in (b"[" * 100_000, b"[" * 100_000 + b"]" * 100_000):
+        refused = client.post("/opt/optimize-v2", content=nested, headers=json_type)
+        assert refused.status_code in {400, 422}
 
 
 def test_invalid_credentials_input_is_refused_without_echo(store: AccountStore) -> None:

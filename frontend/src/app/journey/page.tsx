@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function JourneyPage() {
   return (
-    <div className={`${manrope.variable} ${ibmPlexMono.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${ibmPlexMono.variable} ${styles.page}`}>
       <JourneyShot shot={JAPAN_SHOT} header={
         <JourneyBar><a href="#plan" className={styles.skip}>Skip to the trip</a></JourneyBar>
       } />
@@ -42,6 +42,6 @@ export default function JourneyPage() {
         </div>
         <Link href="/journey/plan" className={styles.cta}>Open the sample trip</Link>
       </section>
-    </div>
+    </main>
   );
 }

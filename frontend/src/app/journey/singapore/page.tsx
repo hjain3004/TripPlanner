@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function SingaporeJourneyPage() {
   return (
-    <div className={`${manrope.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${styles.page}`}>
       <SingaporeShot header={
         <JourneyBar><a href="#plan" className={styles.skip}>Skip to planning</a></JourneyBar>
       } />
@@ -32,6 +32,6 @@ export default function SingaporeJourneyPage() {
         </div>
         <Link href="/plan?quick=1&to=SIN" className={styles.cta}>Plan my trip</Link>
       </section>
-    </div>
+    </main>
   );
 }

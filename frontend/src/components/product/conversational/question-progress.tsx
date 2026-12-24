@@ -11,14 +11,14 @@ export function QuestionProgress({ current, total, context }: QuestionProgressPr
 
   return (
     <div className="space-y-2" data-testid="question-progress">
-      <div className="flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.11em] text-text-muted">
+      <div className="flex items-baseline justify-between gap-4 text-[14px] tabular-nums text-text-muted">
         <span>
-          <span className="text-primary">{progressLabel(current, total)}</span> questions
+          <span className="font-semibold text-text">{progressLabel(current, total)}</span> questions
         </span>
-        {context ? <span className="text-right normal-case tracking-normal">{context}</span> : null}
+        {context ? <span className="text-right">{context}</span> : null}
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full border border-border bg-accent-2"
+        className="h-1 overflow-hidden rounded-full bg-accent-1"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -26,7 +26,7 @@ export function QuestionProgress({ current, total, context }: QuestionProgressPr
         aria-label={`Interview progress: ${progressLabel(current, total)} questions`}
       >
         <div
-          className="h-full bg-primary transition-[width] duration-180 ease-out motion-reduce:transition-none"
+          className="h-full rounded-full bg-primary transition-[width] dur-base motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>

@@ -31,7 +31,7 @@ export function QuipRotator({ quips, intervalMs = 6000 }: QuipRotatorProps) {
   return (
     <div
       aria-live="off"
-      className="relative h-8 flex items-center justify-center text-sm text-text-muted"
+      className="relative flex min-h-12 items-center text-[15px] text-text-muted"
       onMouseEnter={() => setPaused(true)}
       onFocus={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -45,7 +45,7 @@ export function QuipRotator({ quips, intervalMs = 6000 }: QuipRotatorProps) {
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 flex items-center justify-center text-center px-4"
+            className="absolute inset-0 flex items-center"
           >
             {quips[index]?.text}
           </motion.p>

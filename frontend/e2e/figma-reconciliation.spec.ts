@@ -51,7 +51,7 @@ test.describe("Figma reconciliation previews", () => {
     await page.goto(BASE + "/kitchen-sink");
     await selectPreview(page, "Proof");
 
-    await expect(page.getByRole("heading", { name: "Voyager Prime" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Voyager Prime" }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "sample-sakura-miles" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "DEL → TYO" })).toBeVisible();
     await expect(page.getByText(/Chase Ultimate Rewards|Amex Membership Rewards|ANA First Class|JFK → HND/i)).toHaveCount(0);

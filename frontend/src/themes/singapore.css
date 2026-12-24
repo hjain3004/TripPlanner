@@ -46,4 +46,12 @@
   --th-danger:         oklch(0.550 0.180 25);
   --th-savings:        oklch(0.660 0.097 82);   /* brass, same as accent-3 */
   --th-savings-text:   oklch(0.450 0.097 82);
+
+  --th-font-display-weight: 400;
+  --th-font-display-tracking: 0em;
+
+  --th-deep: #173a34;
+  --th-deep-raised: #24504a;
+  --th-on-deep: #faf8f2;
+  --th-on-deep-muted: #c9dbd3;
 }

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
   ]),
   // Generated API client — do not edit by hand or lint.
   { ignores: ["src/lib/api/generated/**"] },
+  // MapLibre's own worker, copied unchanged from the package. Not ours to lint.
+  { ignores: ["public/maplibre/**"] },
 ]);
 
 export default eslintConfig;

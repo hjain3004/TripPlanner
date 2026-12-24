@@ -28,7 +28,7 @@
 - id: sbi-cashback-val
   card_id: sbi-cashback
   path: cashback
-  value_micro_major_per_point: 500000    # ₹0.50/pt — VERIFY
+  value_micro_major_per_point: 1000000   # ₹1.00: SBI credits cashback in rupees
   currency: INR
   min_points: 0
   conditions: flat cashback redemption

@@ -1,4 +1,28 @@
-# Frontend design contract — Japan-first current direction
+# Frontend design contract
+
+## The product pages: city at dusk (current, 2026-12-23)
+
+Everything a traveler uses (home, planner, results, wallet, trips, preferences, sign-in) follows this
+section. The Japan sections below still govern the Japan pack, its proof pages and the stamps.
+
+- **Look.** Every page opens on a real city drawn at dusk from open street data
+  (`public/img/covers/`, see its `MANIFEST.md`): deep blue ground, amber main roads. Below it the
+  page is light, quiet and made for the task. Amber marks one thing at a time: the main action on a
+  cover, the day number, where you are.
+- **Type.** Manrope for headings and text on the natural pack, sentence case, no tracked capitals and
+  no labels above headings. Money, dates and counts use `tabular-nums`. Roboto Mono is for proof
+  pages only. The Japan pack keeps Poiret One and Schibsted Grotesk.
+- **Shape.** 8 to 16px corners, 1px borders, soft shadows only on things that lift. No offset block
+  shadows, no coloured bars on one side of a box, no card inside a card.
+- **Frames.** `AppFrame` + `PageCover` for browsing and reading; `SplitFrame` / `PlanFrame` for a
+  page with one job, with the trip so far on the picture side. Each frame owns the `main` landmark.
+- **Words.** Say what a button does. Pictures carry no captions; map credits sit once in the footer.
+- **Unchanged.** Rendered fields only, trust badges always visible, samples labelled as samples,
+  light only, semantic tokens only, 44px targets, no motion for people who ask for none.
+
+---
+
+# Japan pack and proof pages
 
 **Status:** reconciled documentation for the integrated CP2/Japan implementation; not a claim that
 CP3, G3.4, or every future J-phase item is complete.
@@ -56,7 +80,7 @@ Forbidden:
 
 ## Shape and depth
 
-Principal product surfaces use square editorial panels, explicit 2px destination-ink rules, and
+On the Japan pack, principal surfaces use square editorial panels, explicit 2px destination-ink rules, and
 zero-blur hard offset shadows. Rounded geometry remains for semantically round controls, chips,
 nodes, and the approved stamp artifact only. Do not add generic hover lift to non-interactive cards.
 

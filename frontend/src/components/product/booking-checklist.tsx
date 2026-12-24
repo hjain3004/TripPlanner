@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckIcon } from "lucide-react";
 import { ProgressRing } from "@/components/ui/progress-ring";
 
 interface BookingChecklistProps {
@@ -22,37 +23,33 @@ export function BookingChecklist({ steps }: BookingChecklistProps) {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="relative w-8 h-8" data-motion="checklist-progress">
+    <div>
+      <div className="flex items-center gap-4">
+        <div className="relative size-12" data-motion="checklist-progress">
           <ProgressRing progress={progress} />
-          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-mono tabular-nums text-text-muted">
+          <span className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold tabular-nums text-text">
             {Math.round(progress)}%
           </span>
         </div>
-        <span className="text-sm font-medium text-text">Booking checklist</span>
+        <h2 className="text-h2 font-semibold tracking-[-0.02em] text-text">Booking checklist</h2>
       </div>
       {steps.length === 0 ? (
-        <p className="text-xs text-text-muted italic">No checklist items for this booking.</p>
+        <p className="mt-4 text-[15px] text-text-muted">No checklist items for this booking.</p>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="mt-5 divide-y divide-border border-y border-border">
           {steps.map((step, i) => (
-            <li key={i} className="flex items-start gap-2">
+            <li key={i}>
               <button
                 type="button"
                 onClick={() => toggle(i)}
-                className={`shrink-0 w-4 h-4 mt-0.5 rounded border text-xs flex items-center justify-center transition-colors ${
-                  checked.has(i)
-                    ? "bg-primary border-primary text-text-on-primary"
-                    : "border-border text-text-muted hover:border-primary"
-                }`}
+                className="flex min-h-14 w-full cursor-pointer items-center gap-4 py-3 text-left transition-colors hover:bg-accent-2"
                 aria-label={`${checked.has(i) ? "Uncheck" : "Check"}: ${step}`}
               >
-                {checked.has(i) ? "✓" : ""}
+                <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors ${checked.has(i) ? "border-primary bg-primary text-text-on-primary" : "border-text-faint bg-surface"}`}>
+                  {checked.has(i) ? <CheckIcon className="size-4 stroke-3" /> : null}
+                </span>
+                <span className={`text-[16px] ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>{step}</span>
               </button>
-              <span className={`text-sm ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>
-                {step}
-              </span>
             </li>
           ))}
         </ul>

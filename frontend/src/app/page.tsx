@@ -23,7 +23,7 @@ export const metadata: Metadata = ready ? { title: "TripWise | Where to next?" }
 export default function Home() {
   if (!ready) return <HomeOverview />;
   return (
-    <div className={`${manrope.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${styles.page}`}>
       <OpeningShot header={
         <JourneyBar>
           <nav aria-label="Main" className={styles.barLinks}>
@@ -33,6 +33,6 @@ export default function Home() {
           </nav>
         </JourneyBar>
       } />
-    </div>
+    </main>
   );
 }

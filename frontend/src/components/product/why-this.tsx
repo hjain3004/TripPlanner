@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Info, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface WhyThisProps {
   summary: string;
@@ -11,31 +11,31 @@ interface WhyThisProps {
 
 export function WhyThis({ summary, children }: WhyThisProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const panel = useId();
 
   return (
-    <div className="mt-4">
-      <button 
+    <div className="border-t border-border">
+      <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        /* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values compile to direct CSS values, not class names */
-        className="flex items-center gap-2 text-sm font-medium text-primary hover:opacity-80 transition-opacity bg-primary/5 px-3 py-2 rounded-lg w-full"
+        aria-expanded={isOpen}
+        aria-controls={panel}
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 text-left text-[15px] font-semibold text-primary transition-colors hover:text-primary-hover"
       >
-        <Info className="w-4 h-4" />
         {summary}
-        <motion.div animate={{ rotate: isOpen ? 180 : 0 }} className="ml-auto">
-          <ChevronDown className="w-4 h-4" />
-        </motion.div>
+        <motion.span aria-hidden="true" animate={{ rotate: isOpen ? 180 : 0 }}>
+          <ChevronDown className="size-4" />
+        </motion.span>
       </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div animate={{ height: "auto", opacity: 1 }} initial={{ height: 0, opacity: 0 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            {/* token-lint-disable-next-line no-dead-classes -- arbitrary opacity values compile to direct CSS values, not class names */}
-            <div className="p-3 text-sm text-text-muted leading-relaxed bg-primary/5 rounded-b-lg border-t border-primary/10 text-left">
-              {children}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div id={panel}>
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div animate={{ height: "auto", opacity: 1 }} initial={{ height: 0, opacity: 0 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+              <div className="pb-4 text-[15px] leading-relaxed text-text-muted">{children}</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

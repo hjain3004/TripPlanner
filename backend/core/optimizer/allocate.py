@@ -10,7 +10,7 @@ residual sub-optimality. Deterministic tie-breaking throughout.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from itertools import combinations
 
@@ -154,9 +154,6 @@ def compute_option(
     )
     benefit = discount + pv - fee
 
-    expired = expired_candidates(kb, line, card, channel, on_date)
-    notes = [f"Rule {r.id} ignored (expired {r.valid_to})" for r in expired if r.valid_to]
-
     contributing = {seg.source for seg in earn.segments}
     tagged: list[tuple[str, str, object]] = [("card", card.id, card.provenance)]
     for off in subset:
@@ -188,7 +185,7 @@ def compute_option(
         pool_draws=dict(earn.pool_draws),
         uses_offers=[(o.id, o.uses_per_card) for o in subset if o.uses_per_card is not None],
         segments=earn.segments,
-        expired_notes=notes,
+        expired_notes=[],
         provenance_flags=prov_flags,
         min_confidence=min_conf,
     )
@@ -429,7 +426,45 @@ def _try_pair_swap(
 # --------------------------------------------------------------------------- #
 
 
+def _expired_rule_notes(
+    kb: KnowledgeBase, line: SpendLineItem, wallet: UserWallet, on_date_fn: OnDateFn
+) -> list[str]:
+    """Name every rule on the traveler's cards that ended too early for this line (spec 02 §9.7).
+
+    Covers the whole wallet, not just the chosen card: when an expiry moves the payment to a
+    different card, the chosen card has nothing expired on it to explain the change.
+    """
+    notes: dict[str, str] = {}
+    for card_id in wallet.card_ids:
+        if not kb.has_card(card_id):
+            continue
+        card = kb.card(card_id)
+        dated = [(channel, on_date_fn(channel)) for channel in line.available_channels]
+        # In-person and online payments are dated differently, so a rule can be over for one
+        # channel and still count on another. That rule is not expired for this line.
+        usable = {r.id for ch, day in dated for r in matching_rules(kb, line, card, ch, day)}
+        for channel, day in dated:
+            for rule in expired_candidates(kb, line, card, channel, day):
+                if rule.id not in usable:
+                    notes[rule.id] = (
+                        f"Not counted for {card.name}: {rule.description} (expired {rule.valid_to})"
+                    )
+    return list(notes.values())
+
+
 def allocate(
+    kb: KnowledgeBase, trip: CostedTrip, wallet: UserWallet, prefs: OptimizationPrefs
+) -> AllocationResult:
+    result = _allocate(kb, trip, wallet, prefs)
+    on_date_fn = _on_date_fn(trip)
+    for line in result.lines:
+        option = result.chosen[line.id]
+        notes = option.expired_notes + _expired_rule_notes(kb, line, wallet, on_date_fn)
+        result.chosen[line.id] = replace(option, expired_notes=notes)
+    return result
+
+
+def _allocate(
     kb: KnowledgeBase, trip: CostedTrip, wallet: UserWallet, prefs: OptimizationPrefs
 ) -> AllocationResult:
     if prefs.objective != "simplicity":

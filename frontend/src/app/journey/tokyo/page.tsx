@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 
 export default function TokyoJourneyPage() {
   return (
-    <div className={`${manrope.variable} ${styles.page}`}>
+    <main className={`${manrope.variable} ${styles.page}`}>
       <TokyoShot header={<JourneyBar />} />
-    </div>
+    </main>
   );
 }

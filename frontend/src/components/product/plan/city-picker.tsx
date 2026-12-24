@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { CoverImage, coverFor, hasOwnCover } from "@/components/product/city-cover";
 import type { PlaceOption } from "@/lib/api";
 import { exactPlace, matchingPlaces, placeLabel } from "@/lib/plan/places";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,7 @@ export function CityPicker({ id, label, options, value, onChange, error, disable
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-text">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-text">{label}</label>
       <Input
         id={id}
         role="combobox"
@@ -82,10 +83,9 @@ export function CityPicker({ id, label, options, value, onChange, error, disable
           if (chosen || draft?.trim() === "") setDraft(null);
         }}
         onKeyDown={onKeyDown}
-        className="h-12 rounded-none bg-surface text-base md:text-base"
       />
       {open && matches.length > 0 ? (
-        <ul id={listId} role="listbox" aria-label={label} className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto border-2 border-border bg-surface shadow-2">
+        <ul id={listId} role="listbox" aria-label={label} className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-80 overflow-y-auto rounded-lg bg-surface p-1.5 shadow-3">
           {matches.map((place, index) => (
             <li
               key={place.code}
@@ -96,19 +96,20 @@ export function CityPicker({ id, label, options, value, onChange, error, disable
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(place)}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-[15px] text-text hover:bg-accent-2",
+                "flex min-h-14 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-[16px] text-text hover:bg-accent-2",
                 index === active ? "bg-accent-2" : "",
               )}
             >
-              <span><span className="font-semibold">{place.name}</span> <span className="text-text-muted">{place.code}</span></span>
-              {!place.available ? <span className="text-[12px] text-text-muted">Not ready yet</span>
-                : !place.prices_available ? <span className="text-[12px] text-text-muted">No prices yet</span> : null}
+              {hasOwnCover(place.code) ? <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-sm bg-deep"><CoverImage view={coverFor(place.code)} sizes="56px" /></span> : null}
+              <span className="mr-auto"><span className="font-semibold">{place.name}</span> <span className="text-text-muted">{place.code}</span></span>
+              {!place.available ? <span className="text-[13px] text-text-muted">Not ready yet</span>
+                : !place.prices_available ? <span className="text-[13px] text-text-muted">No prices yet</span> : null}
             </li>
           ))}
         </ul>
       ) : null}
-      {error ? <p id={`${id}-note`} role="alert" className="mt-1.5 text-[13px] text-danger">{error}</p>
-        : unknown ? <p id={`${id}-note`} role="status" className="mt-1.5 text-[13px] text-text">We don&rsquo;t cover {draft?.trim()} yet.</p> : null}
+      {error ? <p id={`${id}-note`} role="alert" className="mt-1.5 text-[14px] font-medium text-danger">{error}</p>
+        : unknown ? <p id={`${id}-note`} role="status" className="mt-1.5 text-[14px] text-text">We don&rsquo;t cover {draft?.trim()} yet.</p> : null}
     </div>
   );
 }

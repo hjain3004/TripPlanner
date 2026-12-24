@@ -63,13 +63,13 @@ export function PreferenceConfirmationDialog({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="sm:justify-end">
-            <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={confirming}>
+            <Button type="button" variant="outline" onClick={onCancel} disabled={confirming}>
               Keep as is
             </Button>
             <Button
               type="button"
               variant={action === "remove" ? "destructive" : "default"}
-              className="min-h-11"
+             
               onClick={onConfirm}
               disabled={confirming}
             >

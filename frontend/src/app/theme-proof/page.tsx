@@ -12,7 +12,7 @@ export default async function ThemeProofPage({
   const themeClass = `theme-${resolved.globalTheme}`;
 
   return (
-    <div className={`${themeClass} min-h-screen bg-bg text-text p-8 md:p-12 space-y-12 font-ui`}>
+    <main className={`${themeClass} min-h-screen bg-bg text-text p-8 md:p-12 space-y-12 font-ui`}>
       <header>
         <h1 className="font-display display-hero mb-2">Theme Proof: {resolved.globalTheme}</h1>
         <p className="text-text-muted">
@@ -131,6 +131,6 @@ export default async function ThemeProofPage({
           </div>
         </section>
       ) : null}
-    </div>
+    </main>
   );
 }

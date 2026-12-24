@@ -32,8 +32,6 @@ export function PlanArrival() {
         <div className={styles.backdrop} aria-hidden="true" data-testid="plan-arrival">
           {/* eslint-disable-next-line @next/next/no-img-element -- the very file the opening has loaded already */}
           <img src={src} alt="" decoding="sync" style={{ objectPosition }} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" decoding="sync" style={{ objectPosition }} className={styles.soft} />
         </div>,
         document.body,
       )}

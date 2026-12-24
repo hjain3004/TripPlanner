@@ -42,4 +42,12 @@
   --th-shadow-1: 6px 6px 0 oklch(0.642 0.033 65.6);
   --th-shadow-2: 8px 8px 0 oklch(0.642 0.033 65.6);
   --th-shadow-3: 10px 10px 0 oklch(0.398 0.021 46.3 / 0.45);
+
+  --th-font-display-weight: 400;
+  --th-font-display-tracking: 0em;
+
+  --th-deep: #3d302b;
+  --th-deep-raised: #56463f;
+  --th-on-deep: #fbf7f0;
+  --th-on-deep-muted: #e2d5ca;
 }

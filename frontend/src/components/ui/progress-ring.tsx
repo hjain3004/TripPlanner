@@ -12,7 +12,7 @@ export function ProgressRing({ progress, size = 32, strokeWidth = 2 }: { progres
       <circle cx={center} cy={center} r={radius} fill="none" className="stroke-border" strokeWidth={strokeWidth} />
       <circle
         cx={center} cy={center} r={radius}
-        fill="none" className="stroke-primary transition-all"
+        fill="none" className="stroke-primary transition-[stroke-dashoffset]"
         strokeWidth={strokeWidth}
         strokeDasharray={`${circumference}`}
         strokeDashoffset={`${offset}`}

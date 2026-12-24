@@ -12,10 +12,10 @@
    Plain @theme: safe to resolve at :root.
    ============================================================ */
 @theme {
-  --text-hero: clamp(3.5rem, 2rem + 6vw, 6rem);
-  --text-h1: clamp(2.5rem, 1.8rem + 3vw, 3.5rem);
-  --text-h2: clamp(1.75rem, 1.4rem + 1.8vw, 2.25rem);
-  --text-h3: clamp(1.375rem, 1.25rem + 0.6vw, 1.5rem);
+  --text-hero: clamp(2.75rem, 1.6rem + 4.6vw, 5rem);
+  --text-h1: clamp(2.125rem, 1.6rem + 1.9vw, 3rem);
+  --text-h2: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);
+  --text-h3: 1.25rem;
   --text-body: 1rem;
   --text-caption: 0.8125rem;
 
@@ -65,16 +65,20 @@
   .ring-accent-4 { --tw-ring-color: var(--color-accent-4); }
 
   .display-hero {
-    font-family: var(--font-poiret-one);
-    font-weight: 400;
+    font-family: var(--th-font-display);
+    font-weight: var(--th-font-display-weight);
+    letter-spacing: var(--th-font-display-tracking);
+    text-wrap: balance;
     paint-order: stroke fill;
     -webkit-text-stroke-color: currentColor;
     -webkit-text-stroke-width: var(--display-stroke-hero);
   }
 
   .display-mark {
-    font-family: var(--font-poiret-one);
-    font-weight: 400;
+    font-family: var(--th-font-display);
+    font-weight: var(--th-font-display-weight);
+    letter-spacing: var(--th-font-display-tracking);
+    text-wrap: balance;
     paint-order: stroke fill;
     -webkit-text-stroke-color: currentColor;
     -webkit-text-stroke-width: var(--display-stroke-mark);
@@ -103,6 +107,32 @@
     linear-gradient(var(--color-border) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
   background-size: 76px 76px;
+}
+
+/* A cover's title sits at the bottom left, so the shade is heaviest there and the map stays clear above. */
+@utility cover-shade {
+  background-image:
+    linear-gradient(to top, color-mix(in srgb, var(--th-deep) 94%, transparent) 4%, color-mix(in srgb, var(--th-deep) 66%, transparent) 46%, transparent 84%),
+    linear-gradient(to right, color-mix(in srgb, var(--th-deep) 72%, transparent), transparent 62%);
+}
+/* For a cover that carries only a few words at its foot: a map panel or a trip card. */
+@utility cover-shade-foot {
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--th-deep) 96%, transparent) 6%, color-mix(in srgb, var(--th-deep) 52%, transparent) 34%, transparent 62%);
+}
+
+/* A press you can feel. Buttons use it; rows and links only change colour. */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, scale;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-brand);
+}
+
+/* The map picture in a linked cover eases closer while its card is pointed at. */
+@utility cover-zoom {
+  transition: scale var(--dur-base) var(--ease-brand);
+  :is(a, li, article):hover > &, :is(a, li, article):hover > .cover > & {
+    scale: 1.03;
+  }
 }
 
 /* ============================================================
@@ -147,6 +177,11 @@
   --color-accent-3: var(--th-accent-3);
   --color-accent-4: var(--th-accent-4);
 
+  --color-deep: var(--th-deep);
+  --color-deep-raised: var(--th-deep-raised);
+  --color-on-deep: var(--th-on-deep);
+  --color-on-deep-muted: var(--th-on-deep-muted);
+
   --color-success: var(--th-success);
   --color-success-text: var(--th-success-text);
   --color-warning: var(--th-warning);
@@ -171,7 +206,7 @@
   --color-destructive: var(--th-danger);
   --color-destructive-foreground: var(--th-on-primary);
   --color-border: var(--th-border);
-  --color-input: var(--th-border);
+  --color-input: var(--th-text-faint);
   --color-ring: var(--th-primary);
   --color-sidebar: var(--th-surface);
   --color-sidebar-foreground: var(--th-text);
@@ -194,12 +229,45 @@
 /* Base layer styles */
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+    outline-color: color-mix(in srgb, var(--th-primary) 50%, transparent);
   }
   html {
     @apply font-ui;
+    scrollbar-color: var(--th-text-faint) transparent;
+    scroll-padding-top: 5rem;
   }
   body {
     @apply bg-bg text-text;
+    caret-color: var(--th-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--th-accent-3);
+    color: var(--th-text);
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* One ring for everything that has not drawn its own. Amber on the dark band, blue on paper. */
+  :where(a, button, summary, [tabindex="0"]):focus-visible {
+    outline: 3px solid var(--th-primary);
+    outline-offset: 2px;
+  }
+  :where(.on-deep) :where(a, button, summary):focus-visible {
+    outline-color: var(--th-accent-3);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      transition-duration: 0.01ms !important;
+    }
   }
 }

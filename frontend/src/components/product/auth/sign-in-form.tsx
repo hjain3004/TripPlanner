@@ -46,16 +46,16 @@ export function SignInForm() {
   }
 
   return (
-    <div className="border-2 border-border bg-surface px-7 py-8 max-[650px]:px-5">
-      <h1 className="text-[28px] font-semibold text-text">{registering ? "Create your account" : "Sign in"}</h1>
-      <p className="mt-2 text-[15px] text-text-muted">
+    <div className="max-w-[440px]">
+      <h1 className="font-display display-hero text-h1 leading-[1.06] text-text">{registering ? "Create your account" : "Sign in"}</h1>
+      <p className="mt-3 text-[17px] leading-[1.55] text-text-muted">
         {registering
           ? "An account keeps your cards, points balances and trips together."
           : "Your cards, points balances and saved trips are waiting."}
       </p>
 
       <form
-        className="mt-7 flex flex-col gap-5"
+        className="mt-9 flex flex-col gap-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (!signIn.isPending) signIn.mutate({ mode, email: email.trim(), password });
@@ -63,7 +63,7 @@ export function SignInForm() {
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" required className="h-11" value={email} onChange={(event) => setEmail(event.target.value)} />
+          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="password">Password</Label>
@@ -74,7 +74,6 @@ export function SignInForm() {
             minLength={registering ? MIN_PASSWORD : undefined}
             aria-describedby={registering ? "password-help" : undefined}
             required
-            className="h-11"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
@@ -90,17 +89,17 @@ export function SignInForm() {
         </div>
 
         {signIn.isError ? (
-          <p role="alert" className="border-2 border-warning bg-accent-2 px-4 py-3 text-[14px] text-text">{messageFor(mode, signIn.error)}</p>
+          <p role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-[15px] text-text">{messageFor(mode, signIn.error)}</p>
         ) : null}
 
-        <Button type="submit" className="h-11 px-5 text-[15px]" disabled={signIn.isPending}>
+        <Button type="submit" size="lg" className="w-full" disabled={signIn.isPending}>
           {signIn.isPending ? "One moment…" : registering ? "Create account" : "Sign in"}
         </Button>
       </form>
 
-      <p className="mt-6 text-[14px] text-text-muted">
+      <p className="mt-7 text-[15px] text-text-muted">
         {registering ? "Already have an account?" : "New here?"}{" "}
-        <button type="button" className="min-h-11 border-b border-primary font-medium text-primary" onClick={() => switchTo(registering ? "sign-in" : "register")}>
+        <button type="button" className="min-h-11 font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary" onClick={() => switchTo(registering ? "sign-in" : "register")}>
           {registering ? "Sign in" : "Create an account"}
         </button>
       </p>

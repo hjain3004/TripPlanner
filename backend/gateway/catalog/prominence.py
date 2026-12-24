@@ -32,9 +32,9 @@ _LINK_WORDS = frozenset("the le la les l of in at de du des d a and near and et"
 _GENERIC_WORDS = frozenset(
     "museum musee park parc temple church eglise garden gardens jardin beach mosque masjid mandir "
     "art gallery galerie city centre center tower bridge pont palace palais monument memorial "
-    "landmark building house statue castle chateau royal national public community club road street "
-    "square place heritage historic site saint st plaza restaurant cafe bar food court home maison "
-    "special playground club studio shri shree sri shiv ram sai".split()
+    "landmark building house statue castle chateau royal national public community club road "
+    "street square place heritage historic site saint st plaza restaurant cafe bar food court home "
+    "maison special playground club studio shri shree sri shiv ram sai".split()
 )
 # Entries that sit in a sightseeing category by mistake.
 _NOT_A_SIGHT = re.compile(
