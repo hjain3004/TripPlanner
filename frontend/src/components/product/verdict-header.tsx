@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { BudgetTotals } from "@/lib/api";
 import { PageCover } from "./city-cover";
 import { CountUp } from "./count-up";
@@ -13,6 +14,8 @@ interface VerdictHeaderProps {
   summary?: string | null;
   /** The city's name when the page knows it; otherwise the code is shown. */
   destinationName?: string;
+  /** What the visitor can do with the plan, under its figures. */
+  children?: ReactNode;
 }
 
 function confidenceLabel(score?: number): string {
@@ -22,7 +25,7 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence, summary, destinationName }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, confidence, summary, destinationName, children }: VerdictHeaderProps) {
   return (
     <PageCover
       tall
@@ -31,6 +34,7 @@ export function VerdictHeader({ totals, destination, days, confidence, summary, 
       intro={summary ? <p>{summary}</p> : undefined}
     >
       <VerdictFigures totals={totals} confidence={confidence} />
+      {children}
     </PageCover>
   );
 }

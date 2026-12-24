@@ -16,14 +16,18 @@ test.describe("Quick form", () => {
     await nextStep(page);
     await expect(page.locator("h1")).toContainText("Review your trip");
     await expect(page.getByText("Delhi to Singapore")).toBeVisible();
+    // The planner may not assume this one, so the form asks before it goes on.
+    await page.getByRole("button", { name: "Make my plan" }).click();
+    await expect(page.getByText("Choose one so we know what to plan around.")).toBeVisible();
+    await page.getByRole("radio", { name: /^No, nothing/ }).check();
     await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
-    await expect(page).toHaveURL(/\/plan\?job=/);
+    await expect(page).toHaveURL(/\/plan\?session=/);
     // The mock forgets its plans on reload, exactly as the server does once one has expired.
     await page.reload();
     await expect(page.getByText("This plan is no longer here")).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "Start again" }).click();
-    await expect(page.locator("h1")).toContainText("Where are you going?");
+    await page.getByRole("link", { name: "Plan it again" }).click();
+    await expect(page.locator("h1")).toContainText("Plan a trip");
   });
 
   test("says what is wrong with a trip it cannot plan, and moves to the first problem", async ({ page }) => {

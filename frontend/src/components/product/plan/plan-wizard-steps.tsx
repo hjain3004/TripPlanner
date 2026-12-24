@@ -13,6 +13,7 @@ import { CityPicker } from "@/components/product/plan/city-picker";
 import type { PlanOptionsOut, UserWallet } from "@/lib/api";
 import { addDays, formatDay, nightsBetween, today } from "@/lib/plan/dates";
 import { placeName } from "@/lib/plan/places";
+import type { MustPlanAround } from "@/lib/plan/quick-session";
 import type { WizardData } from "@/lib/wizard/types";
 import type { BasicsErrors } from "@/lib/wizard/validate";
 import { cn } from "@/lib/utils";
@@ -242,6 +243,33 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
       ) : null}
       <p className="text-[14px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
     </div>
+  );
+}
+
+const AROUND: readonly (readonly [MustPlanAround, string, string])[] = [
+  ["nothing", "No, nothing", "We make your plan right away."],
+  ["something", "Yes, there is", "We ask you about it next, then make your plan."],
+];
+
+/** The one thing the planner may never assume, so the visitor has to say it. */
+export function StepMustPlanAround({ value, missing, onPick }: { value: MustPlanAround | null; missing: boolean; onPick: (value: MustPlanAround) => void }) {
+  return (
+    <fieldset className="mt-8" aria-describedby={missing ? "around-help around-error" : "around-help"}>
+      <legend className="text-[15px] font-semibold text-text">Is there anything we must plan around?</legend>
+      <p id="around-help" className="mb-3 mt-0.5 text-[14px] text-text-muted">Such as a food allergy, step-free access or an event at a fixed time.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {AROUND.map(([key, label, note]) => (
+          <label key={key} className={cn(CHOICE, "gap-3.5 px-4 py-3", value === key ? CHOSEN : UNCHOSEN)}>
+            <input id={`around-${key}`} type="radio" name="around" value={key} checked={value === key} onChange={() => onPick(key)} className="size-4 shrink-0 accent-primary" />
+            <span>
+              <span className="block text-[15px] font-semibold text-text">{label}</span>
+              <span className="block text-[14px] text-text-muted">{note}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <FieldError id="around-error">{missing ? "Choose one so we know what to plan around." : undefined}</FieldError>
+    </fieldset>
   );
 }
 

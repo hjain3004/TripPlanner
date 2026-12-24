@@ -15,6 +15,7 @@ const DESTINATIONS = [
   { href: "/plan", label: "Plan a trip" },
   { href: "/trips", label: "Your trips" },
   { href: "/wallet", label: "Your wallet" },
+  { href: "/advisor", label: "Card advisor" },
   { href: "/how-it-works", label: "How it works" },
 ] as const;
 

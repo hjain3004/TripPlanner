@@ -54,7 +54,7 @@ function CardValues({ id, name, partners }: { id: string; name: string; partners
         </div>
       </div>
       {VERDICTS.map(({ kind, label, tone }) => {
-        const rows = partners.filter((item) => item.classification === kind);
+        const rows = partners.filter((item) => item.classification === kind).sort((a, b) => b.effective_value_micro_per_source_pt - a.effective_value_micro_per_source_pt);
         if (rows.length === 0) return null;
         return (
           <div key={kind} className="mt-5">

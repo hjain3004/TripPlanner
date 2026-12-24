@@ -33,7 +33,7 @@ from accounts.projection import build_user_wallet
 from accounts.store import AccountStore, ReportTooLargeError, StalePlanningSessionError
 from agents.interview_assistant import INTERPRETABLE_QUESTIONS, get_interview_llm
 from agents.llm import LLMClient
-from agents.models import FinalReport, JobError, PlanJobStatus
+from agents.models import FinalReport, JobError, PlanJobStatus, SectionState
 from agents.pipeline import build_region_capability
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
@@ -1308,9 +1308,16 @@ def recompute_confirmed_session(
     # Rebuild the report from those exact lines and run the kernel once on the final
     # costed trip, so every total, allocation and transfer recommendation matches
     # the prices the user sees.
-    updated = recompute_confirmed_edit(
-        report, body.edit, kb=get_kb_for_conversation(), now=now_utc()
-    )
+    try:
+        updated = recompute_confirmed_edit(
+            report, body.edit, kb=get_kb_for_conversation(), now=now_utc()
+        )
+    except ValueError:  # as in POST /plan/recompute: a refused change, not a server fault
+        raise _error(
+            422,
+            "INVALID_EDIT",
+            "That change does not fit your current plan, so nothing was changed.",
+        ) from None
     _persist_edit(store, session, user, updated, current_revision)
     return updated
 
@@ -1405,9 +1412,17 @@ def refresh_confirmed_session_prose(
         region_capability=build_region_capability(
             report.trip_spec.destination_city, Path("catalogs")
         ),
-        freshness=report.freshness,
+        # The words now describe the plan as edited; every other section keeps its state.
+        freshness=report.freshness.model_copy(update={"prose": SectionState.FRESH}),
         kb=get_kb(),
     )
-    refreshed = refreshed.model_copy(update={"travel_inventory": report.travel_inventory})
+    refreshed = refreshed.model_copy(
+        update={
+            "travel_inventory": report.travel_inventory,
+            "weather_context": report.weather_context,
+            "hotel_selection": report.hotel_selection,
+            "flight_selection": report.flight_selection,
+        }
+    )
     _persist_edit(store, session, user, refreshed, report.travel_inventory.inventory_revision)
     return refreshed
