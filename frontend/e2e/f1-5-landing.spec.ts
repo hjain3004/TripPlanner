@@ -95,7 +95,7 @@ test.describe("Landing page structure", () => {
   test("has header with wordmark and CTA", async ({ page }) => {
     await page.goto(BASE + "/how-it-works");
     await expect(page.locator("header")).toBeVisible();
-    await expect(page.locator("text=TripPlanner")).toBeVisible();
+    await expect(page.locator("text=TripWise")).toBeVisible();
     await expect(page.getByRole("link", { name: "Start your consultation →" })).toBeVisible();
   });
 

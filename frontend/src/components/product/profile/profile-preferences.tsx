@@ -12,7 +12,7 @@ interface ProfilePreferencesProps extends ProfilePreferencesHandlers {
 export function ProfilePreferences({
   groups,
   heading = "Your travel memory",
-  description = "Keep the choices that matter to you close. TripPlanner uses these saved preferences as defaults, and always shows when a trip answer is only for this journey.",
+  description = "Keep the choices that matter to you close. TripWise uses these saved preferences as defaults, and always shows when a trip answer is only for this journey.",
   onSave,
   onReset,
   onRemove,

@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/product/site-header";
 import { WalletPanel } from "@/components/product/wallet/wallet-panel";
 
 export const metadata: Metadata = {
-  title: "Your wallet · TripPlanner",
+  title: "Your wallet · TripWise",
   description:
     "The cards and points balances saved to your account, and what planning will use.",
 };

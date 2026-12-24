@@ -205,7 +205,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
         needs_verification: true,
         source_url: null,
         deep_link_url: null,
-        attribution: "TripPlanner sample fixture data (not real inventory)",
+        attribution: "TripWise sample fixture data (not real inventory)",
         retrieved_at: "2026-08-01T00:00:00Z",
         expires_at: null,
         completeness: "taxes_uncertain",

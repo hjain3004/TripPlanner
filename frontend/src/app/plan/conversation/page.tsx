@@ -47,7 +47,7 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
   return {
     id: current.id,
     title: current.prompt,
-    description: current.required ? undefined : "Optional — skip it and let TripPlanner choose.",
+    description: current.required ? undefined : "Optional — skip it and let TripWise choose.",
     step: session.progress.completed + 1,
     totalSteps: session.progress.maximum_total,
     required: current.required,
@@ -281,7 +281,7 @@ export default function ConversationalPlanPage() {
       <SiteHeader />
       <div className="mx-auto w-full max-w-[1180px] bg-surface px-[62px] py-12 shadow-3 max-[650px]:px-[22px] max-[650px]:py-8">
         <nav aria-label="Breadcrumb" className="mb-7 text-[11px] font-mono uppercase tracking-[.08em] text-text-muted">
-          <Link href="/" className="underline">TripPlanner</Link><span className="mx-2" aria-hidden="true">/</span><span>Plan a trip</span>
+          <Link href="/" className="underline">TripWise</Link><span className="mx-2" aria-hidden="true">/</span><span>Plan a trip</span>
         </nav>
         <RequireSession next="/plan/conversation" reason="The guided interview saves your answers as you go, uses the cards in your wallet, and lets you pick up where you left off.">
           <Consultation />

@@ -200,7 +200,7 @@ def search_catalog_places(
                 last_verified=p.provenance.last_verified,
                 needs_verification=p.provenance.needs_verification,
                 licence_id="proprietary",
-                attribution="TripPlanner Curated",
+                attribution="TripWise Curated",
             )
             items.append((p, ev))
             seen_ids.add(p.id)

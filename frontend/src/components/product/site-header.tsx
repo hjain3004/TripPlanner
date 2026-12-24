@@ -21,7 +21,6 @@ const DESTINATIONS = [
   { href: "/plan", label: "Plan a trip" },
   { href: "/trips", label: "Your trips" },
   { href: "/wallet", label: "Your wallet" },
-  { href: "/advisor", label: "Card advisor" },
   { href: "/how-it-works", label: "How it works" },
 ] as const;
 
@@ -42,7 +41,7 @@ export function SiteHeader() {
   return (
     <header className="flex items-center justify-between gap-6 min-h-[76px] px-[38px] border-b border-border max-[650px]:min-h-[64px] max-[650px]:px-[18px]">
       <Link href="/" className="text-[20px] font-semibold leading-none tracking-[-0.01em] text-text">
-        TripPlanner<span className="text-accent-4">/</span>
+        TripWise<span className="text-accent-4">/</span>
       </Link>
 
       <nav aria-label="Main" className="flex gap-[28px] text-[13px] font-semibold max-[960px]:hidden">
@@ -67,12 +66,9 @@ export function SiteHeader() {
       <div className="flex min-h-11 items-center gap-[18px] text-[13px] font-semibold">
         <div className="flex items-center gap-[18px] max-[960px]:hidden">
           {signedIn ? (
-            <>
-              <Link href="/account" className="text-text-muted transition-colors hover:text-text">Account</Link>
               <button type="button" className="min-h-11 text-text-muted transition-colors hover:text-text" disabled={signOut.isPending} onClick={leave}>
                 Sign out
               </button>
-            </>
           ) : status === "signed-out" || status === "unavailable" ? (
             <Link href={signInTarget} className="border-b border-primary text-primary">Sign in</Link>
           ) : null}
@@ -86,7 +82,7 @@ export function SiteHeader() {
           <SheetContent side="right" className="bg-surface">
             <SheetHeader>
               <SheetTitle>Menu</SheetTitle>
-              <SheetDescription className="sr-only">Go to another part of TripPlanner</SheetDescription>
+              <SheetDescription className="sr-only">Go to another part of TripWise</SheetDescription>
             </SheetHeader>
             <nav aria-label="Main" className="flex flex-col px-4 pb-6 text-[17px] font-semibold text-text">
               {DESTINATIONS.map(({ href, label }) => (
@@ -95,10 +91,7 @@ export function SiteHeader() {
                 </Link>
               ))}
               {signedIn ? (
-                <>
-                  <Link href="/account" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Account</Link>
                   <button type="button" className="min-h-12 text-left" disabled={signOut.isPending} onClick={leave}>Sign out</button>
-                </>
               ) : (
                 <Link href={signInTarget} onClick={() => setOpen(false)} className="flex min-h-12 items-center">Sign in</Link>
               )}

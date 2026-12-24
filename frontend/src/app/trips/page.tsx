@@ -4,7 +4,7 @@ import { PlanFrame } from "@/components/product/plan/plan-frame";
 import { TripList } from "@/components/product/trips/trip-list";
 
 export const metadata: Metadata = {
-  title: "Your trips · TripPlanner",
+  title: "Your trips · TripWise",
   description: "The trips you saved, with every version of each plan.",
 };
 

@@ -100,7 +100,7 @@ export default function ProfilePage() {
       <SiteHeader />
       <div className="mx-auto w-full max-w-[1180px] bg-surface px-[62px] py-12 shadow-3 max-[650px]:px-[22px] max-[650px]:py-8">
         <nav aria-label="Breadcrumb" className="mb-7 text-[11px] font-mono uppercase tracking-[.08em] text-text-muted">
-          <Link href="/" className="underline decoration-border underline-offset-4 hover:text-text">TripPlanner</Link>
+          <Link href="/" className="underline decoration-border underline-offset-4 hover:text-text">TripWise</Link>
           <span className="mx-2" aria-hidden="true">/</span>
           <span aria-current="page">Your preferences</span>
         </nav>

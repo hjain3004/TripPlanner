@@ -200,7 +200,7 @@ export function WalletPanel() {
   return (
     <div className="flex flex-col gap-8">
       <p data-testid="wallet-privacy-note" className="text-[13px] text-text-muted">
-        TripPlanner stores the <strong>card product</strong> you hold and, if you
+        TripWise stores the <strong>card product</strong> you hold and, if you
         choose, the last four digits so you can tell two cards apart. It never
         stores a full card number, expiry date, CVV, PIN, or any banking login.
       </p>

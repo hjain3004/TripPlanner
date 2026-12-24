@@ -5,7 +5,7 @@ const SOURCE_LABELS: Record<PreferenceSource, string> = {
   trip: "This trip only",
   confirmed: "Saved from a trip",
   imported: "Imported from account",
-  default: "TripPlanner default",
+  default: "TripWise default",
   unset: "Not set",
   mixed: "Mixed sources",
 };

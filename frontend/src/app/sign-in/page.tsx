@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/product/site-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Sign in · TripPlanner",
+  title: "Sign in · TripWise",
   description: "Sign in or create an account to keep your cards, points balances and trips.",
 };
 
