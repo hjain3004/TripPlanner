@@ -64,6 +64,7 @@ export function SiteHeader() {
           {signedIn ? (
             <>
               <Link href="/profile" className="inline-flex min-h-11 items-center text-on-deep-muted transition-colors hover:text-on-deep">Preferences</Link>
+              <Link href="/account" className="inline-flex min-h-11 items-center text-on-deep-muted transition-colors hover:text-on-deep">Account</Link>
               <button type="button" className="min-h-11 cursor-pointer text-on-deep-muted transition-colors hover:text-on-deep" disabled={signOut.isPending} onClick={leave}>
                 Sign out
               </button>
@@ -92,6 +93,7 @@ export function SiteHeader() {
               {signedIn ? (
                 <>
                   <Link href="/profile" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Preferences</Link>
+                  <Link href="/account" onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-border">Account</Link>
                   <button type="button" className="min-h-12 text-left" disabled={signOut.isPending} onClick={leave}>Sign out</button>
                 </>
               ) : (
