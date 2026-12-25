@@ -663,6 +663,19 @@ def _select_live_flight_candidate(
     diags: list[GatewayDiagnostic] = []
     eligible: list[tuple[tuple[int, int, int, str], FlightQuote]] = []
     for quote in quotes:
+        if quote.evidence.provider_id == "kiwi" and spec.travelers > 1:
+            diags.append(
+                GatewayDiagnostic(
+                    code="group_price_unverified",
+                    domain="flight",
+                    provider_id="kiwi",
+                    message=(
+                        "Kiwi's price scope has only been checked for one adult. "
+                        "For this group the flight budget uses a sample price instead."
+                    ),
+                )
+            )
+            continue
         if quote.evidence.status == "stale":
             continue
         if not _can_convert_currency(quote.currency, home_ccy, kb):
@@ -1071,7 +1084,11 @@ def estimate_costed_trip_with_live_gateway(
             q,
             selected=False,
             scope=QuotePriceScope(
-                basis="party_total", scope_verified=True, travelers=spec.travelers
+                basis="party_total"
+                if spec.travelers == 1 or q.evidence.provider_id != "kiwi"
+                else "unknown",
+                scope_verified=spec.travelers == 1 or q.evidence.provider_id != "kiwi",
+                travelers=spec.travelers,
             ),
         )
         for q in bundle.flights
@@ -1086,7 +1103,7 @@ def estimate_costed_trip_with_live_gateway(
                 QuotePriceScope(
                     basis="unknown", scope_verified=False, travelers=spec.travelers, rooms=1
                 )
-                if q.evidence.completeness == "partial"
+                if q.evidence.completeness == "partial" or spec.travelers > 1
                 else QuotePriceScope(
                     basis="party_total", scope_verified=True, travelers=spec.travelers, rooms=1
                 )

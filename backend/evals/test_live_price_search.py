@@ -227,3 +227,39 @@ def test_hotel_selection_requires_comfort_and_planned_area() -> None:
     )
     assert winner is None
     assert diagnostics[0].code == "room_capacity_unverified"
+
+
+def test_kiwi_group_total_is_not_assumed_verified() -> None:
+    from datetime import UTC, datetime
+
+    from agents.gateway_estimator import _select_live_flight_candidate
+    from core.db import load_kb
+    from evals.test_recompute_endpoint import _fixture_spec
+    from gateway.travel.contracts import FlightQuote, FlightSegment, TravelerMix
+
+    evidence = _hotel_quote(
+        identifier="unused", stars=3, lat=1.28, lon=103.85, price=100
+    ).evidence.model_copy(update={"provider_id": "kiwi"})
+    quote = FlightQuote(
+        id="synthetic-group",
+        trip_type="one_way",
+        travelers=TravelerMix(adults=2),
+        total_minor=10000,
+        currency="INR",
+        evidence=evidence,
+        segments=[
+            FlightSegment(
+                origin="DEL",
+                destination="SIN",
+                departure_at=datetime(2027, 3, 17, 1, tzinfo=UTC),
+                arrival_at=datetime(2027, 3, 17, 9, tzinfo=UTC),
+                marketing_airline="Synthetic",
+                flight_number="TEST1",
+                cabin="economy",
+                duration_min=300,
+            )
+        ],
+    )
+    winner, diagnostics = _select_live_flight_candidate([quote], _fixture_spec(), load_kb(), "INR")
+    assert winner is None
+    assert diagnostics[0].code == "group_price_unverified"
