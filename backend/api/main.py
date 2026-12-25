@@ -82,6 +82,7 @@ from core.runtime_paths import state_path
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
 from gateway.places.registry import ProviderRegistry, get_default_place_registry
+from gateway.travel.product import refresh_inventory_freshness
 from gateway.travel.service import TravelInventoryService
 from gateway.weather.adapter import OpenMeteoWeatherAdapter
 from gateway.weather.budget import WeatherCallBudget
@@ -365,9 +366,6 @@ def _start_plan(
         daemon=True,
     )
     thread.start()
-
-
-from gateway.travel.product import refresh_inventory_freshness
 
 
 @app.get("/plan/{job_id}", response_model=PlanJobStatus)

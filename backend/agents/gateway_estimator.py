@@ -1051,7 +1051,8 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(flight_line)
         if flight_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"The flight price from {flight_winner.evidence.provider_id} needs checking before booking."
+                f"The flight price from {flight_winner.evidence.provider_id} "
+                "needs checking before booking."
             )
 
     hotel_line: SpendLineItem | None = None
@@ -1089,7 +1090,8 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(hotel_line)
         if hotel_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"The hotel price from {hotel_winner.evidence.provider_id} needs checking before booking."
+                f"The hotel price from {hotel_winner.evidence.provider_id} "
+                "needs checking before booking."
             )
 
     for award in bundle.awards:
