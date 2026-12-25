@@ -16,3 +16,98 @@ def test_trivago_accommodations_envelope_ignores_provider_instructions() -> None
         },
     )
     assert _extract_trivago_hotels(raw) == [hotel]
+
+
+def test_edit_and_prose_retain_server_prices_and_sources() -> None:
+    from datetime import UTC, date, datetime
+
+    from agents.llm import ScriptedLLMClient
+    from agents.models import KernelResult, RemoveItem
+    from agents.recompute import recompute_itinerary, refresh_prose
+    from core.db import load_kb
+    from evals.test_recompute_endpoint import _fixture_itinerary, _fixture_spec
+    from gateway.travel.product import (
+        InventoryQuoteSummary,
+        QuotePriceScope,
+        TravelInventorySummary,
+    )
+
+    spec, itinerary, kb = _fixture_spec(), _fixture_itinerary(), load_kb()
+    edit = RemoveItem(poi_id="poi:night-safari", day_index=3)
+    prior = recompute_itinerary(spec, itinerary, edit, kb, booking_date=date(2026, 8, 1))
+    prices = {"flights": 3_187_900, "hotels": 3_482_700}
+    prior.costed_trip.lines = [
+        line.model_copy(update={"amount_minor": prices[line.category.value]})
+        if line.category.value in prices
+        else line
+        for line in prior.costed_trip.lines
+    ]
+
+    def quote(domain: str) -> InventoryQuoteSummary:
+        return InventoryQuoteSummary(
+            domain=domain,
+            quote_id=f"synthetic-{domain}",
+            provider_id="kiwi" if domain == "flight" else "trivago",
+            status="live",
+            needs_verification=True,
+            retrieved_at=datetime(2026, 12, 25, tzinfo=UTC),
+            completeness="taxes_uncertain",
+            source_amount_minor=prices["flights" if domain == "flight" else "hotels"],
+            source_currency="INR",
+            price_scope=QuotePriceScope(basis="party_total", scope_verified=True, travelers=2),
+            selected=True,
+        )
+
+    prior.travel_inventory = TravelInventorySummary(flight=quote("flight"), hotel=quote("hotel"))
+    changed = recompute_itinerary(
+        spec,
+        prior.itinerary,
+        RemoveItem(poi_id="poi:singapore-flyer", day_index=2),
+        kb,
+        booking_date=date(2026, 8, 1),
+        retained_report=prior,
+    )
+    refreshed = refresh_prose(
+        spec,
+        changed.itinerary,
+        KernelResult(
+            optimizer_result=changed.optimizer_result, transfer_advice=changed.transfer_advice
+        ),
+        kb,
+        ScriptedLLMClient({}),
+        booking_date=date(2026, 8, 1),
+        retained_report=prior,
+    )
+    for report in (changed, refreshed):
+        assert {
+            line.category.value: line.amount_minor
+            for line in report.costed_trip.lines
+            if line.category.value in prices
+        } == prices
+        assert report.travel_inventory == prior.travel_inventory
+
+
+def test_retained_job_ownership_and_missing_are_indistinguishable(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import pytest
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    import api.main as main
+    from api.job_manager import JobState
+
+    state = JobState(owner_id="owner")
+    monkeypatch.setattr(
+        main.job_manager, "get_job", lambda job_id, store: state if job_id == "private" else None
+    )
+    monkeypatch.setattr(
+        main, "optional_user", lambda request, store: SimpleNamespace(id="another-owner")
+    )
+    failures = []
+    for job_id in ("private", "missing"):
+        with pytest.raises(HTTPException) as exc:
+            main._retained_report(job_id, Request({"type": "http"}), object())
+        failures.append((exc.value.status_code, exc.value.detail))
+    assert failures[0] == failures[1]
+    assert failures[0][1]["code"] == "RETAINED_PRICES_UNAVAILABLE"

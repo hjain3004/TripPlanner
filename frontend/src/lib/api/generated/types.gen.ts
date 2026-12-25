@@ -5852,6 +5852,10 @@ export type RecommendationKind = 'REDEEM' | 'PAY_CASH' | 'NO_DATA';
  * RecomputeRequest
  */
 export type RecomputeRequest = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
     trip_spec: TripSpec;
     itinerary: DraftItineraryInput;
     /**
@@ -5880,6 +5884,10 @@ export type RedemptionPath = 'cashback' | 'portal_flights' | 'portal_hotels' | '
  * RefreshProseRequest
  */
 export type RefreshProseRequest = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
     trip_spec: TripSpec;
     itinerary: DraftItineraryInput;
     kernel_result: KernelResult;

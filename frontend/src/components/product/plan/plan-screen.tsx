@@ -87,7 +87,7 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
     : { label: formFilled ? "Change trip details" : "Start again", onClick: () => onBackToForm([]) };
 
   if (plan.data?.status === "complete" && plan.data.report) {
-    return <ResultsView report={plan.data.report} onRetry={() => router.push("/plan")} />;
+    return <ResultsView jobId={plan.data.job_id} report={plan.data.report} onRetry={() => router.push("/plan")} />;
   }
   if (plan.isError) {
     const { status: httpStatus, code, message } = failureFrom(plan.error);

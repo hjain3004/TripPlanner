@@ -15592,6 +15592,19 @@
       },
       "RecomputeRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },
@@ -15661,6 +15674,19 @@
       },
       "RefreshProseRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },

@@ -4,17 +4,60 @@ from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
-from agents.estimator import estimate_costed_trip
+from agents.estimator import estimate_costed_trip, per_diem_lines, poi_lines
 from agents.explainer import _template_explainer, build_final_report, run_explainer
 from agents.kernel import run_kernel
 from agents.llm import LLMClient
-from agents.models import FinalReport, KernelResult, SectionFreshness, SectionState
+from agents.models import EstimatorResult, FinalReport, KernelResult, SectionFreshness, SectionState
 from agents.pipeline import build_region_capability
 from agents.retrieval import retrieve_candidates
 from core.db import KnowledgeBase
 from core.itinerary.compose import build_final_schedule
 from core.itinerary.edits import apply_edit
 from core.trip_models import DraftItinerary, ItineraryEdit, TripSpec
+
+
+def _estimate_with_retained_prices(
+    spec: TripSpec,
+    itinerary: DraftItinerary,
+    kb: KnowledgeBase,
+    booking_date: date,
+    retained: FinalReport | None,
+) -> EstimatorResult:
+    if retained is None or retained.travel_inventory is None:
+        return estimate_costed_trip(spec, itinerary, kb, booking_date=booking_date)
+    if (
+        spec != retained.trip_spec
+        or itinerary.hotel_area_id != retained.itinerary.hotel_area_id
+        or [d.date for d in itinerary.days] != [d.date for d in retained.itinerary.days]
+    ):
+        raise ValueError("The retained prices belong to a different trip, stay area or dates.")
+    # Prices and payment channels come exclusively from the server-owned report.
+    travel_lines = [
+        line for line in retained.costed_trip.lines if line.category.value in {"flights", "hotels"}
+    ]
+    pois, poi_notes = poi_lines(spec, itinerary, kb)
+    daily, daily_notes = per_diem_lines(spec, kb)
+    return EstimatorResult(
+        costed_trip=retained.costed_trip.model_copy(
+            update={"lines": [*travel_lines, *pois, *daily]}
+        ),
+        flight=retained.flights_pick,
+        hotel=retained.hotel_pick,
+        assumptions=list(dict.fromkeys([*retained.assumptions, *poi_notes, *daily_notes])),
+    )
+
+
+def _retain_evidence(report: FinalReport, retained: FinalReport | None) -> FinalReport:
+    if retained is not None:
+        report.travel_inventory = retained.travel_inventory
+        report.hotel_selection = retained.hotel_selection
+        report.flight_selection = retained.flight_selection
+        report.weather_context = retained.weather_context
+        report.provenance_warnings = list(
+            dict.fromkeys([*report.provenance_warnings, *retained.provenance_warnings])
+        )
+    return report
 
 
 def recompute_itinerary(
@@ -26,6 +69,7 @@ def recompute_itinerary(
     booking_date: date,
     trace_id: str | None = None,
     previous_freshness: SectionFreshness | None = None,
+    retained_report: FinalReport | None = None,
 ) -> FinalReport:
     """Deterministically recomputes cost, card/offer allocation, and validation warnings
 
@@ -40,8 +84,8 @@ def recompute_itinerary(
     )
     scheduled = build_final_schedule(edited_draft, spec, retrieval)
 
-    estimate = estimate_costed_trip(
-        spec, scheduled.itinerary, kb, booking_date=booking_date
+    estimate = _estimate_with_retained_prices(
+        spec, scheduled.itinerary, kb, booking_date, retained_report
     )
     kernel = run_kernel(spec, estimate, kb, booking_date=booking_date)
 
@@ -60,7 +104,7 @@ def recompute_itinerary(
         edit_count=prev_count + 1,
     )
 
-    return build_final_report(
+    report = build_final_report(
         spec,
         scheduled.itinerary,
         estimate,
@@ -73,6 +117,7 @@ def recompute_itinerary(
         freshness=freshness,
         kb=kb,
     )
+    return _retain_evidence(report, retained_report)
 
 
 def refresh_prose(
@@ -85,10 +130,13 @@ def refresh_prose(
     booking_date: date,
     trace_id: str | None = None,
     previous_freshness: SectionFreshness | None = None,
+    retained_report: FinalReport | None = None,
 ) -> FinalReport:
     """Refreshes prose by running only the explainer LLM call site."""
     retrieval = retrieve_candidates(spec, kb)
-    estimate = estimate_costed_trip(spec, itinerary, kb, booking_date=booking_date)
+    estimate = _estimate_with_retained_prices(spec, itinerary, kb, booking_date, retained_report)
+    if retained_report is not None:
+        kernel_result = run_kernel(spec, estimate, kb, booking_date=booking_date)
     region_cap = build_region_capability(spec.destination_city, Path("catalogs"))
 
     prev = previous_freshness or SectionFreshness()
@@ -101,7 +149,7 @@ def refresh_prose(
         edit_count=prev.edit_count,
     )
 
-    return run_explainer(
+    report = run_explainer(
         spec,
         itinerary,
         estimate,
@@ -114,3 +162,5 @@ def refresh_prose(
         freshness=freshness,
         kb=kb,
     )
+
+    return _retain_evidence(report, retained_report)
