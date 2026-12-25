@@ -59,7 +59,7 @@ def _extract_trivago_hotels(raw: RawMcpToolResponse) -> list[dict[str, Any]]:
         raise TravelGatewayError("invalid_response", "Trivago returned no parsable JSON payload")
 
     # Discard untrusted ``system_message`` formatting prompt; read only structured ``output``.
-    output = outer.get("output")
+    output = outer.get("accommodations") if "accommodations" in outer else outer.get("output")
     if output is None:
         return []
     if isinstance(output, str):
