@@ -41,6 +41,7 @@ from agents.estimator import (
 )
 from agents.models import DraftItinerary, EstimatorResult
 from core.db import KnowledgeBase
+from core.itinerary.compose import haversine_km
 from core.models import (
     AwardChartEntry,
     AwardTarget,
@@ -693,15 +694,58 @@ def _select_live_flight_candidate(
     return eligible[0][1], diags
 
 
+def _hotel_area_matches(
+    quote: HotelQuote, itinerary: DraftItinerary, kb: KnowledgeBase, city: str
+) -> bool:
+    requested = itinerary.hotel_area_id.removeprefix("area:")
+    if quote.area_id is not None:
+        return quote.area_id.removeprefix("area:") == requested
+    if quote.lat is None or quote.lon is None:
+        return False
+    # Catalog plans already name a geographic cell; use that exact cell, not a city-wide match.
+    parts = requested.split(":")
+    if len(parts) == 4 and parts[0] == "geo-cell":
+        try:
+            lat, lon = float(parts[2]), float(parts[3])
+        except ValueError:
+            return False
+        return lat <= quote.lat < lat + 0.1 and lon <= quote.lon < lon + 0.1
+    anchors = [
+        (p.lat, p.lon)
+        for p in kb.pois(city)
+        if p.area.removeprefix("area:") == requested and p.lat is not None and p.lon is not None
+    ]
+    if not anchors:
+        return False
+    lat = sum(p[0] for p in anchors) / len(anchors)
+    lon = sum(p[1] for p in anchors) / len(anchors)
+    return haversine_km(quote.lat, quote.lon, lat, lon) <= 3.0
+
+
 def _select_live_hotel_candidate(
     quotes: list[HotelQuote],
     spec: TripSpec,
     kb: KnowledgeBase,
     home_ccy: str,
+    *,
+    itinerary: DraftItinerary,
 ) -> tuple[HotelQuote | None, list[GatewayDiagnostic]]:
     diags: list[GatewayDiagnostic] = []
+    if spec.travelers > 1:
+        return None, [
+            GatewayDiagnostic(
+                code="room_capacity_unverified",
+                domain="hotel",
+                message="The live stay search covers one room. Its capacity for this group is not established; the budget uses a sample stay instead.",
+            )
+        ]
     eligible: list[tuple[tuple[int, int, int, str], HotelQuote]] = []
     for quote in quotes:
+        minimum_stars = {"budget": 1, "balanced": 3, "luxury": 5}[spec.style]
+        if quote.star_rating is None or quote.star_rating < minimum_stars:
+            continue
+        if not _hotel_area_matches(quote, itinerary, kb, destination_city(spec)):
+            continue
         if quote.evidence.status == "stale":
             continue
         if quote.evidence.completeness == "partial":
@@ -735,6 +779,13 @@ def _select_live_hotel_candidate(
         )
         eligible.append((rank, quote))
     if not eligible:
+        diags.append(
+            GatewayDiagnostic(
+                code="no_matching_stay",
+                domain="hotel",
+                message="No live stay has confirmed stars and location matching your comfort level and planned area; the budget uses a sample stay instead.",
+            )
+        )
         return None, diags
     eligible.sort(key=lambda item: item[0])
     return eligible[0][1], diags
@@ -840,7 +891,9 @@ def estimate_costed_trip_with_live_gateway(
         )
         flight_assumptions.extend(flight_winner.evidence.notes)
 
-    hotel_winner, hotel_diags = _select_live_hotel_candidate(bundle.hotels, spec, kb, home_ccy)
+    hotel_winner, hotel_diags = _select_live_hotel_candidate(
+        bundle.hotels, spec, kb, home_ccy, itinerary=itinerary
+    )
     diagnostics.extend(hotel_diags)
     hotel_assumptions: list[str] = []
     if hotel_winner is None:
@@ -851,6 +904,11 @@ def estimate_costed_trip_with_live_gateway(
         hotel_assumptions.append(
             f"Selected live {hotel_winner.evidence.provider_id} hotel "
             f"({hotel_winner.evidence.completeness})."
+        )
+        hotel_assumptions.append(
+            f"Picked {hotel_winner.name}: {hotel_winner.star_rating} stars, matching the planned "
+            "area (provider area, map cell, or within 3 km of the area's known stops); "
+            "lowest price among matching stays with equivalent evidence."
         )
         hotel_assumptions.extend(hotel_winner.evidence.notes)
 

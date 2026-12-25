@@ -171,3 +171,59 @@ def test_expired_summary_keeps_price_and_source() -> None:
     assert aged.flight.source_amount_minor == quote.source_amount_minor
     assert aged.flight.source_url == quote.source_url
     assert inventory.flight.status == "live"
+
+
+def _hotel_quote(*, identifier: str, stars: int, lat: float, lon: float, price: int):
+    from datetime import UTC, date, datetime
+
+    from gateway.travel.contracts import EvidenceMeta, HotelQuote, TravelerMix
+
+    return HotelQuote(
+        id=identifier,
+        property_id=identifier,
+        name=identifier,
+        property_kind="hotel",
+        city="Singapore",
+        star_rating=stars,
+        lat=lat,
+        lon=lon,
+        check_in=date(2026, 9, 1),
+        check_out=date(2026, 9, 5),
+        travelers=TravelerMix(adults=1),
+        rooms=1,
+        placement="unknown",
+        total_minor=price,
+        currency="INR",
+        pay_timing="unknown",
+        evidence=EvidenceMeta(
+            provider_id="trivago",
+            retrieved_at=datetime(2026, 12, 25, tzinfo=UTC),
+            status="live",
+            terms_version="synthetic",
+            completeness="taxes_uncertain",
+            needs_verification=True,
+        ),
+    )
+
+
+def test_hotel_selection_requires_comfort_and_planned_area() -> None:
+    from agents.gateway_estimator import _select_live_hotel_candidate
+    from core.db import load_kb
+    from evals.test_recompute_endpoint import _fixture_itinerary, _fixture_spec
+
+    kb = load_kb()
+    spec = _fixture_spec().model_copy(update={"travelers": 1, "style": "luxury"})
+    itinerary = _fixture_itinerary().model_copy(update={"hotel_area_id": "marina_bay"})
+    anchor = next(p for p in kb.pois("Singapore") if p.area == "marina_bay" and p.lat is not None)
+    quotes = [
+        _hotel_quote(identifier="too-basic", stars=2, lat=anchor.lat, lon=anchor.lon, price=100),
+        _hotel_quote(identifier="wrong-area", stars=5, lat=1.44, lon=103.72, price=200),
+        _hotel_quote(identifier="fits", stars=5, lat=anchor.lat, lon=anchor.lon, price=10000),
+    ]
+    winner, _ = _select_live_hotel_candidate(quotes, spec, kb, "INR", itinerary=itinerary)
+    assert winner.id == "fits"
+    winner, diagnostics = _select_live_hotel_candidate(
+        quotes, spec.model_copy(update={"travelers": 3}), kb, "INR", itinerary=itinerary
+    )
+    assert winner is None
+    assert diagnostics[0].code == "room_capacity_unverified"

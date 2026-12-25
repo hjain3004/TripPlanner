@@ -291,6 +291,7 @@ class HotelQuote(BaseModel):
     name: str = Field(min_length=1)
     property_kind: PropertyKind
     city: str
+    star_rating: int | None = Field(default=None, ge=1, le=5, strict=True)
     area_id: str | None = None
     lat: float | None = None
     lon: float | None = None
