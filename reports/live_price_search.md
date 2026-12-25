@@ -74,6 +74,8 @@ Observed working checks:
 
 The final full-backend command is the unchanged `make seed` followed by `make gate`, with all regional catalogs present and task-local runtime state. It runs **after this report is committed**. Its exact commit, exit code and full output are recorded in ignored `tmp/live-price-search/gate-result.json` and `gate.log` and in the completion message, so a focused run is never substituted for that gate.
 
+The first full-run attempt used a scratch directory inside this checkout. Controlled-publication tests correctly refused it as protected repository data; a single-case reproduction confirmed the cause. That invalid run was stopped, its log retained separately, and scratch was moved to a new task-owned directory under `/private/tmp/`. No guard or test assertion was weakened.
+
 Not run: GitHub CI (nothing was pushed), phone acceptance (out of scope), another live search, multi-adult live pricing, paid models, booking or activation. The services' terms were not re-reviewed for ongoing activation; their previous review is dated 2026-11-27. A current terms review and separate owner approval remain necessary before any activation.
 
 ## Preview and remaining limits
