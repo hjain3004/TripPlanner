@@ -323,11 +323,72 @@ def _safe_public_url(value: str | None) -> str | None:
     return value
 
 
+_PUBLIC_NOTES = {
+    "taxes_and_baggage_ancillaries_subject_to_kiwi_checkout": (
+        "Bags and other extras may cost more. Check the final price with Kiwi before you pay."
+    ),
+    "timestamps_airport_local_without_tz_offset": (
+        "Flight times are local to each airport. Time zones were not "
+        "supplied; do not use these clock times to calculate flight duration."
+    ),
+    ("virtual_interline_or_multi_carrier_check_baggage_and_self_transfer"): (
+        "This itinerary may use separate tickets. Check self-transfer, "
+        "baggage collection and missed-connection protection before booking."
+    ),
+    "taxes_and_resort_fees_scope_unconfirmed_check_advertiser": (
+        "Taxes and resort fees may cost extra. Check with the booking site before you pay."
+    ),
+    "arrival_adjusted_from_duration_due_to_local_clock_offset": (
+        "An arrival time was adjusted using the provider's duration because "
+        "time zones were missing. Confirm the local arrival time with the "
+        "airline."
+    ),
+    "connection_adjusted_for_missing_timezone_offset": (
+        "A connection time was adjusted because time zones were missing. "
+        "Confirm connection times with the airline."
+    ),
+    "suspected_prompt_injection_redacted": (
+        "Suspicious instructions in provider text were removed. Check the "
+        "remaining details with the provider."
+    ),
+}
+
+
+def public_inventory_note(note: str) -> str:
+    if note in _PUBLIC_NOTES:
+        return _PUBLIC_NOTES[note]
+    if note.startswith("gateway:"):
+        parts = note.split(":")
+        if len(parts) >= 4:
+            domain, provider, result = parts[1:4]
+            if result.startswith("ok"):
+                return (
+                    f"{domain.capitalize()} search from {provider}: "
+                    f"{result.replace('ok', 'returned', 1)}."
+                )
+            reason = ": ".join(parts[4:]).replace("_", " ") or result.replace("_", " ")
+            return (
+                f"{domain.capitalize()} search from {provider} was unavailable ({reason}). "
+                "Sample prices are used only if no usable live result remains."
+            )
+    if note.startswith("amenities:"):
+        return "Amenities reported by the provider: " + note.split(":", 1)[1]
+    if note.startswith("location:"):
+        return "Location reported by the provider: " + note.split(":", 1)[1]
+    if note.startswith("source_currency_differs_from_request:"):
+        return (
+            "The provider returned a different currency: "
+            + note.split(":", 1)[1]
+            + ". The source currency is retained."
+        )
+    return note.replace("_", " ")
+
+
 def _summary_quote(
     domain: str, quote: FlightQuote | HotelQuote, *, selected: bool, scope: object
 ) -> InventoryQuoteSummary:
     evidence = quote.evidence
-    limitations = list(evidence.notes)
+    limitations = [public_inventory_note(note) for note in evidence.notes]
     source_url = _safe_public_url(evidence.source_url)
     deep_link_url = _safe_public_url(evidence.deep_link_url)
     if evidence.source_url is not None and source_url is None:
@@ -348,6 +409,22 @@ def _summary_quote(
             "Sample hotel packaging is a nightly fixture estimate; verify room "
             "availability and taxes before booking."
         )
+    if isinstance(quote, HotelQuote):
+        if quote.rate_plan:
+            limitations.append("Booking offer: " + quote.rate_plan + ".")
+        limitations.append(
+            "Cancellation: "
+            + (quote.cancellation_summary or "terms not supplied; check before booking")
+            + "."
+        )
+    elif quote.baggage_summary:
+        limitations.append(
+            "Baggage reported by the provider: "
+            + quote.baggage_summary.replace("personal=", "personal items: ")
+            .replace("cabin=", "cabin bags: ")
+            .replace("checked=", "checked bags: ")
+            + "."
+        )
     return InventoryQuoteSummary(
         domain=domain,
         quote_id=quote.id,
@@ -355,6 +432,7 @@ def _summary_quote(
         provider_quote_id=evidence.provider_quote_id,
         property_name=quote.name if isinstance(quote, HotelQuote) else None,
         room_name=quote.room_name if isinstance(quote, HotelQuote) else None,
+        flight_segments=quote.segments if isinstance(quote, FlightQuote) else [],
         source_url=source_url,
         deep_link_url=deep_link_url,
         attribution=evidence.attribution,
@@ -749,7 +827,10 @@ def _select_live_hotel_candidate(
             GatewayDiagnostic(
                 code="room_capacity_unverified",
                 domain="hotel",
-                message="The live stay search covers one room. Its capacity for this group is not established; the budget uses a sample stay instead.",
+                message=(
+                    "The live stay search covers one room. Its capacity for this group is"
+                    " not established; the budget uses a sample stay instead."
+                ),
             )
         ]
     eligible: list[tuple[tuple[int, int, int, str], HotelQuote]] = []
@@ -796,7 +877,10 @@ def _select_live_hotel_candidate(
             GatewayDiagnostic(
                 code="no_matching_stay",
                 domain="hotel",
-                message="No live stay has confirmed stars and location matching your comfort level and planned area; the budget uses a sample stay instead.",
+                message=(
+                    "No live stay has confirmed stars and location matching your comfort "
+                    "level and planned area; the budget uses a sample stay instead."
+                ),
             )
         )
         return None, diags
@@ -899,10 +983,12 @@ def estimate_costed_trip_with_live_gateway(
             )
     else:
         flight_assumptions.append(
-            f"Selected live {flight_winner.evidence.provider_id} cash flight "
-            f"({flight_winner.evidence.completeness})."
+            f"Using a saved flight price from {flight_winner.evidence.provider_id}. "
+            "Check taxes, bags and availability before booking."
         )
-        flight_assumptions.extend(flight_winner.evidence.notes)
+        flight_assumptions.extend(
+            public_inventory_note(note) for note in flight_winner.evidence.notes
+        )
 
     hotel_winner, hotel_diags = _select_live_hotel_candidate(
         bundle.hotels, spec, kb, home_ccy, itinerary=itinerary
@@ -915,15 +1001,17 @@ def estimate_costed_trip_with_live_gateway(
         hotel_winner, hotel_assumptions = _select_hotel_winner(sample_hotels, itinerary, kb, city)
     else:
         hotel_assumptions.append(
-            f"Selected live {hotel_winner.evidence.provider_id} hotel "
-            f"({hotel_winner.evidence.completeness})."
+            f"Using a saved hotel price from {hotel_winner.evidence.provider_id}. "
+            "Check taxes, fees and availability before booking."
         )
         hotel_assumptions.append(
             f"Picked {hotel_winner.name}: {hotel_winner.star_rating} stars, matching the planned "
             "area (provider area, map cell, or within 3 km of the area's known stops); "
             "lowest price among matching stays with equivalent evidence."
         )
-        hotel_assumptions.extend(hotel_winner.evidence.notes)
+        hotel_assumptions.extend(
+            public_inventory_note(note) for note in hotel_winner.evidence.notes
+        )
 
     lines: list[SpendLineItem] = []
     flight_line: SpendLineItem | None = None
@@ -963,7 +1051,7 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(flight_line)
         if flight_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"flight:{flight_winner.evidence.provider_id}:{flight_winner.id}:needs_verification"
+                f"The flight price from {flight_winner.evidence.provider_id} needs checking before booking."
             )
 
     hotel_line: SpendLineItem | None = None
@@ -1001,7 +1089,7 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(hotel_line)
         if hotel_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"hotel:{hotel_winner.evidence.provider_id}:{hotel_winner.id}:needs_verification"
+                f"The hotel price from {hotel_winner.evidence.provider_id} needs checking before booking."
             )
 
     for award in bundle.awards:
@@ -1119,8 +1207,13 @@ def estimate_costed_trip_with_live_gateway(
         alternatives=[*alt_flights[:10], *alt_hotels[:10]],
         diagnostics=diagnostics,
         limitations=[
-            "External quotes carry verify_required state; verify live totals, baggage, and award "
-            "space with the issuer/merchant before booking or transferring points."
+            (
+                "Check final prices, taxes, baggage and availability with the "
+                "provider before booking. No booking has been made."
+            ),
+            *[public_inventory_note(note) for note in status_notes],
+            *[diag.message for diag in diagnostics],
+            *[note for note in hotel_assumptions if note.startswith("Picked ")],
         ],
         reference_only_awards=len(bundle.awards) == 0,
     )

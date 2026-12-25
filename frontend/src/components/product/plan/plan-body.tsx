@@ -146,7 +146,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
       )}
 
       <AssumptionsFooter
-        assumptions={report.assumptions ?? []}
+        assumptions={(report.assumptions ?? []).filter((note) => !report.travel_inventory || !note.startsWith("gateway:"))}
         disclaimers={report.caveats}
         footer={report.footer}
       />

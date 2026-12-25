@@ -225,3 +225,13 @@ describe("contract: itinerary rendering evidence", () => {
   });
 });
 
+
+it("keeps every retained flight leg through response parsing", () => {
+  const report = fixtureHandlers.happyReport();
+  const flight = report.travel_inventory?.flight;
+  if (!flight) throw new Error("missing fixture flight");
+  const segment = { origin: "DEL", destination: "SIN", departure_at: "2027-03-17T09:20:00Z", arrival_at: "2027-03-17T17:45:00Z", marketing_airline: "Synthetic Airlines", operating_airline: null, flight_number: "TEST123", cabin: "economy", duration_min: 355 };
+  flight.flight_segments = [segment];
+  const parsed = planJobStatusSchema.parse(wrapReport(report));
+  expect(parsed.report?.travel_inventory?.flight).toHaveProperty("flight_segments", [segment]);
+});

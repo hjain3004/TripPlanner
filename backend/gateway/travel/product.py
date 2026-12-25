@@ -15,6 +15,7 @@ from gateway.travel.contracts import (
     FlightPriceObservation,
     FlightQuote,
     FlightSearchRequest,
+    FlightSegment,
     HotelQuote,
     HotelSearchRequest,
     Status,
@@ -52,6 +53,7 @@ class InventoryQuoteSummary(BaseModel):
     provider_quote_id: str | None = None
     property_name: str | None = None
     room_name: str | None = None
+    flight_segments: list[FlightSegment] = Field(default_factory=list)
     status: str
     needs_verification: bool
     source_url: str | None = None

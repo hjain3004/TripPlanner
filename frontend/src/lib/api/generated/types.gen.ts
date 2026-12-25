@@ -2479,6 +2479,48 @@ export type FlightPriceObservation = {
 };
 
 /**
+ * FlightSegment
+ */
+export type FlightSegment = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Departure At
+     */
+    departure_at: string;
+    /**
+     * Arrival At
+     */
+    arrival_at: string;
+    /**
+     * Marketing Airline
+     */
+    marketing_airline: string;
+    /**
+     * Operating Airline
+     */
+    operating_airline?: string | null;
+    /**
+     * Flight Number
+     */
+    flight_number: string;
+    /**
+     * Cabin
+     */
+    cabin: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+};
+
+/**
  * FlightSelectionAction
  *
  * Select an admitted flight quote or record a separately scoped planning total.
@@ -3436,6 +3478,10 @@ export type InventoryQuoteSummary = {
      * Room Name
      */
     room_name?: string | null;
+    /**
+     * Flight Segments
+     */
+    flight_segments?: Array<FlightSegment>;
     /**
      * Status
      */

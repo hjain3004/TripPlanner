@@ -9492,6 +9492,70 @@
         ],
         "title": "FlightPriceObservation"
       },
+      "FlightSegment": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
+          "marketing_airline": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Marketing Airline"
+          },
+          "operating_airline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Airline"
+          },
+          "flight_number": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Flight Number"
+          },
+          "cabin": {
+            "type": "string",
+            "title": "Cabin"
+          },
+          "duration_min": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "departure_at",
+          "arrival_at",
+          "marketing_airline",
+          "flight_number",
+          "cabin",
+          "duration_min"
+        ],
+        "title": "FlightSegment"
+      },
       "FlightSelectionAction": {
         "properties": {
           "kind": {
@@ -11203,6 +11267,13 @@
               }
             ],
             "title": "Room Name"
+          },
+          "flight_segments": {
+            "items": {
+              "$ref": "#/components/schemas/FlightSegment"
+            },
+            "type": "array",
+            "title": "Flight Segments"
           },
           "status": {
             "type": "string",

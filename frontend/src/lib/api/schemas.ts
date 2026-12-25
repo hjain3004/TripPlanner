@@ -50,6 +50,11 @@ const inventoryQuoteSchema = z.object({
   provider_quote_id: z.string().optional().nullable(),
   property_name: z.string().optional().nullable(),
   room_name: z.string().optional().nullable(),
+  flight_segments: z.array(z.object({
+    origin: z.string(), destination: z.string(), departure_at: z.string(), arrival_at: z.string(),
+    marketing_airline: z.string(), operating_airline: z.string().optional().nullable(),
+    flight_number: z.string(), cabin: z.string(), duration_min: z.number().int().positive(),
+  })).optional(),
   status: z.enum(["live", "cached", "estimated", "stale", "verify_required"]),
   needs_verification: z.boolean(),
   source_url: z.string().url().optional().nullable(),

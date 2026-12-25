@@ -200,6 +200,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
         provider_id: "sample_travel_adapter",
         provider_quote_id: "sample-flight-001",
         property_name: null,
+        flight_segments: [],
         room_name: null,
         status: "estimated",
         needs_verification: true,

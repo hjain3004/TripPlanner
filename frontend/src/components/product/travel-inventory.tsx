@@ -16,14 +16,19 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
   return (
     <article className="space-y-2.5 rounded-lg border border-border bg-surface p-5" data-testid={`inventory-${quote.domain}`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[17px] font-semibold text-text">{label}</h3>
+        <h3 className="text-[17px] font-semibold text-text">{quote.property_name ?? label}</h3>
         <TrustChip variant={trust} label={old ? "Old price · check again" : "Check before booking"} />
       </div>
+      {(quote.flight_segments ?? []).map((segment, index) => (
+        <p key={`${segment.flight_number}-${index}`} className="text-[14px] text-text-muted">
+          {segment.marketing_airline} {segment.flight_number}: {segment.origin} to {segment.destination}, {segment.departure_at.slice(0, 16).replace("T", " ")} to {segment.arrival_at.slice(0, 16).replace("T", " ")} (airport local times)
+        </p>
+      ))}
       <p className="text-[15px] text-text-muted">{quote.attribution ?? quote.provider_id}</p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <span>Source: <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} /></span>
         {quote.converted_amount_minor != null && <span>Computed line: <MoneyText minor={quote.converted_amount_minor} /></span>}
-        <span>Scope: {quote.price_scope.basis.replaceAll("_", " ")}</span>
+        <span>{quote.price_scope.basis === "party_total" ? "Total for the searched trip" : quote.price_scope.basis.startsWith("sample_") ? "Sample estimate" : "Price scope not confirmed"}</span>
       </div>
       {old && <p role="status" className="text-[14px] text-text-muted">This saved price has expired. It remains in your estimate and has not been refreshed.</p>}
       <p className="text-[14px] text-text-muted">Retrieved {new Date(quote.retrieved_at).toLocaleString()}.</p>
@@ -42,7 +47,7 @@ export function TravelInventory({ inventory }: { inventory: TravelInventorySumma
     <section aria-label="Travel inventory evidence" className="space-y-5" data-testid="travel-inventory">
       <div>
         <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Travel inventory evidence</h2>
-        <p className="mt-2 max-w-[70ch] text-[16px] text-text-muted">These bounded quotes inform the plan; verify price, fees, and availability before booking.</p>
+        <p className="mt-2 max-w-[70ch] text-[16px] text-text-muted">These saved prices are estimates. Check price, fees and availability before booking.</p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">{quotes}</div>
       {inventory.limitations?.map((limitation) => <p key={limitation} className="text-[14px] text-text-muted">{limitation}</p>)}

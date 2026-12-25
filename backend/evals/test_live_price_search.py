@@ -296,3 +296,21 @@ def test_retry_needs_a_separate_call_reservation() -> None:
         )
     assert sends == ["sent"]
     assert exc.value.code == "budget_exhausted"
+
+
+def test_inventory_warnings_are_readable_without_losing_cautions() -> None:
+    from agents.gateway_estimator import _summary_quote
+    from gateway.travel.product import QuotePriceScope
+
+    quote = _hotel_quote(identifier="synthetic-stay", stars=3, lat=1.28, lon=103.85, price=100)
+    quote.evidence.notes = ["taxes_and_resort_fees_scope_unconfirmed_check_advertiser"]
+    summary = _summary_quote(
+        "hotel",
+        quote,
+        selected=True,
+        scope=QuotePriceScope(basis="party_total", scope_verified=True, travelers=1),
+    )
+    assert (
+        "Taxes and resort fees may cost extra. Check with the booking site before you pay."
+        in summary.limitations
+    )
