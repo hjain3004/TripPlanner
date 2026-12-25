@@ -111,3 +111,63 @@ def test_retained_job_ownership_and_missing_are_indistinguishable(monkeypatch) -
         failures.append((exc.value.status_code, exc.value.detail))
     assert failures[0] == failures[1]
     assert failures[0][1]["code"] == "RETAINED_PRICES_UNAVAILABLE"
+
+
+def test_live_gateway_uses_injected_fetch_clock(monkeypatch) -> None:
+    from datetime import UTC, date, datetime
+
+    import agents.gateway_estimator as estimator
+    from core.db import load_kb
+    from evals.test_recompute_endpoint import _fixture_itinerary, _fixture_spec
+    from gateway.travel.live_orchestrator import GatewayFetchBundle
+
+    instant = datetime(2026, 12, 25, 12, 34, 56, tzinfo=UTC)
+    observed = []
+
+    def fetch(**kwargs):
+        observed.append(kwargs["now"]())
+        return GatewayFetchBundle()
+
+    monkeypatch.setattr(estimator, "fetch_gateway_inventory_sync", fetch)
+    estimator.estimate_costed_trip_with_live_gateway(
+        _fixture_spec(),
+        _fixture_itinerary(),
+        load_kb(),
+        booking_date=date(2026, 8, 1),
+        plan_id="offline-clock",
+        now=lambda: instant,
+    )
+    assert observed == [instant]
+
+
+def test_expired_summary_keeps_price_and_source() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from gateway.travel.product import (
+        InventoryQuoteSummary,
+        QuotePriceScope,
+        TravelInventorySummary,
+        refresh_inventory_freshness,
+    )
+
+    instant = datetime(2026, 12, 25, 12, tzinfo=UTC)
+    quote = InventoryQuoteSummary(
+        domain="flight",
+        quote_id="synthetic",
+        provider_id="kiwi",
+        status="live",
+        needs_verification=True,
+        retrieved_at=instant,
+        expires_at=instant + timedelta(minutes=15),
+        completeness="taxes_uncertain",
+        source_amount_minor=123456,
+        source_currency="INR",
+        source_url="https://www.kiwi.com",
+        price_scope=QuotePriceScope(basis="party_total", scope_verified=True, travelers=1),
+    )
+    inventory = TravelInventorySummary(flight=quote)
+    aged = refresh_inventory_freshness(inventory, now=instant + timedelta(minutes=15))
+    assert aged.flight.status == "stale"
+    assert aged.flight.source_amount_minor == quote.source_amount_minor
+    assert aged.flight.source_url == quote.source_url
+    assert inventory.flight.status == "live"

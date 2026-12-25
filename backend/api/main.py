@@ -367,6 +367,9 @@ def _start_plan(
     thread.start()
 
 
+from gateway.travel.product import refresh_inventory_freshness
+
+
 @app.get("/plan/{job_id}", response_model=PlanJobStatus)
 def get_job_status(
     job_id: str, request: Request, store: Annotated[AccountStore, Depends(get_store)]
@@ -378,7 +381,20 @@ def get_job_status(
         user = optional_user(request, store)
         if user is None or user.id != state.owner_id:
             raise HTTPException(status_code=404, detail="Job not found")
-    return state.to_status(job_id)
+    result = state.to_status(job_id)
+    if result.report is not None and result.report.travel_inventory is not None:
+        result = result.model_copy(
+            update={
+                "report": result.report.model_copy(
+                    update={
+                        "travel_inventory": refresh_inventory_freshness(
+                            result.report.travel_inventory
+                        )
+                    }
+                )
+            }
+        )
+    return result
 
 
 def _retained_report(

@@ -24,6 +24,7 @@ not yet have a product reason to become the request-time default).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
@@ -78,6 +79,7 @@ from gateway.travel.product import (
     QuotePriceScope,
     TravelInventorySnapshot,
     TravelInventorySummary,
+    refresh_inventory_freshness,
 )
 from gateway.travel.registry import get_default_travel_registry
 
@@ -753,10 +755,11 @@ def estimate_costed_trip_with_live_gateway(
     plan_id: str,
     provider_factories: GatewayProviderFactories | None = None,
     budget_db_path: Path | str | None = None,
+    now: Callable[[], datetime] | None = None,
 ) -> LiveGatewayEstimate:
     """Resolve cash/award travel evidence via enabled MCPs with SampleAdapter fallback."""
     home_ccy = home_currency(spec)
-    now = datetime.combine(booking_date, datetime.min.time(), tzinfo=UTC)
+    clock = now or (lambda: datetime.now(UTC))
     city = destination_city(spec)
     cabin = preferred_cabin(spec.style)
 
@@ -795,7 +798,7 @@ def estimate_costed_trip_with_live_gateway(
         country=spec.home_country,
         booking_date=booking_date,
         plan_id=plan_id,
-        now=lambda: now,
+        now=clock,
         factories=provider_factories,
         budget_db_path=budget_db_path,
     )
@@ -804,7 +807,7 @@ def estimate_costed_trip_with_live_gateway(
     status_notes = [entry.as_assumption_string() for entry in bundle.statuses]
     provenance_flags: list[str] = []
 
-    sample_adapter = SampleAdapter(kb, now=lambda: now)
+    sample_adapter = SampleAdapter(kb, now=clock)
     sample_flights = run_coro_sync(sample_adapter.search_flights(flight_request))
     sample_flight_cabin_fallback = False
     if not sample_flights and cabin != "economy":
@@ -815,9 +818,7 @@ def estimate_costed_trip_with_live_gateway(
             sample_flight_cabin_fallback = True
     sample_hotels = run_coro_sync(sample_adapter.search_hotels(hotel_request))
 
-    flight_winner, flight_diags = _select_live_flight_candidate(
-        bundle.flights, spec, kb, home_ccy
-    )
+    flight_winner, flight_diags = _select_live_flight_candidate(bundle.flights, spec, kb, home_ccy)
     diagnostics.extend(flight_diags)
     flight_assumptions: list[str] = []
     if flight_winner is None:
@@ -934,7 +935,9 @@ def estimate_costed_trip_with_live_gateway(
 
     for award in bundle.awards:
         if award.evidence.needs_verification:
-            provenance_flags.append(f"award:{award.evidence.provider_id}:{award.id}:needs_verification")
+            provenance_flags.append(
+                f"award:{award.evidence.provider_id}:{award.id}:needs_verification"
+            )
 
     poi_line_items, poi_assumptions = poi_lines(spec, itinerary, kb)
     per_diem_line_items, per_diem_assumptions = per_diem_lines(spec, kb)
@@ -1049,7 +1052,7 @@ def estimate_costed_trip_with_live_gateway(
 
     return LiveGatewayEstimate(
         estimate=estimate,
-        inventory_summary=summary,
+        inventory_summary=refresh_inventory_freshness(summary, now=clock()),
         award_quotes=bundle.awards,
         provenance_flags=sorted(set(provenance_flags)),
         flight_line=flight_line,
@@ -1079,9 +1082,7 @@ def reprice_live_estimate_for_itinerary(
     per_diem_line_items, per_diem_assumptions = per_diem_lines(spec, kb)
     lines.extend([*poi_line_items, *per_diem_line_items])
 
-    status_notes = [
-        a for a in previous.estimate.assumptions if a.startswith("gateway:")
-    ]
+    status_notes = [a for a in previous.estimate.assumptions if a.startswith("gateway:")]
     estimate = EstimatorResult(
         costed_trip=CostedTrip(
             id=previous.estimate.costed_trip.id,

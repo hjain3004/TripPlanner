@@ -6,8 +6,8 @@ summary is additive to the Kernel report and contains no SDK payloads.
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Literal
+from datetime import UTC, datetime
+from typing import Literal, cast
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -89,6 +89,34 @@ class TravelInventorySummary(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     reference_only_awards: bool = True
     inventory_revision: int = Field(default=1, ge=1)
+
+
+def refresh_inventory_freshness(
+    inventory: TravelInventorySummary,
+    *,
+    now: datetime | None = None,
+) -> TravelInventorySummary:
+    """Age copies of retained evidence; never refresh, change amounts or drop sources."""
+    instant = now or datetime.now(UTC)
+
+    def age(quote: InventoryQuoteSummary | None) -> InventoryQuoteSummary | None:
+        if quote is None:
+            return None
+        status = compute_status(
+            source_status=cast(Status, quote.status),
+            retrieved_at=quote.retrieved_at,
+            expires_at=quote.expires_at,
+            now=instant,
+        )
+        return quote.model_copy(update={"status": status})
+
+    return inventory.model_copy(
+        update={
+            "flight": age(inventory.flight),
+            "hotel": age(inventory.hotel),
+            "alternatives": [age(quote) for quote in inventory.alternatives],
+        }
+    )
 
 
 class TravelInventorySnapshot(BaseModel):

@@ -15,6 +15,7 @@ from core.db import KnowledgeBase
 from core.itinerary.compose import build_final_schedule
 from core.itinerary.edits import apply_edit
 from core.trip_models import DraftItinerary, ItineraryEdit, TripSpec
+from gateway.travel.product import refresh_inventory_freshness
 
 
 def _estimate_with_retained_prices(
@@ -50,7 +51,11 @@ def _estimate_with_retained_prices(
 
 def _retain_evidence(report: FinalReport, retained: FinalReport | None) -> FinalReport:
     if retained is not None:
-        report.travel_inventory = retained.travel_inventory
+        report.travel_inventory = (
+            refresh_inventory_freshness(retained.travel_inventory)
+            if retained.travel_inventory is not None
+            else None
+        )
         report.hotel_selection = retained.hotel_selection
         report.flight_selection = retained.flight_selection
         report.weather_context = retained.weather_context

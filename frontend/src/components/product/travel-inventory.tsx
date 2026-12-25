@@ -1,14 +1,23 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { InventoryQuoteSummary, TravelInventorySummary } from "@/lib/api";
 import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
 
 function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }) {
-  const trust = quote.needs_verification || quote.status === "stale" || quote.status === "verify_required" ? "needs-verification" : quote.status === "live" ? "verified" : "warning";
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const old = quote.status === "stale" || (["live", "cached"].includes(quote.status) && quote.expires_at != null && now >= Date.parse(quote.expires_at));
+  const trust = quote.needs_verification || old || quote.status === "verify_required" ? "needs-verification" : quote.status === "live" ? "verified" : "warning";
   return (
     <article className="space-y-2.5 rounded-lg border border-border bg-surface p-5" data-testid={`inventory-${quote.domain}`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-[17px] font-semibold text-text">{label}</h3>
-        <TrustChip variant={trust} label={quote.status.replaceAll("_", " ")} />
+        <TrustChip variant={trust} label={old ? "Old price · check again" : "Check before booking"} />
       </div>
       <p className="text-[15px] text-text-muted">{quote.attribution ?? quote.provider_id}</p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
@@ -16,6 +25,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
         {quote.converted_amount_minor != null && <span>Computed line: <MoneyText minor={quote.converted_amount_minor} /></span>}
         <span>Scope: {quote.price_scope.basis.replaceAll("_", " ")}</span>
       </div>
+      {old && <p role="status" className="text-[14px] text-text-muted">This saved price has expired. It remains in your estimate and has not been refreshed.</p>}
       <p className="text-[14px] text-text-muted">Retrieved {new Date(quote.retrieved_at).toLocaleString()}.</p>
       {(quote.limitations ?? []).map((limitation) => <p key={limitation} className="text-[14px] text-text-muted">{limitation}</p>)}
       {quote.deep_link_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={quote.deep_link_url} target="_blank" rel="noopener noreferrer">View provider details</a>}
