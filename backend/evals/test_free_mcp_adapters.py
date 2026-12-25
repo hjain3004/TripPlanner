@@ -587,7 +587,7 @@ def test_budget_circuit_breaker_retry_and_secret_redaction(tmp_path: Path) -> No
     assert open_exc.value.code == "provider_unavailable"
     assert rl_transport.attempts == 3
 
-    # Transient timeout gets at most 1 retry; budget exhaustion triggers on call #2.
+    # A transient timeout cannot retry when the one-call allowance is consumed.
     to_transport = _RateLimitedThenTransient("timeout")
     tight_budget = McpCallBudget(tmp_path / "tight.sqlite", provider_id="trivago", calls_per_plan=1)
     triv_ad = TrivagoAdapter(
@@ -608,8 +608,8 @@ def test_budget_circuit_breaker_retry_and_secret_redaction(tmp_path: Path) -> No
     )
     with pytest.raises(TravelGatewayError) as to_exc:
         asyncio.run(triv_ad.search_hotels(req_h))
-    assert to_exc.value.code == "timeout"
-    assert to_transport.attempts == 2  # initial attempt + 1 bounded retry
+    assert to_exc.value.code == "budget_exhausted"
+    assert to_transport.attempts == 1  # initial attempt + 1 bounded retry
 
     with pytest.raises(TravelGatewayError) as b_exc:
         asyncio.run(triv_ad.search_hotels(req_h))

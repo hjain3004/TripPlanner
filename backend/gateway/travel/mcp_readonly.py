@@ -621,6 +621,10 @@ async def call_with_guard_and_retry(
         except TravelGatewayError as exc:
             if exc.code not in RETRYABLE_ERROR_CODES:
                 raise
+            if not budget.reserve_call(plan_id):
+                raise TravelGatewayError(
+                    "budget_exhausted", f"{provider_id} has no call budget left for a retry"
+                ) from exc
             res = await action()
     except Exception:
         circuit_breaker.record_failure()

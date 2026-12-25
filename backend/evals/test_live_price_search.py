@@ -263,3 +263,36 @@ def test_kiwi_group_total_is_not_assumed_verified() -> None:
     winner, diagnostics = _select_live_flight_candidate([quote], _fixture_spec(), load_kb(), "INR")
     assert winner is None
     assert diagnostics[0].code == "group_price_unverified"
+
+
+def test_retry_needs_a_separate_call_reservation() -> None:
+    import asyncio
+
+    import pytest
+
+    from gateway.travel.errors import TravelGatewayError
+    from gateway.travel.mcp_readonly import (
+        McpCallBudget,
+        McpCircuitBreaker,
+        call_with_guard_and_retry,
+    )
+
+    sends = []
+
+    async def action():
+        sends.append("sent")
+        raise TravelGatewayError("timeout", "synthetic timeout")
+
+    with pytest.raises(TravelGatewayError) as exc:
+        asyncio.run(
+            call_with_guard_and_retry(
+                provider_id="kiwi",
+                live_enabled=True,
+                circuit_breaker=McpCircuitBreaker(),
+                budget=McpCallBudget(provider_id="kiwi", calls_per_plan=1),
+                plan_id="one-send",
+                action=action,
+            )
+        )
+    assert sends == ["sent"]
+    assert exc.value.code == "budget_exhausted"
