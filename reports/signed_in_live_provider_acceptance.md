@@ -1,0 +1,30 @@
+# Signed-in travel provider acceptance
+
+**Status: offline integration in progress; live acceptance pending.** No new provider, model or credential requests have been made for this work. Persistent live-provider configuration remains disabled. Historical responses are not current prices or independent checkout verification.
+
+## Application path
+
+Authenticated confirmation constructs inventory requests from the confirmed brief and runs the existing inventory and deterministic costing paths. Explicitly enabled Kiwi and Trivago adapters can supply eligible evidence; sample inventory remains the fallback. Kiwi party scope requires the response to establish the matching one-adult party. Trivago pricing is limited to one adult and one room. Uncertain taxes and other provider limitations remain visible. Dates, occupancy, currency and other request scope are checked. Critic loops and edits reuse admitted inventory rather than silently searching again.
+
+An explicit rental preference can invoke a caller-injected OpenBnB adapter. Synthetic offline listings with incomplete stay pricing appear as discovery-only results with a provenance label and a warning that the budget does not include them. No nightly amount is promoted to a stay total. An injected OpenBnB result with an otherwise complete price is still an alternative, not a budgeted hotel: payment-channel/hosted-contract acceptance is not established. The rental request must match the confirmed stay; the adapter cannot filter for the selected neighborhood.
+
+OpenBnB is not automatically constructed for production. Its previously reviewed stdio scraper retains its separate human activation guard. The hosted service identifies Altmatter LLC as its operator, advertises OAuth and a separate hosted MCP at `https://mcp.openbnb.ai/mcp`, and names `airbnb_search` and `airbnb_listing`; it advertises charges of $0.02 per search or detail call. The hosted wire schema, account entitlement, provenance and applicable upstream permissions have **not** been established, and must not be inferred from the distinct open-source stdio implementation. No hosted initialization, discovery, OAuth or tool request has been made. A human decision on the stated source restriction and bounded provider access is still required.
+
+## Evidence by provider
+
+| Provider | Prior evidence | This task | Limits and current health |
+| --- | --- | --- | --- |
+| Kiwi | Retained real response, 2026-12-25 23:07:34 UTC, DEL–SIN return 17–21 March 2027, one adult. | Offline replay through signed-in API, with original capture timestamp. | INR 31,879; stale; additional charges and availability need verification. Current health not checked. |
+| Trivago | Retained real response, 2026-12-25 23:07:34 UTC, Singapore, same dates, one adult and one room. | Offline replay through signed-in API, with original capture timestamp. The scripted itinerary selected Travelodge Harbourfront Singapore, INR 34,827, rather than the prior report's Hotel NuVe Urbane selection. | Stale; prices and conditions require checking. Current health not checked. |
+| OpenBnB | No accepted live application result. | Synthetic fixture through the confirmed application path as discovery only. | Hosted contract and access pending; no live result or current-health claim. |
+| Open-Meteo | Prior sanitized forecast capture; see `reports/g4_open_meteo_weather_context.md`. | Existing confirmed-planning weather service retained. | Current health not checked. Beyond-horizon climate context is not a forecast. |
+| Seats.aero | Prior cached award capture, 2026-11-27; see `reports/free_mcp_travel_adapters.md`. | Existing quick-planner cached-award implementation retained. | Not freshly checked; anonymous horizon is at most 60 days and cached inventory is not guaranteed availability. Confirmed-brief inventory does not yet surface these cached awards. |
+| Gondola | Prior hotel/rates and flight observations, 2026-11-05/06; see `reports/gondola_planning_integration.md`. | Existing explicit opt-in confirmed-planning integration retained. | Current authentication and health not checked. Incomplete flight observations are not bookable quotes. |
+
+## Offline demonstration
+
+A real loopback API process with a scripted model and fixture transports replayed the retained Kiwi and Trivago responses. A task-local user completed the interview and confirmed, saved the report, stopped the actual backend process, started a new backend against the same SQLite data, and reopened the saved revision. An activity edit preserved both source amounts; a second user received 404. Selection used the historical capture time, while the returned job correctly marked the expired flight stale. This is a **historical replay**, not a new provider request. The private scratch data and replay script are under `/private/tmp`; neither the response bodies nor credentials are committed.
+
+Focused backend regressions passed (152 before the final scope-guard regression; the focused new-file run passed 9). Changed-module strict mypy and Ruff passed before the final scope guard. Contract export/client regeneration was byte-stable and in sync. Frontend TypeScript, ESLint (15 existing warnings), token lint, Vitest (243 tests) and production build passed. A 1440×900 headless-browser inspection of the real local API and saved revision confirmed the stale labels and source amounts; external browser requests were blocked. Screenshots are in `/private/tmp/tripwise-signed-in-trips.png` and `/private/tmp/tripwise-signed-in-detail.png`. Final full gate and fresh bounded provider acceptance remain pending.
+
+No bookings, payments, transfers, provider credential access, live activation, deployment, push or merge occurred.

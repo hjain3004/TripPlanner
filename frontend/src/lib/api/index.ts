@@ -237,6 +237,7 @@ export type {
   SpendLineItem,
   TransferAdvice,
   InventoryQuoteSummary,
+  RentalDiscovery,
   TravelInventorySummary,
   TransferPlan,
   TransferStep,

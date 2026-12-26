@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Literal, cast
+from typing import Any, Literal, Protocol, cast
 from urllib.parse import urlsplit
 
 from gateway.travel.contracts import (
@@ -15,9 +15,19 @@ from gateway.travel.contracts import (
     HotelQuote,
     HotelSearchRequest,
 )
-from gateway.travel.product import GatewayDiagnostic, QuotePriceScope, TravelInventorySnapshot
+from gateway.travel.freshness import compute_status
+from gateway.travel.product import (
+    GatewayDiagnostic,
+    QuotePriceScope,
+    RentalDiscovery,
+    TravelInventorySnapshot,
+)
 from gateway.travel.protocol import Domain, TravelProviderAdapter
 from gateway.travel.registry import TravelProviderRegistry
+
+
+class _RentalSearchAdapter(Protocol):
+    async def search_rental_stays(self, request: HotelSearchRequest) -> Any: ...
 
 
 def _safe_link(value: str | None) -> str | None:
@@ -68,14 +78,27 @@ class TravelInventoryService:
         hotel: HotelSearchRequest,
         *,
         domains: set[str] | None = None,
+        rental: HotelSearchRequest | None = None,
     ) -> TravelInventorySnapshot:
         requested = {"flight", "hotel"} if domains is None else set(domains)
         if not requested <= {"flight", "hotel"}:
             raise ValueError("unsupported inventory domain")
+        if rental is not None and (
+            rental.city != hotel.city
+            or rental.check_in != hotel.check_in
+            or rental.check_out != hotel.check_out
+            or rental.travelers != hotel.travelers
+            or rental.rooms != hotel.rooms
+            or rental.currency != hotel.currency
+            or rental.property_kinds != {"vacation_rental"}
+            or rental.area_ids
+        ):
+            raise ValueError("rental request must match the confirmed stay scope")
         retrieved = self.now()
         flights: list[FlightQuote] = []
         flight_observations: list[FlightPriceObservation] = []
         hotels: list[HotelQuote] = []
+        rentals: list[RentalDiscovery] = []
         diagnostics: list[GatewayDiagnostic] = []
         scopes: dict[str, QuotePriceScope] = {}
         hotel_scopes: dict[str, QuotePriceScope] = {}
@@ -136,12 +159,23 @@ class TravelInventoryService:
                 )
                 scopes[quote.id] = QuotePriceScope(
                     basis=flight_basis,
-                    scope_verified=provider_id.startswith("sample_"),
+                    scope_verified=(
+                        provider_id.startswith("sample_")
+                        or (
+                            provider_id == "kiwi"
+                            and flight.travelers.adults == 1
+                            and flight.travelers.children == 0
+                            and flight.travelers.infants == 0
+                            and flight.return_date is not None
+                            and quote.trip_type == "round_trip"
+                            and "kiwi_response_confirms_passenger_scope" in quote.evidence.notes
+                        )
+                    ),
                     travelers=flight.travelers.adults
                     + flight.travelers.children
                     + flight.travelers.infants,
                 )
-            if flights:
+            if provider_id.startswith("sample_"):
                 break
         for provider_id, adapter in self._eligible("flight_trend") if "flight" in requested else []:
             exact_dates = FlexibleFlightSearchRequest(
@@ -184,6 +218,10 @@ class TravelInventoryService:
                     # Observations stay separate from quotes regardless of currency.
                     flight_observations.append(item)
         for provider_id, adapter in self._eligible("hotel") if "hotel" in requested else []:
+            if provider_id == "openbnb" and (
+                rental is not None or hotel.property_kinds != {"vacation_rental"}
+            ):
+                continue
             try:
                 hotel_candidates = await adapter.search_hotels(hotel)
             except Exception:
@@ -227,11 +265,23 @@ class TravelInventoryService:
                 )
                 hotel_scopes[hotel_quote.id] = QuotePriceScope(
                     basis=hotel_basis,
-                    scope_verified=provider_id.startswith("sample_"),
+                    scope_verified=(
+                        provider_id.startswith("sample_")
+                        or (
+                            provider_id == "trivago"
+                            and hotel.rooms == 1
+                            and hotel.travelers.adults == 1
+                            and hotel.travelers.children == 0
+                            and hotel.travelers.infants == 0
+                            and hotel_quote.evidence.completeness != "partial"
+                            and bool(hotel_quote.purchasable_channels)
+                        )
+                    ),
                     rooms=hotel_quote.rooms,
                 )
                 if not provider_id.startswith("sample_") and (
-                    hotel_quote.evidence.completeness != "complete"
+                    (provider_id != "trivago" and hotel_quote.evidence.completeness != "complete")
+                    or hotel_quote.evidence.completeness == "partial"
                     or not hotel_quote.purchasable_channels
                 ):
                     hotel_scopes[hotel_quote.id] = QuotePriceScope(
@@ -243,8 +293,78 @@ class TravelInventoryService:
                     )
             # Incomplete provider evidence is useful for display, but must not
             # prevent a cost-eligible sample fallback from being searched.
-            if any(hotel_scopes[quote.id].cost_eligible for quote in hotels):
+            if provider_id.startswith("sample_"):
                 break
+        if rental is not None and "hotel" in requested:
+            rental_attempted = False
+            for provider_id, adapter in self._eligible("hotel"):
+                if provider_id != "openbnb":
+                    continue
+                rental_attempted = True
+                try:
+                    outcome = await cast(_RentalSearchAdapter, adapter).search_rental_stays(rental)
+                    for item in outcome.incomplete:
+                        rentals.append(
+                            RentalDiscovery(
+                                listing_id=item.listing_id,
+                                title=item.title,
+                                reason=item.reason,
+                                advertised_nightly_minor=item.advertised_nightly_minor,
+                                currency=item.currency,
+                                source_url=_safe_link(item.url),
+                                check_in=rental.check_in,
+                                check_out=rental.check_out,
+                                travelers=rental.travelers,
+                                retrieved_at=retrieved,
+                                origin=outcome.origin,
+                                limitations=[
+                                    "Discovery only; total, fees and availability "
+                                    "require verification.",
+                                    "The provider did not filter for your planned neighborhood.",
+                                ],
+                            )
+                        )
+                    for quote in outcome.quotes:
+                        if (
+                            quote.evidence.provider_id != "openbnb"
+                            or quote.check_in != rental.check_in
+                            or quote.check_out != rental.check_out
+                            or quote.travelers != rental.travelers
+                        ):
+                            continue
+                        hotels.append(quote)
+                        hotel_scopes[quote.id] = QuotePriceScope(basis="unknown", rooms=quote.rooms)
+                    if not outcome.incomplete and not outcome.quotes:
+                        diagnostics.append(
+                            GatewayDiagnostic(
+                                code="no_results",
+                                domain="hotel",
+                                provider_id="openbnb",
+                                message="No rental listings were returned.",
+                            )
+                        )
+                except Exception:
+                    diagnostics.append(
+                        GatewayDiagnostic(
+                            code="provider_unavailable",
+                            domain="hotel",
+                            provider_id="openbnb",
+                            message="Rental discovery was unavailable; eligible fallback remains.",
+                        )
+                    )
+                break
+            if not rental_attempted:
+                diagnostics.append(
+                    GatewayDiagnostic(
+                        code="provider_unavailable",
+                        domain="hotel",
+                        provider_id="openbnb",
+                        message=(
+                            "Rental discovery is unavailable; "
+                            "live access requires separate approval."
+                        ),
+                    )
+                )
         if hotel.rooms > 1 and hotels:
             diagnostics.append(
                 GatewayDiagnostic(
@@ -258,6 +378,7 @@ class TravelInventoryService:
             hotel_request=hotel,
             flights=flights,
             flight_observations=flight_observations,
+            rental_discoveries=rentals,
             hotels=hotels,
             flight_scopes=scopes,
             hotel_scopes=hotel_scopes,
@@ -284,39 +405,40 @@ class TravelInventoryService:
 
     def revalidate(self, snapshot: TravelInventorySnapshot) -> TravelInventorySnapshot:
         now = self.now()
-        if snapshot.expires_at is not None and now >= snapshot.expires_at:
-            flights = [
-                quote.model_copy(
-                    update={"evidence": quote.evidence.model_copy(update={"status": "stale"})}
+        expired = snapshot.expires_at is not None and now >= snapshot.expires_at
+
+        def age(
+            quote: FlightQuote | HotelQuote | FlightPriceObservation,
+        ) -> FlightQuote | HotelQuote | FlightPriceObservation:
+            evidence = quote.evidence
+            status = (
+                "stale"
+                if expired
+                else compute_status(
+                    source_status=evidence.status,
+                    retrieved_at=evidence.retrieved_at,
+                    expires_at=evidence.expires_at,
+                    now=now,
                 )
-                for quote in snapshot.flights
-            ]
-            hotels = [
-                quote.model_copy(
-                    update={"evidence": quote.evidence.model_copy(update={"status": "stale"})}
-                )
-                for quote in snapshot.hotels
-            ]
-            return snapshot.model_copy(
-                update={
-                    "flights": flights,
-                    "hotels": hotels,
-                    "flight_observations": [
-                        item.model_copy(
-                            update={
-                                "evidence": item.evidence.model_copy(update={"status": "stale"})
-                            }
-                        )
-                        for item in snapshot.flight_observations
-                    ],
-                    "diagnostics": [
-                        *snapshot.diagnostics,
-                        GatewayDiagnostic(
-                            code="stale_inventory",
-                            domain="general",
-                            message="Inventory evidence expired before final assembly.",
-                        ),
-                    ],
-                }
             )
-        return snapshot
+            return quote.model_copy(
+                update={"evidence": evidence.model_copy(update={"status": status})}
+            )
+
+        return snapshot.model_copy(
+            update={
+                "flights": [age(quote) for quote in snapshot.flights],
+                "hotels": [age(quote) for quote in snapshot.hotels],
+                "flight_observations": [age(item) for item in snapshot.flight_observations],
+                "diagnostics": [
+                    *snapshot.diagnostics,
+                    GatewayDiagnostic(
+                        code="stale_inventory",
+                        domain="general",
+                        message="Inventory evidence expired before final assembly.",
+                    ),
+                ]
+                if expired
+                else snapshot.diagnostics,
+            }
+        )

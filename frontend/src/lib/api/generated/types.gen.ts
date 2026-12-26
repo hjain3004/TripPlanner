@@ -6003,6 +6003,63 @@ export type RemoveItem = {
 };
 
 /**
+ * RentalDiscovery
+ *
+ * A rental listing whose price cannot be used as a payable stay total.
+ */
+export type RentalDiscovery = {
+    /**
+     * Provider Id
+     */
+    provider_id?: 'openbnb';
+    /**
+     * Listing Id
+     */
+    listing_id?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Advertised Nightly Minor
+     */
+    advertised_nightly_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Check In
+     */
+    check_in: string;
+    /**
+     * Check Out
+     */
+    check_out: string;
+    travelers: TravelerMix;
+    /**
+     * Retrieved At
+     */
+    retrieved_at: string;
+    /**
+     * Origin
+     */
+    origin: 'synthetic_fixture' | 'openbnb_stdio_live';
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
+};
+
+/**
  * ReorderDay
  */
 export type ReorderDay = {
@@ -7305,6 +7362,10 @@ export type TravelInventorySummary = {
      */
     flight_observations?: Array<FlightPriceObservation>;
     /**
+     * Rental Discoveries
+     */
+    rental_discoveries?: Array<RentalDiscovery>;
+    /**
      * Diagnostics
      */
     diagnostics?: Array<GatewayDiagnostic>;
@@ -7363,6 +7424,24 @@ export type TravelerHomeContext = {
      * Default Origin
      */
     default_origin?: string | null;
+};
+
+/**
+ * TravelerMix
+ */
+export type TravelerMix = {
+    /**
+     * Adults
+     */
+    adults: number;
+    /**
+     * Children
+     */
+    children?: number;
+    /**
+     * Infants
+     */
+    infants?: number;
 };
 
 /**

@@ -15875,6 +15875,121 @@
         ],
         "title": "RemoveItem"
       },
+      "RentalDiscovery": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "const": "openbnb",
+            "title": "Provider Id",
+            "default": "openbnb"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "advertised_nightly_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advertised Nightly Minor"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "travelers": {
+            "$ref": "#/components/schemas/TravelerMix"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "synthetic_fixture",
+              "openbnb_stdio_live"
+            ],
+            "title": "Origin"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "check_in",
+          "check_out",
+          "travelers",
+          "retrieved_at",
+          "origin"
+        ],
+        "title": "RentalDiscovery",
+        "description": "A rental listing whose price cannot be used as a payable stay total."
+      },
       "ReorderDay": {
         "properties": {
           "op": {
@@ -18177,6 +18292,13 @@
             "type": "array",
             "title": "Flight Observations"
           },
+          "rental_discoveries": {
+            "items": {
+              "$ref": "#/components/schemas/RentalDiscovery"
+            },
+            "type": "array",
+            "title": "Rental Discoveries"
+          },
           "diagnostics": {
             "items": {
               "$ref": "#/components/schemas/GatewayDiagnostic"
@@ -18280,6 +18402,32 @@
           "home_currency"
         ],
         "title": "TravelerHomeContext"
+      },
+      "TravelerMix": {
+        "properties": {
+          "adults": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Infants",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "adults"
+        ],
+        "title": "TravelerMix"
       },
       "TripBrief": {
         "properties": {

@@ -324,6 +324,9 @@ def _safe_public_url(value: str | None) -> str | None:
 
 
 _PUBLIC_NOTES = {
+    "kiwi_response_confirms_passenger_scope": (
+        "The provider response specified the searched passenger count."
+    ),
     "taxes_and_baggage_ancillaries_subject_to_kiwi_checkout": (
         "Bags and other extras may cost more. Check the final price with Kiwi before you pay."
     ),
@@ -468,18 +471,42 @@ def estimate_confirmed_inventory(
     diagnostics = list(snapshot.diagnostics)
     current_flights = [quote for quote in snapshot.flights if quote.evidence.status != "stale"]
     current_hotels = [quote for quote in snapshot.hotels if quote.evidence.status != "stale"]
+    eligible_flights = [
+        quote
+        for quote in current_flights
+        if quote.id in snapshot.flight_scopes and snapshot.flight_scopes[quote.id].cost_eligible
+    ]
     eligible_hotels = [
         quote
         for quote in current_hotels
         if quote.id in snapshot.hotel_scopes and snapshot.hotel_scopes[quote.id].cost_eligible
     ]
-    flight = min(current_flights, key=lambda q: (q.total_minor, q.id), default=None)
-    hotel = min(
-        eligible_hotels or current_hotels, key=lambda q: (q.total_minor, q.id), default=None
+    live_flights = [q for q in eligible_flights if q.evidence.provider_id == "kiwi"]
+    live_hotels = [q for q in eligible_hotels if q.evidence.provider_id == "trivago"]
+    home_ccy = home_currency(spec)
+    flight, flight_diags = _select_live_flight_candidate(live_flights, spec, kb, home_ccy)
+    hotel, hotel_diags = (
+        _select_live_hotel_candidate(live_hotels, spec, kb, home_ccy, itinerary=itinerary)
+        if live_hotels
+        else (None, [])
     )
+    diagnostics.extend(flight_diags)
+    diagnostics.extend(hotel_diags)
+    if flight is None:
+        flight = min(
+            (q for q in eligible_flights if q.evidence.provider_id.startswith("sample_")),
+            key=lambda q: (q.total_minor, q.id),
+            default=None,
+        )
+    if hotel is None:
+        hotel = min(
+            (q for q in eligible_hotels if q.evidence.provider_id.startswith("sample_")),
+            key=lambda q: (q.total_minor, q.id),
+            default=None,
+        )
     flight_scope = snapshot.flight_scopes.get(flight.id) if flight else None
     hotel_scope = snapshot.hotel_scopes.get(hotel.id) if hotel else None
-    if flight is not None and flight_scope is not None and not flight_scope.cost_eligible:
+    if flight is None and current_flights:
         diagnostics.append(
             GatewayDiagnostic(
                 code="missing_price_scope",
@@ -489,8 +516,7 @@ def estimate_confirmed_inventory(
                 ),
             )
         )
-        flight = None
-    if hotel is not None and hotel_scope is not None and not hotel_scope.cost_eligible:
+    if hotel is None and current_hotels:
         diagnostics.append(
             GatewayDiagnostic(
                 code="missing_price_scope",
@@ -500,7 +526,6 @@ def estimate_confirmed_inventory(
                 ),
             )
         )
-        hotel = None
 
     only_sample = (
         flight is not None
@@ -664,7 +689,7 @@ def estimate_confirmed_inventory(
         *[
             _summary_quote("flight", q, selected=False, scope=snapshot.flight_scopes[q.id])
             for q in snapshot.flights
-            if flight is not None and q.id != flight.id and q.id in snapshot.flight_scopes
+            if (flight is None or q.id != flight.id) and q.id in snapshot.flight_scopes
         ],
         *[
             _summary_quote("hotel", q, selected=False, scope=snapshot.hotel_scopes[q.id])
@@ -680,6 +705,7 @@ def estimate_confirmed_inventory(
             hotel=selected_hotel_summary,
             alternatives=alternatives,
             flight_observations=snapshot.flight_observations,
+            rental_discoveries=snapshot.rental_discoveries,
             diagnostics=diagnostics,
             limitations=[
                 "Award guidance remains seed-backed reference only; verify "

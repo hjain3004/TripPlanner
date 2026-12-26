@@ -50,6 +50,17 @@ export function TravelInventory({ inventory }: { inventory: TravelInventorySumma
         <p className="mt-2 max-w-[70ch] text-[16px] text-text-muted">These saved prices are estimates. Check price, fees and availability before booking.</p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">{quotes}</div>
+      {inventory.rental_discoveries?.length ? <div className="space-y-3" aria-label="Rental discoveries">
+        <h3 className="font-semibold text-text">Rental discoveries · not included in budget</h3>
+        {inventory.rental_discoveries.map((item, index) => <article key={`${item.listing_id ?? "unidentified"}-${index}`} className="rounded-lg border border-border bg-surface p-5 text-text">
+          <p className="font-semibold">{item.title ?? "Rental listing"}</p>
+          <p className="text-sm text-text-muted">{item.check_in} to {item.check_out} · {item.origin === "synthetic_fixture" ? "Synthetic sample" : "OpenBnB listing"}</p>
+          {item.advertised_nightly_minor != null && item.currency ? <p>Advertised nightly: <MoneyText minor={item.advertised_nightly_minor} currency={item.currency} /></p> : null}
+          <p className="text-sm text-text-muted">{item.reason.replaceAll("_", " ")}.</p>
+          {(item.limitations ?? []).map((text) => <p className="text-sm text-text-muted" key={text}>{text}</p>)}
+          {item.source_url ? <a className="underline" href={item.source_url} target="_blank" rel="noopener noreferrer">View listing details</a> : null}
+        </article>)}
+      </div> : null}
       {inventory.limitations?.map((limitation) => <p key={limitation} className="text-[14px] text-text-muted">{limitation}</p>)}
       {inventory.alternatives?.length ? <p className="text-[14px] text-text-muted">{inventory.alternatives.length} alternative quote(s) retained for comparison.</p> : null}
     </section>

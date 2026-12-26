@@ -226,3 +226,24 @@ def build_inventory_requests(
         currency=currency,
     )
     return flight_request, hotel_request
+
+
+def build_rental_inventory_request(
+    inputs: ConfirmedTripInput, hotel_request: HotelSearchRequest
+) -> HotelSearchRequest | None:
+    """Only ask for rentals when the traveler explicitly chose a rental style.
+
+    OpenBnB cannot filter by neighborhood; its results are labeled accordingly and
+    are not admitted to costing merely because this city-wide search was requested.
+    """
+    stay = inputs.snapshot.brief.stay_preferences
+    if stay is None:
+        return None
+    styles = {
+        item.strip().casefold().replace("-", "_").replace(" ", "_") for item in stay.lodging_styles
+    }
+    if not styles.intersection(
+        {"vacation_rental", "vacation_rentals", "rental", "rentals", "entire_home"}
+    ):
+        return None
+    return hotel_request.model_copy(update={"property_kinds": {"vacation_rental"}, "area_ids": []})

@@ -194,6 +194,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
       edit_count: 0,
     },
     travel_inventory: {
+      rental_discoveries: [],
       flight: {
         domain: "flight",
         quote_id: "sample-flight-001",
