@@ -98,7 +98,7 @@ function SavedPreferences() {
 
 export default function ProfilePage() {
   return (
-    <AppFrame cover={<PageCover plain="bay" title="Your travel memory" intro="The choices saved here fill in your next trip. You can always answer differently for one journey." />}>
+    <AppFrame cover={<PageCover plain="fuji" title="Your travel memory" intro="The choices saved here fill in your next trip. You can always answer differently for one journey." />}>
       <RequireSession next="/profile" reason="Your travel preferences are saved to your account and fill in future trips.">
         <SavedPreferences />
       </RequireSession>

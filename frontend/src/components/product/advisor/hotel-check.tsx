@@ -6,7 +6,7 @@ import { TransferOptions } from "@/components/product/advisor/transfer-options";
 import { MoneyText } from "@/components/product/money-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Picker } from "@/components/ui/picker";
 import { HOTELS, type HotelId } from "@/lib/advisor/answers";
 import { rupeesToMinor, wholeNumber } from "@/lib/advisor/form";
 import { programName } from "@/lib/advisor/names";
@@ -56,9 +56,7 @@ export function HotelCheck({ hotel, onHotel, held, options }: { hotel: HotelId; 
       <form noValidate onSubmit={submit} className="space-y-5">
         <div>
           <label htmlFor="hotel-chain" className={LABEL}>Hotel group</label>
-          <NativeSelect id="hotel-chain" value={hotel} onChange={(event) => { const next = HOTELS.find(({ id }) => id === event.target.value); if (next) onHotel(next.id); }}>
-            {HOTELS.map(({ id }) => <option key={id} value={id}>{programName(id)}</option>)}
-          </NativeSelect>
+          <Picker id="hotel-chain" value={hotel} onChange={(chosen) => { const next = HOTELS.find(({ id }) => id === chosen); if (next) onHotel(next.id); }} options={HOTELS.map(({ id }) => ({ value: id, label: programName(id) }))} />
         </div>
         <Field id="hotel-nights" label="Nights" value={form.nights} onChange={set("nights")} error={errors.nights} placeholder="5" />
         <Field id="hotel-cash" label="Price per night in rupees, with taxes" value={form.cash} onChange={set("cash")} error={errors.cash} placeholder="18,000" />
@@ -66,7 +64,7 @@ export function HotelCheck({ hotel, onHotel, held, options }: { hotel: HotelId; 
         <Field id="hotel-fee" label="Extra hotel fee per night, if any" value={form.fee} onChange={set("fee")} placeholder="0" />
         {needs ? (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[16px] text-text">
-            <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={member} onChange={(event) => setMember(event.target.checked)} />{needs}
+            <input type="checkbox" className="shrink-0" checked={member} onChange={(event) => setMember(event.target.checked)} />{needs}
           </label>
         ) : null}
         <Button type="submit" size="lg">Compare cash and points</Button>

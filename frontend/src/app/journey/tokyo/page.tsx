@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { TokyoShot } from "@/components/journey/tokyo/TokyoShot";
+import { OpeningShot } from "@/components/journey/opening/OpeningShot";
 import { JourneyBar } from "@/components/journey/JourneyBar";
 import styles from "@/components/journey/journey.module.css";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function TokyoJourneyPage() {
   return (
     <main className={`${manrope.variable} ${styles.page}`}>
-      <TokyoShot header={<JourneyBar />} />
+      <OpeningShot id="tokyo" header={<JourneyBar />} />
     </main>
   );
 }

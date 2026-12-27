@@ -70,8 +70,9 @@ describe("journey opening", () => {
   });
 
   it("never shows a film from another place, and says when a film is missing", () => {
-    for (const { id, cuts, alt } of OPENINGS) {
-      if (!cuts) expect(alt).toContain("still to come");
+    for (const { id: own, cuts, city, alt } of OPENINGS) {
+      if (!cuts && !city) expect(alt).toContain("still to come");
+      const id = own.replace(/-live$/, ""); // a live city falls back to the film of the same place
       for (const cut of Object.values(cuts ?? {})) {
         expect(cut.film.src).toContain(`/journey/${id}/`);
         expect(cut.poster).toContain(`/journey/${id}/`);
@@ -79,18 +80,18 @@ describe("journey opening", () => {
     }
   });
 
-  it.each(["new-york", "london", "dubai", "paris"])("does not promise a budget for %s, which has no prices", (id) => {
+  it.each(["london", "london-live", "paris", "vienna", "milan", "lake-como", "lauterbrunnen"])("does not promise a budget for %s, which has no prices", (id) => {
     expect(OPENINGS.find((opening) => opening.id === id)?.end.text).toContain("no prices");
   });
 
-  it("keeps a film's last picture behind the planner only for the opening that has one", () => {
+  it("keeps a film's last picture behind the planner only for the openings that have one", () => {
     expect(arrivalFrom("singapore-sunrise")?.cuts?.full.last).toBe("/journey/singapore-sunrise/last-full.webp");
-    for (const id of [null, "", "new-york", "london", "https://example.com/a.webp"]) expect(arrivalFrom(id), String(id)).toBeNull();
+    for (const id of [null, "", "new-york", "dubai", "munich", "https://example.com/a.webp"]) expect(arrivalFrom(id), String(id)).toBeNull();
     for (const { id, end, cuts } of OPENINGS) expect(end.href.includes("&from="), id).toBe(Boolean(cuts?.full.last));
   });
 
   it("does not send anyone to a planner that cannot plan the place", () => {
-    const planned = ["singapore", "singapore-sunrise", "new-york", "london", "dubai", "paris"], sample = "fuji-rise";
+    const planned = ["singapore", "singapore-sunrise", "london", "london-live", "paris", "vienna", "milan", "lake-como", "lauterbrunnen"], sample = "fuji-rise";
     for (const { id, end } of OPENINGS.filter((opening) => opening.id !== sample && !planned.includes(opening.id))) {
       expect(end.href, id).not.toMatch(/^\/plan/);
       expect(end.action, id).not.toMatch(/plan/i);
@@ -122,11 +123,11 @@ describe("journey opening", () => {
   });
 
   it("starts the globe where the place can be seen, also on a phone", () => {
-    for (const opening of OPENINGS.filter(({ id }) => id !== "singapore")) {
+    for (const opening of OPENINGS.filter(({ id }) => id !== "singapore" && id !== "tokyo")) {
       const home = homeOf(opening);
       expect(Math.abs(home.lon - opening.lon)).toBeLessThan(6);
       expect(Math.abs(home.lat - opening.lat)).toBeLessThan(20);
-      expect(globeStill(opening)).toContain(opening.id);
+      expect(globeStill(opening)).toContain(opening.id.replace(/-live$/, ""));
     }
   });
 

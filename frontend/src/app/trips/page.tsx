@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TripsPage() {
   return (
-    <AppFrame cover={<PageCover plain="harbour" title="Your trips" intro="Plans you saved, newest first. Prices are the ones from the day each plan was saved." />}>
+    <AppFrame cover={<PageCover plain="lake" title="Your trips" intro="Plans you saved, newest first. Prices are the ones from the day each plan was saved." />}>
       <RequireSession next="/trips" reason="Saved trips belong to your account, so you can open them again on any device.">
         <TripList />
       </RequireSession>

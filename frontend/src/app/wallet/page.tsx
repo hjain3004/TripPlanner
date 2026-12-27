@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function WalletPage() {
   return (
-    <AppFrame cover={<PageCover plain="coast" title="Your wallet" intro="Every plan uses the cards and points you save here." />}>
+    <AppFrame cover={<PageCover plain="bridge" title="Your wallet" intro="Every plan uses the cards and points you save here." />}>
       <WalletPanel />
     </AppFrame>
   );

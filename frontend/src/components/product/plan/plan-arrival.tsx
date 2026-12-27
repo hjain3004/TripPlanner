@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
+import { CABIN_ARRIVAL, CABIN_PICTURE } from "@/components/journey/cabin/cabin-picture";
 import { lastPicture, releaseLastPicture } from "@/components/journey/opening/last-picture";
 import { arrivalFrom } from "@/components/journey/opening/openings";
 import { useFilmCut } from "@/components/journey/use-journey-mode";
@@ -13,9 +14,9 @@ import styles from "@/themes/plan-arrival.module.css";
  * Any other address gets nothing, and the page is as it always was.
  */
 export function PlanArrival() {
-  const opening = arrivalFrom(useSearchParams().get("from"));
+  const from = useSearchParams().get("from"), opening = arrivalFrom(from);
   const cutName = useFilmCut();
-  const picture = opening && cutName && lastPicture(opening, cutName);
+  const picture = cutName && (from === CABIN_ARRIVAL ? CABIN_PICTURE : opening && lastPicture(opening, cutName)); // no cut yet: still on the server
   // The opening left the same picture here while this page was loading.
   useEffect(() => {
     if (!picture) return;
@@ -26,7 +27,7 @@ export function PlanArrival() {
   const { src, objectPosition } = picture;
   return (
     <>
-      <span className={styles.arrived} hidden />
+      <span className={styles.arrived} data-from={opening?.id ?? from} hidden />
       {/* In the body itself: the page fades in when the route changes, and the picture must not. */}
       {createPortal(
         <div className={styles.backdrop} aria-hidden="true" data-testid="plan-arrival">

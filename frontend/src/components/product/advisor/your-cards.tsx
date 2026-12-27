@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CheckIcon } from "lucide-react";
 import { count, LABEL, Notice } from "@/components/product/advisor/advisor-parts";
 import { CardFace } from "@/components/product/card-face";
+import { CometCard } from "@/components/ui/comet-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,7 +57,7 @@ export function YourCards({ wallet }: { wallet: AdvisorWallet }) {
           <ul data-testid="saved-cards" className={GRID}>
             {held.cards.map((id) => (
               <li key={id}>
-                <CardFace cardId={id}><CardWords name={sourceName(id, options.data)} points={held.points[id]} /></CardFace>
+                <CometCard><CardFace cardId={id}><CardWords name={sourceName(id, options.data)} points={held.points[id]} /></CardFace></CometCard>
                 <PointsField id={id} name={sourceName(id, options.data)} points={held.points[id]} onCommit={(value) => wallet.setPoints(id, value)} />
               </li>
             ))}
@@ -74,6 +75,7 @@ export function YourCards({ wallet }: { wallet: AdvisorWallet }) {
               return (
                 <li key={id}>
                   <label className="relative block cursor-pointer rounded-[16px] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-primary">
+                    <CometCard>
                     <input type="checkbox" className="absolute inset-0 z-10 size-full cursor-pointer opacity-0" checked={chosen} onChange={() => wallet.toggle(id)} aria-label={name} />
                     <CardFace cardId={id} className={cn("transition-shadow max-sm:aspect-auto max-sm:min-h-[112px]", chosen ? "ring-3 ring-primary ring-offset-3 ring-offset-bg" : "shadow-1")}>
                       <span className="flex items-start justify-between gap-3">
@@ -84,6 +86,7 @@ export function YourCards({ wallet }: { wallet: AdvisorWallet }) {
                       </span>
                       <span className="text-[15px]">{chosen ? "Added" : "Add this card"}</span>
                     </CardFace>
+                    </CometCard>
                   </label>
                   {chosen ? <PointsField id={id} name={name} points={held.points[id]} onCommit={(value) => wallet.setPoints(id, value)} /> : null}
                 </li>

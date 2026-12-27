@@ -46,6 +46,7 @@
 
   --th-deep: oklch(0 0 0);
   --th-deep-raised: oklch(0 0 0);
+  --th-shade: var(--th-deep);
   --th-on-deep: oklch(0 0 0);
   --th-on-deep-muted: oklch(0 0 0);
 }

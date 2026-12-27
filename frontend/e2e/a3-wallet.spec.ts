@@ -161,10 +161,11 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-privacy-note")).toContainText("never stores");
 
     // 3. Add a known card product with a points balance.
-    await page.getByTestId("wallet-card-product").selectOption("hdfc-infinia");
+    await page.getByTestId("wallet-card-product").click();
+    await page.getByRole("option", { name: /Infinia/ }).click();
     await page.getByTestId("wallet-nickname").fill("Everyday card");
     await page.getByTestId("wallet-last4").fill("1234");
-    await page.getByTestId("wallet-points-currency").fill("hdfc-reward-points");
+    // The points are the card's own unless another program is picked.
     await page.getByTestId("wallet-points-amount").fill("1200");
     await page.getByTestId("wallet-add-submit").click();
 
@@ -172,9 +173,8 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toContainText("Everyday card");
     await expect(page.getByTestId("wallet-entry")).toContainText("ends 1234");
     await expect(page.getByTestId("wallet-projection-cards")).toContainText("HDFC Infinia Metal");
-    await expect(page.getByTestId("wallet-projection-points")).toContainText(
-      "hdfc-reward-points",
-    );
+    await expect(page.getByTestId("wallet-projection-points")).toContainText("1,200 HDFC Infinia");
+    expect(state.entries[0].points_balances).toEqual({ "hdfc-infinia": 1200 });
 
     // 4. Edit it.
     const entryId = state.entries[0].id;

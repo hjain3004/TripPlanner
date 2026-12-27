@@ -56,7 +56,7 @@ export function AdvisorScreen() {
   const open = (next: Job) => { setJob(next); jobsRef.current?.focus(); jobsRef.current?.scrollIntoView({ block: "start" }); };
 
   const cover = (
-    <PageCover plain="bay" tall title="Card advisor" intro="Find out what your points are worth, where they can take you, and when cash is the better choice.">
+    <PageCover plain="train" tall title="Card advisor" intro="Find out what your points are worth, where they can take you, and when cash is the better choice.">
       <form className="mt-8 max-w-[720px]" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
         <label htmlFor="advisor-question" className="mb-2 block text-[16px] font-semibold">Ask about your cards</label>
         <div className="flex gap-3 max-sm:flex-col">

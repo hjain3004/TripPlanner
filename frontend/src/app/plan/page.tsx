@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { PlanArrival } from "@/components/product/plan/plan-arrival";
 import { PlanScreen } from "@/components/product/plan/plan-screen";
 
@@ -15,5 +14,5 @@ export const metadata: Metadata = {
  */
 export default async function PlanPage() {
   await connection();
-  return <Suspense><PlanArrival /><PlanScreen /></Suspense>;
+  return <><PlanArrival /><PlanScreen /></>;
 }

@@ -67,6 +67,17 @@ export function slerp(a: V3, b: V3, t: number): V3 {
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
+/** From the plane window: one Earth radius up, a little south of the place, looking at it, so the curve of the Earth shows. */
+const LEAN_HEIGHT = R;
+const LEAN_LENS = 0.7;
+const LEAN_SOUTH = 20 * D2R;
+/** The place sits a little above the middle of the screen, as the window does. In half screen heights. */
+const LEAN_UP = 0.06;
+/** It comes this share closer while it turns, before the fall begins. */
+const LEAN_CLOSER = 0.38;
+/** The camera straightens over the turn and this much of the fall. */
+const LEAN_UNTIL = 0.2;
+
 type Orbit = { lat: number; lon: number };
 type Camera = { n: V3; h: number };
 
@@ -108,6 +119,7 @@ export class GlobeScene {
   private readonly velocity: Orbit = { lat: 0, lon: 0 };
   private dragging: number | null = null;
   private pointer: { x: number; y: number } | null = null;
+  private words: { size: string; boxes: DOMRect[] } = { size: "", boxes: [] };
   private readonly spots: ({ x: number; y: number } | null)[] = [];
   private calm = 0;
   private lastInput = performance.now();
@@ -121,6 +133,9 @@ export class GlobeScene {
   private target: V3;
   private targetFrame: ReturnType<typeof frameAt>;
   private readonly positions: V3[];
+  private leaning = false;
+  /** How fast the leaning globe turns to a place it was asked to show, 0 to 1. */
+  private pace = 1;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -217,6 +232,31 @@ export class GlobeScene {
     this.orbit.lon = lon;
   }
 
+  /** For the plane window: the Earth from the side, without pins and route. */
+  lean() {
+    this.leaning = true;
+  }
+
+  /** Turns the leaning globe to a place, while it waits. */
+  look({ lat, lon }: Orbit) {
+    if (lat === this.home.lat && lon === this.home.lon) return;
+    this.home = { lat, lon };
+    this.pace = 0;
+  }
+
+  /** The leaning camera: the same place in the middle, seen from the south, until the fall has straightened it. */
+  private leaned(n: V3, turn: number, q: number) {
+    const k = 1 - ease(clamp((turn * 0.6 + (q / LEAN_UNTIL) * 0.4)));
+    const { north } = frameAt(n), angle = LEAN_SOUTH * k;
+    const from = nrm(add(mul(n, Math.cos(angle)), north, -Math.sin(angle)));
+    const down = Math.min(1, q / TOPS);
+    const h = q < TOPS ? LEAN_HEIGHT * Math.pow(260 / LEAN_HEIGHT, down) * (1 - LEAN_CLOSER * ease(turn) * (1 - down)) : altitude(q), T = LEAN_LENS * Math.pow(LENS_FILM / LEAN_LENS, down);
+    const camera = mul(from, R + h);
+    const straight = nrm(add(mul(n, R), camera, -1)), r = nrm(cross(straight, frameAt(from).north)), up = cross(r, straight);
+    const f = nrm(add(straight, up, -LEAN_UP * T * k));
+    return { cam: { n: from, h }, fr: { ...frameAt(from), f, r, up: cross(r, f) }, T, k };
+  }
+
   /** How far the globe has to turn to the target, in degrees. */
   away(): number {
     return Math.acos(clamp(dot(nAt(this.orbit.lat, this.orbit.lon), this.target), -1)) / D2R;
@@ -260,6 +300,18 @@ export class GlobeScene {
     );
   }
 
+  /** Where the headline and the list are written. A pin that would land on them steps aside; the list names its place anyway. */
+  private wordsOver(width: number, height: number): DOMRect[] {
+    const size = `${width}x${height}`;
+    if (this.words.size !== size) {
+      const stage = this.pins[0]?.parentElement?.parentElement;
+      const corner = stage?.getBoundingClientRect();
+      const boxes = Array.from(stage?.querySelectorAll("[data-gone] h1, [data-gone] p, [data-gone] li") ?? [], (el) => el.getBoundingClientRect());
+      this.words = { size, boxes: corner ? boxes.map((box) => new DOMRect(box.x - corner.x, box.y - corner.y, box.width, box.height)) : [] };
+    }
+    return this.words.boxes;
+  }
+
   draw(turn: number, q: number, dt: number) {
     const { overlay: ov, gl, orbit: view } = this;
     const width = ov.clientWidth,
@@ -274,6 +326,11 @@ export class GlobeScene {
     if (turn > 0) {
       this.velocity.lon = this.velocity.lat = 0;
       this.lastInput = performance.now();
+    } else if (this.leaning) {
+      this.pace += (1 - this.pace) * (1 - Math.exp(-dt * 2.6));
+      const n = slerp(nAt(view.lat, view.lon), nAt(this.home.lat, this.home.lon), 1 - Math.exp(-dt * 2.8 * this.pace));
+      view.lat = Math.asin(clamp(n[1], -1)) / D2R;
+      view.lon = Math.atan2(-n[2], n[0]) / D2R;
     } else if (this.dragging === null) {
       const at = this.pointer;
       const near =
@@ -294,10 +351,11 @@ export class GlobeScene {
     }
     gl.useProgram(this.program);
     const n = slerp(nAt(view.lat, view.lon), this.target, ease(turn));
-    const cam = { n, h: altitude(q) };
-    const fr = frameAt(n);
+    const lean = this.leaning ? this.leaned(n, turn, q) : null;
+    const cam = lean?.cam ?? { n, h: altitude(q) };
+    const fr = lean?.fr ?? frameAt(n);
     const asp = w / h;
-    const Tbase = lens(q);
+    const Tbase = lean?.T ?? lens(q);
     gl.viewport(0, 0, w, h);
     gl.uniform2f(this.at("uRes"), w, h);
     gl.uniform1f(this.at("uAspect"), asp);
@@ -310,6 +368,8 @@ export class GlobeScene {
     gl.uniform1f(this.at("uRetreat"), 0.21 * remaining * remaining);
     gl.uniform3fv(this.at("uF"), fr.f);
     gl.uniform3fv(this.at("uU"), fr.up);
+    gl.uniform3fv(this.at("uN"), cam.n);
+    gl.uniform1f(this.at("uSpace"), lean ? soft(clamp(lean.k * 1.5)) : 0);
     gl.uniform3fv(this.at("uR"), fr.r);
     gl.uniform3fv(this.at("uEP"), this.targetFrame.east);
     gl.uniform3fv(this.at("uNorthP"), this.targetFrame.north);
@@ -322,13 +382,15 @@ export class GlobeScene {
     const T = Tbase * Math.min(1, 16 / 9 / asp);
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.clearRect(0, 0, w, h);
-    if (q >= 0.1) return;
+    if (q >= 0.1 || this.leaning) return;
+    const words = this.wordsOver(width, height);
     this.positions.forEach((pos, i) => {
       const el = this.pins[i];
       if (!el) return;
       const point = project(mul(pos, R), cam, fr, T, asp, width, height);
       this.spots[i] = point?.front ? { x: point.x, y: point.y } : null;
-      el.hidden = turn > 0 || !point?.front;
+      const covers = !!point && words.some((box) => point.x + 130 > box.left && point.x - 14 < box.right && point.y + 17 > box.top && point.y - 17 < box.bottom);
+      el.hidden = turn > 0 || !point?.front || covers;
       if (point?.front) el.style.transform = "translate(" + point.x + "px," + point.y + "px)";
     });
     const routeA = clamp(turn * 5) * clamp(1 - q * 10);

@@ -1,3 +1,4 @@
+import { MotionSteps } from "./motion-steps";
 import { createShotProgram } from "./shot-program";
 
 const AHEAD = 10;
@@ -13,10 +14,28 @@ float noise(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); ret
 void main(){ vec2 u=part.xy+vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res*part.zw;
   o=vec4(mix(texture(f0,u).rgb,texture(f1,u).rgb,smoothstep(.2,.8,t))+(noise(gl_FragCoord.xy)-noise(gl_FragCoord.yx+71.))*grain/255.,1.); }`;
 
+/**
+ * With a motion file no two pictures are faded over each other, which doubles every edge while the camera moves. Both are
+ * bent towards the moment between them. Where they still differ, something came out from behind something else: one wins.
+ */
+const MOVING = `#version 300 es
+precision highp float; out vec4 o; uniform sampler2D f0, f1, m; uniform vec2 res; uniform vec4 part; uniform float t, scale;
+vec2 way(vec2 u){ vec2 s=vec2(textureSize(m,0)); float x=clamp(u.x*.5,.5/s.x,.5-.5/s.x); return (vec2(texture(m,vec2(x,u.y)).r,texture(m,vec2(x+.5,u.y)).r)*255.-128.)/127.*scale; }
+vec3 crisp(sampler2D f,vec2 u){ vec2 s=vec2(textureSize(f,0)),p=u*s,c=floor(p-.5)+.5,d=p-c,w0=d*(-.5+d*(1.-.5*d)),w1=1.+d*d*(-2.5+1.5*d),w2=d*(.5+d*(2.-1.5*d)),w3=d*d*(-.5+.5*d),w=w1+w2,q=(c+w2/w)/s,a=(c-1.)/s,b=(c+2.)/s;
+  vec3 r=texture(f,vec2(q.x,a.y)).rgb*w.x*w0.y+texture(f,vec2(a.x,q.y)).rgb*w0.x*w.y+texture(f,q).rgb*w.x*w.y+texture(f,vec2(b.x,q.y)).rgb*w3.x*w.y+texture(f,vec2(q.x,b.y)).rgb*w.x*w3.y;
+  return clamp(r/(w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y),0.,1.); }
+void main(){ vec2 u=part.xy+vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res*part.zw;
+  if(t==0.){ o=vec4(crisp(f0,u),1.); return; }
+  vec2 g=way(u-t*way(u)); g=way(u-t*g);
+  vec3 a=crisp(f0,u-t*g),b=crisp(f1,u+(1.-t)*g),d=abs(a-b); float k=clamp((max(d.r,max(d.g,d.b))-.08)/.17,0.,1.);
+  o=vec4(mix(a,b,mix(t,smoothstep(.42,.58,t),k)),1.); }`;
+
 /** The file lists its own pictures: 8 bytes of name, how many, their sizes, then the pictures in scroll order. */
 export type PictureFile = {
   src: string;
   name: string;
+  /** How each picture moves into the next, for a crisp film while the camera flies. */
+  motion?: string;
   /** Only for older films that do not list their pictures: the sizes, and the first picture, which is a file of its own. */
   unlisted?: { first: string; sizes: readonly number[] };
 };
@@ -24,10 +43,11 @@ export type PictureFile = {
 /** Which part of the picture fills the window, all 0 to 1. */
 export type Framing = { left: number; top: number; width: number; height: number };
 
-/** A film kept as separate pictures and shown by position, not by time. Uses texture units 0 and 1. */
+/** A film kept as separate pictures and shown by position, not by time. Uses texture units 0 to 2. */
 export class PictureFilm {
   private readonly program: WebGLProgram;
   private readonly at: Record<"res" | "part" | "t", WebGLUniformLocation | null>;
+  private readonly moving: { program: WebGLProgram; at: Record<"res" | "part" | "t" | "scale", WebGLUniformLocation | null>; steps: MotionSteps } | null = null;
   private readonly blobs: Blob[] = [];
   private readonly decoded = new Map<number, ImageBitmap>();
   private readonly decoding = new Set<number>();
@@ -59,6 +79,11 @@ export class PictureFilm {
     gl.uniform1i(at("f0"), 0);
     gl.uniform1i(at("f1"), 1);
     gl.uniform1f(at("grain"), grain);
+    if (file.motion) {
+      const program = createShotProgram(gl, MOVING), of = (name: string) => gl.getUniformLocation(program, name);
+      ["f0", "f1", "m"].forEach((name, unit) => gl.uniform1i(of(name), unit));
+      this.moving = { program, at: { res: of("res"), part: of("part"), t: of("t"), scale: of("scale") }, steps: new MotionSteps(gl, file.motion, signal, onChange) };
+    }
   }
 
   /** Starts the download, once. */
@@ -66,6 +91,7 @@ export class PictureFilm {
     if (this.asked) return;
     this.asked = true;
     this.askedAt = performance.now();
+    this.moving?.steps.ask();
     this.stream().catch((error: unknown) => this.fail(error instanceof Error ? error.message : "film unavailable"));
   }
 
@@ -92,6 +118,8 @@ export class PictureFilm {
     this.onCard.forEach((texture) => this.gl.deleteTexture(texture));
     this.onCard.clear();
     this.gl.deleteProgram(this.program);
+    this.moving?.steps.dispose();
+    if (this.moving) this.gl.deleteProgram(this.moving.program);
   }
 
   /** Goes towards a position, 0 to 1. A `dt` of 0 goes there at once. */
@@ -117,12 +145,20 @@ export class PictureFilm {
       a = b = closest;
       t = 0;
     }
-    gl.useProgram(this.program);
+    const { moving } = this, step = moving && t > 0 ? moving.steps.at(a) : null;
+    // Between two pictures the way from one to the other must be known. At rest on one picture it is not needed.
+    const bent = moving && (t === 0 || step) ? moving : null, at = bent?.at ?? this.at;
+    gl.useProgram(bent?.program ?? this.program);
     this.bind(0, a);
     this.bind(1, b);
-    gl.uniform2f(this.at.res, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.uniform4f(this.at.part, part.left, part.top, part.width, part.height);
-    gl.uniform1f(this.at.t, t);
+    if (bent && step) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, step.texture);
+      gl.uniform1f(bent.at.scale, step.scale);
+    }
+    gl.uniform2f(at.res, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.uniform4f(at.part, part.left, part.top, part.width, part.height);
+    gl.uniform1f(at.t, t);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -194,6 +230,7 @@ export class PictureFilm {
   /** Decodes the pictures around the camera, upcoming ones first, and drops the rest. */
   private prefetch(): void {
     const centre = Math.round(this.picture), wanted: number[] = [];
+    this.moving?.steps.prefetch(centre);
     for (let step = 0; step <= AHEAD; step++) {
       wanted.push(centre + step * this.heading);
       if (step > 0 && step <= BEHIND) wanted.push(centre - step * this.heading);

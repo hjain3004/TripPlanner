@@ -96,12 +96,20 @@ test.describe("Landing page structure", () => {
     await expect(page.locator("main").getByRole("link", { name: "Plan a trip" })).toHaveAttribute("href", "/plan");
   });
 
-  test("hero says what the app does and every city on offer is a link or says why not", async ({ page }) => {
+  test("hero says what the app does and every city opens to a way in or says why not", async ({ page }) => {
     await page.goto(BASE + "/how-it-works");
     await expect(page.locator("h1")).toContainText("One journey");
     await expect(page.locator("h1")).toContainText("Every advantage");
     await expect(page.getByRole("heading", { name: "Pick a city" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Singapore/ })).toHaveAttribute("href", "/plan?quick=1&to=SIN");
+    await page.getByRole("button", { name: /^Singapore/ }).click();
+    const city = page.getByRole("dialog", { name: "Singapore" });
+    await expect(city.getByRole("link", { name: "Plan a trip to Singapore" })).toHaveAttribute("href", "/plan?quick=1&to=SIN");
+    await page.keyboard.press("Escape");
+    await expect(city).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Singapore/ })).toBeFocused();
+    await page.getByRole("button", { name: /^Paris/ }).click();
+    await expect(page.getByRole("dialog", { name: "Paris" }).getByText("Not ready yet")).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(0);
   });
 
   test("three decision rows with one dominant (Recommended)", async ({ page }) => {

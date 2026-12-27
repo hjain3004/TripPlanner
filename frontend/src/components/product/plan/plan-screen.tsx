@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Turn } from "@/components/product/page-transition";
 import { PlanFrame } from "@/components/product/plan/plan-frame";
 import { PollingView } from "@/components/product/plan/plan-progress";
 import { ResultsView } from "@/components/product/plan/plan-results";
@@ -31,6 +32,8 @@ export function PlanScreen() {
   const [questions, setQuestions] = useState<string[]>([]);
   // The plan the form on this page just started, so its answers can be put right in the same form.
   const [started, setStarted] = useState<string | null>(null);
+  // Where, when and how many were already answered on the page before.
+  const [basicsDone, setBasicsDone] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const session = params.get("session");
@@ -50,10 +53,13 @@ export function PlanScreen() {
     );
   }
   if (status === "loading") {
-    return <PlanFrame><div role="status" aria-label="Checking your account" className="space-y-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-40 w-full" /></div></PlanFrame>;
+    return <Turn key="form"><PlanFrame><div role="status" aria-label="Checking your account" className="space-y-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-40 w-full" /></div></PlanFrame></Turn>;
   }
-  if (status === "signed-in" && params.get("quick") === null) return <PlanStart headingRef={headingRef} />;
+  if (status === "signed-in" && params.get("quick") === null) {
+    return <Turn key="start"><PlanStart headingRef={headingRef} wizard={wizard} onChange={setWizard} onDone={() => { setBasicsDone(true); router.push("/plan?quick=1"); }} /></Turn>;
+  }
   return (
+    <Turn key="form">
     <PlanFrame place={wizard.destination || asked || ""} aside={<TripSoFar wizard={wizard} />}>
       {status === "unavailable" ? (
         <div role="alert" className="mb-8 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
@@ -61,8 +67,9 @@ export function PlanScreen() {
           <Button variant="outline" className="mt-3 min-h-11" onClick={retry}>Try again</Button>
         </div>
       ) : null}
-      <QuickForm wizard={wizard} onChange={setWizard} questions={questions} asked={asked} onStarted={(address) => { setQuestions([]); setStarted(address); router.push(address); }} />
+      <QuickForm basicsDone={basicsDone && !asked} wizard={wizard} onChange={setWizard} questions={questions} asked={asked} onStarted={(address) => { setQuestions([]); setStarted(address); router.push(address); }} />
     </PlanFrame>
+    </Turn>
   );
 }
 
@@ -74,8 +81,10 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
 }) {
   const router = useRouter();
   const plan = usePlanJob(source);
+  // Deferred, so that the wait gives way to the plan as one page does to another.
+  const job = useDeferredValue(plan.data);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const status = plan.isError ? "unreadable" : plan.data?.status ?? "queued";
+  const status = plan.isError ? "unreadable" : job?.status ?? "queued";
   const phase = status === "queued" || status === "running" ? "working" : status;
   useEffect(() => { headingRef.current?.focus(); }, [phase]);
 
@@ -84,8 +93,8 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
     ? { label: "Check your answers", href: `/plan/conversation?session=${encodeURIComponent(source.id)}` }
     : { label: formFilled ? "Change trip details" : "Start again", onClick: () => onBackToForm([]) };
 
-  if (plan.data?.status === "complete" && plan.data.report) {
-    return <ResultsView report={plan.data.report} source={source} onReload={async () => (await plan.refetch()).data?.report ?? null} onRetry={() => router.push("/plan")} />;
+  if (job?.status === "complete" && job.report) {
+    return <Turn key="plan"><ResultsView report={job.report} source={source} onReload={async () => (await plan.refetch()).data?.report ?? null} onRetry={() => router.push("/plan")} /></Turn>;
   }
   if (plan.isError) {
     const { status: httpStatus, code, message } = failureFrom(plan.error);
@@ -99,23 +108,23 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
           : plan.error instanceof Error && plan.error.name === "ZodError"
             ? { title: "We couldn’t read this plan", message: "The site was probably updated while your plan was being made. Reload the page, or make the plan again.", actions: [retry, again] }
             : { title: "We couldn’t check your plan", message: `${message} Your plan may still be running.`, actions: [retry] };
-    return <PlanFrame><PlanStopped headingRef={headingRef} {...stopped} /></PlanFrame>;
+    return <Turn key="stopped"><PlanFrame><PlanStopped headingRef={headingRef} {...stopped} /></PlanFrame></Turn>;
   }
-  if (plan.data?.status === "needs_clarification") {
-    const asked = plan.data.unresolved ?? [];
+  if (job?.status === "needs_clarification") {
+    const asked = job.unresolved ?? [];
     return (
-      <PlanFrame>
+      <Turn key="stopped"><PlanFrame>
         <PlanStopped headingRef={headingRef} title="A few details needed" message="We stopped before making a plan, because we would have had to guess:" details={asked}
           actions={[guided && !formFilled ? again : { label: formFilled ? "Fix these details" : "Start again", onClick: () => onBackToForm(formFilled ? asked : []) }]} />
-      </PlanFrame>
+      </PlanFrame></Turn>
     );
   }
-  if (plan.data?.status === "failed") {
+  if (job?.status === "failed") {
     return (
-      <PlanFrame>
-        <PlanStopped headingRef={headingRef} title="Your plan was not made" message={plan.data.error?.message ?? "Planning stopped before it finished. Nothing was booked or saved."} actions={[again]} />
-      </PlanFrame>
+      <Turn key="stopped"><PlanFrame>
+        <PlanStopped headingRef={headingRef} title="Your plan was not made" message={job.error?.message ?? "Planning stopped before it finished. Nothing was booked or saved."} actions={[again]} />
+      </PlanFrame></Turn>
     );
   }
-  return <PlanFrame place={destination}><PollingView jobStatus={plan.data ?? null} headingRef={headingRef} destination={destination || "_generic"} planId={source.id} /></PlanFrame>;
+  return <Turn key="working"><PlanFrame place={destination}><PollingView jobStatus={job ?? null} headingRef={headingRef} destination={destination || "_generic"} planId={source.id} /></PlanFrame></Turn>;
 }

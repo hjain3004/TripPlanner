@@ -126,8 +126,8 @@ function SortableTimelineItem({
           <span>Travel: {item.travel_from_previous.duration_min} min ({item.travel_from_previous.status}) via {item.travel_from_previous.source}</span>
         </p>
       )}
-      <div className="rounded-lg border border-border bg-surface transition-[border-color,box-shadow] hover:border-text-faint hover:shadow-1">
-        <div className={readOnly ? "flex items-start gap-1 px-4 pb-3 pt-2" : "flex items-start gap-1 pl-1 pr-4 pt-3"}>
+      <div className="rounded-xl border border-border bg-surface transition-[border-color,box-shadow] hover:border-text-faint hover:shadow-1">
+        <div className={readOnly ? "flex items-start gap-1 px-4 pb-4 pt-2" : "flex items-start gap-1 pb-4 pl-1 pr-4 pt-3"}>
           {!readOnly && <button
             type="button"
             {...attributes}
@@ -142,18 +142,17 @@ function SortableTimelineItem({
           <div className="min-w-0 flex-1 pt-1.5">
             <h4 className="break-words text-[17px] font-semibold leading-snug text-text">{name}</h4>
             {details ? <p className="mt-0.5 text-[15px] text-text-muted first-letter:uppercase">{details}</p> : null}
-          </div>
           {item.evidence && (
-            <span data-testid="evidence-badge" className="mt-2 shrink-0">
+            <span data-testid="evidence-badge" className="mt-2 inline-block">
               <TrustChip
                 variant={item.evidence.needs_verification ? "needs-verification" : "verified"}
                 label={item.evidence.needs_verification ? "Needs verification" : item.evidence.status}
               />
             </span>
           )}
-        </div>
+          </div>
 
-        {!readOnly && <div className="flex items-center justify-end px-2 pb-1">
+        {!readOnly && <div className="-mr-2 flex max-w-24 shrink-0 flex-wrap items-center justify-end sm:max-w-none">
           {itemIndex > 0 && (
             <button
               type="button"
@@ -228,6 +227,7 @@ function SortableTimelineItem({
             <Trash2 className="size-[18px]" />
           </button>
         </div>}
+        </div>
 
         {isPayable && assignment && (
           <div className="mx-4 border-t border-border" data-testid="attached-payment-guidance">
@@ -456,8 +456,8 @@ export function ItineraryTimeline({
               ];
 
               return (
-                <section key={dayIndex} aria-label={`Day ${dayIndex + 1}`} className="relative pl-12 sm:pl-14">
-                  {dayIndex < itinerary.days.length - 1 ? <span aria-hidden="true" className="absolute -bottom-10 left-[17px] top-9 w-0.5 bg-accent-3" /> : null}
+                <section key={dayIndex} aria-label={`Day ${dayIndex + 1}`} className="day relative pl-12 sm:pl-14">
+                  {dayIndex < itinerary.days.length - 1 ? <span aria-hidden="true" className="absolute -bottom-10 left-[17px] top-9 w-0.5 bg-accent-1"><span className="day-line block size-full origin-top bg-accent-3" /></span> : null}
                   <span aria-hidden="true" className="absolute left-0 top-0 flex size-9 items-center justify-center rounded-full bg-accent-3 text-[16px] font-bold tabular-nums text-text">{dayIndex + 1}</span>
                   <h3 className="mb-4 flex min-h-9 items-center text-[19px] font-semibold tracking-[-0.01em] text-text">
                     <time dateTime={day.date}>{formatDay(day.date)}</time>

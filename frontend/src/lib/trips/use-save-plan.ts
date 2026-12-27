@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
 import { failureFrom, unwrap, type ApiFailure } from "@/lib/api/failure";
+import { versionToSave } from "@/lib/plan/plan-chat-workspace";
 import { planState } from "@/lib/trips/plan-state";
 import { readablePlan } from "@/lib/trips/readable-plan";
 import { tripKeys, useTrip, useTripVersion, worthRetrying } from "@/lib/trips/use-trips";
@@ -67,10 +68,11 @@ export function useSavePlan({ sessionId, report, onServerPlan }: {
   const save = useMutation({
     mutationFn: async (title: string) => {
       if (sessionId === null) throw new Error("only a guided plan can be saved");
+      const version = await versionToSave(sessionId, report);
       if (tripId !== null) {
         const revision = unwrap(await appendRevisionAccountTripsTripIdRevisionsPost({
           client: apiClient, headers: csrfHeaders(), path: { trip_id: tripId },
-          body: { session_id: sessionId, client_event_id: eventId(`changes:${tripId}:${planState(report)}`) },
+          body: { session_id: sessionId, ...version, client_event_id: eventId(`changes:${tripId}:${planState(report)}`) },
         }));
         keep(tripId, revision);
         await queryClient.invalidateQueries({ queryKey: tripKeys.trip(tripId), exact: true });
@@ -78,7 +80,7 @@ export function useSavePlan({ sessionId, report, onServerPlan }: {
       }
       const created = unwrap(await saveTripAccountTripsPost({
         client: apiClient, headers: csrfHeaders(),
-        body: { session_id: sessionId, title: title || null, client_event_id: eventId(`trip:${title}:${planState(report)}`) },
+        body: { session_id: sessionId, title: title || null, ...version, client_event_id: eventId(`trip:${title}:${planState(report)}`) },
       }));
       const { revision, computed_at, trace_id, schema_version, is_current_schema, cost } = created.revision;
       keep(created.trip.id, created.revision);

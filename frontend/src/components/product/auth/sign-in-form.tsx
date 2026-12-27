@@ -46,7 +46,7 @@ export function SignInForm() {
   }
 
   return (
-    <div className="max-w-[440px]">
+    <div>
       <h1 className="font-display display-hero text-h1 leading-[1.06] text-text">{registering ? "Create your account" : "Sign in"}</h1>
       <p className="mt-3 text-[17px] leading-[1.55] text-text-muted">
         {registering
@@ -83,7 +83,7 @@ export function SignInForm() {
             </p>
           ) : null}
           <label className="flex min-h-11 w-fit items-center gap-2 text-[14px] text-text">
-            <input type="checkbox" className="size-4 accent-primary" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
+            <input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
             Show password
           </label>
         </div>

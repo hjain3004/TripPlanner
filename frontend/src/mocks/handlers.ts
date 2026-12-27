@@ -1,6 +1,7 @@
 import { http, HttpResponse, passthrough, type JsonBodyType } from "msw";
 import type {
   ApiErrorBody,
+  AwardSeatSighting,
   CredentialsIn,
   FinalReport,
   FlightPriceObservation,
@@ -32,6 +33,7 @@ import type {
 } from "@/lib/api";
 import { accountHandlers } from "./areas/account";
 import { advisorHandlers } from "./areas/advisor";
+import { priceChoiceHandlers } from "./areas/price-choice";
 import { tripsHandlers } from "./areas/trips";
 import { mswSessionReport, workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
@@ -39,6 +41,30 @@ import { createJapanVisualReport } from "./japan-visual-fixture";
 const SPEED_MULTIPLIER = 1;
 
 // Synthetic leaf values with the observed discovery semantics, never live inventory.
+/** Invented: award seats "seen earlier" for a signed-in plan. Reference only, never a price. */
+export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
+  sighting_id: "sample-award-001",
+  provider_id: "seats_aero",
+  program_id: "sample_program",
+  program_name: "Sample Airline Program",
+  origin: "DEL",
+  destination: "SIN",
+  depart_date: "2026-12-27",
+  cabin: "economy",
+  travelers: 2,
+  seats_seen: 3,
+  points_total: 66000,
+  fees_minor: 4000,
+  fees_currency: "USD",
+  stops: 1,
+  last_seen_at: "2026-11-30T22:00:00Z",
+  retrieved_at: "2026-12-01T00:00:00Z",
+  status: "cached",
+  needs_verification: true,
+  source_url: null,
+  attribution: "TripWise sample fixture data (not a real sighting)",
+};
+
 export const GONDOLA_FLIGHT_OBSERVATION_FIXTURE: FlightPriceObservation = {
   id: "synthetic-flight-observation", origin: "DEL", destination: "SIN",
   depart_date: "2027-02-10", return_date: "2027-02-13", cabin: "economy", stops: 0,
@@ -194,12 +220,14 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
       edit_count: 0,
     },
     travel_inventory: {
+      rental_discoveries: [],
       flight: {
         domain: "flight",
         quote_id: "sample-flight-001",
         provider_id: "sample_travel_adapter",
         provider_quote_id: "sample-flight-001",
         property_name: null,
+        flight_segments: [],
         room_name: null,
         status: "estimated",
         needs_verification: true,
@@ -954,6 +982,7 @@ const PLAN_OPTIONS: PlanOptionsOut = {
 
 export const handlers = [
   ...accountHandlers,
+  ...priceChoiceHandlers,
   ...tripsHandlers,
   ...workspaceHandlers,
   ...advisorHandlers,
@@ -1116,7 +1145,9 @@ export const handlers = [
 
   http.post("*/plan/recompute", async ({ request }) => {
     const body = (await request.json()) as RecomputeRequest;
-    const rep = createHappyReport();
+    const stored = body.job_id ? jobStore[body.job_id]?.status : undefined;
+    if (body.job_id && !stored?.report) return HttpResponse.json({ detail: { code: "RETAINED_PRICES_UNAVAILABLE", message: "This plan's saved prices are no longer available." } }, { status: 404 });
+    const rep = stored?.report ? structuredClone(stored.report) : createHappyReport();
     rep.itinerary = body.itinerary ? JSON.parse(JSON.stringify(body.itinerary)) : rep.itinerary;
 
     // Apply edit to mock itinerary if present
@@ -1177,7 +1208,9 @@ export const handlers = [
 
   http.post("*/plan/refresh-prose", async ({ request }) => {
     const body = (await request.json()) as RefreshProseRequest;
-    const rep = createHappyReport();
+    const stored = body.job_id ? jobStore[body.job_id]?.status : undefined;
+    if (body.job_id && !stored?.report) return HttpResponse.json({ detail: { code: "RETAINED_PRICES_UNAVAILABLE", message: "This plan's saved prices are no longer available." } }, { status: 404 });
+    const rep = stored?.report ? structuredClone(stored.report) : createHappyReport();
     rep.itinerary = body.itinerary || rep.itinerary;
     const prev = body.previous_freshness;
     rep.freshness = {

@@ -11,7 +11,8 @@ interface VerdictHeaderProps {
   destination: string;
   days: number;
   confidence?: number;
-  summary?: string | null;
+  /** When and for how many, under the title. */
+  intro?: ReactNode;
   /** The city's name when the page knows it; otherwise the code is shown. */
   destinationName?: string;
   /** What the visitor can do with the plan, under its figures. */
@@ -25,13 +26,13 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence, summary, destinationName, children }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, confidence, intro, destinationName, children }: VerdictHeaderProps) {
   return (
     <PageCover
       tall
       place={destination}
       title={<>Your {days}-day {destinationName ?? destination} plan</>}
-      intro={summary ? <p>{summary}</p> : undefined}
+      intro={intro}
     >
       <VerdictFigures totals={totals} confidence={confidence} />
       {children}

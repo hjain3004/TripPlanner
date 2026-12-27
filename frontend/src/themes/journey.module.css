@@ -31,6 +31,11 @@
   --jr-city-haze: #d5e2ef;
   --jr-city-sky: #4c8fdc;
   --jr-city-glow: #ffe3c0;
+  --jr-city-water: #4d6159;
+  /* The plane cabin (journey/window): the wall before its picture is there, and the number printed on the shade. */
+  --jr-cabin-wall: #d3ccc4;
+  --jr-cabin-print: #6c655c;
+  --jr-tell: 640ms;
   --jr-block: #dedad2;
   --jr-block-ground: #c9c6bf;
   --jr-block-garden: #7f9c69;

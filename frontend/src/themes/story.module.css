@@ -1,0 +1,58 @@
+/*
+ * A story told by scrolling. Without scroll timelines, on a very short window, or with reduced motion it is
+ * four full pictures one under the other. Otherwise the window is pinned and each picture slides over the last.
+ * --at is where in the scroll a part begins; --n is a piece's turn within it.
+ */
+.story { position: relative; }
+.stage { position: relative; }
+.part { position: relative; isolation: isolate; overflow: clip; min-height: 92svh; display: flex; }
+.title { padding: 0 1.25rem 3rem; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 600px) {
+    .story { height: 620svh; view-timeline: --story block; }
+    .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+    .title { position: absolute; inset: 0 0 auto; padding-top: 13svh; animation: away linear both; animation-timeline: --story; animation-range: contain 0% contain 7%; }
+    .part { position: absolute; inset: 0; min-height: 0; animation: cover linear both; animation-timeline: --story; animation-range: contain var(--at) contain calc(var(--at) + 11%); }
+    .part:first-of-type { animation-name: open; }
+    .view { animation: settle linear both; animation-timeline: --story; animation-range: contain var(--at) contain calc(var(--at) + 26%); }
+    .piece { animation: arrive linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 7% + var(--n, 0) * 1.6%) contain calc(var(--at) + 12% + var(--n, 0) * 1.6%); }
+    .card { animation: fan linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 7%) contain calc(var(--at) + 18%); }
+    .bar { animation: shrink linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 11%) contain calc(var(--at) + 19%); }
+    .line { animation: draw linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 9%) contain calc(var(--at) + 18%); }
+  }
+}
+
+/* The first picture hangs under the title like a framed print, then grows until it is the whole window. */
+@keyframes open {
+  from { clip-path: inset(40svh 14vw 8svh 14vw round 32px); }
+  to { clip-path: inset(0 0 0 0 round 0px); }
+}
+@media (width < 40rem) {
+  @keyframes open-small { from { clip-path: inset(38svh 20px 7svh 20px round 26px); } to { clip-path: inset(0 0 0 0 round 0px); } }
+  .part:first-of-type { animation-name: open-small !important; }
+}
+@keyframes away { to { opacity: 0; transform: translate3d(0, -9svh, 0) scale(0.94); } }
+@keyframes cover {
+  from { transform: translate3d(0, 100%, 0); border-radius: 40px 40px 0 0; }
+  to { transform: none; border-radius: 0; }
+}
+@keyframes settle { from { transform: translate3d(0, 7%, 0) scale(1.24); } to { transform: scale(1.02); } }
+@keyframes arrive { from { opacity: 0; transform: translate3d(0, 56px, 0); } }
+@keyframes draw { from { transform: scaleY(0); } }
+@keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(var(--to)); } }
+
+/* The cards rest like a wallet pulled open, so every name can be read, in the still version too. */
+.hand { position: relative; width: min(78vw, 340px); aspect-ratio: 1.02; }
+.card { position: absolute; inset: auto 0 0; transform-origin: 50% 130%; transform: translate3d(0, var(--y), 0) rotate(var(--r)); }
+@keyframes fan { from { opacity: 0; transform: translate3d(0, 28%, 0) rotate(0deg); } 25% { opacity: 1; } }
+.bar { transform: scaleX(var(--to)); transform-origin: left; }
+
+/* One sentence that is read out as it is scrolled: each word darkens in turn. */
+.said { view-timeline: --said block; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .word { animation: say linear both; animation-timeline: --said; animation-range: cover calc(22% + var(--n) * 1.5%) cover calc(30% + var(--n) * 1.5%); }
+  }
+}
+@keyframes say { from { color: var(--color-text-faint); } }

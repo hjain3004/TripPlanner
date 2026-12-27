@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppFrame } from "@/components/product/app-frame";
 import { RequireSession } from "@/components/product/auth/require-session";
 import { PageCover } from "@/components/product/city-cover";
@@ -14,7 +15,7 @@ import { VerdictFigures } from "@/components/product/verdict-header";
 import { VersionHistory } from "@/components/product/trips/version-history";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { FinalReport, TripDetailOut } from "@/lib/api";
+import type { FinalReport, TripDetailOut, TripSummaryOut } from "@/lib/api";
 import { failureFrom } from "@/lib/api/failure";
 import { useSession } from "@/lib/auth/use-session";
 import { formatDay } from "@/lib/plan/dates";
@@ -22,7 +23,7 @@ import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { readablePlan } from "@/lib/trips/readable-plan";
 import { ageInWords, allPlaces, savedDay, tripName } from "@/lib/trips/trip-text";
 import { useTripUpdate } from "@/lib/trips/use-trip-update";
-import { useTrip, useTripVersion } from "@/lib/trips/use-trips";
+import { tripKeys, useTrip, useTripVersion } from "@/lib/trips/use-trips";
 
 const Loading = ({ label }: { label: string }) => (
   <div role="status" aria-label={label} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,44%)] lg:gap-10">
@@ -35,33 +36,60 @@ export function TripScreen({ tripId }: { tripId: string }) {
   const { status } = useSession();
   if (status === "signed-in") return <SignedInTrip tripId={tripId} />;
   return (
-    <AppFrame cover={<PageCover plain="harbour" title="Your saved trip" />}>
+    <AppFrame cover={<PageCover plain="lake" title="Your saved trip" />}>
       <RequireSession next={`/trips/${encodeURIComponent(tripId)}`} reason="Saved trips can only be opened by the account that saved them.">{null}</RequireSession>
     </AppFrame>
   );
 }
 
+/** One page from the first moment: its picture and name stay in place while the trip is filled in under them. */
 function SignedInTrip({ tripId }: { tripId: string }) {
   const trip = useTrip(tripId);
-  const { isPending: namesPending } = usePlanOptions();
-  if (trip.isPending || namesPending) {
-    return <AppFrame cover={<PageCover tall plain="harbour" title="Your saved trip" />}><Loading label="Loading your trip" /></AppFrame>;
-  }
-  if (trip.isError) {
-    if (failureFrom(trip.error).status === 404) {
-      return (
-        <AppFrame cover={<PageCover plain="harbour" title={<>This trip isn&rsquo;t here</>} intro="It may have been deleted, or it belongs to a different account." />}>
-          <div data-testid="trip-missing"><Button asChild size="lg"><Link href="/trips">See your trips</Link></Button></div>
-        </AppFrame>
-      );
-    }
-    return (
-      <AppFrame cover={<PageCover plain="harbour" title="Your saved trip" />}>
-        <TripsProblem error={trip.error} what="This trip" next={`/trips/${encodeURIComponent(tripId)}`} onRetry={() => void trip.refetch()} />
-      </AppFrame>
-    );
-  }
-  return <OpenTrip trip={trip.data} onReload={() => void trip.refetch()} />;
+  const { data: options, isPending: namesPending } = usePlanOptions();
+  const queryClient = useQueryClient();
+  // Opened from the list, the trip is known already, so its own picture and name are there from the start.
+  const [listed] = useState(() => queryClient.getQueryData<TripSummaryOut[]>(tripKeys.list)?.find((item) => item.id === tripId));
+  const missing = trip.isError && failureFrom(trip.error).status === 404;
+  const known = trip.isError ? undefined : trip.data ?? listed;
+  const loading = trip.isPending || namesPending;
+  return (
+    <AppFrame
+      className="space-y-12"
+      cover={
+        <PageCover
+          tall={!trip.isError}
+          still={listed !== undefined}
+          plain="lake"
+          place={known?.destination_city}
+          title={missing ? <>This trip isn&rsquo;t here</> : known && !namesPending ? tripName(known, allPlaces(options)) : "Your saved trip"}
+          intro={missing ? "It may have been deleted, or it belongs to a different account."
+            : known ? <p className="tabular-nums">{formatDay(known.start_date)} to {formatDay(known.end_date, true)}</p> : undefined}
+        >
+          {trip.data && !loading ? <TripFigures trip={trip.data} /> : null}
+        </PageCover>
+      }
+    >
+      {missing ? <div data-testid="trip-missing"><Button asChild size="lg"><Link href="/trips">See your trips</Link></Button></div>
+        : trip.isError ? <TripsProblem error={trip.error} what="This trip" next={`/trips/${encodeURIComponent(tripId)}`} onRetry={() => void trip.refetch()} />
+          : loading ? <Loading label="Loading your trip" />
+            : <OpenTrip trip={trip.data} onReload={() => void trip.refetch()} />}
+    </AppFrame>
+  );
+}
+
+/** The version the address asks for, or the latest. */
+function useShownVersion(trip: TripDetailOut) {
+  const asked = useSearchParams().get("version");
+  const shown = asked === null ? trip.latest_revision : Number(asked);
+  const summary = trip.revisions.find((item) => item.revision === shown);
+  return { asked, shown, summary, version: useTripVersion(trip.id, summary ? shown : null) };
+}
+
+function TripFigures({ trip }: { trip: TripDetailOut }) {
+  const { version } = useShownVersion(trip);
+  if (!version.data || !readablePlan(version.data.report)) return null;
+  const saved = version.data.report as unknown as FinalReport;
+  return <VerdictFigures totals={saved.budget_totals} confidence={saved.confidence} />;
 }
 
 function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => void }) {
@@ -71,10 +99,7 @@ function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => voi
   const name = tripName(trip, allPlaces(options));
   const home = `/trips/${encodeURIComponent(trip.id)}`;
 
-  const asked = params.get("version");
-  const shown = asked === null ? trip.latest_revision : Number(asked);
-  const summary = trip.revisions.find((item) => item.revision === shown);
-  const version = useTripVersion(trip.id, summary ? shown : null);
+  const { asked, shown, summary, version } = useShownVersion(trip);
 
   const { update, start, dismiss } = useTripUpdate({
     tripId: trip.id,
@@ -84,17 +109,8 @@ function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => voi
   });
   useEffect(() => { document.title = `${name} · TripWise`; }, [name]);
 
-  const saved = version.data && readablePlan(version.data.report) ? version.data.report as unknown as FinalReport : null;
-
   return (
-    <AppFrame
-      className="space-y-12"
-      cover={
-        <PageCover tall place={trip.destination_city} title={name} intro={<p className="tabular-nums">{formatDay(trip.start_date)} to {formatDay(trip.end_date, true)}</p>}>
-          {saved ? <VerdictFigures totals={saved.budget_totals} confidence={saved.confidence} /> : null}
-        </PageCover>
-      }
-    >
+    <>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,44%)] lg:items-start lg:gap-10">
         <div className="space-y-6">
           {summary ? (
@@ -123,6 +139,6 @@ function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => voi
         <Button asChild variant="outline"><Link href="/trips">All your trips</Link></Button>
         <DeleteTripDialog tripId={trip.id} name={name} versions={trip.revision_count} onDeleted={() => router.replace("/trips")} />
       </div>
-    </AppFrame>
+    </>
   );
 }

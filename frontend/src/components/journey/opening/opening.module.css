@@ -30,6 +30,9 @@
 .list { composes: placeList from "../../../themes/journey.module.css"; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; pointer-events: auto; width: fit-content; }
 /* Four classes, to win over the narrow column that keeps the words off a single place. */
 .wide.wide.wide.wide { max-width: min(640px, calc(100vw - 40px)); }
+/* Short lines, so that the words end before Singapore on a small laptop. */
+.wide.wide h1 { width: fit-content; }
+.wide.wide p { max-width: 25em; text-wrap: balance; }
 .list a, .list button {
   display: block;
   min-height: 44px;
@@ -49,7 +52,7 @@
 }
 .list a:hover, .list button:hover { background: var(--jr-accent); color: var(--jr-button-text); }
 .list a:focus-visible, .list button:focus-visible { outline: 3px solid var(--jr-paper); outline-offset: 3px; }
-/* The lake is a page of its own, so its pin is a link. It stands on the same spot as Mount Fuji, with its name above. */
+/* The lake is a page of its own, so its pin is a link. It stands on the same spot as Mount Fuji, with its name below, clear of the menu. */
 .manyPins { composes: placePins from "../../../themes/journey.module.css"; }
 .manyPins a {
   position: absolute;
@@ -64,7 +67,7 @@
 .manyPins a span {
   position: absolute;
   left: 35px;
-  bottom: 32px;
+  top: 41px;
   padding: 7px 12px;
   background: color-mix(in srgb, var(--jr-paper) 94%, transparent);
   box-shadow: var(--jr-control-shadow);
@@ -89,3 +92,63 @@
   .fit.fit.fit [data-gone] p { margin-bottom: 12px; font-size: 16px; }
   .fit.fit .card { bottom: 16px; padding: 14px 18px 16px; }
 }
+
+/* A live city: its canvas lies under the globe's, and its names over both. */
+.layers.layers canvas { position: absolute; inset: 0; }
+.names { composes: placeList from "../../../themes/journey.module.css"; position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.names button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 7px 12px;
+  border: 0;
+  background: color-mix(in srgb, var(--jr-paper) 94%, transparent);
+  box-shadow: var(--jr-control-shadow);
+  color: var(--jr-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--jr-intro) var(--jr-ease);
+}
+.names button[data-on="true"] { opacity: 1; pointer-events: auto; }
+.names button:hover { background: var(--jr-paper); }
+.names small { display: block; font-size: 13px; font-weight: 500; }
+.around {
+  position: absolute;
+  z-index: 2;
+  right: clamp(20px, 3vw, 40px);
+  bottom: 74px;
+  max-width: min(880px, calc(100vw - 480px));
+  color: var(--jr-on-globe);
+  text-align: right;
+  text-shadow: var(--jr-on-globe-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--jr-intro) var(--jr-ease);
+}
+.around[data-on="true"] { opacity: 1; }
+.around p { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.goTo { composes: placeList from "../../../themes/journey.module.css"; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.around button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--jr-paper);
+  box-shadow: var(--jr-control-shadow);
+  color: var(--jr-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.around[data-on="true"] button { pointer-events: auto; }
+.around button:hover { background: var(--jr-accent); color: var(--jr-button-text); }
+.around button:focus-visible { outline: 3px solid var(--jr-paper); outline-offset: 3px; }
+/* Google asks for its name and the owners of the pictures, always in sight. */
+.credits { position: absolute; z-index: 3; right: clamp(20px, 3vw, 40px); bottom: 12px; max-width: 60vw; margin: 0; color: var(--jr-on-globe); text-align: right; text-shadow: var(--jr-on-globe-shadow); font-size: 12px; pointer-events: none; }
+.credits b { display: block; font-size: 16px; font-weight: 500; }

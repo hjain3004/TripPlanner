@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import type { FinalReport, PlanJobStatus } from "@/lib/api";
 import { AppFrame } from "@/components/product/app-frame";
 import { PlanBody } from "@/components/product/plan/plan-body";
+import { PlanChat } from "@/components/product/plan/plan-chat";
+import { PriceChoices } from "@/components/product/plan/stay-choice";
 import { SaveTrip } from "@/components/product/plan/save-trip";
 import { VerdictHeader } from "@/components/product/verdict-header";
 import { TrustChip } from "@/components/product/trust-chip";
 import { signInHref } from "@/lib/auth/safe-next";
 import { editPlan, editProblem, refreshPlanWords, type EditProblem, type PlanEdit } from "@/lib/plan/edit-plan";
+import { formatDay } from "@/lib/plan/dates";
 import { placeName } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { planJobKey, type PlanSource } from "@/lib/plan/use-plan-job";
@@ -87,6 +90,8 @@ export function ResultsView({ report: initialReport, source, onReload, onRetry }
     setProseError(null);
   };
 
+  const trip = report.trip_spec;
+  const travelers = trip?.travelers;
   const gaps = report.region_capability?.known_gaps ?? [];
   const catalog = report.region_capability?.catalog_status;
   const notices = report.freshness?.prose === "stale" || proseError || recomputeError || report.region_capability ? (
@@ -124,11 +129,13 @@ export function ResultsView({ report: initialReport, source, onReload, onRetry }
     <div data-testid="results-view">
       <AppFrame
         className="space-y-16 pt-0 sm:pt-0"
-        cover={<VerdictHeader totals={report.budget_totals} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} summary={report.summary}>
+        cover={<VerdictHeader totals={report.budget_totals} destination={destination} destinationName={cityName} days={numDays} confidence={report.confidence} intro={trip ? <p className="tabular-nums">{formatDay(trip.start_date)} to {formatDay(trip.end_date, true)}, {travelers === 1 ? "1 traveler" : `${travelers} travelers`}</p> : undefined}>
           <SaveTrip source={source} plan={savePlan} automaticName={`${placeName(allPlaces(options), report.trip_spec?.origin_city ?? "")} to ${cityName}`} busy={isRecomputing || isRefreshingProse} />
         </VerdictHeader>}
       >
-        <PlanBody report={report} onEdit={handleEdit} isRecomputing={isRecomputing || savePlan.pending} notices={notices} />
+        {source.kind === "session" ? <PlanChat sessionId={source.id} report={report} busy={isRecomputing || isRefreshingProse || savePlan.pending} onPlan={show} onReload={loadLatest} /> : null}
+        <PlanBody report={report} onEdit={handleEdit} isRecomputing={isRecomputing || savePlan.pending} notices={notices}
+          priceChoices={source.kind === "session" ? <PriceChoices sessionId={source.id} report={report} disabled={isRecomputing || isRefreshingProse || savePlan.pending} onPlan={show} onReload={loadLatest} /> : null} />
         <Button variant="outline" size="lg" onClick={onRetry}>Plan another trip</Button>
       </AppFrame>
     </div>

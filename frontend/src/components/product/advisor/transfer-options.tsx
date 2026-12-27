@@ -1,4 +1,5 @@
 import { CardChip } from "@/components/product/card-face";
+import { PointsRoute } from "@/components/product/points-route";
 import { count, Unverified } from "@/components/product/advisor/advisor-parts";
 import type { TransferAnswer } from "@/lib/advisor/answers";
 import { plainNote, programName, sourceName } from "@/lib/advisor/names";
@@ -12,6 +13,7 @@ export function TransferOptions({ answer, options, unverified }: { answer: Trans
   const missing = answer.options.filter((option) => !option.route_found);
   return (
     <div data-testid="transfer-options" className="space-y-5">
+      {found.length > 0 ? <PointsRoute from={found.map((option) => ({ id: option.source_program_id, name: sourceName(option.source_program_id, options) }))} to={hotel} /> : null}
       {found.length > 0 ? (
         <ul className="divide-y divide-border">
           {found.map((option) => {

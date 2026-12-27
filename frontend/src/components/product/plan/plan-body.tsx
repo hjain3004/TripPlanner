@@ -6,24 +6,35 @@ import { AssumptionsFooter } from "@/components/product/assumptions-footer";
 import { BookingChecklist } from "@/components/product/booking-checklist";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
+import { PlanNav } from "@/components/product/plan/plan-nav";
 import { PaymentStrategyCard } from "@/components/product/payment-strategy-card";
 import { TransferPlanPanel } from "@/components/product/transfer-plan-panel";
 import { TravelInventory } from "@/components/product/travel-inventory";
 import { TripMap } from "@/components/product/trip-map";
+import { formatDay } from "@/lib/plan/dates";
 import { TrustChip } from "@/components/product/trust-chip";
+import { Fold } from "@/components/ui/fold";
+import { unverifiedFact } from "@/lib/plan/unverified";
 
 /** Every section of a plan under its cover, for a plan just made and for a saved one. Read-only without `onEdit`. */
-export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
+export function PlanBody({ report, onEdit, isRecomputing = false, notices, priceChoices }: {
   report: FinalReport;
   onEdit?: React.ComponentProps<typeof ItineraryTimeline>["onEdit"];
   isRecomputing?: boolean;
   /** Shown between the section links and the itinerary. */
   notices?: ReactNode;
+  /** Shown right under the flight and hotel prices. */
+  priceChoices?: ReactNode;
 }) {
   const bt = report.budget_totals;
   const destination = report.trip_spec?.destination_city ?? "destination";
-  const assignments = report.optimizer_result?.assignments ?? [];
-  const strategyRows = assignments.length === 0 ? report.payment_strategy ?? [] : [];
+  // With no prices, every card comes back as worth nothing, so there is no advice to give.
+  const priced = bt.gross_minor !== 0;
+  const assignments = priced ? report.optimizer_result?.assignments ?? [] : [];
+  // A stop at zero needs no card. Most have no known price, so a "₹0.00" card would read as free.
+  const paid = assignments.filter((assignment) => assignment.line.amount_minor !== 0);
+  const unpaid = assignments.filter((assignment) => assignment.line.amount_minor === 0);
+  const strategyRows = priced && assignments.length === 0 ? report.payment_strategy ?? [] : [];
   const checklist = report.booking_checklist ?? [];
   const warnings = report.provenance_warnings ?? [];
   const sections = [
@@ -36,11 +47,9 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
 
   return (
     <>
-      <nav aria-label="Parts of this plan" className="sticky top-0 z-30 -mx-5 mb-10 flex gap-7 overflow-x-auto border-b border-border bg-bg px-5 text-[15px] font-semibold sm:mx-0 sm:px-0">
-        {sections.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="relative inline-flex min-h-14 shrink-0 items-center text-text-muted transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-3 after:transition-transform hover:text-text hover:after:scale-x-100">{label}</a>
-        ))}
-      </nav>
+      <PlanNav sections={sections} />
+
+      {report.summary ? <p className="max-w-[60ch] text-[20px] leading-[1.55] tracking-[-0.01em] text-text">{report.summary.replace(/\d{4}-\d{2}-\d{2}/g, (day) => formatDay(day, true))}</p> : null}
 
       {notices}
 
@@ -50,7 +59,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
           <div className="order-2 lg:order-1">
             <ItineraryTimeline
               itinerary={report.itinerary}
-              assignments={report.optimizer_result?.assignments}
+              assignments={assignments}
               destination={destination}
               onEdit={onEdit}
               isRecomputing={isRecomputing}
@@ -65,12 +74,13 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
       </section>
 
       {report.travel_inventory && <TravelInventory inventory={report.travel_inventory} />}
+      {priceChoices}
 
       <section id="budget">
         <SectionHeading chip={report.freshness?.budget === "recomputed" ? "Recomputed live" : undefined}>Budget</SectionHeading>
-        {bt.gross_minor === 0 ? <p className="text-[16px] text-text">We have no prices for this trip yet, so there is no budget to show.</p> : (
+        {!priced ? <p className="text-[16px] text-text">We have no prices for this trip yet, so there is no budget or card advice to show.</p> : (
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="flex flex-col justify-between gap-8 rounded-lg bg-accent-2 p-6 sm:p-8">
+            <div className="flex flex-col justify-between gap-8 rounded-xl bg-accent-2 p-6 sm:p-8">
               <CostBars gross={bt.gross_minor} effective={bt.effective_cost_minor} />
               {bt.savings_pct_bp != null && (
                 <div className="flex items-baseline justify-between gap-4 border-t border-text/10 pt-5">
@@ -93,20 +103,21 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
           </div>
         </div>
         )}
-        {report.payment_overview && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">{report.payment_overview}</p>}
+        {priced && report.payment_overview && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">{report.payment_overview}</p>}
       </section>
 
       {assignments.length > 0 && (
         <section id="payment">
-          <SectionHeading>Payment strategy</SectionHeading>
+          <SectionHeading intro="The best card for each part of the trip, and what it gives back.">How to pay</SectionHeading>
           <div className="grid items-start gap-5 md:grid-cols-2">
-            {assignments.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
+            {paid.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
           </div>
+          {unpaid.length > 0 && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">No card picked for {unpaid.map((assignment) => assignment.line.label).join(", ")}. This plan has no cost for {unpaid.length === 1 ? "it" : "them"}, but you may still pay on the day.</p>}
         </section>
       )}
       {strategyRows.length > 0 && (
         <section id="payment">
-          <SectionHeading>Payment strategy</SectionHeading>
+          <SectionHeading intro="The best card for each part of the trip, and what it gives back.">How to pay</SectionHeading>
           <ul className="divide-y divide-border border-y border-border text-[16px]">
             {strategyRows.map((row, i) => (
               <li key={i} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
@@ -133,20 +144,28 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices }: {
 
       {warnings.length > 0 && (
         <section>
-          <SectionHeading>Data quality</SectionHeading>
-          <ul className="divide-y divide-border border-y border-border">
-            {warnings.map((w, i) => (
-              <li key={i} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3.5 text-[15px]">
-                <TrustChip variant="warning" label="needs verification" />
-                <span className="min-w-0 flex-1 basis-60 text-text">{w}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Not verified yet</h2>
+            <TrustChip variant="warning" label="Needs verification" />
+          </div>
+          <p className="mb-5 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">This plan uses card and program facts nobody has checked against the source yet. Check them yourself before you pay.</p>
+          <Fold summary="See which facts">
+            <ul className="grid gap-x-10 sm:grid-cols-2">
+              {warnings.map((w, i) => {
+                const fact = unverifiedFact(w);
+                return (
+                  <li key={i} title={w} className="border-t border-border py-3 text-[16px] text-text">
+                    {fact ? <>{fact.which}<span className="block text-[14px] text-text-muted">{fact.kind}</span></> : w}
+                  </li>
+                );
+              })}
+            </ul>
+          </Fold>
         </section>
       )}
 
       <AssumptionsFooter
-        assumptions={report.assumptions ?? []}
+        assumptions={(report.assumptions ?? []).filter((note) => !report.travel_inventory || !note.startsWith("gateway:"))}
         disclaimers={report.caveats}
         footer={report.footer}
       />
@@ -181,8 +200,8 @@ function CostBars({ gross, effective }: { gross: number; effective: number }) {
             <span className="text-[15px] text-text-muted">{label}</span>
             <MoneyText minor={minor} className="text-[22px] font-semibold tracking-[-0.02em] text-text" />
           </div>
-          <div aria-hidden="true" className="mt-2 h-4 overflow-hidden rounded-full bg-surface">
-            <div className={`h-full rounded-full ${fill}`} style={{ width: `${Math.max(0, (minor / most) * 100)}%` }} />
+          <div aria-hidden="true" className="grow-track mt-2 h-4 overflow-hidden rounded-full bg-surface">
+            <div className={`grow-bar h-full rounded-full ${fill}`} style={{ width: `${Math.max(0, (minor / most) * 100)}%` }} />
           </div>
         </div>
       ))}

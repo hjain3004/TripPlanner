@@ -1,4 +1,4 @@
-import { REST, TURN_SCREENS, WAIT_AT, filmStart, screensAtFall, totalScreens } from "./opening-path";
+import { CITY_FROM, REST, TURN_SCREENS, WAIT_AT, filmStart, screensAtFall, totalScreens, type Ends } from "./opening-path";
 
 /** What the flight needs to know about a film that is still arriving. */
 export type FilmProgress = {
@@ -16,6 +16,9 @@ export type FilmProgress = {
 /** Seconds to turn the globe: longer for a place on the other side, or the ground races past. */
 const turnSeconds = (degrees: number) => 2.6 + degrees / 55;
 const FALL_SECONDS = 5.2;
+/** Down to where a city's flight begins, and until the page has settled to the pace of that flight. */
+const TO_CITY_SECONDS = 3.7;
+const SETTLE_SECONDS = 2;
 const filmSeconds = (screens: number) => 5.5 + screens * 0.55;
 /** Seconds of the fall when it ends among the clouds. */
 const CLOUD_SECONDS = 4.6;
@@ -26,12 +29,29 @@ const LEAD = 16;
 /** Downloads slow down, so the estimate gets this much room. */
 const MARGIN = 1.25;
 
-/** Where the camera is after so many seconds, in screens. It starts and ends at rest and never goes back. */
-export function flightPlan(film: number | null, degrees = 0) {
-  const turned = turnSeconds(degrees), end = totalScreens(film) - REST;
-  const points: [number, number][] = film === null
-    ? [[0, 0], [turned, TURN_SCREENS], [turned + CLOUD_SECONDS, end]]
-    : [[0, 0], [turned, TURN_SCREENS], [turned + FALL_SECONDS, filmStart], [turned + FALL_SECONDS + filmSeconds(film), end]];
+/** Where the camera is after so many seconds, in screens. It starts and ends at rest and never goes back. `ends` adds a part before and after. */
+export function flightPlan(film: number | null, degrees = 0, ownSeconds?: number, ends?: Ends) {
+  const turned = turnSeconds(degrees), landed = totalScreens(film) - REST;
+  const flown: [number, number][] = film === null
+    ? [[0, 0], [turned, TURN_SCREENS], [turned + CLOUD_SECONDS, landed]]
+    : [[0, 0], [turned, TURN_SCREENS], [turned + FALL_SECONDS, filmStart], [turned + FALL_SECONDS + (ownSeconds ?? filmSeconds(film)), landed]];
+  const [early, late] = [ends?.before ?? [0, 0], ends?.after ?? [0, 0]];
+  // A city from the window: one even pace, so that a second of the page is a second of the city's own clock.
+  const steady = ends !== undefined && !ends.after && film !== null && ownSeconds !== undefined;
+  if (steady) {
+    const start = turned + TO_CITY_SECONDS, from = screensAtFall(CITY_FROM), pace = (landed - from) / ownSeconds;
+    flown.splice(2, 2, [start, from], [start + SETTLE_SECONDS, from + SETTLE_SECONDS * pace], [start + ownSeconds, landed]);
+  }
+  const points = flown.map(([time, at]): [number, number] => [time + early[1], at + early[0]]);
+  const last = points.length - 1, [lastTime, lastAt] = points[last] ?? [0, 0];
+  if (ends) points.unshift([0, 0]);
+  if (ends?.after) {
+    // The last sight is where the climb begins, so the camera does not linger there as it does where a flight ends.
+    const [start, startAt] = points[last] ?? [0, 0], own = lastTime - start;
+    const landing = start + own * 0.9;
+    points.splice(last + 1, 1, [start + own * 0.73, startAt + (lastAt - startAt) * 0.9], [landing, lastAt], [landing + late[1], lastAt + late[0]]);
+  }
+  const end = landed + early[0] + late[0];
   const [, ...later] = points;
   const spans = later.map(([time, at], i) => {
     const [from, start] = points[i] ?? [0, 0];
@@ -40,7 +60,8 @@ export function flightPlan(film: number | null, degrees = 0) {
   // The harmonic mean keeps the curve between its points, so the camera never overshoots.
   const speeds = points.map((_, i) => {
     const before = spans[i - 1], after = spans[i];
-    if (!before || !after) return 0;
+    if (steady && before && !after) return before.far / before.long; // the camera comes to rest by itself
+    if (!before || !after || (ends?.after && i === last + 2)) return 0; // and at rest at the last sight, before the climb
     const a = before.far / before.long, b = after.far / after.long;
     return (2 * a * b) / (a + b);
   });
@@ -64,22 +85,57 @@ export class Flight {
   private clock = 0;
   private rate = 1;
   private open: boolean;
+  /** On the way to another part of the flight, faster than the plan. */
+  private hop: { from: number; to: number; at: number; seconds: number } | null = null;
 
-  constructor(film: number | null, degrees = 0) {
-    this.plan = flightPlan(film, degrees);
+  /** `ownSeconds` replaces the usual time for a film of this length. `ends` adds a part before and after the flight. */
+  constructor(film: number | null, private readonly degrees = 0, ownSeconds?: number, private readonly ends?: Ends) {
+    this.plan = flightPlan(film, degrees, ownSeconds, ends);
     this.open = film === null;
+    this.gate = this.when((ends?.before[0] ?? 0) + screensAtFall(WAIT_AT));
+  }
+
+  /** The same flight, already this far on. */
+  from(screens: number): this {
+    this.clock = this.when(screens);
+    this.open ||= this.clock > this.gate; // past the clouds there is nothing left to wait for
+    return this;
+  }
+
+  /** Where a hop is going, while it lasts. */
+  get heading(): number | null {
+    return this.hop?.to ?? null;
+  }
+
+  /** Goes quickly along the path to another point, forwards or back, and flies on from there. Only with the city or film open. */
+  hopTo(screens: number): void {
+    const from = this.plan.at(this.clock);
+    this.open = true;
+    this.hop = { from, to: screens, at: 0, seconds: Math.min(4, 1.4 + Math.abs(screens - from) * 0.24) };
+  }
+
+  /** The moment the camera gets to this point. */
+  private when(screens: number): number {
     let low = 0, high = this.plan.seconds;
     for (let i = 0; i < 40; i++) {
       const middle = (low + high) / 2;
-      if (this.plan.at(middle) < screensAtFall(WAIT_AT)) low = middle;
+      if (this.plan.at(middle) < screens) low = middle;
       else high = middle;
     }
-    this.gate = low;
+    return low;
   }
 
   /** Hanging in the clouds until enough of the film is there. */
   get waiting(): boolean {
     return !this.open && this.gate - this.clock < BRAKE / 2;
+  }
+
+  /** The same flight with another film at its end. Only before the clouds part. */
+  with(film: number | null, ends = this.ends): Flight {
+    const next = new Flight(film, this.degrees, undefined, ends);
+    next.clock = Math.min(next.when(this.plan.at(this.clock)), next.gate); // the same spot, not the same moment
+    next.rate = this.rate;
+    return next;
   }
 
   get done(): boolean {
@@ -88,6 +144,15 @@ export class Flight {
 
   /** Moves on by `dt` seconds and says where the camera is, in screens. */
   step(dt: number, film: FilmProgress | null): number {
+    const { hop } = this;
+    if (hop) {
+      hop.at = Math.min(1, hop.at + dt / hop.seconds);
+      const screens = hop.from + (hop.to - hop.from) * hop.at * hop.at * (3 - 2 * hop.at);
+      this.clock = this.when(screens);
+      this.rate = 0;
+      if (hop.at >= 1) this.hop = null;
+      return screens;
+    }
     this.open ||= film !== null && this.enough(film);
     let wanted = 1;
     if (!this.open) wanted = (this.gate - this.clock) / BRAKE;

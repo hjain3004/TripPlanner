@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { CoverImage, coverFor } from "@/components/product/city-cover";
+import { CoverImage } from "@/components/product/city-cover";
+import { coverFor } from "@/lib/scenes/scenes";
 import { MAP_PIN, paintDusk } from "@/themes/dusk-map";
 import type { DraftItineraryOutput as DraftItinerary, ItineraryDayOutput } from "@/lib/api";
 
@@ -13,6 +14,10 @@ const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
   NYC: { lat: 40.7128, lng: -74.006 },
   LON: { lat: 51.5074, lng: -0.1278 },
   PAR: { lat: 48.8566, lng: 2.3522 },
+  VIE: { lat: 48.2082, lng: 16.3738 },
+  MIL: { lat: 45.4642, lng: 9.19 },
+  XCO: { lat: 45.987, lng: 9.262 },
+  XIN: { lat: 46.6863, lng: 7.8632 },
 };
 
 interface TripMapProps {

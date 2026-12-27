@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { planJobStatusSchema } from "../src/lib/api/schemas";
-import { fixtureHandlers, GONDOLA_FLIGHT_OBSERVATION_FIXTURE } from "../src/mocks/handlers";
+import { AWARD_SEAT_SIGHTING_FIXTURE, fixtureHandlers, GONDOLA_FLIGHT_OBSERVATION_FIXTURE } from "../src/mocks/handlers";
 
 // ---------------------------------------------------------------------------
 // 1. Fixture Zod parsing
@@ -61,6 +61,18 @@ describe("contract: fixture structural integrity", () => {
     };
     expect(planJobStatusSchema.parse(wrapReport(report)).report?.travel_inventory
       ?.flight_observations?.[0]?.cabin).toBe("premium");
+  });
+  it("keeps award seats seen earlier, and refuses rows that claim to be confirmed", () => {
+    const report = fixtureHandlers.happyReport();
+    if (!report.travel_inventory) throw new Error("missing fixture inventory");
+    report.travel_inventory.award_sightings = [AWARD_SEAT_SIGHTING_FIXTURE];
+    const rows = planJobStatusSchema.parse(wrapReport(report)).report?.travel_inventory?.award_sightings;
+    expect(rows).toEqual([AWARD_SEAT_SIGHTING_FIXTURE]);
+    for (const wrong of [{ status: "live" }, { needs_verification: false }]) {
+      const altered = { ...AWARD_SEAT_SIGHTING_FIXTURE, ...wrong } as typeof AWARD_SEAT_SIGHTING_FIXTURE;
+      report.travel_inventory.award_sightings = [altered];
+      expect(planJobStatusSchema.safeParse(wrapReport(report)).success).toBe(false);
+    }
   });
   it("happy report has itinerary days", () => {
     const r = fixtureHandlers.happyReport();
@@ -225,3 +237,13 @@ describe("contract: itinerary rendering evidence", () => {
   });
 });
 
+
+it("keeps every retained flight leg through response parsing", () => {
+  const report = fixtureHandlers.happyReport();
+  const flight = report.travel_inventory?.flight;
+  if (!flight) throw new Error("missing fixture flight");
+  const segment = { origin: "DEL", destination: "SIN", departure_at: "2027-03-17T09:20:00Z", arrival_at: "2027-03-17T17:45:00Z", marketing_airline: "Synthetic Airlines", operating_airline: null, flight_number: "TEST123", cabin: "economy", duration_min: 355 };
+  flight.flight_segments = [segment];
+  const parsed = planJobStatusSchema.parse(wrapReport(report));
+  expect(parsed.report?.travel_inventory?.flight).toHaveProperty("flight_segments", [segment]);
+});

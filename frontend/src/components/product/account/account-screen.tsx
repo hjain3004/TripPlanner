@@ -30,14 +30,14 @@ export function AccountScreen() {
 
   if (deleted) {
     return (
-      <AppFrame cover={<PageCover plain="harbour" title="Your account is deleted" intro="Everything saved to it is erased, and you are signed out." headingRef={headingRef} />}>
+      <AppFrame cover={<PageCover plain="lake" title="Your account is deleted" intro="Everything saved to it is erased, and you are signed out." headingRef={headingRef} />}>
         <p className="max-w-[56ch] text-[17px] leading-[1.6] text-text-muted">Thank you for trying TripWise. You can still look around, and you are welcome to make a new account at any time.</p>
         <Button asChild size="lg" className="mt-7"><Link href="/">Go to the home page</Link></Button>
       </AppFrame>
     );
   }
   return (
-    <AppFrame cover={<PageCover plain="harbour" title="Your account" intro="Take a copy of your data, change your password, or leave." />}>
+    <AppFrame cover={<PageCover plain="tearoom" title="Your account" intro="Take a copy of your data, change your password, or leave." />}>
       <RequireSession next="/account" reason="Your data, password and account settings are only shown to you.">
         <AccountSections
           onSignedOut={() => void forgetVisitor(queryClient)}

@@ -1,3 +1,4 @@
+import { LONDON, TOKYO, type City } from "../city/cities";
 import type { PictureFile } from "../picture-film";
 import type { FilmCutName } from "../shot-film";
 import { FILM_SIZES } from "../singapore/sg-film";
@@ -29,6 +30,8 @@ export type Opening = {
    * Null until there is a film: the flight then ends among the clouds and says the film is still to come.
    */
   cuts: ({ full: OpeningCut } & Partial<Record<FilmCutName, OpeningCut>>) | null;
+  /** Flown through live in Google's 3D on laptops. Without it, or when Google does not answer, `cuts` are shown. */
+  city?: City;
   /** Screen heights of scrolling for the film. More is slower. Not used without a film. */
   screens: number;
   /** The part of the picture tall windows keep. */
@@ -46,7 +49,7 @@ export function importedCuts(id: string): Record<FilmCutName, OpeningCut> {
 }
 
 /** The same with the last pictures, for an opening whose card leads into the planner in one movement. */
-function withLast(id: string, tallFocus: Focus): Record<FilmCutName, OpeningCut> {
+function withLast(id: string, tallFocus: Focus = 0.5): Record<FilmCutName, OpeningCut> {
   const { full, light, portrait } = importedCuts(id), last = (name: FilmCutName) => `/journey/${id}/last-${name}.webp`;
   return { full: { ...full, last: last("full") }, light: { ...light, last: last("light") }, portrait: { ...portrait, last: last("portrait"), focus: tallFocus } };
 }
@@ -57,14 +60,14 @@ function waiting(id: string, place: string, sub: string, lat: number, lon: numbe
 }
 
 /** The planner knows these places but has no prices for them, so nothing here may promise a budget. */
-const daysOnly = (place: string, code: string): Opening["end"] => ({
+const daysOnly = (place: string, code: string, from?: string): Opening["end"] => ({
   title: `Plan your days in ${place}`,
   text: `Add your dates and get a day-by-day plan. TripWise has no prices for ${place} yet, so it cannot work out the budget.`,
   action: "Plan my trip",
-  href: `/plan?quick=1&to=${code}`,
+  href: `/plan?quick=1&to=${code}${from ? `&from=${from}` : ""}`,
 });
 
-/** The planner has no data for these places, so nothing here may promise a plan. */
+/** The planner has no data for these places, or their list is still too weak to switch on (Dubai, New York), so nothing here may promise a plan. */
 const notYet = (place: string): Opening["end"] => ({
   title: `${place} is not in the planner yet`,
   text: "TripWise cannot plan a trip here for now. See how it works for the places it covers.",
@@ -73,16 +76,17 @@ const notYet = (place: string): Opening["end"] => ({
 });
 
 /** What the globe shows before the flight: Asia for Singapore, otherwise the place itself, above the words. */
-export const homeOf = ({ id, lat, lon }: Opening) => (id === "singapore" ? ASIA : { lat: lat - 12, lon: lon + 2 });
+const seenFromAsia = (id: string) => id === "singapore" || id === "tokyo";
+export const homeOf = ({ id, lat, lon }: Opening) => (seenFromAsia(id) ? ASIA : { lat: lat - 12, lon: lon + 2 });
 /** The first still. It must show the same as `homeOf`; `scripts/globe-still.mjs` makes it. */
-export const globeStill = ({ id }: Opening) => `/journey/globe/${id === "singapore" ? "orbit" : `from-${id}`}.webp`;
+export const globeStill = ({ id }: Opening) => `/journey/globe/${seenFromAsia(id) ? "orbit" : `from-${id.replace("-live", "")}`}.webp`;
 
 /** A place on the home page's globe whose film has a page of its own. */
 export type Elsewhere = Pick<Opening, "id" | "place" | "sub" | "alt" | "lat" | "lon"> & { href: string; poster: string };
 
 /** What the globe on the home page offers. Only places with a film. */
 export const EXPLORE: { ids: readonly string[]; elsewhere: readonly Elsewhere[] } = {
-  ids: ["singapore-sunrise", "new-york", "san-francisco", "fuji-rise"],
+  ids: ["singapore-sunrise", "new-york", "san-francisco", "fuji-rise", "vienna", "milan", "lake-como", "lauterbrunnen", "london", "dubai", "munich"],
   elsewhere: [{
     id: "japan",
     place: "Japan",
@@ -168,7 +172,7 @@ export const OPENINGS: readonly Opening[] = [
     cuts: importedCuts("new-york"),
     screens: 10,
     focus: 0.45,
-    end: daysOnly("New York", "NYC"),
+    end: notYet("New York"),
   },
   {
     // Played backwards too, with a push-in, because the camera hardly moves.
@@ -183,13 +187,124 @@ export const OPENINGS: readonly Opening[] = [
     focus: 0.7,
     end: notYet("San Francisco"),
   },
-  waiting("london", "London", "Along the Thames", 51.505, -0.09, daysOnly("London", "LON")),
-  waiting("dubai", "Dubai", "The Burj Khalifa and Downtown", 25.197, 55.274, daysOnly("Dubai", "DXB")),
+  {
+    id: "vienna",
+    place: "Vienna",
+    sub: "St Stephen's Cathedral",
+    alt: "St Stephen's Cathedral from the air, with its patterned tile roof. The camera draws back until the whole spire stands over the old town, with hills behind.",
+    lat: 48.208,
+    lon: 16.373,
+    cuts: withLast("vienna"),
+    screens: 7,
+    focus: 0.36,
+    end: daysOnly("Vienna", "VIE", "vienna"),
+  },
+  {
+    // Filmed upright: the wide cut glides up the front, the tall one shows all of it.
+    id: "milan",
+    place: "Milan",
+    sub: "Evening light on the Duomo",
+    alt: "The marble front of Milan Cathedral in low orange sun, and a slow rise past its windows to the spires on the roof.",
+    lat: 45.464,
+    lon: 9.19,
+    cuts: withLast("milan"),
+    screens: 6,
+    focus: 0.5,
+    end: daysOnly("Milan", "MIL", "milan"),
+  },
+  {
+    // Filmed upright too.
+    id: "lake-como",
+    place: "Lake Como",
+    sub: "Varenna from the water",
+    alt: "A red wooden motorboat on Lake Como in front of Varenna, then a rise over the coloured houses to the church tower and the green mountain behind.",
+    lat: 46.01,
+    lon: 9.284,
+    cuts: withLast("lake-como"),
+    screens: 9,
+    focus: 0.5,
+    end: { ...daysOnly("Lake Como", "XCO", "lake-como"), title: "Plan your days at Lake Como" },
+  },
+  {
+    id: "lauterbrunnen",
+    place: "Lauterbrunnen",
+    sub: "Below the Jungfrau",
+    alt: "The deep Lauterbrunnen valley between cliffs and autumn woods, and a slow flight towards the snow-covered Jungfrau above it.",
+    lat: 46.594,
+    lon: 7.908,
+    cuts: withLast("lauterbrunnen"),
+    screens: 9,
+    focus: 0.42,
+    end: { ...daysOnly("Interlaken", "XIN", "lauterbrunnen"), title: "Plan your days around Interlaken", text: "TripWise plans Lauterbrunnen and the villages around it from Interlaken. Add your dates and get a day-by-day plan. It has no prices here yet, so it cannot work out the budget." },
+  },
+  {
+    // The clip flies away from the bridge, so it is played backwards.
+    id: "london",
+    place: "London",
+    sub: "Up the Thames to Tower Bridge",
+    alt: "The Thames from the air on a clear day, and a flight up the river until Tower Bridge fills the view, with the Shard on the left and the City on the right.",
+    lat: 51.505,
+    lon: -0.09,
+    cuts: withLast("london"),
+    screens: 8,
+    focus: 0.5,
+    end: daysOnly("London", "LON", "london"),
+  },
+  {
+    // The camera hardly moves, so the film pushes in on the tower. The planner's place list for Dubai is switched off.
+    id: "dubai",
+    place: "Dubai",
+    sub: "The Burj Khalifa and Downtown",
+    alt: "Downtown Dubai under broken cloud, with wide roads below, and a slow push towards the Burj Khalifa high above the other towers.",
+    lat: 25.197,
+    lon: 55.274,
+    cuts: importedCuts("dubai"),
+    screens: 6,
+    focus: 0.4,
+    end: notYet("Dubai"),
+  },
   waiting("paris", "Paris", "The Eiffel Tower and the Seine", 48.858, 2.295, daysOnly("Paris", "PAR")),
-  waiting("vienna", "Vienna", "Schönbrunn and the old town", 48.208, 16.373, notYet("Vienna")),
-  waiting("lake-como", "Lake Como", "Bellagio and the mountains", 45.987, 9.262, notYet("Lake Como")),
-  waiting("lauterbrunnen", "Lauterbrunnen", "The valley of waterfalls", 46.594, 7.908, notYet("Lauterbrunnen")),
-  waiting("munich", "Munich", "The Frauenkirche and the Alps", 48.139, 11.573, notYet("Munich")),
+  {
+    // The phone cut travels sideways with the camera; a still one would lose either the church or the town hall.
+    id: "munich",
+    place: "Munich",
+    sub: "The Frauenkirche and the old town",
+    alt: "The two green-domed towers of Munich's Frauenkirche over red roofs, and a flight past them to the New Town Hall on Marienplatz.",
+    lat: 48.139,
+    lon: 11.573,
+    cuts: importedCuts("munich"),
+    screens: 8,
+    focus: [0.22, 0.78],
+    end: notYet("Munich"),
+  },
+  {
+    // For the owner to compare with the film above. Once chosen, `city` moves to the entry "london" and this one goes.
+    id: "london-live",
+    place: "London",
+    sub: "Tower Bridge, Big Ben and Buckingham Palace",
+    alt: "London in 3D from the air: up the Thames over Tower Bridge, past St Paul's Cathedral, the London Eye and Big Ben, to Buckingham Palace.",
+    lat: 51.505,
+    lon: -0.09,
+    cuts: withLast("london"),
+    city: LONDON,
+    screens: 8,
+    focus: 0.5,
+    end: daysOnly("London", "LON", "london"),
+  },
+  {
+    // The first trial of a live city. Not on the home page.
+    id: "tokyo",
+    place: "Tokyo",
+    sub: "Over Shinjuku",
+    alt: "Tokyo in 3D from the air: past the garden Shinjuku Gyoen and round the towers of Shinjuku.",
+    lat: 35.69,
+    lon: 139.7,
+    cuts: null,
+    city: TOKYO,
+    screens: 9,
+    focus: 0.5,
+    end: notYet("Tokyo"),
+  },
   waiting("yellowstone", "Yellowstone", "Grand Prismatic Spring", 44.525, -110.838, notYet("Yellowstone")),
   waiting("yosemite", "Yosemite", "El Capitan and Half Dome", 37.716, -119.677, notYet("Yosemite")),
   waiting("bryce-canyon", "Bryce Canyon", "The amphitheatre of hoodoos", 37.623, -112.166, notYet("Bryce Canyon")),

@@ -5,6 +5,8 @@ out vec4 o;
 uniform vec2 uRes, uCut;
 uniform float uAspect, uT, uH, uDeck;
 uniform vec3 uF, uU, uR;          // camera basis
+uniform vec3 uN;                  // from the Earth's middle to the camera; -uF while it looks straight down
+uniform float uSpace;             // how dark the sky is beside the globe
 uniform vec3 uEP, uNorthP; // target frame
 uniform float uRetreat, uAhead, uTravel;
 uniform float uAlt[8];
@@ -40,7 +42,7 @@ vec3 earthCol(vec3 q){
   c=mix(c,vec3(1.0),cl*0.85);
   return c*(0.42+0.7*lam);
 }
-vec3 bg(vec2 p){ float r=length(p*vec2(uAspect,1.)); return mix(vec3(0.36,0.60,0.88),vec3(0.13,0.32,0.62),smoothstep(1.55,2.15,r)); }
+vec3 bg(vec2 p){ float r=length(p*vec2(uAspect,1.)); return mix(mix(vec3(0.36,0.60,0.88),vec3(0.13,0.32,0.62),smoothstep(1.55,2.15,r)),vec3(.05,.085,.17),uSpace); }
 
 `;
 
@@ -91,7 +93,7 @@ vec4 banks(vec2 p){
 vec3 above(vec2 p){
   float T=uT*min(1.0,1.7778/uAspect);
   vec3 d=normalize(uF + p.x*T*uAspect*uR + p.y*T*uU);
-  vec3 C=-uF*(R+uH);
+  vec3 C=uN*(R+uH);
   vec3 col=bg(p);
   // earth
   float b=dot(C,d); float c0=uH*(2.0*R+uH); float disc=b*b-c0;
@@ -104,11 +106,13 @@ vec3 above(vec2 p){
     // atmosphere edge
     float rim=1.0-clamp(-dot(normalize(q),d),0.,1.);
     col=mix(col,vec3(0.56,0.76,0.98),pow(rim,2.4)*0.85*smoothstep(200.,2000.,uH));
+    col=mix(col,vec3(.74,.88,1.),uSpace*smoothstep(.86,1.,rim)); // meets the glow outside, so the edge has no steps
   }
   // halo outside globe
   if(!hit){
     float miss=sqrt(max(dot(C,C)-b*b,0.))-R;
-    col=mix(col,vec3(0.56,0.76,0.98),exp(-max(miss,0.)/220.0)*0.85);
+    float thin=exp(-max(miss,0.)/75.);
+    col=mix(mix(col,vec3(0.56,0.76,0.98),exp(-max(miss,0.)/220.0)*0.85),mix(col,mix(vec3(.12,.36,.86),vec3(.74,.88,1.),thin*thin),thin),uSpace);
   }
   // cloud deck, front to back
   if(uDeck>0.001){
@@ -120,7 +124,7 @@ vec3 above(vec2 p){
       float bb=dot(C,d); float cc=(uH-a)*(2.0*R+uH+a); float dd=bb*bb-cc;
       if(dd<0.||bb>0.) continue;
       float t=cc/(-bb+sqrt(dd));
-      vec3 rel=-uF*(uH-a)+t*d;
+      vec3 rel=uN*(uH-a)+t*d;
       vec2 xy=vec2(dot(rel,uEP),dot(rel,uNorthP));
       float r=length(xy);
       float mask=(1.0-smoothstep(1400.0,2200.0,r))*uDeck;

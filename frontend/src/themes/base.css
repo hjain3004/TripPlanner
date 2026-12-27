@@ -31,8 +31,12 @@
   --blur-overlay: 16px;
 
   --dur-fast: 180ms;
+  --dur-leave: 110ms;
   --dur-base: 320ms;
   --dur-slow: 650ms;
+  --dur-settle: 1800ms;
+  --dur-turn: 560ms;
+  --dur-scene: 900ms;
 
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -109,15 +113,172 @@
   background-size: 76px 76px;
 }
 
-/* A cover's title sits at the bottom left, so the shade is heaviest there and the map stays clear above. */
+/* A cover's title sits at the bottom left. The shade is only as wide as the words, so the place keeps its own light. */
 @utility cover-shade {
   background-image:
-    linear-gradient(to top, color-mix(in srgb, var(--th-deep) 94%, transparent) 4%, color-mix(in srgb, var(--th-deep) 66%, transparent) 46%, transparent 84%),
-    linear-gradient(to right, color-mix(in srgb, var(--th-deep) 72%, transparent), transparent 62%);
+    linear-gradient(to top, color-mix(in srgb, var(--th-shade) 88%, transparent), color-mix(in srgb, var(--th-shade) 52%, transparent) 42%, transparent 78%),
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--th-shade) 62%, transparent), transparent 62%),
+    linear-gradient(to right, color-mix(in srgb, var(--th-shade) 54%, transparent), transparent 64%);
+  /* On a phone the words cross the whole picture, bright sky included. */
+  @media (width < 40rem) {
+    background-image:
+      linear-gradient(to top, color-mix(in srgb, var(--th-shade) 90%, transparent), color-mix(in srgb, var(--th-shade) 58%, transparent) 56%, color-mix(in srgb, var(--th-shade) 30%, transparent) 92%);
+  }
 }
 /* For a cover that carries only a few words at its foot: a map panel or a trip card. */
 @utility cover-shade-foot {
-  background-image: linear-gradient(to top, color-mix(in srgb, var(--th-deep) 96%, transparent) 6%, color-mix(in srgb, var(--th-deep) 52%, transparent) 34%, transparent 62%);
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--th-shade) 90%, transparent), color-mix(in srgb, var(--th-shade) 70%, transparent) 36%, transparent 78%);
+}
+/* On a payment card: dark where the name and the balance are written, clear in between. */
+@utility card-shade {
+  background-image: linear-gradient(to bottom, color-mix(in srgb, var(--th-shade) 80%, transparent), color-mix(in srgb, var(--th-shade) 34%, transparent) 46%, color-mix(in srgb, var(--th-shade) 86%, transparent));
+}
+/* Behind a page that is all picture: dark only where the trip is written, at the foot. */
+@utility scene-shade {
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--th-shade) 82%, transparent), color-mix(in srgb, var(--th-shade) 40%, transparent) 26%, transparent 52%);
+  @media (width < 64rem) {
+    background-image: linear-gradient(to bottom, transparent 8svh, color-mix(in srgb, var(--th-shade) 84%, transparent) 38svh);
+  }
+}
+
+/* The picture moves slower than the page, so the sheet seems to slide up over a real distance. */
+@utility cover-drift {
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: cover-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+  }
+}
+/* A place comes to rest as you arrive. */
+@utility cover-settle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cover-settle var(--dur-settle) var(--ease-brand) both;
+  }
+}
+/* The next city is drawn across the last one, both sliding the same way, like turning to look. */
+@utility scene-arrive {
+  animation: scene-fade var(--dur-base) ease-out both;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: scene-arrive var(--dur-scene) var(--ease-brand) both;
+    & > * { animation: scene-arrive-view var(--dur-scene) var(--ease-brand) both; }
+  }
+}
+@utility scene-leave {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: scene-leave var(--dur-scene) var(--ease-brand) both;
+  }
+}
+/* Lists and calendars grow out of the box that opened them. */
+@utility popup {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: popup-in var(--dur-fast) var(--ease-brand) both;
+    &[data-state="closed"] { animation: popup-out var(--dur-leave) ease-in both; }
+  }
+}
+@keyframes popup-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes popup-out { to { opacity: 0; } }
+@keyframes cover-drift { to { transform: translate3d(0, 14%, 0) scale(1.12); } }
+@keyframes cover-settle { from { scale: 1.07; } }
+@keyframes scene-fade { from { opacity: 0; } }
+@keyframes scene-arrive { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes scene-arrive-view { from { transform: translate3d(14%, 0, 0) scale(1.12); } }
+@keyframes scene-leave { to { transform: translate3d(-9%, 0, 0); } }
+
+/* Names the browser carries from one page to the next: the place, the menu, and the mark on the page you are on. */
+@utility place { view-transition-name: place; }
+@utility site-header { view-transition-name: site-header; }
+@utility nav-here { view-transition-name: nav-here; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--dur-turn); animation-timing-function: var(--ease-brand); }
+/* The place stays behind the words and the sheet, and fills whatever shape it is passing through. */
+::view-transition-group(place) { z-index: -1; overflow: clip; }
+::view-transition-old(place), ::view-transition-new(place) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-group(site-header) { z-index: 1; }
+::view-transition-group(nav-here) { z-index: 2; }
+::view-transition-old(nav-here), ::view-transition-new(nav-here) { height: 100%; }
+/* A city card growing into the whole window, over everything, and back again. */
+@utility city-open { view-transition-name: city-open; }
+::view-transition-group(city-open) { z-index: 3; overflow: clip; border-radius: var(--radius-xl); }
+::view-transition-old(city-open), ::view-transition-new(city-open) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-group(.page-under) { z-index: -2; }
+::view-transition-old(.page), ::view-transition-old(.page-under) { animation: page-out var(--dur-fast) ease-in both; }
+::view-transition-new(.page) { animation: page-in var(--dur-turn) var(--ease-brand) both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translate3d(0, 72px, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation: none; }
+  ::view-transition-new(.page) { animation: scene-fade var(--dur-fast) ease-out both; }
+}
+
+/* What a full-screen city says arrives once its picture is nearly there. */
+@utility sheet-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sheet-rise var(--dur-turn) var(--ease-brand) calc(var(--dur-fast) + var(--rise-wait, 0ms)) both;
+  }
+}
+@keyframes sheet-rise { from { opacity: 0; transform: translate3d(0, 48px, 0); } }
+
+/* The next question comes in from the side you are heading to. */
+@utility step-in {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-way] { animation: step-in var(--dur-turn) var(--ease-brand) both; }
+    &[data-way="back"] { --from: -56px; }
+  }
+}
+@keyframes step-in { from { opacity: 0; transform: translate3d(var(--from, 56px), 0, 0); } to { transform: none; } }
+
+@utility letters {
+  clip-path: inset(-0.12em -0.1em -0.22em);
+  @media (prefers-reduced-motion: no-preference) {
+    & > * { animation: letter var(--dur-slow) var(--ease-brand) both; }
+  }
+}
+@keyframes letter { from { transform: translate3d(0, 1.3em, 0) rotate(6deg); } }
+
+@utility slide-bar { transition: transform var(--dur-base) var(--ease-brand); }
+
+/* Tied to the scroll, and never to opacity: whatever is on screen can always be read. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise-in { view-timeline: --tile block; animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .rise-in:nth-child(even) { --rise: 104px; }
+    .tile-pan { animation: tile-pan linear both; animation-timeline: --tile; }
+    .tip-up { transform-origin: 50% 0; animation: tip-up linear both; animation-timeline: view(); animation-range: entry 5% cover 42%; }
+    .day { view-timeline: --day block; }
+    .day-line { animation: grow-down linear both; animation-timeline: --day; animation-range: cover 18% cover 62%; }
+    .grow-track { view-timeline: --bar block; }
+    .grow-bar { transform-origin: left; animation: grow-right var(--ease-brand) both; animation-timeline: --bar; animation-range: cover 4% cover 34%; }
+  }
+}
+@keyframes rise-in { from { transform: translate3d(0, var(--rise, 56px), 0); } to { transform: none; } }
+/* Lying back until it is scrolled to, then upright (after Aceternity's container scroll). */
+@keyframes tip-up { from { transform: perspective(1200px) rotateX(24deg) scale(0.9); } to { transform: perspective(1200px); } }
+@keyframes tile-pan { from { transform: translate3d(0, -6%, 0) scale(1.14); } to { transform: translate3d(0, 6%, 0) scale(1.14); } }
+@keyframes grow-down { from { transform: scaleY(0); } }
+@keyframes grow-right { from { transform: scaleX(0); } }
+
+/* A row of cards from edge to edge, its first card in line with the page. */
+@utility card-row {
+  --edge: max(1.25rem, calc((100vw - 1240px) / 2 + 2rem));
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+  scrollbar-width: none;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .card-slide { view-timeline: --slide inline; }
+    .card-pan { animation: card-pan linear both; animation-timeline: --slide; }
+  }
+}
+@keyframes card-pan { from { transform: translate3d(-9%, 0, 0) scale(1.2); } to { transform: translate3d(9%, 0, 0) scale(1.2); } }
+
+/* Folded detail opens to its own height instead of jumping. */
+@supports selector(::details-content) {
+  .fold { interpolate-size: allow-keywords; }
+  .fold::details-content { height: 0; overflow: clip; transition: height var(--dur-base) var(--ease-brand), content-visibility var(--dur-base) allow-discrete; }
+  .fold[open]::details-content { height: auto; }
 }
 
 /* A press you can feel. Buttons use it; rows and links only change colour. */
@@ -129,9 +290,9 @@
 
 /* The map picture in a linked cover eases closer while its card is pointed at. */
 @utility cover-zoom {
-  transition: scale var(--dur-base) var(--ease-brand);
+  transition: scale var(--dur-scene) var(--ease-brand);
   :is(a, li, article):hover > &, :is(a, li, article):hover > .cover > & {
-    scale: 1.03;
+    scale: 1.06;
   }
 }
 
@@ -178,6 +339,7 @@
   --color-accent-4: var(--th-accent-4);
 
   --color-deep: var(--th-deep);
+  --color-shade: var(--th-shade);
   --color-deep-raised: var(--th-deep-raised);
   --color-on-deep: var(--th-on-deep);
   --color-on-deep-muted: var(--th-on-deep-muted);
@@ -260,6 +422,37 @@
   :where(.on-deep) :where(a, button, summary):focus-visible {
     outline-color: var(--th-accent-3);
   }
+  /* Tick boxes, dots and sliders, drawn in the page's own colours. */
+  input:where([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1.5px solid var(--th-text-faint);
+    border-radius: 6px;
+    background: var(--th-surface) center / 0 no-repeat;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-brand), background-size var(--dur-fast) var(--ease-brand), border-color var(--dur-fast) var(--ease-brand);
+  }
+  input:where([type="radio"]) { border-radius: 50%; }
+  input:where([type="checkbox"], [type="radio"]):checked {
+    border-color: var(--th-primary);
+    background-color: var(--th-primary);
+    background-size: 78%;
+  }
+  input:where([type="checkbox"]):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E"); }
+  input:where([type="radio"]):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='4' fill='white'/%3E%3C/svg%3E"); }
+  input:where([type="checkbox"], [type="radio"]):focus-visible { outline: 3px solid var(--th-primary); outline-offset: 2px; }
+  input:where([type="range"]) { appearance: none; background: transparent; cursor: pointer; }
+  input:where([type="range"])::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--th-accent-1); }
+  input:where([type="range"])::-moz-range-track { height: 6px; border-radius: 3px; background: var(--th-accent-1); }
+  input:where([type="range"])::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 4px solid var(--th-surface); border-radius: 50%; background: var(--th-primary); box-shadow: var(--th-shadow-2); }
+  input:where([type="range"])::-moz-range-thumb { width: 18px; height: 18px; border: 4px solid var(--th-surface); border-radius: 50%; background: var(--th-primary); box-shadow: var(--th-shadow-2); }
+  /* The stepper has real buttons, so the browser's tiny arrows go. */
+  input:where([type="number"]) { appearance: textfield; }
+  input:where([type="number"])::-webkit-inner-spin-button, input:where([type="number"])::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;

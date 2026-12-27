@@ -69,8 +69,9 @@ test("a dearer points booking is never shown as a saving", async ({ page }) => {
   await page.getByRole("tab", { name: /Fly on points/ }).click();
   await page.getByRole("button", { name: "Show my options" }).click();
   await expect(page.getByLabel("Flying to")).toBeFocused();
-  await page.getByLabel("Flying to").selectOption("LHR");
-  await page.getByLabel("Date").fill("2027-04-08");
+  await page.getByLabel("Flying to").fill("LHR");
+  await page.getByRole("option", { name: /Heathrow/ }).click();
+  await page.locator("#flight-date").fill("2027-04-08");
   await page.getByLabel(/Cash price/).fill("30,000");
   await page.getByRole("button", { name: "Show my options" }).click();
   await expect(page.getByText("Pay cash for this one.")).toBeVisible();

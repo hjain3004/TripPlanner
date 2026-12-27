@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 interface QuickFormProps {
   wizard: WizardData;
   onChange: (next: WizardData) => void;
+  /** True when the first step was answered before this page. */
+  basicsDone: boolean;
   /** What planning asked for last time, if it came back with questions. */
   questions: string[];
   /** The destination the address asked for, as written there. */
@@ -70,10 +72,12 @@ export function QuickForm(props: QuickFormProps) {
   return <Steps {...props} options={options.data} />;
 }
 
-function Steps({ wizard, onChange, questions, onStarted, options }: Omit<QuickFormProps, "asked"> & { options: PlanOptionsOut }) {
+function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: Omit<QuickFormProps, "asked"> & { options: PlanOptionsOut }) {
   const { status } = useSession();
   const saved = useSavedWallet(status === "signed-in");
-  const [step, setStep] = useState(questions.length > 0 ? STEPS.length : 1);
+  const [step, setStep] = useState(questions.length > 0 ? STEPS.length : basicsDone ? 2 : 1);
+  // Which way the last move went, so the next step comes in from that side.
+  const [way, setWay] = useState<"on" | "back" | undefined>();
   const [errors, setErrors] = useState<BasicsErrors>({});
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -120,7 +124,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: Omit<QuickFo
     onChange({ ...wizard, ...patch });
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };
-  const goTo = (next: number) => { moved.current = true; setStep(next); };
+  const goTo = (next: number) => { moved.current = true; setWay(next > step ? "on" : "back"); setStep(next); };
   const next = () => {
     if (step === 1) {
       const found = basicsErrors(wizard, options, today());
@@ -152,6 +156,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: Omit<QuickFo
           );
         })}
       </ol>
+      <div key={step} data-way={way} className="step-in">
       <h1 ref={headingRef} tabIndex={-1} className="mb-8 font-display display-hero text-h1 leading-[1.08] outline-none">{stepHeading(step, questions.length > 0)}</h1>
 
       <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) make(); else next(); }}>
@@ -174,6 +179,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: Omit<QuickFo
           </Button>
         </div>
       </form>
+      </div>
 
       {status === "signed-out" ? (
         <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">

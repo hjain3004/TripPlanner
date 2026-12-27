@@ -88,7 +88,7 @@ export function ChangePasswordForm({ email, onSignedOut }: { email: string; onSi
       />
       <PasswordField id="repeat-password" label="New password again" autoComplete="new-password" visible={visible} value={fields.repeat} onChange={(value) => set("repeat", value)} error={errors.repeat} />
       <label className="-my-2 flex min-h-11 w-fit items-center gap-2 text-[14px] text-text">
-        <input type="checkbox" className="size-4 accent-primary" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
+        <input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
         Show passwords
       </label>
       {failure ? <p role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-[15px] text-text">{failure}</p> : null}

@@ -26,6 +26,27 @@ function redeemScreenshotReport() {
   };
 }
 
+test("a plan without prices gives no budget and no card advice", async ({ page }) => {
+  await page.goto(PLAN_URL);
+  const none = { gross_minor: 0, discounts_minor: 0, rewards_value_minor: 0, effective_cost_minor: 0, cash_outlay_now_minor: 0, deferred_value_minor: 0, savings_pct_bp: 0 };
+  const plan = redeemScreenshotReport();
+  const report = { ...plan, transfer_advice: null, budget_totals: { ...plan.budget_totals, ...none }, optimizer_result: { ...plan.optimizer_result, ...none } };
+  await page.waitForFunction(() => !!(globalThis as unknown as Record<string, unknown>).__msw);
+  await page.evaluate((r) => {
+    const msw = (globalThis as unknown as Record<string, unknown>).__msw as {
+      worker: { use: (...h: unknown[]) => void };
+      http: { get: (p: string, h: () => unknown) => unknown };
+      HttpResponse: { json: (d: unknown) => unknown };
+    };
+    msw.worker.use(msw.http.get("http://localhost:8000/plan/:jobId", () => msw.HttpResponse.json({ job_id: "unpriced", status: "complete", stage: null, stage_index: null, stages_total: 6, report: r })));
+  }, report);
+  await makePlan(page);
+  await expect(page.getByText("no budget or card advice to show")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "How to pay" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "How to pay" })).toHaveCount(0);
+  await expect(page.getByText("Use HDFC Infinia.")).toHaveCount(0);
+});
+
 test.describe("F3 results page: happy path", () => {
   test("complete flow shows verdict header, itinerary, budget, and plan another trip", async ({ page }) => {
     await page.goto(PLAN_URL);
