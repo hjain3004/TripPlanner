@@ -85,3 +85,24 @@ The task-owned preview uses backend port **8011** and frontend port **3111**, wi
 This path serves the quick planner. The interview planner stays on its existing sample path. On the newer `landing/journey-openings` design branch, signed-in users are routed to that interview flow; this change does not make real prices available there.
 
 The live flags remain off in persistent configuration. Temporary replay-only flags are confined to the task-owned API process, which has no live Kiwi/Trivago transport. These captures are already old prices and must be shown as such; future availability, full fees and group scope remain uncertain.
+
+## Update, 27 December 2026: six searches for couples and families
+
+Six free searches, each sent once with no retry, between 21:50 and 21:52 UTC. No key, account, payment or booking. Sent: Delhi to Singapore and back, 17 to 21 March 2027, economy, INR, guest counts, India market, and a made-up child's age of 7. All six were answered. Live prices are still switched off.
+
+| Question | What the answers show | Result |
+|---|---|---|
+| Is Kiwi's price for everyone? | 8 matching trips: two adults cost 2.0 times one adult | Allowed |
+| Does it include a child? | 8 matching trips: 1.5 to 1.6 times the price for two adults, and the reply repeats 2 adults and 1 child | Allowed, age 2 or older |
+| Does a Trivago link name the child? | Every link reads 1 room, 2 adults, age 7 | Allowed for 2 adults and 1 child in 1 room |
+| Is a two-room price for both rooms? | 22 matching offers: usually 2.0 times one room, and every link reads 2 rooms. But at 3 of 25 hotels one site asks about half of another on the same terms | Still refused |
+
+The three two-room hotels are Butternut Tree, J8 and Summer View. None was in the one-room answer, so they could not be checked. One more search, for one room at one of them, would show whether that site quotes per room.
+
+The saved answers were then replayed through the real app with outside connections blocked, for one adult, a couple, a couple in two rooms, and a family of three. Planning, swapping, saving and reopening kept every found total equal to the raw price.
+
+Terms: Trivago's public page offers this service free and without a key, and states no limits on this use. Its full terms page and all of Kiwi's pages refused an automated reader on this date, so neither set of terms has been read again since 27 November 2026. Someone needs to read them in a browser before live prices are switched on.
+
+Trivago's tool notes say a city search should use its search by distance, which returns more hotels. TripWise uses the search by name. That is worth changing before live prices are switched on.
+
+The raw answers are private and not in the repository.

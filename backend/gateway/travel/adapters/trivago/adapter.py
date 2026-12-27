@@ -92,8 +92,11 @@ class TrivagoAdapter:
             "currency": request.currency,
             "language": self._language,
         }
-        if request.travelers.children > 0:
-            args["children"] = request.travelers.children
+        minors = request.travelers.children + request.travelers.infants
+        if minors > 0:
+            args["children"] = minors
+        if request.children_ages:
+            args["children_ages"] = "-".join(str(age) for age in request.children_ages)
         return args
 
     async def search_hotels(self, request: HotelSearchRequest) -> list[HotelQuote]:

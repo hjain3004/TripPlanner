@@ -29,7 +29,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <span>Price found: <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} /></span>
         {quote.converted_amount_minor != null && <span>In your plan: <MoneyText minor={quote.converted_amount_minor} /></span>}
-        <span>{quote.price_scope.basis === "party_total" ? "Total for the searched trip" : quote.price_scope.basis.startsWith("sample_") ? "Sample estimate" : "Price scope not confirmed"}</span>
+        <span>{quote.price_scope.basis === "party_total" && quote.price_scope.scope_verified ? "Total for the searched trip" : quote.price_scope.basis.startsWith("sample_") ? "Sample estimate" : "Price scope not confirmed"}</span>
       </div>
       {old && <p role="status" className="text-[14px] text-text-muted">This saved price has expired. It remains in your estimate and has not been refreshed.</p>}
       <p className="text-[14px] text-text-muted">Retrieved {formatMoment(quote.retrieved_at)}.</p>

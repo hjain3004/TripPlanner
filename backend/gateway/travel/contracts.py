@@ -140,6 +140,8 @@ class HotelSearchRequest(BaseModel):
     check_in: date
     check_out: date
     travelers: TravelerMix
+    # One age for every child and infant, in years. Empty on requests saved before ages were kept.
+    children_ages: list[int] = Field(default_factory=list)
     rooms: int = Field(gt=0)
     area_ids: list[str] = Field(default_factory=list)
     style: Literal["budget", "balanced", "luxury"]
@@ -152,6 +154,13 @@ class HotelSearchRequest(BaseModel):
     def _checkout_after_checkin(self) -> HotelSearchRequest:
         if self.check_out <= self.check_in:
             raise ValueError("check_out must be after check_in")
+        return self
+
+    @model_validator(mode="after")
+    def _ages_cover_every_child(self) -> HotelSearchRequest:
+        minors = self.travelers.children + self.travelers.infants
+        if self.children_ages and len(self.children_ages) != minors:
+            raise ValueError("children_ages must give one age per child and infant")
         return self
 
 

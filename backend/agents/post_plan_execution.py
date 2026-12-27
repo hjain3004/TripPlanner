@@ -11,6 +11,7 @@ import asyncio
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Literal
 
 from agents.confirmed_trip import build_inventory_requests, compile_confirmed_input
 from agents.estimator import per_diem_lines, poi_lines
@@ -93,6 +94,18 @@ def _inventory_with_choice(
     )
 
 
+def _notes_without_choice(report: FinalReport, domain: Literal["hotel", "flight"]) -> list[str]:
+    """The plan's own notes, minus those about the hotel or flight that is being replaced."""
+    record = report.hotel_selection if domain == "hotel" else report.flight_selection
+    if record is not None:
+        about_it = [*record.assumptions, *record.limitations]
+    else:  # still the one the planner picked, whose notes came with its price
+        inventory = report.travel_inventory
+        quote = getattr(inventory, domain) if inventory is not None else None
+        about_it = list(quote.limitations) if quote is not None else []
+    return _without(_without(report.assumptions, report.optimizer_result.assumptions), about_it)
+
+
 def recompute_hotel_selection(
     report: FinalReport,
     *,
@@ -110,11 +123,7 @@ def recompute_hotel_selection(
         for line in report.costed_trip.lines
     ]
     costed_trip = report.costed_trip.model_copy(update={"lines": lines})
-    previous_assumptions = [
-        assumption
-        for assumption in report.assumptions
-        if assumption not in report.optimizer_result.assumptions
-    ]
+    previous_assumptions = _notes_without_choice(report, "hotel")
     estimate = EstimatorResult(
         costed_trip=costed_trip,
         flight=report.flights_pick,
@@ -169,11 +178,7 @@ def recompute_flight_selection(
         flight_line if line.category is SpendCategory.FLIGHTS else line
         for line in report.costed_trip.lines
     ]
-    previous_assumptions = [
-        assumption
-        for assumption in report.assumptions
-        if assumption not in report.optimizer_result.assumptions
-    ]
+    previous_assumptions = _notes_without_choice(report, "flight")
     estimate = EstimatorResult(
         costed_trip=report.costed_trip.model_copy(update={"lines": lines}),
         flight=report.flights_pick,

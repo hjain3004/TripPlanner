@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MoneyText } from "@/components/product/money-text";
 import { TrustChip } from "@/components/product/trust-chip";
@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FinalReport, FlightPriceObservation, InventoryQuoteSummary } from "@/lib/api";
 import { signInHref } from "@/lib/auth/safe-next";
 import { formatMoment } from "@/lib/plan/dates";
-import { applyChoice, choiceProblem, isExpired, keepCurrent, previewChoice, readOptions, termsOf, whyNot, type ChoiceProblem, type Preview, type PriceDomain } from "@/lib/plan/price-choice";
+import { applyChoice, choiceProblem, isExpired, keepCurrent, landsLate, previewChoice, priceCovers, readOptions, termsOf, whyNot, type ChoiceProblem, type Preview, type PriceDomain } from "@/lib/plan/price-choice";
 import { planState } from "@/lib/trips/plan-state";
 
 export type ChoiceProps = {
@@ -37,6 +37,13 @@ export function ChoiceDialog({ domain, sessionId, report, disabled, onPlan, onRe
   const [now, setNow] = useState(0);
   const busy = useRef(false);
   const openRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // A preview or a problem starts at the top of the box, however far down the list the visitor was.
+  useEffect(() => {
+    if (!preview && !problem) return;
+    boxRef.current?.scrollTo({ top: 0 });
+    boxRef.current?.focus({ preventScroll: true });
+  }, [preview, problem]);
 
   const options = useQuery({
     queryKey: ["workspace", "price-options", sessionId, domain, planState(report)],
@@ -79,16 +86,19 @@ export function ChoiceDialog({ domain, sessionId, report, disabled, onPlan, onRe
   const reload = () => run("reload", async () => { await onReload(); setPreview(null); setOpen(false); });
 
   const { selected = null, others = [], observations = [] } = options.data ?? {};
-  const returns = report.trip_spec.end_date > report.trip_spec.start_date;
+  const trip = report.trip_spec;
+  const returns = trip.end_date > trip.start_date;
+  const canChoose = others.some((quote) => !whyNot(quote, returns, now));
   return (
     <div>
       <Button ref={openRef} variant="outline" size="lg" disabled={disabled} onClick={start}>Choose a different {domain}</Button>
       <p role="status" className={done ? "mt-2 text-[15px] text-text-muted" : "sr-only"}>{done}</p>
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl" showCloseButton={working === null} onCloseAutoFocus={(event) => { event.preventDefault(); openRef.current?.focus(); }}>
+        <DialogContent ref={boxRef} className="max-h-[85vh] overflow-y-auto sm:max-w-3xl" showCloseButton={working === null} onCloseAutoFocus={(event) => { event.preventDefault(); openRef.current?.focus(); }}>
           <DialogTitle className="text-[20px] font-semibold text-text">{preview ? `Use ${title(preview.quote)}?` : `Choose a different ${domain}`}</DialogTitle>
           <DialogDescription className="text-[15px] text-text-muted">
-            {preview ? "This is what your plan would look like. Nothing changes until you press Apply, and nothing is booked." : `These are the ${domain} prices we compared for your plan. Preview one to see what it does to your total and card payments.`}
+            {preview ? "This is what your plan would look like. Nothing changes until you press Apply, and nothing is booked."
+              : `These are the ${domain} prices we compared for your plan. ${others.length === 0 || canChoose ? "Preview one to see what it does to your total and card payments." : "None of the others can be chosen for this trip, and each one says why."}`}
           </DialogDescription>
 
           {problem ? (
@@ -101,7 +111,7 @@ export function ChoiceDialog({ domain, sessionId, report, disabled, onPlan, onRe
           ) : null}
 
           {preview ? (
-            <Comparison domain={domain} preview={preview.result}>
+            <Comparison domain={domain} preview={preview.result} about={[...detail(preview.quote), ...termsOf(preview.quote).terms]} warning={landsLate(preview.quote, trip)}>
               <Button size="lg" disabled={working !== null} onClick={() => void apply()}>{working === "apply" ? "Applying…" : "Apply"}</Button>
               <Button size="lg" variant="outline" disabled={working !== null} onClick={() => void keep()}>Keep the current one</Button>
               <Button size="lg" variant="ghost" disabled={working !== null} onClick={() => { setPreview(null); setProblem(null); }}>Back to the list</Button>
@@ -114,14 +124,14 @@ export function ChoiceDialog({ domain, sessionId, report, disabled, onPlan, onRe
             <div className="space-y-4">
               {others.length === 0 ? <p className="text-[16px] text-text">{selected ? `This is the only ${domain} price we have for your trip, so there is nothing to swap it for.` : `We have no ${domain} prices for your trip.`}</p> : null}
               <ul className="space-y-4">
-                {selected ? <Option quote={selected} title={title} detail={detail} now={now} current /> : null}
+                {selected ? <Option quote={selected} title={title} detail={detail} now={now} travelers={trip.travelers} warning={landsLate(selected, trip)} current /> : null}
                 {others.map((quote) => (
-                  <Option key={quote.quote_id} quote={quote} title={title} detail={detail} now={now} blocked={whyNot(quote, returns, now)}>
-                    <Button variant="outline" disabled={working !== null} aria-label={`Preview ${title(quote)}`} onClick={() => void look(quote)}>{working === quote.quote_id ? "Working it out…" : "Preview"}</Button>
+                  <Option key={quote.quote_id} quote={quote} title={title} detail={detail} now={now} travelers={trip.travelers} warning={landsLate(quote, trip)} blocked={whyNot(quote, returns, now)}>
+                    <Button variant="outline" disabled={working !== null} aria-label={`Preview ${[title(quote), detail(quote)[0] ?? termsOf(quote).terms[0]].filter(Boolean).join(", ")}`} onClick={() => void look(quote)}>{working === quote.quote_id ? "Working it out…" : "Preview"}</Button>
                   </Option>
                 ))}
               </ul>
-              {others.length > 0 ? <p className="text-[14px] text-text-muted">Once you preview another price, this plan&rsquo;s written explanation can no longer be rewritten. You can still change your days and save the trip.</p> : null}
+              {canChoose ? <p className="text-[14px] text-text-muted">Once you preview another price, this plan&rsquo;s written explanation can no longer be rewritten. You can still change your days and save the trip.</p> : null}
               {observations.length > 0 ? <Observations seen={observations} /> : null}
             </div>
           )}
@@ -143,8 +153,9 @@ function OptionsProblem({ problem, sessionId, onRetry, onReload }: { problem: Ch
 }
 
 
-function Option({ quote, title, detail, now, current = false, blocked = null, children }: Describe & {
-  quote: InventoryQuoteSummary; now: number; current?: boolean;
+function Option({ quote, title, detail, now, travelers, warning, current = false, blocked = null, children }: Describe & {
+  quote: InventoryQuoteSummary; now: number; travelers: number; current?: boolean;
+  warning: string | null;
   /** Why it cannot be chosen. */
   blocked?: string | null;
   children?: React.ReactNode;
@@ -152,7 +163,6 @@ function Option({ quote, title, detail, now, current = false, blocked = null, ch
   const expired = isExpired(quote, now);
   const checked = quote.status === "live" && !quote.needs_verification && !expired;
   const { terms, notes } = termsOf(quote);
-  const { basis } = quote.price_scope;
   return (
     <li className="space-y-2 rounded-xl border border-border bg-surface p-5" data-testid="price-option">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -162,9 +172,10 @@ function Option({ quote, title, detail, now, current = false, blocked = null, ch
       {detail(quote).map((line) => <p key={line} className="text-[15px] text-text">{line}</p>)}
       <p className="flex flex-wrap items-baseline gap-x-3 text-[15px] text-text-muted">
         <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} className="text-[18px] font-semibold text-text" />
-        {basis === "party_total" ? "for your whole group" : basis === "sample_per_traveler_trip" ? "for each traveler, sample estimate" : basis === "sample_nightly_stay" ? "for the stay, sample estimate" : "what it covers isn’t confirmed"}
+        {priceCovers(quote, travelers)}
       </p>
       {terms.map((term) => <p key={term} className="text-[15px] text-text">{term}</p>)}
+      {warning ? <p className="text-[15px] font-semibold text-text">{warning}</p> : null}
       <p className="text-[14px] text-text-muted">From {quote.attribution ?? quote.provider_id}. Fetched {formatMoment(quote.retrieved_at)}.</p>
       {notes.map((note) => <p key={note} className="text-[14px] text-text-muted">{note}</p>)}
       {current ? null : blocked ? <p className="text-[15px] font-semibold text-text">{blocked}</p> : children}
@@ -190,7 +201,12 @@ function Observations({ seen }: { seen: FlightPriceObservation[] }) {
 }
 
 /** The plan now and the plan after, both worked out by the server. */
-function Comparison({ domain, preview: { before, after, notes }, children }: { domain: PriceDomain; preview: Preview; children: React.ReactNode }) {
+function Comparison({ domain, preview: { before, after, notes }, about, warning, children }: {
+  domain: PriceDomain; preview: Preview; children: React.ReactNode;
+  /** Which flight or room this is: two can share a name. */
+  about: string[];
+  warning: string | null;
+}) {
   const rows = [
     [domain === "hotel" ? "Hotel" : "Flight", before.price, after.price],
     ["Whole trip", before.trip, after.trip],
@@ -202,6 +218,10 @@ function Comparison({ domain, preview: { before, after, notes }, children }: { d
   const changed = after.pay.filter((row) => !now.has(`${row.line_id} ${row.action_sentence}`));
   return (
     <div className="space-y-6" data-testid="price-preview">
+      <div className="space-y-1 text-[15px] text-text">
+        {about.map((line) => <p key={line}>{line}</p>)}
+        {warning ? <p className="pt-1 font-semibold">{warning}</p> : null}
+      </div>
       <table className="w-full text-left text-[16px]">
         <thead><tr className="border-b border-border text-[14px] text-text-muted"><th scope="col" className="py-2 font-semibold">In your plan</th><th scope="col" className="py-2 text-right font-semibold">Now</th><th scope="col" className="py-2 text-right font-semibold">With this {domain}</th></tr></thead>
         <tbody className="divide-y divide-border">
@@ -222,7 +242,7 @@ function Comparison({ domain, preview: { before, after, notes }, children }: { d
           </ul>
         )}
       </div>
-      {notes.map((note) => <p key={note} className="text-[14px] text-text-muted">{note}</p>)}
+      <div className="space-y-1.5">{notes.map((note) => <p key={note} className="text-[14px] text-text-muted">{note}</p>)}</div>
       <div className="flex flex-wrap gap-4">{children}</div>
     </div>
   );

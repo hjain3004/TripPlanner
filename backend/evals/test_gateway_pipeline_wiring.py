@@ -250,11 +250,33 @@ def _round_trip_kiwi_fixture(tmp_path: Path, src_name: str, return_iso: str) -> 
     return dest
 
 
+def _searched_for(tmp_path: Path, src: Path, adults: int) -> Path:
+    """The same real answer, as it would read for another number of adults.
+
+    The Kiwi captures were made for one adult and the Trivago capture for two; each answer
+    repeats who it was priced for, and the adapters check that against the search.
+    """
+    raw = json.loads(src.read_text())
+    text = raw["content"][0]["text"]
+    if src.name.startswith("search_hotels"):
+        assert "rc-1-2" in text
+        text = text.replace("rc-1-2", f"rc-1-{adults}")
+    else:
+        inner = json.loads(text)
+        inner["passengers"]["adults"] = adults
+        text = json.dumps(inner)
+    raw["content"][0]["text"] = text
+    dest = tmp_path / f"{adults}_adults_{src.name}"
+    dest.write_text(json.dumps(raw))
+    return dest
+
+
 def _fixture_factories(
     tmp_path: Path,
     *,
     kiwi_cabin: str = "economy",
     round_trip_return_iso: str | None = "2026-12-30",
+    adults: int = 1,
 ) -> GatewayProviderFactories:
     budget_db = tmp_path / "gateway_budget.sqlite"
     kiwi_file = (
@@ -266,6 +288,10 @@ def _fixture_factories(
         _round_trip_kiwi_fixture(tmp_path, kiwi_file, round_trip_return_iso)
         if round_trip_return_iso is not None
         else ADAPTERS_DIR / f"kiwi/fixtures/{kiwi_file}"
+    )
+    kiwi_path = _searched_for(tmp_path, kiwi_path, adults)
+    trivago_path = _searched_for(
+        tmp_path, ADAPTERS_DIR / "trivago/fixtures/search_hotels_singapore_live.json", adults
     )
     return GatewayProviderFactories(
         kiwi=lambda pid, now, enabled, db: KiwiAdapter(
@@ -284,11 +310,7 @@ def _fixture_factories(
             transport=FixtureMcpTransport(
                 provider_id="trivago",
                 allowed_tools=TRIVAGO_ALLOWED,
-                fixture_paths={
-                    "trivago-accommodation-search": (
-                        ADAPTERS_DIR / "trivago/fixtures/search_hotels_singapore_live.json"
-                    )
-                },
+                fixture_paths={"trivago-accommodation-search": trivago_path},
             ),
             budget=McpCallBudget(budget_db, provider_id="trivago"),
             plan_id=pid,
@@ -488,8 +510,10 @@ def test_async_event_loop_bridge_and_partial_failure_fallbacks(
                 provider_id="trivago",
                 allowed_tools=TRIVAGO_ALLOWED,
                 fixture_paths={
-                    "trivago-accommodation-search": (
-                        ADAPTERS_DIR / "trivago/fixtures/search_hotels_singapore_live.json"
+                    "trivago-accommodation-search": _searched_for(
+                        tmp_path,
+                        ADAPTERS_DIR / "trivago/fixtures/search_hotels_singapore_live.json",
+                        adults=1,
                     )
                 },
             ),
@@ -589,6 +613,7 @@ def test_kill_switch_and_complete_hotel_beats_incomplete_on_missing_taxes(
                     total_minor=1_500_000,
                     currency="INR",
                     pay_timing="unknown",
+                    purchasable_channels=["ota_generic"],
                     evidence=EvidenceMeta(
                         provider_id="trivago",
                         retrieved_at=datetime(2026, 11, 27, tzinfo=UTC),
@@ -614,6 +639,7 @@ def test_kill_switch_and_complete_hotel_beats_incomplete_on_missing_taxes(
                     total_minor=1_900_000,
                     currency="INR",
                     pay_timing="now",
+                    purchasable_channels=["ota_generic"],
                     evidence=EvidenceMeta(
                         provider_id="trivago",
                         retrieved_at=datetime(2026, 11, 27, tzinfo=UTC),

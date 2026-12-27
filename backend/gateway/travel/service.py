@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Any, Literal, Protocol, cast
+from typing import Any, Protocol, cast
 from urllib.parse import urlsplit
 
 from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS
@@ -20,6 +20,7 @@ from gateway.travel.contracts import (
     HotelSearchRequest,
 )
 from gateway.travel.freshness import compute_status
+from gateway.travel.price_scope import flight_price_scope, hotel_price_scope
 from gateway.travel.product import (
     GatewayDiagnostic,
     QuotePriceScope,
@@ -162,28 +163,8 @@ class TravelInventoryService:
                 if quote.evidence.provider_id != provider_id:
                     continue
                 flights.append(quote)
-                flight_basis: Literal["sample_per_traveler_trip", "party_total"] = (
-                    "sample_per_traveler_trip"
-                    if provider_id.startswith("sample_")
-                    else "party_total"
-                )
-                scopes[quote.id] = QuotePriceScope(
-                    basis=flight_basis,
-                    scope_verified=(
-                        provider_id.startswith("sample_")
-                        or (
-                            provider_id == "kiwi"
-                            and flight.travelers.adults == 1
-                            and flight.travelers.children == 0
-                            and flight.travelers.infants == 0
-                            and flight.return_date is not None
-                            and quote.trip_type == "round_trip"
-                            and "kiwi_response_confirms_passenger_scope" in quote.evidence.notes
-                        )
-                    ),
-                    travelers=flight.travelers.adults
-                    + flight.travelers.children
-                    + flight.travelers.infants,
+                scopes[quote.id] = flight_price_scope(
+                    quote, needs_return=flight.return_date is not None
                 )
             if provider_id.startswith("sample_"):
                 break
@@ -270,37 +251,7 @@ class TravelInventoryService:
                 if hotel_quote.evidence.provider_id != provider_id:
                     continue
                 hotels.append(hotel_quote)
-                hotel_basis: Literal["sample_nightly_stay", "party_total"] = (
-                    "sample_nightly_stay" if provider_id.startswith("sample_") else "party_total"
-                )
-                hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                    basis=hotel_basis,
-                    scope_verified=(
-                        provider_id.startswith("sample_")
-                        or (
-                            provider_id == "trivago"
-                            and hotel.rooms == 1
-                            and hotel.travelers.adults == 1
-                            and hotel.travelers.children == 0
-                            and hotel.travelers.infants == 0
-                            and hotel_quote.evidence.completeness != "partial"
-                            and bool(hotel_quote.purchasable_channels)
-                        )
-                    ),
-                    rooms=hotel_quote.rooms,
-                )
-                if not provider_id.startswith("sample_") and (
-                    (provider_id != "trivago" and hotel_quote.evidence.completeness != "complete")
-                    or hotel_quote.evidence.completeness == "partial"
-                    or not hotel_quote.purchasable_channels
-                ):
-                    hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                        basis="unknown", scope_verified=False, rooms=hotel_quote.rooms
-                    )
-                if hotel.rooms > 1 and provider_id.startswith("sample_"):
-                    hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                        basis="unknown", scope_verified=False, rooms=hotel_quote.rooms
-                    )
+                hotel_scopes[hotel_quote.id] = hotel_price_scope(hotel_quote)
             # Incomplete provider evidence is useful for display, but must not
             # prevent a cost-eligible sample fallback from being searched.
             if provider_id.startswith("sample_"):
@@ -380,7 +331,7 @@ class TravelInventoryService:
                 GatewayDiagnostic(
                     code="missing_price_scope",
                     domain="hotel",
-                    message="The sample fixture does not establish multi-room pricing.",
+                    message="Our sample hotel prices are for one room only.",
                 )
             )
         awards, award_diagnostics = (

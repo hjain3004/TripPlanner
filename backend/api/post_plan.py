@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from typing import Annotated, Any, Literal, cast
 from uuid import uuid4
 
@@ -32,7 +33,7 @@ from accounts.store import (
 )
 from agents.confirmed_trip import build_inventory_requests, compile_confirmed_input
 from agents.estimator import price_in_home
-from agents.gateway_estimator import _summary_quote
+from agents.gateway_estimator import _summary_quote, flight_label, public_inventory_note
 from agents.models import (
     FinalReport,
     FlightSelectionRecord,
@@ -74,8 +75,10 @@ from gateway.travel.contracts import (
     FlightPriceObservation,
     FlightQuote,
     FlightSearchRequest,
+    HotelQuote,
     TravelerMix,
 )
+from gateway.travel.freshness import Status, compute_status
 from gateway.travel.product import (
     InventoryQuoteSummary,
     TravelInventorySnapshot,
@@ -538,6 +541,17 @@ def _matches_retained_flight_request(quote: FlightQuote, request: FlightSearchRe
     )
 
 
+def _evidence_status(quote: HotelQuote | FlightQuote, now: datetime) -> Status:
+    """The quote's status at this moment; the stored one is from when it was found."""
+    evidence = quote.evidence
+    return compute_status(
+        source_status=evidence.status,
+        retrieved_at=evidence.retrieved_at,
+        expires_at=evidence.expires_at,
+        now=now,
+    )
+
+
 def _flight_selection_resolution(
     loaded: LoadedWorkspace,
     action: FlightSelectionAction,
@@ -592,7 +606,7 @@ def _flight_selection_resolution(
                 "FLIGHT_PRICE_NOT_ADMISSIBLE",
                 "That flight price has no verified party scope for this trip.",
             )
-        if quote.evidence.status == "stale":
+        if _evidence_status(quote, now) == "stale":
             raise _error(
                 "FLIGHT_EVIDENCE_STALE",
                 "That flight evidence is stale; reload the alternatives.",
@@ -649,7 +663,7 @@ def _flight_selection_resolution(
             amount_scope=amount_scope,
             payment_channel=cast(Channel, quote.purchasable_channels[0]),
             assumptions=list(action.assumptions),
-            limitations=list(quote.evidence.notes),
+            limitations=[public_inventory_note(note) for note in quote.evidence.notes],
             recorded_at=now,
             recorded_by=user.id,
             session_id=loaded.snapshot.session_id,
@@ -657,7 +671,7 @@ def _flight_selection_resolution(
         )
         return SpendLineItem(
             id=f"flight:{quote.id}",
-            label="Selected retained flight quote",
+            label=flight_label(quote),
             category=SpendCategory.FLIGHTS,
             amount_minor=converted,
             currency=loaded.report.costed_trip.home_currency,
@@ -785,7 +799,7 @@ def _hotel_selection_resolution(
                 "HOTEL_PRICE_NOT_ADMISSIBLE",
                 "That hotel is comparison-only because its price scope is incomplete.",
             )
-        if quote.evidence.status == "stale":
+        if _evidence_status(quote, now) == "stale":
             raise _error(
                 "HOTEL_EVIDENCE_STALE",
                 "That hotel evidence is stale; reload the alternatives.",
@@ -816,7 +830,7 @@ def _hotel_selection_resolution(
                 "This admissible hotel has no supported payment channel, so no card "
                 "recommendation can be computed.",
             )
-        limitations = list(quote.evidence.notes)
+        limitations = [public_inventory_note(note) for note in quote.evidence.notes]
         covers = f"server-owned quote scope: {scope.basis}"
         record = HotelSelectionRecord(
             source="inventory_quote",
@@ -1229,6 +1243,7 @@ def hotel_selection_options(
     try:
         loaded = _loaded(store, user, session_id)
         snapshot = _hotel_snapshot(loaded)
+        now = now_utc()
         if loaded.report.travel_inventory is None:
             raise _error("HOTEL_INVENTORY_UNAVAILABLE", "Hotel alternatives are unavailable.", 409)
         selected_id = (
@@ -1242,7 +1257,7 @@ def hotel_selection_options(
                 quote,
                 selected=quote.id == selected_id,
                 scope=snapshot.hotel_scopes[quote.id],
-            )
+            ).model_copy(update={"status": _evidence_status(quote, now)})
             for quote in snapshot.hotels
             if quote.id in snapshot.hotel_scopes
         ]
@@ -1301,6 +1316,7 @@ def flight_selection_options(
     try:
         loaded = _loaded(store, user, session_id)
         snapshot = _flight_snapshot(loaded)
+        now = now_utc()
         if loaded.report.travel_inventory is None:
             raise _error(
                 "FLIGHT_INVENTORY_UNAVAILABLE", "Flight alternatives are unavailable.", 409
@@ -1316,7 +1332,7 @@ def flight_selection_options(
                 quote,
                 selected=quote.id == selected_id,
                 scope=snapshot.flight_scopes[quote.id],
-            )
+            ).model_copy(update={"status": _evidence_status(quote, now)})
             for quote in snapshot.flights
             if quote.id in snapshot.flight_scopes
         ]

@@ -26,6 +26,7 @@ from gateway.travel.mcp_readonly import (
 PROVIDER_ID = "kiwi"
 TERMS_VERSION = "kiwi_mcp_public_noncommercial_2026_11_27"
 QUOTE_TTL = timedelta(minutes=15)
+PASSENGERS_CONFIRMED = "kiwi_response_confirms_passenger_scope"
 
 
 def _extract_kiwi_payload(raw: RawMcpToolResponse) -> dict[str, Any]:
@@ -219,7 +220,7 @@ def normalize_kiwi_flights(
         total_minor = parse_decimal_to_minor(raw_price, currency)
         notes: list[str] = ["taxes_and_baggage_ancillaries_subject_to_kiwi_checkout"]
         if passenger_scope_verified:
-            notes.append("kiwi_response_confirms_passenger_scope")
+            notes.append(PASSENGERS_CONFIRMED)
 
         outbound_raw = it.get("outbound")
         if outbound_raw is None:
