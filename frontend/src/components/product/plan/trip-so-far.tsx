@@ -13,6 +13,14 @@ export interface TripSketch {
   travelers: number | null;
 }
 
+/** The name rises letter by letter from behind its own line. Words stay whole. */
+function Letters({ text }: { text: string }) {
+  let nth = 0;
+  return text.split(" ").map((word, index) => (
+    <span key={index}>{index > 0 ? " " : null}<span className="letters inline-block whitespace-nowrap">{[...word].map((letter, at) => <span key={at} className="inline-block" style={{ animationDelay: `${nth++ * 28}ms` }}>{letter}</span>)}</span></span>
+  ));
+}
+
 /** The trip as it stands, on the picture side of a form. It repeats answers and never adds to them. */
 export function TripSoFar({ wizard }: { wizard: TripSketch }) {
   const { data: options } = usePlanOptions();
@@ -26,8 +34,8 @@ export function TripSoFar({ wizard }: { wizard: TripSketch }) {
   const party = wizard.travelers ? (wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`) : null;
   return (
     <div aria-hidden="true">
-      <p className="text-[28px] font-semibold leading-[1.1] tracking-[-0.028em] lg:text-[44px]">{to || "Where to?"}</p>
-      <div className="mt-2 space-y-0.5 text-[15px] text-on-deep lg:text-[17px]">
+      <p className="font-display display-hero text-[40px] leading-none lg:text-hero"><Letters key={to} text={to || "Where to?"} /></p>
+      <div className="mt-3 space-y-0.5 text-[16px] text-on-deep lg:text-[19px]">
         {from ? <p>From {from}</p> : null}
         {dates ? <p className="tabular-nums">{dates}</p> : null}
         {party ? <p className="max-lg:hidden">{party}</p> : null}

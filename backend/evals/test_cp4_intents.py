@@ -79,6 +79,7 @@ def clarification(text: str, **overrides: object) -> ClarificationRequired:
     [
         ("remove Maxwell Food Centre", "deterministic_edit"),
         ("make it more relaxed", "scoped_itinerary_replan"),
+        ("make day 2 lighter", "scoped_itinerary_replan"),
         ("change the dates to 2026-11-10 to 2026-11-14", "provider_invalidating_change"),
         ("update my wallet", "wallet_or_objective_change"),
         ("why did you pick the Singapore Airlines flight", "explanation_request"),

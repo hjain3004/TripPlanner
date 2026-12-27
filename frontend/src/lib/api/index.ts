@@ -236,6 +236,7 @@ export type {
   SpendCategory,
   SpendLineItem,
   TransferAdvice,
+  AwardSeatSighting,
   InventoryQuoteSummary,
   RentalDiscovery,
   TravelInventorySummary,

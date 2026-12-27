@@ -9,12 +9,13 @@ bbox:
 centroid_lat: 40.7128
 centroid_lon: -74.0060
 city_words: [new, york, nyc, ny, usa, city, manhattan]
+neighbour_words: [jersey, hoboken, philadelphia]
 sources:
 - source_id: overture_nyc
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 50139619943911013b3e6189c2d804c70f733c60e6e32a87ce069a2154b8d873
+  checksum: b5b12b25c6f81f18f700e60cc70a9b2a0f39c8647708734c0bf95df56839c254
   max_bytes: 200000000
   geographic_scope: US-NY
   allowed_purpose: non-commercial student prototype

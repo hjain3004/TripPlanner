@@ -56,6 +56,7 @@ from core.loyalty import (
     audit_wallet_transfers,
     evaluate_hotel_stay_cap_split,
     evaluate_luxury_hotel_stay,
+    kb_with_current_transfer_rates,
     resolve_program_id,
 )
 from core.loyalty.contracts import HotelAwardStayRule
@@ -173,8 +174,9 @@ def post_wallet_audit(
         if payload.partner_valuations
         else default_partner_valuations_for_currency(payload.home_currency, fx_map)
     )
-    kb_edges: list[TransferEdge] = list(getattr(ctx.kb, "_transfer_edges", ()))
-    edges = [*kb_edges, *payload.extra_transfer_edges]
+    audit_date = payload.audit_date or default_date
+    kb = kb_with_current_transfer_rates(ctx.kb, audit_date)
+    edges = [*kb.transfer_edges(), *payload.extra_transfer_edges]
     try:
         audit = audit_wallet_transfers(
             held_cards=resolved_cards,
@@ -183,7 +185,7 @@ def post_wallet_audit(
             fx_to_home_micro=fx_map,
             has_confirmed_redemption=payload.has_confirmed_redemption,
             announced_devaluation_active=payload.announced_devaluation_active,
-            audit_date=payload.audit_date or default_date,
+            audit_date=audit_date,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -396,12 +398,13 @@ def post_award_roadmap(
 ) -> AwardRoadmapResponse:
     """Build deterministic award booking roadmap (Scenarios 1 & 2)."""
     book_dt = payload.booking_date or default_date
+    kb = kb_with_current_transfer_rates(ctx.kb, book_dt)
     try:
-        fx_merged = kb_fx_rates_map(ctx.kb)
+        fx_merged = kb_fx_rates_map(kb)
         fx_merged.update(_parse_fx_pair_map(payload.fx_rates))
         target_prog = payload.booking_program_id or "virgin-atlantic"
         kb_bonus = resolve_active_transfer_bonus(
-            ctx.kb,
+            kb,
             source_program_id=payload.source_program_id,
             target_program_id=target_prog,
             on_date=book_dt,
@@ -412,8 +415,9 @@ def post_award_roadmap(
             if payload.transfer_bonus_bp is not None
             else kb_bonus.bonus_bp
         )
-        kb_edges: list[TransferEdge] = list(getattr(ctx.kb, "_transfer_edges", ()))
-        known_edges = [(e.from_id, e.to_id) for e in (*kb_edges, *AVIOS_BRIDGE_EDGES)]
+        known_edges = [
+            (e.from_id, e.to_id) for e in (*kb.transfer_edges(), *AVIOS_BRIDGE_EDGES)
+        ]
         roadmap = build_award_booking_roadmap(
             origin=payload.origin,
             destination=payload.destination,
@@ -868,7 +872,7 @@ def post_advisor_deals(
                 passenger_ages=payload.passenger_ages,
                 operating_carrier=payload.operating_carrier,
             ),
-            ctx.kb,
+            kb_with_current_transfer_rates(ctx.kb, book_dt),
         )
     except ValueError as exc:
         raise HTTPException(

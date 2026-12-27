@@ -5,6 +5,8 @@ type TrustChipVariant = "verified" | "warning" | "needs-verification";
 interface TrustChipProps {
   variant: TrustChipVariant;
   label: string;
+  /** The exact record this is about, for anyone checking it. */
+  title?: string;
 }
 
 const variantStyles: Record<TrustChipVariant, string> = {
@@ -17,9 +19,10 @@ const variantStyles: Record<TrustChipVariant, string> = {
   "needs-verification": "bg-accent-1 text-text",
 };
 
-export function TrustChip({ variant, label }: TrustChipProps) {
+export function TrustChip({ variant, label, title }: TrustChipProps) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium leading-tight",
         variantStyles[variant]

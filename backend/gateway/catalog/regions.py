@@ -16,6 +16,12 @@ class Region(BaseModel):
     centroid_lon: float
     currency: str
     budget_supported: bool
+    # The place has no airport code, so `iata` holds one of our own. It is never shown.
+    own_code: bool = False
+
+    @property
+    def label(self) -> str:
+        return self.city_name if self.own_code else f"{self.city_name} ({self.iata})"
 
 
 def load_regions(path: Path) -> dict[str, Region]:

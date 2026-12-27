@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Literal, Protocol, cast
 from urllib.parse import urlsplit
 
+from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS
 from gateway.travel.contracts import (
+    AwardQuote,
+    AwardSearchRequest,
     FlexibleFlightSearchRequest,
     FlightPriceObservation,
     FlightQuote,
@@ -21,9 +25,14 @@ from gateway.travel.product import (
     QuotePriceScope,
     RentalDiscovery,
     TravelInventorySnapshot,
+    award_stops,
 )
 from gateway.travel.protocol import Domain, TravelProviderAdapter
 from gateway.travel.registry import TravelProviderRegistry
+
+AWARD_PROVIDER_ID = "seats_aero"
+# The cash prices are already in hand by now, so a slow award search is not worth a longer wait.
+AWARD_WAIT_S = 30.0
 
 
 class _RentalSearchAdapter(Protocol):
@@ -79,6 +88,7 @@ class TravelInventoryService:
         *,
         domains: set[str] | None = None,
         rental: HotelSearchRequest | None = None,
+        award: AwardSearchRequest | None = None,
     ) -> TravelInventorySnapshot:
         requested = {"flight", "hotel"} if domains is None else set(domains)
         if not requested <= {"flight", "hotel"}:
@@ -373,9 +383,16 @@ class TravelInventoryService:
                     message="The sample fixture does not establish multi-room pricing.",
                 )
             )
+        awards, award_diagnostics = (
+            await self._search_awards(award, nonstop_only=flight.nonstop_only)
+            if award is not None and "flight" in requested
+            else ([], [])
+        )
+        diagnostics.extend(award_diagnostics)
         return TravelInventorySnapshot(
             flight_request=flight,
             hotel_request=hotel,
+            awards=awards,
             flights=flights,
             flight_observations=flight_observations,
             rental_discoveries=rentals,
@@ -386,6 +403,61 @@ class TravelInventoryService:
             retrieved_at=retrieved,
             expires_at=retrieved + timedelta(minutes=15),
         )
+
+    async def _search_awards(
+        self, request: AwardSearchRequest, *, nonstop_only: bool
+    ) -> tuple[list[AwardQuote], list[GatewayDiagnostic]]:
+        """One bounded look at cached award seats; every problem becomes a note, never an error.
+
+        Uses the same source, 60-day horizon, call budget and retry rule as the quick planner.
+        Nothing here touches the flight or hotel results.
+        """
+
+        def note(code: str, message: str) -> list[GatewayDiagnostic]:
+            return [
+                GatewayDiagnostic(
+                    code=code, domain="general", provider_id=AWARD_PROVIDER_ID, message=message
+                )
+            ]
+
+        adapter = dict(self._eligible("award")).get(AWARD_PROVIDER_ID)
+        if adapter is None:
+            return [], []
+        days_ahead = (request.depart_date - self.now().date()).days
+        if not 0 <= days_ahead <= ANONYMOUS_MAX_ADVANCE_DAYS:
+            return [], note(
+                "award_outside_search_window",
+                "Award seats were not checked: that search only covers trips leaving in the "
+                f"next {ANONYMOUS_MAX_ADVANCE_DAYS} days.",
+            )
+        try:
+            async with asyncio.timeout(AWARD_WAIT_S):
+                found = await adapter.search_awards(request)
+        except Exception:
+            return [], note(
+                "award_search_unavailable",
+                "Award seats could not be checked this time. "
+                "Your prices and plan are not affected.",
+            )
+        awards = [
+            quote
+            for quote in found
+            if quote.evidence.provider_id == AWARD_PROVIDER_ID
+            and quote.miles_total > 0
+            and quote.origin == request.origin
+            and quote.destination == request.destination
+            and quote.depart_date == request.depart_date
+            and quote.return_date is None
+            and quote.cabin == request.cabin
+            and quote.travelers == request.travelers
+            and (not nonstop_only or award_stops(quote) == 0)
+        ]
+        if not awards:
+            return [], note(
+                "award_none_seen",
+                "No award seats were seen for this route, date and cabin.",
+            )
+        return awards, []
 
     @staticmethod
     def _sample_stops_allowed(adapter: TravelProviderAdapter, quote: FlightQuote) -> bool:
@@ -408,8 +480,8 @@ class TravelInventoryService:
         expired = snapshot.expires_at is not None and now >= snapshot.expires_at
 
         def age(
-            quote: FlightQuote | HotelQuote | FlightPriceObservation,
-        ) -> FlightQuote | HotelQuote | FlightPriceObservation:
+            quote: FlightQuote | HotelQuote | FlightPriceObservation | AwardQuote,
+        ) -> FlightQuote | HotelQuote | FlightPriceObservation | AwardQuote:
             evidence = quote.evidence
             status = (
                 "stale"
@@ -429,6 +501,7 @@ class TravelInventoryService:
             update={
                 "flights": [age(quote) for quote in snapshot.flights],
                 "hotels": [age(quote) for quote in snapshot.hotels],
+                "awards": [age(quote) for quote in snapshot.awards],
                 "flight_observations": [age(item) for item in snapshot.flight_observations],
                 "diagnostics": [
                     *snapshot.diagnostics,

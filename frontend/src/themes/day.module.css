@@ -1,0 +1,67 @@
+/* One day over a city. The seat, the wall and the big titles come from cabin.module.css. */
+/* Doubled, because the cabin clears the look of every button inside it. */
+.start.start { background: var(--jr-accent); color: var(--jr-button-text); cursor: pointer; }
+.start.start:hover { background: var(--jr-button-hover); }
+.start.start:disabled { background: color-mix(in srgb, var(--jr-accent) 45%, transparent); cursor: default; }
+.scroll.scroll { margin-top: calc(14 * var(--u)); }
+.story { --stops: 5; }
+/* Darker than over the live city: small white words must stay readable on sunlit walls. */
+.story.story { padding-top: calc(210 * var(--u)); background: none; isolation: isolate; }
+.story::before { content: ""; position: absolute; z-index: -1; inset: 0; transition: opacity var(--jr-intro) var(--jr-ease); background: linear-gradient(transparent, color-mix(in srgb, var(--jr-ink) 30%, transparent) 26%, color-mix(in srgb, var(--jr-ink) 66%, transparent) 52%, color-mix(in srgb, var(--jr-ink) 82%, transparent)); }
+.chapter { flex-wrap: wrap; row-gap: 4px; max-width: calc(100% - 330 * var(--u)); }
+.chapter[data-aside="true"] { margin-left: 41%; max-width: calc(59% - 330 * var(--u)); }
+
+.next { composes: control from "./journey.module.css"; }
+.next.next {
+  padding: 13px 22px;
+  border: 0;
+  background: var(--jr-accent);
+  color: var(--jr-button-text);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.next.next:hover { background: var(--jr-button-hover); }
+/* Doubled, as above. */
+.onward.onward { position: absolute; right: calc(56 * var(--u)); bottom: calc(158 * var(--u)); color: var(--jr-button-text); text-shadow: none; opacity: 0; transition: opacity var(--jr-intro) var(--jr-ease), background var(--jr-press) ease; }
+.onward.onward[data-on="true"] { opacity: 1; }
+
+/* The name of a sight comes into focus letter by letter, as the camera comes to rest. */
+.chapter b i { font-style: normal; white-space: pre; opacity: 0; filter: blur(.22em); transition: opacity .2s linear, filter .2s linear; }
+.chapter[data-on="true"] b i { opacity: 1; filter: blur(0); transition: opacity .55s var(--jr-ease) calc(var(--n) * 38ms), filter .75s var(--jr-ease) calc(var(--n) * 38ms); }
+@media (prefers-reduced-motion: reduce) { .chapter.chapter b i { filter: none; transition: none; } }
+/* Someone who looks around wants to see the ground too. */
+.story[data-turned="true"]::before { opacity: .5; }
+/* At a stop with a wide picture: the hand turns the head. It lies under the words and buttons. */
+.look { position: absolute; inset: 0; touch-action: none; }
+.look[data-on="true"] { pointer-events: auto; cursor: grab; }
+.look[data-on="true"]:active { cursor: grabbing; }
+.hint { position: absolute; left: 50%; top: calc(34 * var(--u)); margin: 0; padding: 9px 18px; border-radius: 999px; background: var(--jr-paper-glass); color: var(--jr-ink); font-size: 15px; font-weight: 600; text-shadow: none; transform: translateX(-50%); opacity: 0; transition: opacity var(--jr-intro) var(--jr-ease); }
+.hint[data-on="true"] { opacity: 1; }
+/* The title belongs to the sight in the middle, so it steps back while someone looks elsewhere. */
+.chapter[data-quiet="true"][data-on="true"] { opacity: 0; }
+.ahead.ahead { position: absolute; left: 50%; top: calc(30 * var(--u)); transform: translateX(-50%); opacity: 0; transition: opacity var(--jr-intro) var(--jr-ease); }
+.ahead.ahead[data-on="true"] { opacity: 1; }
+
+/* The line of the day, from dawn to night, with the sun on it. The sun can be dragged, or the line pressed anywhere. */
+.sun { position: relative; z-index: 1; height: 36px; margin-top: calc(14 * var(--u)); cursor: grab; pointer-events: auto; touch-action: none; }
+.sun:active { cursor: grabbing; }
+.sun::before, .sun::after { content: ""; position: absolute; top: 50%; left: 0; }
+.sun::before { width: 100%; height: 2px; margin-top: -1px; background: linear-gradient(90deg, currentColor calc(100% * var(--line, 0)), color-mix(in srgb, currentColor 38%, transparent) 0); }
+.sun::after { left: calc(100% * var(--line, 0)); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--jr-track); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--jr-track) 60%, transparent); }
+.sun:hover::after { transform: scale(1.2); }
+.line { display: grid; grid-template-columns: repeat(var(--stops), 1fr); margin: -10px 0 0; padding: 0; list-style: none; }
+.line button { width: 100%; min-height: 48px; padding: 4px 0 6px; border: 0; background: transparent; font-family: inherit; font-size: max(15px, 16 * var(--u)); font-weight: 600; line-height: 1.35; text-align: right; cursor: pointer; pointer-events: auto; }
+.line small { display: block; font-size: max(13px, 13.5 * var(--u)); font-weight: 500; }
+.line button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.credit { position: absolute; right: calc(56 * var(--u)); bottom: 12px; left: calc(56 * var(--u)); margin: 0; font-size: 12px; font-weight: 500; line-height: 1.35; text-align: right; text-wrap: balance; }
+
+.still { position: fixed; inset: 0; background: var(--jr-cabin-wall); color: var(--jr-ink); }
+.still img { width: 100%; height: 100%; object-fit: cover; }
+.still div { position: absolute; left: 24px; bottom: 24px; max-width: min(420px, 100vw - 48px); padding: 22px 24px 26px; border-radius: var(--jr-control-radius); background: var(--jr-paper); }
+.still h1 { margin: 0; font: 400 52px / 1 var(--font-poiret-one), sans-serif; }
+.still p { margin: 12px 0 20px; line-height: 1.5; }
+.still .next { display: inline-block; }

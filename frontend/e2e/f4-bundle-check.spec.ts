@@ -21,7 +21,7 @@ const MODULE_NAMES = ["GlyphManager", "maplibregl_", "MapLibre"];
 test.describe("F4 bundle check", () => {
   test("landing page loads without gsap or maplibre-gl", async ({ page }) => {
     // Capture initial HTML and JS bodies
-    const initialHtml = await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    const initialHtml = await page.goto(BASE + "/how-it-works", { waitUntil: "networkidle" });
     const html = await initialHtml!.text();
 
     // Extract <script> URLs from the initial HTML — these are the critical chunks

@@ -6,9 +6,11 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from core.db import SEEDS_DIR, KnowledgeBase, load_kb, seed_database
 from core.models import (
+    Card,
     Channel,
     CostedTrip,
     LineAssignment,
@@ -116,3 +118,20 @@ def test_emeralde_fee_and_unverified_labels(kb: KnowledgeBase) -> None:
         for rule in kb.rules_for_cards([card.id]):
             assert rule.provenance.verified_by == "UNVERIFIED"
             assert rule.provenance.needs_verification is True
+
+
+def test_lounge_visits_match_the_banks_pages(kb: KnowledgeBase) -> None:
+    # Atlas: 4 at Silver, the tier a new cardholder starts on. Emeralde: no limit.
+    assert kb.card("axis-atlas").lounge_intl_visits_per_year == 4
+    assert kb.card("icici-emeralde").lounge_intl_visits_per_year == "unlimited"
+
+
+def test_lounge_visits_take_only_a_number_or_unlimited(kb: KnowledgeBase) -> None:
+    atlas = kb.card("axis-atlas").model_dump()
+    with pytest.raises(ValidationError):
+        Card.model_validate({**atlas, "lounge_intl_visits_per_year": "plenty"})
+
+
+def test_smallest_atlas_transfer_is_five_hundred_miles(kb: KnowledgeBase) -> None:
+    (value,) = kb.valuations_for_card("axis-atlas")
+    assert value.min_points == 500

@@ -54,7 +54,7 @@ test.describe("Japan philatelic product placement", () => {
   });
 
   test("ordinary landing remains stamp-free", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/how-it-works");
     await expect(page.locator("[data-destination-stamp='japan-atlas-01']")).toHaveCount(0);
   });
 
@@ -76,7 +76,7 @@ test.describe("Japan philatelic product placement", () => {
     test.skip(testInfo.project.name !== "chromium", "axe checks run once on desktop");
     const AxeBuilder = (await import("@axe-core/playwright")).default;
 
-    for (const route of ["/", "/kitchen-sink?preview=explore", "/kitchen-sink?preview=register"]) {
+    for (const route of ["/how-it-works", "/kitchen-sink?preview=explore", "/kitchen-sink?preview=register"]) {
       await page.goto(route);
       if (route.includes("explore")) await selectPreview(page, "explore");
       if (route.includes("register")) await selectPreview(page, "register");
@@ -92,7 +92,7 @@ test.describe("Japan philatelic product placement", () => {
       if (response.url().includes(STAMP_ASSET_NAME)) landingAssets.push(response.url());
     });
 
-    await page.goto("/");
+    await page.goto("/how-it-works");
     await page.waitForLoadState("networkidle");
     expect(landingAssets).toEqual([]);
 

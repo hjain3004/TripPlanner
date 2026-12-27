@@ -1,20 +1,20 @@
 /* ============================================================
    Natural: the app's own look on every page without a destination pack.
-   Dusk blue, lamp amber, white paper. The covers in public/img/covers use the same colours.
+   The light of the places comes from their pictures; the page itself is white paper, dusk blue and lamp amber.
    ============================================================ */
 .theme-natural {
   --th-font-display: var(--font-manrope);
   --th-font-ui: var(--font-manrope);
   --th-font-mono: var(--font-roboto-mono);
-  --th-font-display-weight: 650;
-  --th-font-display-tracking: -0.028em;
+  --th-font-display-weight: 500;
+  --th-font-display-tracking: -0.038em;
 
   --th-display-stroke-hero: 0px;
   --th-display-stroke-mark: 0px;
 
-  --th-radius-s: 6px;
-  --th-radius-m: 8px;
-  --th-radius-l: 12px;
+  --th-radius-s: 8px;
+  --th-radius-m: 12px;
+  --th-radius-l: 18px;
 
   --th-bg: #f3f7fb;
   --th-surface: #ffffff;
@@ -37,6 +37,7 @@
   /* The dark blue of the header and the covers, and what sits on it. */
   --th-deep: #0a2747;
   --th-deep-raised: #12385f;
+  --th-shade: #071626;
   --th-on-deep: #ffffff;
   --th-on-deep-muted: #c3d8ec;
 

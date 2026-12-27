@@ -1,0 +1,16 @@
+/* The film's last picture, where the film left it. */
+.backdrop { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* The planner's own shell, only on this address: its picture is left out, so the film's last one shows through. */
+.arrived ~ div > header { animation: appear 600ms 250ms ease-out both; }
+.arrived ~ div [data-sheet] { animation: land 700ms 350ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+/* The other films end on the city's own picture, so they need no rule. Another destination chosen in the form brings its own city back over the film. */
+.arrived[data-from="singapore-sunrise"] ~ div [data-view="sin"], .arrived[data-from="london"] ~ div [data-view="lon"], .arrived[data-from="window"] ~ div [data-view="lon"] { background: transparent; }
+.arrived[data-from="singapore-sunrise"] ~ div [data-view="sin"] > :not(:last-child), .arrived[data-from="london"] ~ div [data-view="lon"] > :not(:last-child), .arrived[data-from="window"] ~ div [data-view="lon"] > :not(:last-child) { display: none; }
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes land { from { opacity: 0; transform: translateY(28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .arrived ~ div > header, .arrived ~ div [data-sheet] { animation: none; }
+}

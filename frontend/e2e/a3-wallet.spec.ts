@@ -161,10 +161,11 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-privacy-note")).toContainText("never stores");
 
     // 3. Add a known card product with a points balance.
-    await page.getByTestId("wallet-card-product").selectOption("hdfc-infinia");
+    await page.getByTestId("wallet-card-product").click();
+    await page.getByRole("option", { name: /Infinia/ }).click();
     await page.getByTestId("wallet-nickname").fill("Everyday card");
     await page.getByTestId("wallet-last4").fill("1234");
-    await page.getByTestId("wallet-points-currency").fill("hdfc-reward-points");
+    // The points are the card's own unless another program is picked.
     await page.getByTestId("wallet-points-amount").fill("1200");
     await page.getByTestId("wallet-add-submit").click();
 
@@ -172,9 +173,8 @@ test.describe("A3: the authenticated wallet journey", () => {
     await expect(page.getByTestId("wallet-entry")).toContainText("Everyday card");
     await expect(page.getByTestId("wallet-entry")).toContainText("ends 1234");
     await expect(page.getByTestId("wallet-projection-cards")).toContainText("HDFC Infinia Metal");
-    await expect(page.getByTestId("wallet-projection-points")).toContainText(
-      "hdfc-reward-points",
-    );
+    await expect(page.getByTestId("wallet-projection-points")).toContainText("1,200 HDFC Infinia");
+    expect(state.entries[0].points_balances).toEqual({ "hdfc-infinia": 1200 });
 
     // 4. Edit it.
     const entryId = state.entries[0].id;
@@ -298,7 +298,7 @@ test.describe("A3: the authenticated wallet journey", () => {
   test("the header links to the wallet", async ({ page }, testInfo) => {
     const width = testInfo.project.use.viewport?.width ?? 0;
     await mockWallet(page);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/how-it-works`);
     if (width <= 960) await page.getByRole("button", { name: "Open menu" }).click();
     const link = page.getByRole("link", { name: "Your wallet" });
     await expect(link).toBeVisible();

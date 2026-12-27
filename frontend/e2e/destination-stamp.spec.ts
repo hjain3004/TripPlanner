@@ -10,7 +10,7 @@ test.describe("typed DestinationStamp boundary", () => {
       if (url.includes(ASSET_PATH)) fetched.push(url);
     });
 
-    await page.goto("/");
+    await page.goto("/how-it-works");
     await page.waitForLoadState("networkidle");
 
     expect(fetched).toEqual([]);

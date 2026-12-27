@@ -1128,6 +1128,94 @@ export type AwardRoadmapStep = {
 };
 
 /**
+ * AwardSeatSighting
+ *
+ * Award seats somebody saw earlier. Never a price in the budget, never a bookable offer.
+ */
+export type AwardSeatSighting = {
+    /**
+     * Sighting Id
+     */
+    sighting_id: string;
+    /**
+     * Provider Id
+     */
+    provider_id: string;
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Program Name
+     */
+    program_name: string;
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Depart Date
+     */
+    depart_date: string;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travelers
+     */
+    travelers: number;
+    /**
+     * Seats Seen
+     */
+    seats_seen?: number | null;
+    /**
+     * Points Total
+     */
+    points_total: number;
+    /**
+     * Fees Minor
+     */
+    fees_minor?: number | null;
+    /**
+     * Fees Currency
+     */
+    fees_currency?: string | null;
+    /**
+     * Stops
+     */
+    stops?: number | null;
+    /**
+     * Last Seen At
+     */
+    last_seen_at: string;
+    /**
+     * Retrieved At
+     */
+    retrieved_at: string;
+    /**
+     * Status
+     */
+    status: 'cached' | 'stale';
+    /**
+     * Needs Verification
+     */
+    needs_verification?: true;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Attribution
+     */
+    attribution?: string | null;
+};
+
+/**
  * AwardTarget
  */
 export type AwardTarget = {
@@ -7365,6 +7453,10 @@ export type TravelInventorySummary = {
      * Rental Discoveries
      */
     rental_discoveries?: Array<RentalDiscovery>;
+    /**
+     * Award Sightings
+     */
+    award_sightings?: Array<AwardSeatSighting>;
     /**
      * Diagnostics
      */

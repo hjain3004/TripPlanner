@@ -1,0 +1,420 @@
+/* Boarding-pass stop ticket. Self-contained tokens so it reads the same on any stage. */
+
+.root {
+  --tk-paper: #fffdfa;
+  --tk-stub: #f3ecdd;
+  --tk-slip: #fbf7ec;
+  --tk-ink: #263437;
+  --tk-muted: #4d5e62;
+  --tk-rule: rgba(38, 52, 55, 0.16);
+  --tk-perf: rgba(38, 52, 55, 0.34);
+  --tk-accent: #a83e32;
+  --tk-accent-strong: #8c3127;
+  --tk-accent-soft: rgba(168, 62, 50, 0.1);
+  --tk-note: #efe5cf;
+  --tk-stub-w: 84px;
+  --tk-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --tk-dur: 220ms;
+
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 400px);
+  color: var(--tk-ink);
+  font-family: var(--font-manrope, var(--font-schibsted-grotesk, system-ui)), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+.mono {
+  font-family: var(--font-ibm-plex-mono, var(--font-roboto-mono, ui-monospace)), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The drop shadow sits on a wrapper because the notched mask would clip a box-shadow. */
+.cast {
+  filter: drop-shadow(0 1px 1px rgba(18, 26, 30, 0.16)) drop-shadow(0 6px 12px rgba(18, 26, 30, 0.16))
+    drop-shadow(0 18px 30px rgba(18, 26, 30, 0.18));
+}
+
+.ticket {
+  display: flex;
+  background: var(--tk-paper);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--tk-rule);
+  -webkit-mask:
+    radial-gradient(circle 8px at calc(100% - var(--tk-stub-w)) 0, #0000 97%, #000),
+    radial-gradient(circle 8px at calc(100% - var(--tk-stub-w)) 100%, #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 8px at calc(100% - var(--tk-stub-w)) 0, #0000 97%, #000),
+    radial-gradient(circle 8px at calc(100% - var(--tk-stub-w)) 100%, #0000 97%, #000);
+  mask-composite: intersect;
+}
+
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 14px 20px;
+}
+
+.stub {
+  position: relative;
+  flex: 0 0 var(--tk-stub-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 22px 6px 0;
+  background: var(--tk-stub);
+  border-radius: 0 14px 14px 0;
+}
+
+.stub::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  border-left: 2px dotted var(--tk-perf);
+}
+
+.stubMonth,
+.stubYear {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tk-muted);
+}
+
+.stubDay {
+  font-size: 32px;
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.place {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tk-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.pay {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tk-rule);
+}
+
+.payLine {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.payLine strong {
+  font-weight: 600;
+}
+
+.reward,
+.fine {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.fine {
+  color: var(--tk-muted);
+  text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.gap {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--tk-perf);
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--tk-muted);
+}
+
+.note {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 7px;
+  border: 1px dashed var(--tk-perf);
+  border-radius: 6px;
+  background: var(--tk-note);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.note::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--tk-ink);
+  transform: rotate(45deg);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.btn,
+.link {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--tk-ease),
+    background-color var(--tk-dur) var(--tk-ease),
+    color var(--tk-dur) var(--tk-ease),
+    box-shadow var(--tk-dur) var(--tk-ease),
+    text-decoration-color var(--tk-dur) var(--tk-ease);
+}
+
+.btn:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--tk-ink);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: var(--tk-accent);
+  color: #fff;
+}
+
+.btn[aria-expanded="true"] {
+  background: var(--tk-accent-soft);
+  color: var(--tk-accent-strong);
+  box-shadow: inset 0 0 0 1.5px var(--tk-accent);
+}
+
+.arrow {
+  flex: none;
+  transition: transform var(--tk-dur) var(--tk-ease);
+}
+
+.btn[aria-expanded="true"] .arrow {
+  transform: rotate(90deg);
+}
+
+.link {
+  min-height: 38px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--tk-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(38, 52, 55, 0.35);
+}
+
+.link[aria-expanded="true"] {
+  color: var(--tk-accent-strong);
+  text-decoration-color: var(--tk-accent);
+  text-decoration-thickness: 2px;
+}
+
+.btn:active,
+.link:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:not([aria-expanded="true"]):hover {
+    background: var(--tk-accent-strong);
+  }
+
+  .btn[aria-expanded="true"]:hover {
+    background: rgba(168, 62, 50, 0.16);
+  }
+
+  .link:hover {
+    text-decoration-color: var(--tk-ink);
+  }
+}
+
+/* Disclosures: a grid row that opens from 0fr to 1fr, with no inner scroll area. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--tk-dur) var(--tk-ease),
+    opacity var(--tk-dur) var(--tk-ease);
+}
+
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.foldInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sources {
+  margin: 0;
+  padding: 10px 0 2px;
+  list-style: none;
+  border-top: 1px solid var(--tk-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.srcHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.srcStatus {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.srcMeta {
+  margin: 1px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--tk-muted);
+}
+
+/* Second slip, tucked under the ticket. It may cast outside its fold once fully open. */
+.slipFold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--tk-dur) var(--tk-ease),
+    opacity var(--tk-dur) var(--tk-ease);
+}
+
+.slipFold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.slipClip {
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: 24px 4px;
+  margin-inline: -4px;
+  transition: overflow 0s 0s allow-discrete;
+}
+
+.slipFold[data-open="true"] .slipClip {
+  overflow: visible;
+  transition: overflow 0s var(--tk-dur) allow-discrete;
+}
+
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 12px 16px 14px;
+  background: var(--tk-slip);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--tk-rule);
+  border-top: 2px dashed var(--tk-perf);
+}
+
+.slipKind {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tk-muted);
+}
+
+.slipName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.slipValue {
+  margin: 0;
+  font-size: 13px;
+}
+
+.slipDiff {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .slipFold {
+    transition: opacity var(--tk-dur) linear;
+  }
+
+  .btn,
+  .link,
+  .arrow {
+    transition: none;
+  }
+
+  .btn:active,
+  .link:active {
+    transform: none;
+  }
+}

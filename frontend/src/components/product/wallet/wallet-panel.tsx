@@ -14,24 +14,30 @@ import { CreditCardIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { CardFace } from "@/components/product/card-face";
+import { CardChip, CardFace } from "@/components/product/card-face";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CometCard } from "@/components/ui/comet-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Picker } from "@/components/ui/picker";
 import { Skeleton } from "@/components/ui/skeleton";
+import { programName } from "@/lib/advisor/names";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import {
   type ApiFailure,
   balanceSummary,
   balancesFromInput,
+  digitsOf,
   editedBalances,
   failureOf,
   isConflict,
   last4FromInput,
   nicknameOr,
   newClientEventId,
+  shownAmount,
 } from "@/components/product/wallet/wallet-policy";
+import { WelcomeOffer } from "@/components/product/wallet/welcome-offer";
 import {
   type CardProductOut,
   type WalletEntryOut,
@@ -270,7 +276,7 @@ export function WalletPanel() {
             <ul data-testid="wallet-list" className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2">
               {entries.map((entry) => (
                 <li key={entry.id} data-testid="wallet-entry" className="min-w-0">
-                  <CardFace cardId={entry.card_id}>
+                  <CometCard><CardFace cardId={entry.card_id}>
                     <div className="min-w-0">
                       <h3 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.01em]">{entry.nickname}</h3>
                       <p className="mt-0.5 truncate text-[14px]">{nameOf(entry.card_id)}</p>
@@ -279,7 +285,7 @@ export function WalletPanel() {
                       <Balances balances={entry.points_balances} />
                       {entry.last4 !== null ? <p className="shrink-0 text-[14px] tabular-nums">ends {entry.last4}</p> : null}
                     </div>
-                  </CardFace>
+                  </CardFace></CometCard>
 
                   <div className="-ml-3 mt-2 flex gap-1">
                     <Button
@@ -345,6 +351,7 @@ export function WalletPanel() {
                   {editingId === entry.id && (
                     <EditCardForm
                       entry={entry}
+                      cardLabel={nameOf(entry.card_id)}
                       pending={editCard.isPending}
                       onCancel={() => setEditingId(null)}
                       onSubmit={(nickname, balances) =>
@@ -358,6 +365,8 @@ export function WalletPanel() {
                       }
                     />
                   )}
+
+                  <WelcomeOffer entry={entry} />
                 </li>
               ))}
             </ul>
@@ -399,7 +408,7 @@ export function WalletPanel() {
                     Cards: {projection.data?.card_ids.map(nameOf).join(", ")}
                   </p>
                   <p data-testid="wallet-projection-points">
-                    Points: {balanceSummary(projection.data?.points_balances ?? {})}
+                    Points: {balanceSummary(projection.data?.points_balances ?? {}, programName)}
                   </p>
                 </>
               )}
@@ -419,7 +428,7 @@ export function WalletPanel() {
           onSubmit={(body) => addCard.mutate(body)}
         />
         <p data-testid="wallet-privacy-note" className="text-[14px] leading-[1.6] text-text-muted">
-          TripPlanner stores the <strong className="font-semibold text-text">card product</strong> you hold and, if you
+          TripWise stores the <strong className="font-semibold text-text">card product</strong> you hold and, if you
           choose, the last four digits so you can tell two cards apart. It never
           stores a full card number, expiry date, CVV, PIN, or any banking login.
         </p>
@@ -440,8 +449,8 @@ function Balances({ balances }: { balances: Record<string, number> }) {
     <ul className="min-w-0">
       {currencies.map((currency) => (
         <li key={currency} className="truncate text-[14px]">
-          <span className="text-[20px] font-semibold tabular-nums">{(balances[currency] ?? 0).toLocaleString()}</span>{" "}
-          {currency.replaceAll("-", " ")}
+          <span className="text-[20px] font-semibold tabular-nums">{(balances[currency] ?? 0).toLocaleString("en-IN")}</span>{" "}
+          {programName(currency)}
         </li>
       ))}
     </ul>
@@ -473,9 +482,11 @@ function AddCardForm({
   const [nickname, setNickname] = useState("");
   const [last4, setLast4] = useState("");
   const [currency, setCurrency] = useState("");
+  const [missingCard, setMissingCard] = useState(false);
   const [amount, setAmount] = useState("");
 
   const eligible = products.filter((p) => p.is_eligible);
+  const chosen = eligible.find((product) => product.card_id === cardId);
 
   return (
     <section aria-labelledby="wallet-add-heading" className="rounded-lg border border-border bg-surface p-5 sm:p-6">
@@ -496,11 +507,35 @@ function AddCardForm({
           </AlertDescription>
         </Alert>
       ) : (
+        <>
+        <div className="mt-5">
+          {chosen ? (
+            <CometCard><CardFace cardId={chosen.card_id}>
+              <div className="min-w-0">
+                <p className="truncate text-[20px] font-semibold leading-tight tracking-[-0.01em]">{nicknameOr(nickname, "My card")}</p>
+                <p className="mt-0.5 truncate text-[14px]">{productName(chosen)}</p>
+              </div>
+              <div className="flex items-end justify-between gap-4">
+                <p className="text-[14px]">{amount ? <><span className="text-[20px] font-semibold tabular-nums">{shownAmount(amount)}</span> points</> : "No balance yet"}</p>
+                {last4 ? <p className="shrink-0 text-[14px] tabular-nums">ends {last4}</p> : null}
+              </div>
+            </CardFace></CometCard>
+          ) : (
+            <div aria-hidden="true" className="grid aspect-[1.586] w-full place-items-center rounded-[16px] border-2 border-dashed border-text-faint bg-accent-2">
+              <CreditCardIcon className="size-9 text-text-muted" strokeWidth={1.5} />
+            </div>
+          )}
+        </div>
         <form
           data-testid="wallet-add-form"
           className="mt-5 flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
+            if (!cardId) {
+              setMissingCard(true);
+              document.getElementById("wallet-card-product")?.focus();
+              return;
+            }
             onSubmit({
               card_id: cardId,
               nickname: nicknameOr(nickname, "My card"),
@@ -512,22 +547,17 @@ function AddCardForm({
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="wallet-card-product">Card</Label>
-            {/* A native select keeps the approved-product list keyboard-operable
-                and screen-reader friendly without extra ARIA wiring. */}
-            <NativeSelect
+            <Picker
               id="wallet-card-product"
               data-testid="wallet-card-product"
-              required
+              aria-invalid={missingCard || undefined}
+              aria-describedby={missingCard ? "wallet-card-missing" : undefined}
+              placeholder="Choose a card"
               value={cardId}
-              onChange={(event) => setCardId(event.target.value)}
-            >
-              <option value="">Choose a card</option>
-              {eligible.map((product) => (
-                <option key={product.card_id} value={product.card_id}>
-                  {productName(product)}
-                </option>
-              ))}
-            </NativeSelect>
+              onChange={(chosen) => { setCardId(chosen); setCurrency(chosen); setMissingCard(false); }}
+              options={eligible.map((product) => ({ value: product.card_id, label: productName(product), media: <CardChip cardId={product.card_id} /> }))}
+            />
+            {missingCard ? <p id="wallet-card-missing" role="alert" className="text-[14px] font-medium text-danger">Choose a card first</p> : null}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -549,7 +579,7 @@ function AddCardForm({
               inputMode="numeric"
               maxLength={4}
               value={last4}
-              onChange={(event) => setLast4(event.target.value)}
+              onChange={(event) => setLast4(digitsOf(event.target.value, 4))}
               aria-describedby="wallet-last4-help"
             />
             <span id="wallet-last4-help" className="text-[14px] text-text-muted">
@@ -561,48 +591,76 @@ function AddCardForm({
             <legend className="mb-2 text-sm font-medium leading-none text-text">
               Points balance (optional)
             </legend>
-            <div className="grid grid-cols-[1.4fr_1fr] gap-3">
-              <Input
-                aria-label="Points program"
-                data-testid="wallet-points-currency"
-                value={currency}
-                onChange={(event) => setCurrency(event.target.value)}
-                placeholder="hdfc-reward-points"
-              />
-              <Input
-                aria-label="Points amount"
-                data-testid="wallet-points-amount"
-                inputMode="numeric"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder="0"
-              />
-            </div>
+            <PointsFields
+              testId="wallet-points"
+              cardId={cardId}
+              cardLabel={chosen ? productName(chosen) : ""}
+              currency={currency}
+              amount={amount}
+              onCurrency={setCurrency}
+              onAmount={setAmount}
+            />
           </fieldset>
 
           <Button data-testid="wallet-add-submit" type="submit" size="lg" disabled={pending}>
             {pending ? "Adding…" : "Add card"}
           </Button>
         </form>
+        </>
       )}
     </section>
   );
 }
 
+/** Which points, from a list, and how many. A card's own points come first: those are the ones the Card advisor reads. */
+function PointsFields({ testId, cardId, cardLabel, currency, amount, onCurrency, onAmount }: {
+  testId: string;
+  cardId: string;
+  cardLabel: string;
+  currency: string;
+  amount: string;
+  onCurrency: (currency: string) => void;
+  onAmount: (amount: string) => void;
+}) {
+  const programs = usePlanOptions().data?.points_programs ?? [];
+  const options = [
+    ...(cardId ? [{ value: cardId, label: `${cardLabel} points`, media: <CardChip cardId={cardId} /> }] : []),
+    ...programs.filter((program) => program.program_id !== cardId).map((program) => ({ value: program.program_id, label: program.display_name })),
+  ];
+  // A balance saved under a name we no longer list keeps its name.
+  if (currency && !options.some((option) => option.value === currency)) options.push({ value: currency, label: programName(currency) });
+  return (
+    <div className="grid gap-3">
+      <Picker aria-label="Points program" data-testid={`${testId}-currency`} placeholder="Choose your points" value={currency} onChange={onCurrency} options={options} />
+      <Input
+        aria-label="Points amount"
+        data-testid={`${testId}-amount`}
+        inputMode="numeric"
+        className="h-14 text-[17px] font-semibold tabular-nums"
+        value={shownAmount(amount)}
+        onChange={(event) => onAmount(digitsOf(event.target.value, 9))}
+        placeholder="How many points"
+      />
+    </div>
+  );
+}
+
 function EditCardForm({
   entry,
+  cardLabel,
   pending,
   onCancel,
   onSubmit,
 }: {
   entry: WalletEntryOut;
+  cardLabel: string;
   pending: boolean;
   onCancel: () => void;
   onSubmit: (nickname: string, balances: Record<string, number>) => void;
 }) {
   const firstCurrency = Object.keys(entry.points_balances)[0] ?? "";
   const [nickname, setNickname] = useState(entry.nickname);
-  const [currency, setCurrency] = useState(firstCurrency);
+  const [currency, setCurrency] = useState(firstCurrency || entry.card_id);
   const [amount, setAmount] = useState(
     firstCurrency === "" ? "" : String(entry.points_balances[firstCurrency] ?? ""),
   );
@@ -628,21 +686,15 @@ function EditCardForm({
           onChange={(event) => setNickname(event.target.value)}
         />
       </div>
-      <div className="grid grid-cols-[1.4fr_1fr] gap-3">
-        <Input
-          aria-label="Points program"
-          data-testid="wallet-edit-currency"
-          value={currency}
-          onChange={(event) => setCurrency(event.target.value)}
-        />
-        <Input
-          aria-label="Points amount"
-          data-testid="wallet-edit-amount"
-          inputMode="numeric"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-        />
-      </div>
+      <PointsFields
+        testId="wallet-edit"
+        cardId={entry.card_id}
+        cardLabel={cardLabel}
+        currency={currency}
+        amount={amount}
+        onCurrency={setCurrency}
+        onAmount={setAmount}
+      />
       <div className="flex gap-3">
         <Button data-testid="wallet-edit-save" type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save changes"}

@@ -11,6 +11,7 @@ class TravelCategory(StrEnum):
     NATURE = "nature"
     CULTURE = "culture"
     LANDMARK = "landmark"
+    FAMILY = "family"
     OTHER = "other"
 
 
@@ -54,11 +55,14 @@ _LANDMARK = {
     "monument",
 }
 
+_FAMILY = {"family", "families", "kid", "kids", "child", "children"}
+
 _PROVIDER_CATEGORIES: dict[TravelCategory, set[str]] = {
     TravelCategory.DINING: {"restaurant", "cafe", "food_court", "food"},
     TravelCategory.NATURE: {"park", "garden"},
     TravelCategory.CULTURE: {"museum", "gallery"},
     TravelCategory.LANDMARK: {"attraction", "landmark"},
+    TravelCategory.FAMILY: set(),
     TravelCategory.OTHER: {"other"},
 }
 
@@ -80,6 +84,8 @@ def canonical_travel_category(value: str) -> TravelCategory:
         return TravelCategory.CULTURE
     if token in _LANDMARK or underscore_token in _LANDMARK:
         return TravelCategory.LANDMARK
+    if token in _FAMILY:
+        return TravelCategory.FAMILY
     return TravelCategory.OTHER
 
 
@@ -98,12 +104,18 @@ def category_matches_filter(raw_category: str, requested_filter: str | None) -> 
     return canonical_travel_category(raw_category) == wanted or raw in _PROVIDER_CATEGORIES[wanted]
 
 
+def _concepts(values: list[str]) -> set[str]:
+    """Known categories; an unknown word stands for itself, so shopping never matches nightlife."""
+    concepts = set()
+    for value in values:
+        category = canonical_travel_category(value)
+        token = normalize_taxonomy_token(value)
+        concepts.add(token if category == TravelCategory.OTHER else category.value)
+    return concepts
+
+
 def canonical_overlap(tags: list[str], interests: list[str]) -> int:
-    wanted = {canonical_travel_category(value) for value in interests}
-    if not wanted:
-        return 0
-    tagged = {canonical_travel_category(value) for value in tags}
-    return len(wanted.intersection(tagged))
+    return len(_concepts(interests) & _concepts(tags))
 
 
 def spend_category_for_tags(tags: list[str]) -> SpendCategory:

@@ -17,7 +17,7 @@
   path: transfer_airline
   value_micro_major_per_point: 800000    # ₹0.80/pt — VERIFY
   currency: INR
-  min_points: 5000
+  min_points: 500                        # Axis miles transfer page, 27 December 2026
   conditions: assumes 2:1-ish airline transfer sweet spot
   provenance:
     source_type: manual_curation

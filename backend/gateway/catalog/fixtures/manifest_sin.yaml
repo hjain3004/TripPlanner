@@ -9,12 +9,18 @@ bbox:
 centroid_lat: 1.3521
 centroid_lon: 103.8198
 city_words: [singapore, singapura, sg]
+neighbour_words: [johor, malaysia, batam]
+not_suggested:
+# The zoo is in Mandai (1.404, 103.793). These copies are pinned elsewhere in the city.
+- {id: b89f42a3-492f-4b3b-818c-f03acb212cc8, reason: Singapore Zoo pinned in Newton}
+- {id: 0dd1d149-b17f-47d9-863f-8d7f7068a82f, reason: Singapore Zoo pinned in Geylang}
+- {id: 2e56f72f-a976-44f7-b2f1-43089360254e, reason: Singapore Zoo pinned on Sentosa}
 sources:
 - source_id: overture_sg
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 401092645578bec7d26bcb1e6b40eda77a00f2c7f0b7101a5d413ffed02668bb
+  checksum: e791ebacf73f92096253efd8b6489721996b394e3550984c50e5fac68d788279
   max_bytes: 100000000
   geographic_scope: SG
   allowed_purpose: non-commercial student prototype

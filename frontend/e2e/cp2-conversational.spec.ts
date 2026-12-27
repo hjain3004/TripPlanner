@@ -93,9 +93,9 @@ test.describe("CP2 conversational planning", () => {
     });
     await mockSession(page, value);
     await page.goto(`/plan/conversation?session=${SESSION}`);
-    await expect(page.getByLabel("travelers")).toHaveValue("3");
+    await expect(page.getByRole("spinbutton", { name: "Travelers" })).toHaveValue("3");
     await page.reload();
-    await expect(page.getByLabel("travelers")).toHaveValue("3");
+    await expect(page.getByRole("spinbutton", { name: "Travelers" })).toHaveValue("3");
   });
 
   test("keeps the consultation within the mobile viewport", async ({ page }) => {

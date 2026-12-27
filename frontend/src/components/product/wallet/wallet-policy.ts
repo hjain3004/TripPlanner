@@ -44,14 +44,17 @@ export function isConflict(failure: ApiFailure | null): boolean {
  * Values are printed, never summed or converted — the optimizer owns every
  * points calculation.
  */
-export function balanceSummary(balances: Record<string, number>): string {
+export function balanceSummary(
+  balances: Record<string, number>,
+  nameOf: (currency: string) => string = (currency) => currency,
+): string {
   const parts = Object.keys(balances)
     .sort()
-    .map((currency) => `${(balances[currency] ?? 0).toLocaleString()} ${currency}`);
+    .map((currency) => `${(balances[currency] ?? 0).toLocaleString("en-IN")} ${nameOf(currency)}`);
   return parts.length > 0 ? parts.join(" · ") : "No balance recorded";
 }
 
-/** Build a `points_balances` map from the two free-text inputs. */
+/** Build a `points_balances` map from the chosen program and the typed amount. */
 export function balancesFromInput(
   currency: string,
   amount: string,
@@ -91,4 +94,14 @@ export function last4FromInput(value: string): string | null {
 export function nicknameOr(value: string, fallback: string): string {
   const trimmed = value.trim();
   return trimmed === "" ? fallback : trimmed;
+}
+
+/** Keep only the digits someone typed, so "40,000" and "40 000" both count. */
+export function digitsOf(value: string, most: number): string {
+  return Array.from(value).filter((letter) => letter >= "0" && letter <= "9").slice(0, most).join("");
+}
+
+/** A typed amount with its commas back in, the way it will be shown once saved. */
+export function shownAmount(amount: string): string {
+  return amount === "" ? "" : Number.parseInt(amount, 10).toLocaleString("en-IN");
 }

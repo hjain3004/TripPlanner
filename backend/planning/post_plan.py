@@ -1473,7 +1473,7 @@ def _current_rhythm(brief: TripBrief) -> DailyRhythmPayload:
 def _rule_pace(norm: str, context: RoutingContext) -> PostPlanAction | None:
     relaxed = re.search(
         r"\b(more relaxed|relaxed|slower|slow down|less packed|less rushed|take it easy"
-        r"|fewer activities|laid back)\b",
+        r"|less busy|lighter|calmer|fewer activities|laid back)\b",
         norm,
     )
     packed = re.search(

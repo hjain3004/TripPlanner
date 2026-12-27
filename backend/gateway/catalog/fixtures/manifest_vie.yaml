@@ -1,0 +1,167 @@
+catalog_id: vie-core
+catalog_release: 2026-11-18.0
+max_places: 80000
+bbox:
+  min_lon: 16.2
+  min_lat: 48.11
+  max_lon: 16.55
+  max_lat: 48.3
+centroid_lat: 48.2082
+centroid_lon: 16.3738
+city_words: [vienna, wien, wiener, austria, osterreich]
+# Checked against each sight's known position; the order is ours, not a ranking from the data.
+landmarks:
+- id: eade8e8a-02c3-4383-9b35-b8a74bd34f1d
+  name: "St. Stephen's Cathedral South Tower"
+- id: d975deb1-494a-48b8-9a08-a2e03267ec9f
+  name: "Kaiserliche Schatzkammer"
+- id: b2111c70-cf8c-4ca7-8e38-33f8ba91ed7f
+  name: "Kunsthistorisches Museum Wien"
+- id: 77c736cf-3d46-4e3e-948b-275d880b1027
+  name: "Vienna Schonbrunn Garden"
+- id: ce7fcedc-7004-4512-9a69-3acf03d91b96
+  name: "Zoo Vienna Schönbrunn"
+- id: 4429a537-8c56-4f36-b248-ca8a19cfc9a1
+  name: "Österreichische Galerie Belvedere"
+- id: a4eacc02-9ff7-43b7-92bc-7d7493033afc
+  name: "Albertina"
+- id: 44f8cef7-51e6-4103-a60c-926d8c8d2fa9
+  name: "Sisi Museum"
+- id: 1b25b6b2-68b4-4635-9590-dda3b5f092ed
+  name: "Spanische Hofreitschule"
+- id: 70c7336c-5e9c-44b2-bb8f-776cbf646c33
+  name: "Karlskirche"
+- id: 9060cc68-e793-40ce-8179-8f8dac0dc5a3
+  name: "Naschmarkt"
+- id: a7e31c95-e858-416f-9638-c118ea2a3639
+  name: "Naturhistorisches Museum"
+- id: 6e583363-24db-46a5-891f-ff11600b60df
+  name: "Leopold Museum"
+- id: 95a45e58-d0b6-4781-be09-bda9d8a84c81
+  name: "Monument Johann-Strauss"
+- id: 8dc87e45-a3dd-4674-8cea-b1451b1dec9c
+  name: "Hundertwasserhaus"
+- id: 62709e2b-df39-4dad-ac9b-58fe979fdb5f
+  name: "Praterzug (riesenradplatz)"
+- id: 996bd9cf-a733-4b93-950e-37e9a979fd8a
+  name: "Rathauspark"
+- id: 04cda5e8-1c03-4725-9650-712824cbd283
+  name: "Secession"
+- id: f1ea3e30-fefe-4264-ae28-f9d0bae0d162
+  name: "TMW - Technisches Museum Wien"
+- id: 5b7c80de-10f1-4843-8913-8d4864429e3b
+  name: "Danube Tower"
+- id: 6137f621-de20-485b-aae0-6d9fa4d9abb6
+  name: "Figlmüller"
+- id: 1294a612-6dde-4f3e-bcc7-c7e481f2acad
+  name: "Plachutta Wollzeile"
+- id: 37f18cdd-9f7b-4199-8430-48ab32f7ee9a
+  name: "Café Central Wien"
+- id: 5af3334b-3a0e-4f4c-b79b-4ab98421562e
+  name: "Café Hawelka"
+- id: 23dd4792-5820-4210-8ebd-8854b3eafc7a
+  name: "Café Sperl"
+- id: d27eca8c-dcde-47e1-9853-9e10d965579e
+  name: "Georg am Naschmarkt"
+- id: 28c85fa7-7b83-437b-8cb8-4069b60a0478
+  name: "Biergartl Im Stadtpark"
+- id: a43cebab-8f28-461a-bd55-90ff71aa91a3
+  name: "Café Bar Demel"
+towns:
+- {name: Schönbrunn, lat: 48.1835, lon: 16.311, radius_km: 1.3}
+- {name: Prater, lat: 48.2155, lon: 16.4, radius_km: 1.0}
+- {name: Belvedere, lat: 48.192, lon: 16.381, radius_km: 0.6}
+# Left out by hand after reading trial plans. Still searchable.
+not_suggested:
+- id: 07d488ec-f3c3-421b-9576-5a8c28ab6b44
+  reason: "Schmelz: not a place to visit"
+- id: e4bb6e71-4f70-4f27-a8e0-8b58c9222349
+  reason: "Auf der Schmelz: not a place to visit"
+- id: 9b05a802-3231-4e16-8902-6546e579626b
+  reason: "Botanical Garden: pinned in the wrong spot"
+- id: e28ac1ad-f228-458f-bbeb-e8c753b9e761
+  reason: "Botanical Garden: pinned in the wrong spot"
+- id: 8f29a08e-8921-43fc-a782-b0163a6e9ae0
+  reason: "Schloss Schonbrunn Vienna: pinned in the wrong spot"
+- id: 633348ad-4ec4-4e88-b0b6-8bf04b0fc3ad
+  reason: "Schombrunn Palace: pinned in the wrong spot"
+- id: b31bb798-f5b3-4926-9657-6b2fc1d3de67
+  reason: "The Belvedere: pinned in the wrong spot"
+- id: d13f548a-dfea-4835-8a63-1ea30e819b79
+  reason: "The Belvedere: pinned in the wrong spot"
+- id: 254a6492-d821-445f-8157-f81c508a08b3
+  reason: "Muzeum Sisi: pinned in the wrong spot"
+- id: 6db8107b-7a60-434b-a640-c78e3b80b191
+  reason: "Muzeum Sisi: pinned in the wrong spot"
+- id: 46b9d635-4c6a-4a68-ae13-9e6c8e1d2243
+  reason: "Hofburg: pinned in the wrong spot"
+- id: be45664d-a6be-4323-8c34-bea1910693dd
+  reason: "Palace and Gardens of Schonbrunn: second entry for a place already listed"
+- id: 7167af4b-5a6e-42cc-a974-416596396d51
+  reason: "Schloss Belvedere: second entry for a place already listed"
+- id: a81232c3-6adc-4df3-9193-25fc7e98251d
+  reason: "Schloss Belvedere: second entry for a place already listed"
+- id: c1fc91d3-51ca-480b-bed9-0541f9b4ed62
+  reason: "Schloss Belvedere: second entry for a place already listed"
+- id: 345e2ec5-5358-410f-879d-73457b66f33d
+  reason: "Nationalpark Donau Auen: pinned in the wrong spot"
+- id: 3b240835-d833-4352-93ce-1a7f21e597cf
+  reason: "Vienna Woods: pinned in the wrong spot"
+- id: 3c6b4afd-f199-4d12-8f63-1dc02baeaa3c
+  reason: "Vienna Woods: pinned in the wrong spot"
+- id: 7a8f027c-69e7-484a-9c27-f0701bf91d0b
+  reason: "Vienna Woods: pinned in the wrong spot"
+- id: d9a8100a-6da8-495d-b15d-0c7c6f01a9d8
+  reason: "Vienna Woods: pinned in the wrong spot"
+- id: d59f2f54-d375-4b7e-b9a8-a21466261e99
+  reason: "Kurt Pint Platz: not a place to visit"
+- id: ec358071-1501-4799-a418-f79573bf0fb9
+  reason: "Kurt Pint Platz: not a place to visit"
+- id: e37ff00b-8234-4049-b43e-b1be3fae3177
+  reason: "Burggarten Wien: pinned in the wrong spot"
+- id: 90234a10-75e3-4911-8c9e-3dd8d29e3691
+  reason: "Parque Volksgarten: second entry for a place already listed"
+- id: 8fea87d7-e967-4377-a339-cca93b9744ba
+  reason: "Wien, Favoriten: not a place to visit"
+- id: 3262010d-89f1-4f75-9161-34b082077e85
+  reason: "Zoo Shop Wien: not a place to visit"
+- id: 14a8b1d3-88a5-4808-bd38-244997c5a9ee
+  reason: "Schonbrun Park: pinned in the wrong spot"
+- id: 3b503521-423d-4ff9-a023-912e279062f5
+  reason: "WiWi - Wiedner-Winter-Indoorspielplatz: not a place to visit"
+- id: e46406b1-e767-422f-bae7-404d3de17f0d
+  reason: "WiWi - Wiedner-Winter-Indoorspielplatz: not a place to visit"
+- id: bc944047-6b1f-4b99-8b6a-d6e7a99efb26
+  reason: "Reumannplatz: not a place to visit"
+- id: 4459be97-c7ca-4bf7-b31b-878e1664b98a
+  reason: "Wiener Schatzkammer: second entry for a place already listed"
+- id: c7c3c91f-0172-482b-865e-61094b162d77
+  reason: "Votiv Park: second entry for a place already listed"
+- id: 3fcc07cc-36ac-4c43-a317-5778c0c89a1d
+  reason: "Palais Triangi: not a place to visit"
+- id: ec24e10e-4168-4868-817c-34b8be3752ed
+  reason: "Palais Triangi: not a place to visit"
+- id: 0e8d2523-7af1-48d6-880d-dc9ac2181970
+  reason: "Oskar Kokoschka Platz: not a place to visit"
+- id: bc52ad72-9527-448a-b680-bbbee7ecb144
+  reason: "Oskar Kokoschka Platz: not a place to visit"
+- id: 64cfaf00-c726-44ba-8488-64e920c4809e
+  reason: "Hugo Wolf Park: not a place to visit"
+- id: 82c63181-f98d-44bb-8dcb-76dda345a01f
+  reason: "Weghuberpark: not a place to visit"
+- id: fd6c462e-b9e8-45f9-a8c7-3eec9a0861e2
+  reason: "Dadlerpark: not a place to visit"
+- id: 22140b6f-7608-4bde-8285-80a67ce3764b
+  reason: "Haus des Meeres: pinned in the wrong spot"
+- id: 8557f81a-1c21-4f6e-99f2-b10c4bc23193
+  reason: "Technisches Museum: pinned in the wrong spot"
+sources:
+- source_id: overture_vie
+  source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
+  licence_id: CDLA-Permissive-2.0
+  source_release: 2026-11-18.0
+  checksum: 4401d7033014f67319977bbdc73bfe3fa94e6d0170b7b9dfe97223ea22dc1d71
+  max_bytes: 200000000
+  geographic_scope: AT-9
+  allowed_purpose: non-commercial student prototype
+  attribution_text: (c) Overture Maps Foundation

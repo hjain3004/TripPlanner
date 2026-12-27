@@ -76,7 +76,11 @@ from gateway.travel.contracts import (
     FlightSearchRequest,
     TravelerMix,
 )
-from gateway.travel.product import InventoryQuoteSummary, TravelInventorySnapshot
+from gateway.travel.product import (
+    InventoryQuoteSummary,
+    TravelInventorySnapshot,
+    refresh_inventory_freshness,
+)
 from planning.brief import profile_group_from_answer
 from planning.contracts import ConfirmedBriefSnapshot, PlanningSession
 from planning.post_plan import (
@@ -946,12 +950,17 @@ def _flight_computed(
 
 def _workspace_out(store: AccountStore, user: User, session_id: str) -> PostPlanWorkspaceOut:
     loaded = _loaded(store, user, session_id)
+    report = loaded.report
+    if report.travel_inventory is not None:
+        # As in GET /job: prices that have expired since are shown as expired, not as current.
+        inventory = refresh_inventory_freshness(report.travel_inventory, now=now_utc())
+        report = report.model_copy(update={"travel_inventory": inventory})
     return PostPlanWorkspaceOut(
         session_id=session_id,
         version=loaded.snapshot.version,
         current_result_id=loaded.snapshot.current_result_id,
         workspace=loaded.workspace.model_dump(mode="json"),
-        report=loaded.report.model_dump(mode="json"),
+        report=report.model_dump(mode="json"),
         operations=[
             o.model_dump(mode="json")
             for o in store.post_plan_operations(user_id=user.id, session_id=session_id)

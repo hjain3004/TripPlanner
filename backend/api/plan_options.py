@@ -100,7 +100,7 @@ def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOu
             _place(
                 code,
                 name,
-                available=f"{name} ({code})" in fillable,
+                available=region is not None and region.label in fillable,
                 prices_available=bool(region and region.budget_supported),
             )
         )

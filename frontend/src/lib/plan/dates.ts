@@ -33,3 +33,15 @@ export function today(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
+
+/** An airport's own clock as the airline gave it: "Wed 10 Feb, 09:00". Never shifted to another time zone. */
+export function formatAirportTime(local: string): string {
+  return `${formatDay(local)}, ${local.slice(11, 16)}`;
+}
+
+/** A moment on the reader's own clock, to the minute: "27 Dec 2026, 00:21". */
+export function formatMoment(instant: string): string {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return instant;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+}

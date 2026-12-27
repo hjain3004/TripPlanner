@@ -27,10 +27,10 @@ async function selectPreview(page: import("@playwright/test").Page, tab: string)
 }
 
 test.describe("F1 Gate: routes", () => {
-  test("/ returns 200 and has title", async ({ page }) => {
-    const res = await page.goto(BASE + "/");
+  test("/how-it-works returns 200 and has title", async ({ page }) => {
+    const res = await page.goto(BASE + "/how-it-works");
     expect(res?.status()).toBe(200);
-    await expect(page).toHaveTitle(/TripPlanner/);
+    await expect(page).toHaveTitle(/TripWise/);
     await expect(page.locator("h1")).toContainText("One journey");
   });
 

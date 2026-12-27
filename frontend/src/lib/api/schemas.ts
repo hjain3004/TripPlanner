@@ -102,7 +102,28 @@ const flightObservationSchema = z.object({
   }),
 });
 
+// Award seats seen earlier: reference only, so a "live" or verified row is refused.
+const awardSightingSchema = z.object({
+  sighting_id: z.string(), provider_id: z.string(),
+  program_id: z.string(), program_name: z.string(),
+  origin: z.string(), destination: z.string(), depart_date: z.string(),
+  cabin: z.enum(["economy", "premium", "business", "first"]),
+  travelers: z.number().int().positive(),
+  seats_seen: z.number().int().nonnegative().optional().nullable(),
+  points_total: z.number().int().positive(),
+  fees_minor: z.number().int().nonnegative().optional().nullable(),
+  fees_currency: z.string().length(3).optional().nullable(),
+  stops: z.number().int().nonnegative().optional().nullable(),
+  last_seen_at: z.string(), retrieved_at: z.string(),
+  status: z.enum(["cached", "stale"]),
+  needs_verification: z.literal(true),
+  source_url: z.string().url().startsWith("https://").optional().nullable(),
+  attribution: z.string().optional().nullable(),
+});
+
 const travelInventorySchema = z.object({
+  // Which state of the plan this is: an edit must name the one it was made on.
+  inventory_revision: z.number().int().positive().optional(),
   flight: inventoryQuoteSchema.optional().nullable(),
   hotel: inventoryQuoteSchema.optional().nullable(),
   alternatives: z.array(inventoryQuoteSchema).optional(),
@@ -117,6 +138,7 @@ const travelInventorySchema = z.object({
     retrieved_at: z.string(), origin: z.enum(["synthetic_fixture", "openbnb_stdio_live"]),
     limitations: z.array(z.string()),
   })).optional(),
+  award_sightings: z.array(awardSightingSchema).optional(),
   limitations: z.array(z.string()).optional(),
   diagnostics: z.array(z.object({ code: z.string(), domain: z.enum(["flight", "hotel", "general"]), message: z.string(), provider_id: z.string().optional().nullable() })).optional(),
   reference_only_awards: z.boolean().optional(),

@@ -888,11 +888,15 @@ transfer_edges:
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.65
+  # Axis changes the Atlas transfer rates on 2027-01-01, so these three end the day before.
+  # Notice: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf
+  # Add the new rates only after the owner approves them.
   - id: ref-axis-atlas-krisflyer
     from_id: axis-atlas
     to_id: krisflyer
     ratio_from: 1
     ratio_to: 2
+    last_day: 2026-12-31
     min_transfer: 500
     increment: 100
     transfer_time_hours_typical: 24
@@ -909,6 +913,7 @@ transfer_edges:
     to_id: accor-all
     ratio_from: 1
     ratio_to: 2
+    last_day: 2026-12-31
     min_transfer: 500
     increment: 100
     transfer_time_hours_typical: 24
@@ -925,6 +930,7 @@ transfer_edges:
     to_id: marriott-bonvoy
     ratio_from: 1
     ratio_to: 2
+    last_day: 2026-12-31
     min_transfer: 500
     increment: 100
     transfer_time_hours_typical: 24

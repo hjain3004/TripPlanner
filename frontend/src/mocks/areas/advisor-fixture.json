@@ -1,0 +1,855 @@
+{
+ "audit": {
+  "intent_kind": "wallet_audit",
+  "card_bank_active": false,
+  "computed_result": {
+   "evaluations": [
+    {
+     "card_id": "axis-atlas",
+     "target_program_id": "accor-all",
+     "path_program_ids": [
+      "axis-atlas",
+      "accor-all"
+     ],
+     "edge_ids": [
+      "ref-axis-atlas-accor"
+     ],
+     "is_two_hop_bridge": false,
+     "effective_value_micro_per_source_pt": 3600000,
+     "card_hurdle_micro": 800000,
+     "hurdle_ratio_bp": 45000,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": null
+    },
+    {
+     "card_id": "axis-atlas",
+     "target_program_id": "krisflyer",
+     "path_program_ids": [
+      "axis-atlas",
+      "krisflyer"
+     ],
+     "edge_ids": [
+      "ref-axis-atlas-krisflyer"
+     ],
+     "is_two_hop_bridge": false,
+     "effective_value_micro_per_source_pt": 2500000,
+     "card_hurdle_micro": 800000,
+     "hurdle_ratio_bp": 31250,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": "HARD_EXPIRY (36m): krisflyer points expire strictly from credit date even with account activity."
+    },
+    {
+     "card_id": "hdfc-infinia",
+     "target_program_id": "accor-all",
+     "path_program_ids": [
+      "hdfc-infinia",
+      "accor-all"
+     ],
+     "edge_ids": [
+      "ref-hdfc-infinia-accor"
+     ],
+     "is_two_hop_bridge": false,
+     "effective_value_micro_per_source_pt": 900000,
+     "card_hurdle_micro": 1000000,
+     "hurdle_ratio_bp": 9000,
+     "classification": "NEAR_PARITY",
+     "hard_expiry_warning": null
+    },
+    {
+     "card_id": "hdfc-infinia",
+     "target_program_id": "ba-avios",
+     "path_program_ids": [
+      "hdfc-infinia",
+      "ba-avios"
+     ],
+     "edge_ids": [
+      "ref-hdfc-infinia-ba-avios"
+     ],
+     "is_two_hop_bridge": false,
+     "effective_value_micro_per_source_pt": 1200000,
+     "card_hurdle_micro": 1000000,
+     "hurdle_ratio_bp": 12000,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": null
+    },
+    {
+     "card_id": "hdfc-infinia",
+     "target_program_id": "finnair-avios",
+     "path_program_ids": [
+      "hdfc-infinia",
+      "ba-avios",
+      "finnair-avios"
+     ],
+     "edge_ids": [
+      "ref-hdfc-infinia-ba-avios",
+      "avios-bridge-ba-avios-to-finnair-avios"
+     ],
+     "is_two_hop_bridge": true,
+     "effective_value_micro_per_source_pt": 1200000,
+     "card_hurdle_micro": 1000000,
+     "hurdle_ratio_bp": 12000,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": null
+    },
+    {
+     "card_id": "hdfc-infinia",
+     "target_program_id": "krisflyer",
+     "path_program_ids": [
+      "hdfc-infinia",
+      "krisflyer"
+     ],
+     "edge_ids": [
+      "ref-hdfc-infinia-krisflyer"
+     ],
+     "is_two_hop_bridge": false,
+     "effective_value_micro_per_source_pt": 1250000,
+     "card_hurdle_micro": 1000000,
+     "hurdle_ratio_bp": 12500,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": "HARD_EXPIRY (36m): krisflyer points expire strictly from credit date even with account activity."
+    },
+    {
+     "card_id": "hdfc-infinia",
+     "target_program_id": "qatar-avios",
+     "path_program_ids": [
+      "hdfc-infinia",
+      "ba-avios",
+      "qatar-avios"
+     ],
+     "edge_ids": [
+      "ref-hdfc-infinia-ba-avios",
+      "avios-bridge-ba-avios-to-qatar-avios"
+     ],
+     "is_two_hop_bridge": true,
+     "effective_value_micro_per_source_pt": 1300000,
+     "card_hurdle_micro": 1000000,
+     "hurdle_ratio_bp": 13000,
+     "classification": "VALUE_GAIN",
+     "hard_expiry_warning": null
+    }
+   ],
+   "bridge_arbitrages": [],
+   "hold_flexible_points_recommended": true,
+   "speculative_transfer_warning": "DO NOT SPECULATIVELY TRANSFER: Hold flexible bank points until award space is confirmed; transfers are irreversible.",
+   "expiry_warnings": [
+    "HARD_EXPIRY (36m): krisflyer points expire strictly from credit date even with account activity."
+   ],
+   "provenance_warnings": [
+    "partner_valuation:accor-all:needs_verification",
+    "partner_valuation:ba-avios:needs_verification",
+    "partner_valuation:finnair-avios:needs_verification",
+    "partner_valuation:flying-blue:needs_verification",
+    "partner_valuation:krisflyer:needs_verification",
+    "partner_valuation:qatar-avios:needs_verification",
+    "partner_valuation:turkish-miles-and-smiles:needs_verification",
+    "partner_valuation:virgin-atlantic:needs_verification",
+    "partner_valuation:world-of-hyatt:needs_verification",
+    "transfer_edge:E1:needs_verification",
+    "transfer_edge:E2:needs_verification",
+    "transfer_edge:E3:needs_verification",
+    "transfer_edge:E4:needs_verification",
+    "transfer_edge:avios-bridge-aer-lingus-avios-to-ba-avios:needs_verification",
+    "transfer_edge:avios-bridge-aer-lingus-avios-to-finnair-avios:needs_verification",
+    "transfer_edge:avios-bridge-aer-lingus-avios-to-iberia-avios:needs_verification",
+    "transfer_edge:avios-bridge-aer-lingus-avios-to-qatar-avios:needs_verification",
+    "transfer_edge:avios-bridge-ba-avios-to-aer-lingus-avios:needs_verification",
+    "transfer_edge:avios-bridge-ba-avios-to-finnair-avios:needs_verification",
+    "transfer_edge:avios-bridge-ba-avios-to-iberia-avios:needs_verification",
+    "transfer_edge:avios-bridge-ba-avios-to-qatar-avios:needs_verification",
+    "transfer_edge:avios-bridge-finnair-avios-to-aer-lingus-avios:needs_verification",
+    "transfer_edge:avios-bridge-finnair-avios-to-ba-avios:needs_verification",
+    "transfer_edge:avios-bridge-finnair-avios-to-iberia-avios:needs_verification",
+    "transfer_edge:avios-bridge-finnair-avios-to-qatar-avios:needs_verification",
+    "transfer_edge:avios-bridge-iberia-avios-to-aer-lingus-avios:needs_verification",
+    "transfer_edge:avios-bridge-iberia-avios-to-ba-avios:needs_verification",
+    "transfer_edge:avios-bridge-iberia-avios-to-finnair-avios:needs_verification",
+    "transfer_edge:avios-bridge-iberia-avios-to-qatar-avios:needs_verification",
+    "transfer_edge:avios-bridge-qatar-avios-to-aer-lingus-avios:needs_verification",
+    "transfer_edge:avios-bridge-qatar-avios-to-ba-avios:needs_verification",
+    "transfer_edge:avios-bridge-qatar-avios-to-finnair-avios:needs_verification",
+    "transfer_edge:avios-bridge-qatar-avios-to-iberia-avios:needs_verification",
+    "transfer_edge:ref-adcb-emirates:needs_verification",
+    "transfer_edge:ref-amex-in-krisflyer:needs_verification",
+    "transfer_edge:ref-amex-in-marriott:needs_verification",
+    "transfer_edge:ref-amex-us-aeroplan:needs_verification",
+    "transfer_edge:ref-amex-us-ana:needs_verification",
+    "transfer_edge:ref-amex-us-hilton:needs_verification",
+    "transfer_edge:ref-amex-us-krisflyer:needs_verification",
+    "transfer_edge:ref-amex-us-marriott:needs_verification",
+    "transfer_edge:ref-axis-atlas-accor:needs_verification",
+    "transfer_edge:ref-axis-atlas-krisflyer:needs_verification",
+    "transfer_edge:ref-axis-atlas-marriott:needs_verification",
+    "transfer_edge:ref-axis-magnus-accor:needs_verification",
+    "transfer_edge:ref-axis-magnus-krisflyer:needs_verification",
+    "transfer_edge:ref-bilt-aeroplan:needs_verification",
+    "transfer_edge:ref-bilt-hyatt:needs_verification",
+    "transfer_edge:ref-bilt-jal:needs_verification",
+    "transfer_edge:ref-cap1-aeroplan:needs_verification",
+    "transfer_edge:ref-cap1-krisflyer:needs_verification",
+    "transfer_edge:ref-cap1-turkish:needs_verification",
+    "transfer_edge:ref-chase-ur-aeroplan:needs_verification",
+    "transfer_edge:ref-chase-ur-ba-avios:needs_verification",
+    "transfer_edge:ref-chase-ur-hyatt:needs_verification",
+    "transfer_edge:ref-chase-ur-krisflyer:needs_verification",
+    "transfer_edge:ref-chase-ur-united:needs_verification",
+    "transfer_edge:ref-citi-accor:needs_verification",
+    "transfer_edge:ref-citi-krisflyer:needs_verification",
+    "transfer_edge:ref-citi-qatar:needs_verification",
+    "transfer_edge:ref-enbd-emirates:needs_verification",
+    "transfer_edge:ref-fab-accor:needs_verification",
+    "transfer_edge:ref-hdfc-infinia-accor:needs_verification",
+    "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification",
+    "transfer_edge:ref-hdfc-infinia-krisflyer:needs_verification"
+   ]
+  },
+  "summary_markdown": "### Wallet Transfer Value Audit\n- Hold flexible points recommended: `True`\n- DO NOT SPECULATIVELY TRANSFER: Hold flexible bank points until award space is confirmed; transfers are irreversible.\n- `axis-atlas` -> `accor-all` (axis-atlas -> accor-all): `VALUE_GAIN` (45000 bp of card hurdle)\n- `axis-atlas` -> `krisflyer` (axis-atlas -> krisflyer): `VALUE_GAIN` (31250 bp of card hurdle)\n- `hdfc-infinia` -> `accor-all` (hdfc-infinia -> accor-all): `NEAR_PARITY` (9000 bp of card hurdle)\n- `hdfc-infinia` -> `ba-avios` (hdfc-infinia -> ba-avios): `VALUE_GAIN` (12000 bp of card hurdle)\n- `hdfc-infinia` -> `finnair-avios` (hdfc-infinia -> ba-avios -> finnair-avios): `VALUE_GAIN` (12000 bp of card hurdle)\n- `hdfc-infinia` -> `krisflyer` (hdfc-infinia -> krisflyer): `VALUE_GAIN` (12500 bp of card hurdle)\n- Expiry warning: HARD_EXPIRY (36m): krisflyer points expire strictly from credit date even with account activity.",
+  "groundedness_ok": true,
+  "provenance_warnings": [
+   "card_bank:inactive_using_reference_catalog",
+   "partner_valuation:accor-all:needs_verification",
+   "partner_valuation:ba-avios:needs_verification",
+   "partner_valuation:finnair-avios:needs_verification",
+   "partner_valuation:flying-blue:needs_verification",
+   "partner_valuation:krisflyer:needs_verification",
+   "partner_valuation:qatar-avios:needs_verification",
+   "partner_valuation:turkish-miles-and-smiles:needs_verification",
+   "partner_valuation:virgin-atlantic:needs_verification",
+   "partner_valuation:world-of-hyatt:needs_verification",
+   "transfer_edge:E1:needs_verification",
+   "transfer_edge:E2:needs_verification",
+   "transfer_edge:E3:needs_verification",
+   "transfer_edge:E4:needs_verification",
+   "transfer_edge:avios-bridge-aer-lingus-avios-to-ba-avios:needs_verification",
+   "transfer_edge:avios-bridge-aer-lingus-avios-to-finnair-avios:needs_verification",
+   "transfer_edge:avios-bridge-aer-lingus-avios-to-iberia-avios:needs_verification",
+   "transfer_edge:avios-bridge-aer-lingus-avios-to-qatar-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-aer-lingus-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-finnair-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-iberia-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-qatar-avios:needs_verification",
+   "transfer_edge:avios-bridge-finnair-avios-to-aer-lingus-avios:needs_verification",
+   "transfer_edge:avios-bridge-finnair-avios-to-ba-avios:needs_verification",
+   "transfer_edge:avios-bridge-finnair-avios-to-iberia-avios:needs_verification",
+   "transfer_edge:avios-bridge-finnair-avios-to-qatar-avios:needs_verification",
+   "transfer_edge:avios-bridge-iberia-avios-to-aer-lingus-avios:needs_verification",
+   "transfer_edge:avios-bridge-iberia-avios-to-ba-avios:needs_verification",
+   "transfer_edge:avios-bridge-iberia-avios-to-finnair-avios:needs_verification",
+   "transfer_edge:avios-bridge-iberia-avios-to-qatar-avios:needs_verification",
+   "transfer_edge:avios-bridge-qatar-avios-to-aer-lingus-avios:needs_verification",
+   "transfer_edge:avios-bridge-qatar-avios-to-ba-avios:needs_verification",
+   "transfer_edge:avios-bridge-qatar-avios-to-finnair-avios:needs_verification",
+   "transfer_edge:avios-bridge-qatar-avios-to-iberia-avios:needs_verification",
+   "transfer_edge:ref-adcb-emirates:needs_verification",
+   "transfer_edge:ref-amex-in-krisflyer:needs_verification",
+   "transfer_edge:ref-amex-in-marriott:needs_verification",
+   "transfer_edge:ref-amex-us-aeroplan:needs_verification",
+   "transfer_edge:ref-amex-us-ana:needs_verification",
+   "transfer_edge:ref-amex-us-hilton:needs_verification",
+   "transfer_edge:ref-amex-us-krisflyer:needs_verification",
+   "transfer_edge:ref-amex-us-marriott:needs_verification",
+   "transfer_edge:ref-axis-atlas-accor:needs_verification",
+   "transfer_edge:ref-axis-atlas-krisflyer:needs_verification",
+   "transfer_edge:ref-axis-atlas-marriott:needs_verification",
+   "transfer_edge:ref-axis-magnus-accor:needs_verification",
+   "transfer_edge:ref-axis-magnus-krisflyer:needs_verification",
+   "transfer_edge:ref-bilt-aeroplan:needs_verification",
+   "transfer_edge:ref-bilt-hyatt:needs_verification",
+   "transfer_edge:ref-bilt-jal:needs_verification",
+   "transfer_edge:ref-cap1-aeroplan:needs_verification",
+   "transfer_edge:ref-cap1-krisflyer:needs_verification",
+   "transfer_edge:ref-cap1-turkish:needs_verification",
+   "transfer_edge:ref-chase-ur-aeroplan:needs_verification",
+   "transfer_edge:ref-chase-ur-ba-avios:needs_verification",
+   "transfer_edge:ref-chase-ur-hyatt:needs_verification",
+   "transfer_edge:ref-chase-ur-krisflyer:needs_verification",
+   "transfer_edge:ref-chase-ur-united:needs_verification",
+   "transfer_edge:ref-citi-accor:needs_verification",
+   "transfer_edge:ref-citi-krisflyer:needs_verification",
+   "transfer_edge:ref-citi-qatar:needs_verification",
+   "transfer_edge:ref-enbd-emirates:needs_verification",
+   "transfer_edge:ref-fab-accor:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-accor:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-krisflyer:needs_verification"
+  ]
+ },
+ "roadmap": {
+  "intent_kind": "award_roadmap",
+  "card_bank_active": false,
+  "computed_result": {
+   "origin": "DEL",
+   "destination": "LHR",
+   "operating_carrier": "VS",
+   "booking_program_id": "virgin-atlantic",
+   "travel_date": "2027-03-15",
+   "cabin": "business",
+   "miles_required": 37500,
+   "taxes_yq_minor": 1038000,
+   "cash_fare_minor": 30000000,
+   "currency": "INR",
+   "recommended_funding_mode": "BUY_POINTS",
+   "source_points_needed": 0,
+   "active_bonus_bp": 0,
+   "effective_cash_outlay_minor": 6444250,
+   "net_savings_minor": 23555750,
+   "steps": [
+    {
+     "step_number": 1,
+     "blocking": true,
+     "title": "Verify live Saver space and exact YQ before moving points",
+     "detail": "VERIFY (blocking): Log in to virgin-atlantic and confirm live business Saver availability on VS (DEL->LHR on 2027-03-15) for 37,500 miles plus exact YQ/taxes. Do NOT transfer or buy points until seats appear; transfers are irreversible."
+    },
+    {
+     "step_number": 2,
+     "blocking": false,
+     "title": "Check loyalty account readiness and passenger name match",
+     "detail": "Ensure passenger passport name matches virgin-atlantic profile exactly."
+    },
+    {
+     "step_number": 3,
+     "blocking": false,
+     "title": "Execute buy points funding",
+     "detail": "Buy 25,000 virgin-atlantic points (+12,500 bonus = 37,500 total) for 5406250 INR minor (direct into virgin-atlantic). Plus taxes/YQ 1038000 INR minor = 6444250 INR minor total outlay (net savings 23555750)."
+    },
+    {
+     "step_number": 4,
+     "blocking": false,
+     "title": "Issue ticket and record cancellation terms",
+     "detail": "Complete booking on virgin-atlantic immediately once points post. Cancellation/redeposit fee is 10000 USD minor units."
+    },
+    {
+     "step_number": 5,
+     "blocking": false,
+     "title": "Retrieve operating-carrier PNR for seats and check-in",
+     "detail": "Copy the operating carrier (VS) confirmation PNR from your virgin-atlantic receipt and manage seats/meals directly on VS."
+    }
+   ],
+   "risks_and_gotchas": [
+    "Transfer settlement lag: 48h typical for IN issuers (vs instant US partners); award space could vanish mid-transfer.",
+    "Cancellation/redeposit fee: 10000 USD minor units.",
+    "UK APD asymmetry: outbound to UK avoids UK APD (~$120 YQ/tax), whereas returning ex-LHR/MAN triggers heavy UK APD (~$260+); consider open-jaw return from AMS/CDG/DUB.",
+    "Dynamic Saver floor (virgin-atlantic): confirm exact Saver bucket (37,500 miles) vs higher Flexi pricing on live booking screen.",
+    "BLOCKED PATH: NO_SUPPORTED_TRANSFER_EDGE: No approved, date-valid transfer edge from axis-atlas to virgin-atlantic in the active knowledge base.",
+    "Reality [MODERATE] T-331d (Dynamic VS calendar ~T-331 (AF/KL ~300d; ANA ~330-331d)): MODERATE difficulty on VS metal (HIGH on ANA): dynamic Saver dates can offer low point totals, but verify heavy Upper Class cash surcharges (~$700-$970 OW field-observed)."
+   ],
+   "provenance_warnings": [
+    "buy_points:virgin-atlantic:needs_verification",
+    "chart:virgin-atlantic:needs_verification",
+    "reality_profile:virgin-atlantic:needs_verification",
+    "rules:virgin-atlantic:needs_verification"
+   ]
+  },
+  "summary_markdown": "### Award Roadmap: DEL -> LHR (business)\n- Program: `virgin-atlantic` on `VS` (2027-03-15)\n- Funding mode: `BUY_POINTS` | Miles required: 37,500 | Taxes/YQ: 1038000 INR minor\n1. VERIFY (blocking): Log in to virgin-atlantic and confirm live business Saver availability on VS (DEL->LHR on 2027-03-15) for 37,500 miles plus exact YQ/taxes. Do NOT transfer or buy points until seats appear; transfers are irreversible.\n2. Ensure passenger passport name matches virgin-atlantic profile exactly.\n3. Buy 25,000 virgin-atlantic points (+12,500 bonus = 37,500 total) for 5406250 INR minor (direct into virgin-atlantic). Plus taxes/YQ 1038000 INR minor = 6444250 INR minor total outlay (net savings 23555750).\n4. Complete booking on virgin-atlantic immediately once points post. Cancellation/redeposit fee is 10000 USD minor units.\n5. Copy the operating carrier (VS) confirmation PNR from your virgin-atlantic receipt and manage seats/meals directly on VS.\n- Caution: Transfer settlement lag: 48h typical for IN issuers (vs instant US partners); award space could vanish mid-transfer.\n- Caution: Cancellation/redeposit fee: 10000 USD minor units.\n- Caution: UK APD asymmetry: outbound to UK avoids UK APD (~$120 YQ/tax), whereas returning ex-LHR/MAN triggers heavy UK APD (~$260+); consider open-jaw return from AMS/CDG/DUB.\n- Caution: Dynamic Saver floor (virgin-atlantic): confirm exact Saver bucket (37,500 miles) vs higher Flexi pricing on live booking screen.\n- Caution: BLOCKED PATH: NO_SUPPORTED_TRANSFER_EDGE: No approved, date-valid transfer edge from axis-atlas to virgin-atlantic in the active knowledge base.\n- Caution: Reality [MODERATE] T-331d (Dynamic VS calendar ~T-331 (AF/KL ~300d; ANA ~330-331d)): MODERATE difficulty on VS metal (HIGH on ANA): dynamic Saver dates can offer low point totals, but verify heavy Upper Class cash surcharges (~$700-$970 OW field-observed).",
+  "groundedness_ok": true,
+  "provenance_warnings": [
+   "buy_points:virgin-atlantic:needs_verification",
+   "card_bank:inactive_using_reference_catalog",
+   "chart:virgin-atlantic:needs_verification",
+   "reality_profile:virgin-atlantic:needs_verification",
+   "rules:virgin-atlantic:needs_verification"
+  ]
+ },
+ "business": {
+  "card_bank_active": false,
+  "deal_result": {
+   "origin_input": "DEL",
+   "destination_input": "LHR",
+   "cabin": "business",
+   "travel_date": "2027-04-08",
+   "home_currency": "INR",
+   "candidate_pairs_evaluated": 1,
+   "deals": [
+    {
+     "rank": 1,
+     "origin": "DEL",
+     "destination": "LHR",
+     "distance_miles": 4183,
+     "program_id": "qatar-avios",
+     "program_name": "Qatar Airways Privilege Club (Avios)",
+     "operating_carriers": [
+      "QR",
+      "BA",
+      "AY",
+      "AA"
+     ],
+     "cabin": "business",
+     "miles_required": 45000,
+     "funding_mode": "TWO_HOP_BRIDGE",
+     "funding_path": [
+      "hdfc-infinia",
+      "ba-avios",
+      "qatar-avios"
+     ],
+     "source_points_used": {
+      "hdfc-infinia": 45000
+     },
+     "total_source_points_used": 45000,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 4500000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 1081250,
+     "true_effective_cost_minor": 5581250,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.qatarairways.com/en/Privilege-Club/redeem-avios.html?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live business award space for DEL->LHR (45,000 miles) on qatar-avios at https://www.qatarairways.com/en/Privilege-Club/redeem-avios.html?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true BEFORE transferring or buying.",
+      "Transfer 45,000 points from hdfc-infinia -> ba-avios, wait for settlement.",
+      "Bridge ba-avios -> qatar-avios (1:1 instant for Avios; confirm timing otherwise), then book (+ 1081250 INR minor YQ)."
+     ],
+     "gotchas": [
+      "Hard expiry: 36 months from earn/transfer.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "Supports instant 1:1 Avios bridge between Finnair Plus, BA, and Qatar.",
+      "Confirm Qsuites equipment on exact flight number (aircraft swaps remain possible).",
+      "OPERATIONAL_TRAP: Qatar Privilege Club My List restricts Burgundy/Silver nominees to self, Family & Friends (including children), and up to 4 adult (18+) nominees (6-month lock, >=30d account age); peak dates frequently price at higher Flexi tiers."
+     ],
+     "provenance_warnings": [
+      "award_chart:qatar-avios:needs_verification",
+      "operational_rules:qatar-avios:needs_verification",
+      "reality_profile:qatar-avios:needs_verification",
+      "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification",
+      "transfer_edge:avios-bridge-ba-avios-to-qatar-avios:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 45000,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    },
+    {
+     "rank": 2,
+     "origin": "DEL",
+     "destination": "LHR",
+     "distance_miles": 4183,
+     "program_id": "krisflyer",
+     "program_name": "Singapore Airlines KrisFlyer (Saver)",
+     "operating_carriers": [
+      "SQ",
+      "LH",
+      "AI",
+      "NH",
+      "UA"
+     ],
+     "cabin": "business",
+     "miles_required": 103500,
+     "funding_mode": "POOLED_TRANSFER",
+     "funding_path": [
+      "axis-atlas+hdfc-infinia",
+      "krisflyer"
+     ],
+     "source_points_used": {
+      "axis-atlas": 40000,
+      "hdfc-infinia": 23500
+     },
+     "total_source_points_used": 63500,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 5550000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 648750,
+     "true_effective_cost_minor": 6198750,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live business award space for DEL->LHR (103,500 miles) on krisflyer at https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true BEFORE transferring or buying.",
+      "Pool transfers into krisflyer: 40,000 axis-atlas, 23,500 hdfc-infinia.",
+      "Book once all miles settle (+ 648750 INR minor YQ)."
+     ],
+     "gotchas": [
+      "Hard expiry: 36 months from earn/transfer.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "36-month hard expiry from credit date even with ongoing account activity.",
+      "Indian card transfers typically settle in 24-72h."
+     ],
+     "provenance_warnings": [
+      "award_chart:krisflyer:needs_verification",
+      "operational_rules:krisflyer:needs_verification",
+      "reality_profile:krisflyer:needs_verification",
+      "award:deal-DEL-LHR-krisflyer:needs_verification",
+      "edge:ref-axis-atlas-krisflyer:needs_verification",
+      "edge:ref-hdfc-infinia-krisflyer:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 103500,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    },
+    {
+     "rank": 3,
+     "origin": "DEL",
+     "destination": "LHR",
+     "distance_miles": 4183,
+     "program_id": "finnair-avios",
+     "program_name": "Finnair Plus (Avios)",
+     "operating_carriers": [
+      "AY",
+      "BA",
+      "QR",
+      "AA",
+      "JL"
+     ],
+     "cabin": "business",
+     "miles_required": 62500,
+     "funding_mode": "TWO_HOP_BRIDGE",
+     "funding_path": [
+      "hdfc-infinia",
+      "ba-avios",
+      "finnair-avios"
+     ],
+     "source_points_used": {
+      "hdfc-infinia": 62500
+     },
+     "total_source_points_used": 62500,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 6250000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 1211000,
+     "true_effective_cost_minor": 7461000,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.finnair.com/en/booking?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live business award space for DEL->LHR (62,500 miles) on finnair-avios at https://www.finnair.com/en/booking?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true BEFORE transferring or buying.",
+      "Transfer 62,500 points from hdfc-infinia -> ba-avios, wait for settlement.",
+      "Bridge ba-avios -> finnair-avios (1:1 instant for Avios; confirm timing otherwise), then book (+ 1211000 INR minor YQ)."
+     ],
+     "gotchas": [
+      "Hard expiry: 18 months from earn/transfer.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "Bridges 1:1 to British Airways and Qatar Airways Privilege Club."
+     ],
+     "provenance_warnings": [
+      "award_chart:finnair-avios:needs_verification",
+      "operational_rules:finnair-avios:needs_verification",
+      "reality_profile:finnair-avios:needs_verification",
+      "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification",
+      "transfer_edge:avios-bridge-ba-avios-to-finnair-avios:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 62500,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    },
+    {
+     "rank": 4,
+     "origin": "DEL",
+     "destination": "LHR",
+     "distance_miles": 4183,
+     "program_id": "ba-avios",
+     "program_name": "British Airways Executive Club (Avios)",
+     "operating_carriers": [
+      "BA",
+      "QR",
+      "AY",
+      "IB",
+      "EI",
+      "JL",
+      "CX",
+      "AA"
+     ],
+     "cabin": "business",
+     "miles_required": 80000,
+     "funding_mode": "DIRECT_TRANSFER",
+     "funding_path": [
+      "hdfc-infinia",
+      "ba-avios"
+     ],
+     "source_points_used": {
+      "hdfc-infinia": 80000
+     },
+     "total_source_points_used": 80000,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 8000000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 3027500,
+     "true_effective_cost_minor": 11027500,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.britishairways.com/travel/redeem/execclub/_gf/en_us?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live business award space for DEL->LHR (80,000 miles) on ba-avios at https://www.britishairways.com/travel/redeem/execclub/_gf/en_us?from=DEL&to=LHR&depart=2027-04-08&cabin=business&award=true BEFORE transferring or buying.",
+      "Transfer 80,000 hdfc-infinia points -> ba-avios, then ticket (+ 3027500 INR minor YQ)."
+     ],
+     "gotchas": [
+      "High carrier YQ surcharges typical for ba-avios.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "Departing UK airports (LHR/MAN) triggers UK Air Passenger Duty (APD) + heavy YQ."
+     ],
+     "provenance_warnings": [
+      "award_chart:ba-avios:needs_verification",
+      "operational_rules:ba-avios:needs_verification",
+      "reality_profile:ba-avios:needs_verification",
+      "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 80000,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    }
+   ],
+   "notes": []
+  },
+  "live_benchmarks_used": false,
+  "provenance_warnings": [
+   "award:deal-DEL-LHR-krisflyer:needs_verification",
+   "award_chart:ba-avios:needs_verification",
+   "award_chart:finnair-avios:needs_verification",
+   "award_chart:krisflyer:needs_verification",
+   "award_chart:qatar-avios:needs_verification",
+   "card_bank:inactive_using_reference_catalog",
+   "edge:ref-axis-atlas-krisflyer:needs_verification",
+   "edge:ref-hdfc-infinia-krisflyer:needs_verification",
+   "operational_rules:ba-avios:needs_verification",
+   "operational_rules:finnair-avios:needs_verification",
+   "operational_rules:krisflyer:needs_verification",
+   "operational_rules:qatar-avios:needs_verification",
+   "reality_profile:ba-avios:needs_verification",
+   "reality_profile:finnair-avios:needs_verification",
+   "reality_profile:krisflyer:needs_verification",
+   "reality_profile:qatar-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-finnair-avios:needs_verification",
+   "transfer_edge:avios-bridge-ba-avios-to-qatar-avios:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification"
+  ]
+ },
+ "economy": {
+  "card_bank_active": false,
+  "deal_result": {
+   "origin_input": "DEL",
+   "destination_input": "SIN",
+   "cabin": "economy",
+   "travel_date": "2027-04-08",
+   "home_currency": "INR",
+   "candidate_pairs_evaluated": 1,
+   "deals": [
+    {
+     "rank": 1,
+     "origin": "DEL",
+     "destination": "SIN",
+     "distance_miles": 2583,
+     "program_id": "krisflyer",
+     "program_name": "Singapore Airlines KrisFlyer (Saver)",
+     "operating_carriers": [
+      "SQ",
+      "LH",
+      "AI",
+      "NH",
+      "UA"
+     ],
+     "cabin": "economy",
+     "miles_required": 20000,
+     "funding_mode": "DIRECT_TRANSFER",
+     "funding_path": [
+      "axis-atlas",
+      "krisflyer"
+     ],
+     "source_points_used": {
+      "axis-atlas": 10000
+     },
+     "total_source_points_used": 10000,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 800000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 648750,
+     "true_effective_cost_minor": 1448750,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live economy award space for DEL->SIN (20,000 miles) on krisflyer at https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true BEFORE transferring or buying.",
+      "Transfer 10,000 axis-atlas points -> krisflyer, then ticket (+ 648750 INR minor YQ)."
+     ],
+     "gotchas": [
+      "Hard expiry: 36 months from earn/transfer.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "36-month hard expiry from credit date even with ongoing account activity.",
+      "Indian card transfers typically settle in 24-72h."
+     ],
+     "provenance_warnings": [
+      "award_chart:krisflyer:needs_verification",
+      "operational_rules:krisflyer:needs_verification",
+      "reality_profile:krisflyer:needs_verification",
+      "transfer_edge:ref-axis-atlas-krisflyer:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 20000,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    },
+    {
+     "rank": 2,
+     "origin": "DEL",
+     "destination": "SIN",
+     "distance_miles": 2583,
+     "program_id": "krisflyer",
+     "program_name": "Singapore Airlines KrisFlyer (Saver)",
+     "operating_carriers": [
+      "SQ",
+      "LH",
+      "AI",
+      "NH",
+      "UA"
+     ],
+     "cabin": "economy",
+     "miles_required": 20000,
+     "funding_mode": "DIRECT_TRANSFER",
+     "funding_path": [
+      "hdfc-infinia",
+      "krisflyer"
+     ],
+     "source_points_used": {
+      "hdfc-infinia": 20000
+     },
+     "total_source_points_used": 20000,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 2000000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 648750,
+     "true_effective_cost_minor": 2648750,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live economy award space for DEL->SIN (20,000 miles) on krisflyer at https://www.singaporeair.com/en_UK/plan-and-book/your-booking/?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true BEFORE transferring or buying.",
+      "Transfer 20,000 hdfc-infinia points -> krisflyer, then ticket (+ 648750 INR minor YQ)."
+     ],
+     "gotchas": [
+      "Hard expiry: 36 months from earn/transfer.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "36-month hard expiry from credit date even with ongoing account activity.",
+      "Indian card transfers typically settle in 24-72h."
+     ],
+     "provenance_warnings": [
+      "award_chart:krisflyer:needs_verification",
+      "operational_rules:krisflyer:needs_verification",
+      "reality_profile:krisflyer:needs_verification",
+      "transfer_edge:ref-hdfc-infinia-krisflyer:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 20000,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    },
+    {
+     "rank": 3,
+     "origin": "DEL",
+     "destination": "SIN",
+     "distance_miles": 2583,
+     "program_id": "ba-avios",
+     "program_name": "British Airways Executive Club (Avios)",
+     "operating_carriers": [
+      "BA",
+      "QR",
+      "AY",
+      "IB",
+      "EI",
+      "JL",
+      "CX",
+      "AA"
+     ],
+     "cabin": "economy",
+     "miles_required": 13000,
+     "funding_mode": "DIRECT_TRANSFER",
+     "funding_path": [
+      "hdfc-infinia",
+      "ba-avios"
+     ],
+     "source_points_used": {
+      "hdfc-infinia": 13000
+     },
+     "total_source_points_used": 13000,
+     "active_bonus_bp": 0,
+     "points_opportunity_cost_minor": 1300000,
+     "buy_points_cash_minor": 0,
+     "taxes_yq_minor": 3027500,
+     "true_effective_cost_minor": 4327500,
+     "cash_benchmark_minor": null,
+     "net_savings_vs_cash_minor": null,
+     "effective_yield_micro_per_pt": null,
+     "currency": "INR",
+     "verification_url": "https://www.britishairways.com/travel/redeem/execclub/_gf/en_us?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true",
+     "steps": [
+      "VERIFY (blocking): Confirm live economy award space for DEL->SIN (13,000 miles) on ba-avios at https://www.britishairways.com/travel/redeem/execclub/_gf/en_us?from=DEL&to=SIN&depart=2027-04-08&cabin=economy&award=true BEFORE transferring or buying.",
+      "Transfer 13,000 hdfc-infinia points -> ba-avios, then ticket (+ 3027500 INR minor YQ)."
+     ],
+     "gotchas": [
+      "High carrier YQ surcharges typical for ba-avios.",
+      "Transfer lag: ~48h settlement for IN cards; hold space first.",
+      "Departing UK airports (LHR/MAN) triggers UK Air Passenger Duty (APD) + heavy YQ."
+     ],
+     "provenance_warnings": [
+      "award_chart:ba-avios:needs_verification",
+      "operational_rules:ba-avios:needs_verification",
+      "reality_profile:ba-avios:needs_verification",
+      "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification"
+     ],
+     "travelers": 1,
+     "child_travelers_2_to_11": 0,
+     "miles_per_adult": 13000,
+     "reality_profile": null,
+     "eligibility_status": "eligible",
+     "availability_checked": false,
+     "clarifications_needed": [],
+     "child_discount_applied": false,
+     "child_discount_note": null
+    }
+   ],
+   "notes": []
+  },
+  "live_benchmarks_used": false,
+  "provenance_warnings": [
+   "award_chart:ba-avios:needs_verification",
+   "award_chart:krisflyer:needs_verification",
+   "card_bank:inactive_using_reference_catalog",
+   "operational_rules:ba-avios:needs_verification",
+   "operational_rules:krisflyer:needs_verification",
+   "reality_profile:ba-avios:needs_verification",
+   "reality_profile:krisflyer:needs_verification",
+   "transfer_edge:ref-axis-atlas-krisflyer:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-ba-avios:needs_verification",
+   "transfer_edge:ref-hdfc-infinia-krisflyer:needs_verification"
+  ]
+ }
+}

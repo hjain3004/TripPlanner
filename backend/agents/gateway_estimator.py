@@ -80,6 +80,7 @@ from gateway.travel.product import (
     QuotePriceScope,
     TravelInventorySnapshot,
     TravelInventorySummary,
+    award_sightings,
     refresh_inventory_freshness,
 )
 from gateway.travel.registry import get_default_travel_registry
@@ -706,10 +707,15 @@ def estimate_confirmed_inventory(
             alternatives=alternatives,
             flight_observations=snapshot.flight_observations,
             rental_discoveries=snapshot.rental_discoveries,
+            # Display only: cached award seats never reach the costed trip or the transfer advice.
+            award_sightings=award_sightings(
+                snapshot.awards, {program.id: program.name for program in kb.programs()}
+            ),
             diagnostics=diagnostics,
             limitations=[
                 "Award guidance remains seed-backed reference only; verify "
-                "availability before transfer."
+                "availability before transfer.",
+                *[item.message for item in diagnostics if item.code.startswith("award_")],
             ],
         ),
     )

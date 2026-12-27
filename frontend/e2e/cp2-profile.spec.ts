@@ -49,8 +49,9 @@ test.describe("CP2 profile preferences", () => {
     });
     await page.route("**/planning/preferences/*", (route) => route.continue());
     await page.goto(`${BASE}/profile`);
-    await page.getByRole("button", { name: "Edit group" }).first().click();
-    await page.getByLabel("Preferred cabin").selectOption({ label: "Economy" });
+    await page.getByRole("button", { name: "Edit Flights" }).click();
+    await page.getByLabel("Preferred cabin").click();
+    await page.getByRole("option", { name: "Economy", exact: true }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Not set").first()).toBeVisible();
   });
@@ -62,8 +63,9 @@ test.describe("CP2 profile preferences", () => {
     });
     await page.route("**/planning/preferences/*", (route) => route.continue());
     await page.goto(`${BASE}/profile`);
-    await page.getByRole("button", { name: "Edit group" }).first().click();
-    await page.getByLabel("Preferred cabin").selectOption({ label: "Economy" });
+    await page.getByRole("button", { name: "Edit Flights" }).click();
+    await page.getByLabel("Preferred cabin").click();
+    await page.getByRole("option", { name: "Economy", exact: true }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Your draft is still open")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
@@ -73,10 +75,10 @@ test.describe("CP2 profile preferences", () => {
     const methods: string[] = [];
     page.on("request", (request) => { if (request.url().includes("preferences")) methods.push(request.method()); });
     await page.route("**/planning/preferences", async (route) => {
-      await route.fulfill({ json: { profile: profile(null) } });
+      await route.fulfill({ json: { profile: profile() } });
     });
     await page.route("**/planning/preferences/*", async (route) => {
-      await route.fulfill({ json: { profile: profile(null) } });
+      await route.fulfill({ json: { profile: profile() } });
     });
     await page.goto(`${BASE}/profile`);
     await page.getByRole("button", { name: "Reset Flights" }).click();

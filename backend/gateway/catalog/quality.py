@@ -74,7 +74,7 @@ def evaluate_quality(
         failures.append(f"{places_without_coords} places missing coordinates")
 
     for cat, minimum in _MIN_PER_CATEGORY.items():
-        if by_category[cat] < minimum:
+        if by_category[cat] < minimum and cat not in manifest.may_lack:
             failures.append(
                 f"Category {cat} below minimum (has {by_category[cat]}, needs {minimum})"
             )

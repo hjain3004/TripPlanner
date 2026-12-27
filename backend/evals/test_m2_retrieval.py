@@ -24,10 +24,15 @@ def _spec(interests: list[str]) -> TripSpec:
     )
 
 
-def test_retrieval_filters_to_destination_city_and_ranks_by_overlap() -> None:
+def test_retrieval_filters_to_destination_city_and_mixes_interests_with_top_sights() -> None:
     context = retrieve_candidates(_spec(["nature", "kids"]), load_kb())
     ids = [poi.id for poi in context.pois]
-    assert ids[:2] == ["sg-gardens-by-the-bay", "sg-sentosa-skyline-luge"]
+    # Every second place fits the interests; the one between is the best of the rest.
+    assert ids[:3] == [
+        "sg-gardens-by-the-bay",
+        "sg-marina-bay-sands-skypark",
+        "sg-sentosa-skyline-luge",
+    ]
     assert {poi.city for poi in context.pois} == {"Singapore"}
 
 

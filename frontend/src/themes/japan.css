@@ -48,6 +48,7 @@
 
   --th-deep: #3d302b;
   --th-deep-raised: #56463f;
+  --th-shade: var(--th-deep);
   --th-on-deep: #fbf7f0;
   --th-on-deep-muted: #e2d5ca;
 }

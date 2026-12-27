@@ -6,7 +6,7 @@ import { Notice } from "@/components/product/trips/trips-problem";
 import type { FinalReport, RevisionOut } from "@/lib/api";
 import { readablePlan } from "@/lib/trips/readable-plan";
 
-const UNREADABLE = "This version was saved by an earlier TripPlanner and can’t be shown any more. It has not been changed or lost: other versions of this trip may still open.";
+const UNREADABLE = "This version was saved by an earlier TripWise and can’t be shown any more. It has not been changed or lost: other versions of this trip may still open.";
 
 /** A stored plan is returned exactly as it was saved, so an old one may not fit today's screen. */
 class PlanBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

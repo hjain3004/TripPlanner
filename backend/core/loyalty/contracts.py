@@ -98,6 +98,12 @@ class DirectVsOtaLoyaltyComparison(BaseModel):
     provenance_warnings: list[str]
 
 
+class ReferenceTransferEdge(TransferEdge):
+    """A reference transfer rate, with the last day it applies when the bank has set one."""
+
+    last_day: date | None = None
+
+
 class LoyaltyReferenceCatalog(BaseModel):
     """Validated unverified reference catalog overlay for real-world loyalty ecosystems."""
 
@@ -105,7 +111,7 @@ class LoyaltyReferenceCatalog(BaseModel):
 
     generated_date: date | None = None
     programs: tuple[LoyaltyProgram, ...]
-    transfer_edges: tuple[TransferEdge, ...]
+    transfer_edges: tuple[ReferenceTransferEdge, ...]
     hotel_brand_rules: tuple[HotelChainBrandRule, ...]
     hotel_award_stay_rules: tuple[HotelAwardStayRule, ...]
     alliance_partner_edges: tuple[AlliancePartnerEdge, ...]

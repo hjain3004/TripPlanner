@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from agents.models import PlaceSearchRequest
-from agents.retrieval import retrieve_candidates
+from agents.retrieval import default_catalog_root, retrieve_candidates
 from agents.search import search_catalog_places
 from core.db import load_kb
 from core.models import (
@@ -18,6 +18,8 @@ from core.models import (
     UserWallet,
 )
 from core.trip_models import TripSpec
+from gateway.catalog.manifest import load_manifest
+from gateway.catalog.regions import DEFAULT_REGIONS_PATH, get_region
 
 DESTINATIONS = ["SIN", "BOM", "DXB", "NYC", "LON", "PAR"]
 
@@ -63,6 +65,23 @@ def test_real_catalog_interests_change_top_candidates(destination: str) -> None:
     assert _ids(food) != _ids(culture)
     assert any(cat in {"food", "restaurant", "cafe", "food_court"} for cat in _categories(food))
     assert any(cat in {"museum", "gallery"} for cat in _categories(culture))
+
+
+@pytest.mark.parametrize("destination", ["VIE", "MIL", "XCO", "XIN"])
+def test_later_places_plan_from_their_landmarks(destination: str) -> None:
+    """These lists are optional, so unlike the six above the gate does not ask for them."""
+    region = get_region(destination)
+    assert region is not None
+    if not (default_catalog_root() / f"active_{region.catalog_id}.json").is_file():
+        pytest.skip(f"regional catalog artifacts for {region.city_name} are not provisioned")
+    manifest = load_manifest(
+        DEFAULT_REGIONS_PATH.parent / f"manifest_{destination.casefold()}.yaml"
+    )
+    found = retrieve_candidates(_spec(destination, []), load_kb(), limit=12).pois
+    landmarks = {mark.name for mark in manifest.landmarks}
+    assert len(found) == 12
+    # A name may lose a trailing city or country on the way in.
+    assert sum(any(name.startswith(poi.name) for name in landmarks) for poi in found) >= 9
 
 
 @pytest.mark.parametrize(

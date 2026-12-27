@@ -31,15 +31,24 @@ MAX_REQUEST_CHARS = 2000
 DATE_EXAMPLE = "for example 10 Feb 2027 to 15 Feb 2027"
 
 ORIGIN_NAMES: dict[str, str] = {"DEL": "Delhi", "BOM": "Mumbai"}
-DESTINATION_NAMES: dict[str, str] = {
-    code: region.city_name for code, region in load_regions(DEFAULT_REGIONS_PATH).items()
-}
+_REGIONS = load_regions(DEFAULT_REGIONS_PATH)
+DESTINATION_NAMES: dict[str, str] = {code: r.city_name for code, r in _REGIONS.items()}
 PLACE_NAMES: dict[str, str] = {**ORIGIN_NAMES, **DESTINATION_NAMES}
 _PLACE_WORDS: dict[str, str] = {
     **{name.casefold(): code for code, name in PLACE_NAMES.items()},
     "new delhi": "DEL",
     "bombay": "BOM",
     "new york": "NYC",
+    "wien": "VIE",
+    "milano": "MIL",
+    **{name: "XCO" for name in ("lago di como", "bellagio", "varenna", "menaggio", "como")},
+    **{
+        name: "XIN"
+        for name in (
+            "switzerland", "swiss alps", "jungfrau", "lauterbrunnen", "grindelwald", "wengen",
+            "mürren", "murren",
+        )
+    },
 }
 _PLACE_CODES: dict[str, str] = {
     **{code: code for code in PLACE_NAMES},
@@ -47,6 +56,7 @@ _PLACE_CODES: dict[str, str] = {
     **{code: "NYC" for code in ("JFK", "EWR", "LGA")},
     **{code: "PAR" for code in ("CDG", "ORY")},
     "DWC": "DXB",
+    **{code: "MIL" for code in ("MXP", "LIN", "BGY")},
 }
 
 
@@ -62,7 +72,7 @@ def supported_route_text(kb: KnowledgeBase) -> str:
     origins = " or ".join(f"{name} ({code})" for code, name in ORIGIN_NAMES.items())
     places = ", ".join(
         destinations_with_places(kb)
-        or [f"{name} ({code})" for code, name in DESTINATION_NAMES.items()]
+        or [region.label for region in _REGIONS.values()]
     )
     return f"Trips can start from {origins} and go to: {places}."
 

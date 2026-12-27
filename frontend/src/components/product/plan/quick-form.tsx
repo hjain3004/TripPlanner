@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  STEPS, StepPreferences, StepReview, StepTripBasics, StepWallet, stepHeading, type SavedWallet,
+  STEPS, StepMustPlanAround, StepPreferences, StepReview, StepTripBasics, StepWallet, stepHeading, type SavedWallet,
 } from "@/components/product/plan/plan-wizard-steps";
 import { getWalletProjectionAccountWalletProjectionGet, planPlanPost, type PlanOptionsOut } from "@/lib/api";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
@@ -14,6 +14,8 @@ import { failureFrom, unwrap } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
+import { linkedDestination } from "@/lib/plan/places";
+import { startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
 import type { WizardData } from "@/lib/wizard/types";
@@ -23,9 +25,14 @@ import { cn } from "@/lib/utils";
 interface QuickFormProps {
   wizard: WizardData;
   onChange: (next: WizardData) => void;
+  /** True when the first step was answered before this page. */
+  basicsDone: boolean;
   /** What planning asked for last time, if it came back with questions. */
   questions: string[];
-  onStarted: (jobId: string) => void;
+  /** The destination the address asked for, as written there. */
+  asked: string | null;
+  /** The address to go to: the plan being made, or the guided questions when they are needed. */
+  onStarted: (address: string) => void;
 }
 
 function useSavedWallet(signedIn: boolean): SavedWallet | null {
@@ -41,6 +48,16 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 
 export function QuickForm(props: QuickFormProps) {
   const options = usePlanOptions();
+  const { wizard, onChange, asked } = props;
+  const filled = useRef<string | null>(null);
+  // Once for each link, so that a visitor who clears the box is not overruled.
+  useEffect(() => {
+    if (!options.data || !asked || filled.current === asked) return;
+    const first = filled.current === null;
+    filled.current = asked;
+    const destination = linkedDestination(options.data.destinations, asked);
+    if (destination && !(first && wizard.destination)) onChange({ ...wizard, destination });
+  }, [asked, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
   }
@@ -55,29 +72,59 @@ export function QuickForm(props: QuickFormProps) {
   return <Steps {...props} options={options.data} />;
 }
 
-function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormProps & { options: PlanOptionsOut }) {
+function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: Omit<QuickFormProps, "asked"> & { options: PlanOptionsOut }) {
   const { status } = useSession();
   const saved = useSavedWallet(status === "signed-in");
-  const [step, setStep] = useState(questions.length > 0 ? STEPS.length : 1);
+  const [step, setStep] = useState(questions.length > 0 ? STEPS.length : basicsDone ? 2 : 1);
+  // Which way the last move went, so the next step comes in from that side.
+  const [way, setWay] = useState<"on" | "back" | undefined>();
   const [errors, setErrors] = useState<BasicsErrors>({});
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   useEffect(() => { if (moved.current) headingRef.current?.focus(); }, [step]);
 
+  // Signed in, the plan is made as a trip of the visitor's own, which is what makes it saveable.
+  const owned = status === "signed-in";
+  const queryClient = useQueryClient();
+  const [around, setAround] = useState<MustPlanAround | null>(null);
+  const [aroundMissing, setAroundMissing] = useState(false);
+  // An attempt that stopped halfway is carried on, unless the answers have changed since.
+  const attempt = useRef<{ answers: string; sessionId: string } | null>(null);
+
   const submit = useMutation({
-    mutationFn: async () => unwrap(await planPlanPost({
-      client: apiClient,
-      headers: csrfHeaders(),
-      body: { raw_request: composeRawRequest(wizard), wallet: saved?.state === "ready" ? saved.wallet : parseWallet(wizard) },
-    })),
-    onSuccess: ({ job_id }) => { if (job_id) onStarted(job_id); },
+    mutationFn: async (): Promise<string> => {
+      if (owned && around) {
+        const answers = JSON.stringify([wizard, around]);
+        const resume = attempt.current?.answers === answers ? attempt.current.sessionId : null;
+        const { sessionId, next } = await startQuickSession(wizard, around, resume, (id) => { attempt.current = { answers, sessionId: id }; });
+        void queryClient.invalidateQueries({ queryKey: ["workspace", "sessions"] });
+        return `${next === "plan" ? "/plan" : "/plan/conversation"}?session=${encodeURIComponent(sessionId)}`;
+      }
+      const { job_id } = unwrap(await planPlanPost({
+        client: apiClient,
+        headers: csrfHeaders(),
+        body: { raw_request: composeRawRequest(wizard), wallet: parseWallet(wizard) },
+      }));
+      if (!job_id) throw new Error("the server started no plan");
+      return `/plan?job=${encodeURIComponent(job_id)}`;
+    },
+    onSuccess: onStarted,
   });
+  const failure = submit.isError ? failureFrom(submit.error) : null;
+  const make = () => {
+    if (owned && !around) {
+      setAroundMissing(true);
+      document.getElementById("around-nothing")?.focus();
+      return;
+    }
+    submit.mutate();
+  };
 
   const update = (patch: Partial<WizardData>) => {
     onChange({ ...wizard, ...patch });
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };
-  const goTo = (next: number) => { moved.current = true; setStep(next); };
+  const goTo = (next: number) => { moved.current = true; setWay(next > step ? "on" : "back"); setStep(next); };
   const next = () => {
     if (step === 1) {
       const found = basicsErrors(wizard, options, today());
@@ -90,6 +137,7 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
     }
     goTo(step + 1);
   };
+  const quickAddress = `/plan?quick=1${wizard.destination ? `&to=${wizard.destination}` : ""}`;
   const last = step === STEPS.length;
   const walletBlocked = saved !== null && saved.state !== "ready" && step >= 2;
 
@@ -108,27 +156,34 @@ function Steps({ wizard, onChange, questions, onStarted, options }: QuickFormPro
           );
         })}
       </ol>
+      <div key={step} data-way={way} className="step-in">
       <h1 ref={headingRef} tabIndex={-1} className="mb-8 font-display display-hero text-h1 leading-[1.08] outline-none">{stepHeading(step, questions.length > 0)}</h1>
 
-      <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) submit.mutate(); else next(); }}>
+      <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) make(); else next(); }}>
         {step === 1 ? <StepTripBasics wizard={wizard} update={update} options={options} errors={errors} />
           : step === 2 ? <StepWallet wizard={wizard} update={update} options={options} saved={saved} />
           : step === 3 ? <StepPreferences wizard={wizard} update={update} />
           : <StepReview wizard={wizard} options={options} saved={saved} questions={questions} goTo={goTo} />}
-        {submit.isError ? (
-          <p role="alert" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">Your plan was not started. {failureFrom(submit.error).message}</p>
+        {last && owned ? <StepMustPlanAround value={around} missing={aroundMissing} onPick={(value) => { setAround(value); setAroundMissing(false); }} /> : null}
+        {failure ? (
+          <p role="alert" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
+            {failure.status === 401
+              ? <>Your plan was not started, because your sign-in has expired. <Link href={signInHref(quickAddress)} className="font-semibold text-primary underline underline-offset-4">Sign in again</Link></>
+              : <>Your plan was not started. {failure.message}</>}
+          </p>
         ) : null}
         <div className="mt-10 flex items-center justify-between gap-4">
           {step > 1 ? <Button type="button" variant="outline" size="lg" onClick={() => goTo(step - 1)}>Back</Button> : <span />}
           <Button type="submit" size="lg" disabled={submit.isPending || walletBlocked}>
-            {last ? submit.isPending ? "Starting…" : "Make my plan" : "Next"}
+            {last ? submit.isPending ? "Starting…" : owned && around === "something" ? "Continue" : "Make my plan" : "Next"}
           </Button>
         </div>
       </form>
+      </div>
 
       {status === "signed-out" ? (
         <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">
-          Plans made here can&rsquo;t be saved. <Link href={signInHref("/plan")} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> to keep your cards and trips.
+          Want to keep this plan? <Link href={signInHref(quickAddress)} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> before you make it. A plan made without an account can&rsquo;t be saved later.
         </p>
       ) : null}
     </div>

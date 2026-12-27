@@ -1,0 +1,175 @@
+catalog_id: mil-core
+catalog_release: 2026-11-18.0
+max_places: 80000
+bbox:
+  min_lon: 9.08
+  min_lat: 45.4
+  max_lon: 9.28
+  max_lat: 45.54
+centroid_lat: 45.4642
+centroid_lon: 9.19
+city_words: [milan, milano, italy, italia]
+# Checked against each sight's known position; the order is ours, not a ranking from the data.
+landmarks:
+- id: 1abb5641-0867-4722-a936-35a208161e54
+  name: "Rooftop Duomo Milan"
+- id: 1125f51b-99c3-4859-9386-724315919d10
+  name: "Il TORO di Milano - Galleria Vittorio Emanuele II"
+- id: c5bb3981-1e23-4f62-988f-7382592b75d9
+  name: "Museo del Cenacolo Vinciano"
+- id: 5954c044-0547-4cef-b7be-3a0c2b67bc00
+  name: "Castello Sforzesco"
+- id: 50518fc3-4040-4473-8cf4-1431a6b852ad
+  name: "Museo di Brera"
+- id: a3e81b73-0ed2-4b85-9fde-e5b2190be6a4
+  name: "Parco Sempione"
+- id: fec2a43b-3020-4acb-bd1b-069fcec8e8dd
+  name: "Basilica di Sant'Ambrogio"
+- id: d11a5f91-fec0-4229-867a-84f9aa301e0f
+  name: "Pinacoteca Ambrosiana"
+- id: 5074be07-57c6-4b23-a60d-7b9dc9f0ba23
+  name: "Museo del Novecento"
+- id: 1a255225-c42e-4eb1-9a89-d4296c5cd8f0
+  name: "Naviglio Grande"
+- id: 94a8954e-dfcc-4f70-921f-a124af81bd59
+  name: "Arco della Pace"
+- id: 49ba8e8a-e0fe-4592-8a6d-6376305ac79f
+  name: "Basilica di Santa Maria delle Grazie"
+- id: cbc54792-b263-4d5c-8ad8-adcffb2a47be
+  name: "Basilica di San Lorenzo Maggiore"
+- id: f323a86b-b9d1-4363-b6a7-6d2cd21b52de
+  name: "FAI - Villa Necchi Campiglio"
+- id: 4c86f1b2-0df0-4f01-b14f-80481da34241
+  name: "San Bernardino alle Ossa"
+- id: c24b876a-f8de-4eb7-ba89-dc6201046919
+  name: "Fondazione Prada"
+- id: 802a8b55-16f4-437e-aa6a-4ce311243891
+  name: "La Triennale di Milano"
+- id: 6843d58e-af51-4d76-a197-ac49373a3441
+  name: "Giardini Pubblici Indro Montanelli"
+- id: fe540848-e08e-4423-9b3b-553456286837
+  name: "Chiesa di San Maurizio"
+- id: c88eab31-9ab5-49bd-ad13-9b244aad1b3a
+  name: "BAM - Biblioteca degli Alberi Milano"
+- id: ac8c9582-2f88-471c-9474-e929bcc889b2
+  name: "Trattoria Trippa"
+- id: d518bb9d-b022-4d4a-b5c7-37da028605fe
+  name: "Panzerotti Luini"
+- id: f55e41ce-a8a4-4b72-b770-93c4ed22a291
+  name: "Terrazza Triennale"
+- id: 581f9859-944a-4d3b-9be7-79b457c42ab0
+  name: "Pasticceria Marchesi"
+- id: ed743259-aa48-40e9-a087-067649fee647
+  name: "Bistrot Pedol — Mercato Centrale Milano"
+# Left out by hand after reading trial plans. Still searchable.
+not_suggested:
+- id: 7a8b8321-7cf9-40d0-829e-e19db0b6256e
+  reason: "Villaggio delle Meraviglie: not a place to visit"
+- id: 8c8cb43b-35df-476a-a0f7-f6ac4fd49adc
+  reason: "Duomo: pinned in the wrong spot"
+- id: 8ce827af-fa23-4c69-bb5d-561aac830522
+  reason: "Duomo: pinned in the wrong spot"
+- id: cadcaf7e-aeb8-47ce-9631-a719644ab9fb
+  reason: "Duomo: pinned in the wrong spot"
+- id: 62d0e069-3a36-4cfc-9b3d-35025f26bf33
+  reason: "Foro Buonaparte: not a place to visit"
+- id: a43db104-4062-47c9-b477-a5b58d594a91
+  reason: "Foro Buonaparte: not a place to visit"
+- id: 24725546-53c5-4e7f-9227-e5cc16b0633e
+  reason: "Largo la Foppa: not a place to visit"
+- id: b5f2698d-f20f-4590-8d22-002bd4e6f155
+  reason: "Pgoplay: not a place to visit"
+- id: 65b1ac17-48d1-4f52-88d6-528ff29c2e91
+  reason: "Lovamusic: not a place to visit"
+- id: be475dea-4751-44cc-8c47-a2b79a33948e
+  reason: "Lovamusic: not a place to visit"
+- id: c0e67cb5-1a46-4ae4-ae1d-bb892b57f82c
+  reason: "Cortile Flora: not a place to visit"
+- id: b30d2dfd-3c32-4dd8-b97d-eca6278a2ca9
+  reason: "Beneggi Alimals: not a place to visit"
+- id: ea2544a1-cf4e-45c6-bb92-81e255f10514
+  reason: "Beneggi Alimals: not a place to visit"
+- id: 7587a404-67cf-4186-9c7c-3d289bf0d399
+  reason: "Integrazione Posturale Transpersonale: not a place to visit"
+- id: 6cbe7c3d-bbeb-4802-aa52-714d2c80bc0b
+  reason: "Campo da bocce - Morgagni: not a place to visit"
+- id: 49bbb4b2-00fc-4f0e-8465-2e221647a983
+  reason: "Parco Nazionale Dei Laghi Di Plitvice: pinned in the wrong spot"
+- id: 35b775be-bb5d-4315-812b-5a6154591872
+  reason: "Botanic Garden 9-10 Floor: not a place to visit"
+- id: 7c232449-c24b-4a72-93c2-a5e1c89e93ad
+  reason: "Via Larga 12: not a place to visit"
+- id: 0c5a68d7-b218-4573-80fb-6ad85c9bf656
+  reason: "Comunemente Verde: not a place to visit"
+- id: 71a53568-42a3-4d4e-b3ef-d1a1f950f282
+  reason: "Restelli New Park SRL: not a place to visit"
+- id: 1cacf340-4e43-4f33-a114-2fc21bb5cca5
+  reason: "Segreen - Business Park: not a place to visit"
+- id: 4bf46458-127f-467b-b7d6-5bd6d732799d
+  reason: "Segreen - Business Park: not a place to visit"
+- id: 8d3496da-f9c5-400c-a509-14fdddaa75da
+  reason: "Piazza Spoleto: not a place to visit"
+- id: e603733d-e077-4efd-948e-56ecd7327274
+  reason: "Piazza Gerusalemme: not a place to visit"
+- id: 92a9339a-c1ed-4855-bc85-6e6feec4c2c4
+  reason: "Archinto: not a place to visit"
+- id: 101e9cf1-5314-4cd5-841f-6a46379ede0c
+  reason: "Parco Pubblico: not a place to visit"
+- id: 3bafae1f-ff03-4b55-83da-cd8d5c30e995
+  reason: "Parco Pubblico: not a place to visit"
+- id: e87d30e7-b567-4b76-81a6-a29106079c01
+  reason: "Parco Pubblico: not a place to visit"
+- id: 06784e35-36a2-4738-8245-7020a566bbcd
+  reason: "Parco pubblico: not a place to visit"
+- id: 9c81241b-fdb0-4d41-b7bb-d113e2d36559
+  reason: "Parco pubblico: not a place to visit"
+- id: a27a1425-d5cf-4cab-a24b-51f27c7e36d3
+  reason: "Parco pubblico: not a place to visit"
+- id: 8d3ac511-8212-4c5f-b4cc-6ebb0540ec0f
+  reason: "Giardino Pubblico: not a place to visit"
+- id: b4f7b8ee-a3b8-4626-b9db-0e9c1338657e
+  reason: "Giardino Pubblico: not a place to visit"
+- id: 62b26be7-4384-4f64-b0e7-c82d3153eb96
+  reason: "Milano Brera: pinned in the wrong spot"
+- id: b9a7e771-1ea5-4bd8-8569-0fe4b65cb9b9
+  reason: "Milano Brera: pinned in the wrong spot"
+- id: 0e538dc0-7069-4b0c-9fb9-3a1d0314219b
+  reason: "Cenacolo Di Leonardo: second entry for a place already listed"
+- id: 74bca354-dfea-4558-8197-425b881bb52d
+  reason: "Parco Monte Stella: pinned in the wrong spot"
+- id: efa37901-5da5-4d38-abbf-d279d5f6410d
+  reason: "Parco Monte Stella: pinned in the wrong spot"
+- id: e54dad2c-55f0-4bb9-9266-36cfab966b8b
+  reason: "Museostorianaturale_milano: second entry for a place already listed"
+- id: 8b6f96cf-0383-4fd1-aa2b-44cb465d0864
+  reason: "Galleria: not a place to visit"
+- id: 3b6746bf-4ab9-4bc7-aaf3-1b284d4e4c05
+  reason: "Porta Romana: pinned in the wrong spot"
+- id: 7c063a00-3df7-4f12-8a12-1515aaeefed3
+  reason: "Porta Romana: pinned in the wrong spot"
+- id: bfbc1465-1685-4d66-8d3c-28640869d6ec
+  reason: "Gonzaga 7: not a place to visit"
+- id: dc6e3bc2-1285-476b-9d61-c4a9ae406cc7
+  reason: "La Triennale di Milano TEST: not a place to visit"
+- id: fe4cf1b9-d14f-4ac9-859a-3509f6e5f9af
+  reason: "Milanese Cafe: not a place to visit"
+- id: 45d0e0c4-0ff6-4eaa-b4c9-730460bc8a57
+  reason: "Hsr • Mensa Ospedale San Raffaele: not a place to visit"
+- id: c7dd7234-c5b7-4b6d-b8dc-b4d6db1bc1d3
+  reason: "Autogrill Famagosta: not a place to visit"
+- id: f64ab55e-ed21-4a63-9df8-3d48af50c30c
+  reason: "Grande Disco: not a place to visit"
+- id: 11822c96-792e-41fd-9b63-e3f7eeffe17c
+  reason: "Piazza Gramsci: not a place to visit"
+- id: 8145780f-f6a9-455e-8f16-850823f33099
+  reason: "Piazza Salvatore Quasimodo: not a place to visit"
+sources:
+- source_id: overture_mil
+  source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
+  licence_id: CDLA-Permissive-2.0
+  source_release: 2026-11-18.0
+  checksum: e39a940d687f8908ed03efd3bfafcc47d39d550492b986daae658966738a17c6
+  max_bytes: 200000000
+  geographic_scope: IT-MI
+  allowed_purpose: non-commercial student prototype
+  attribution_text: (c) Overture Maps Foundation

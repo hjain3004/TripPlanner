@@ -6,12 +6,15 @@ summary is additive to the Kernel report and contains no SDK payloads.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from collections.abc import Mapping
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal, cast
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from gateway.travel.contracts import (
+    AwardQuote,
+    Cabin,
     FlightPriceObservation,
     FlightQuote,
     FlightSearchRequest,
@@ -22,6 +25,7 @@ from gateway.travel.contracts import (
     TravelerMix,
 )
 from gateway.travel.freshness import compute_status
+from gateway.travel.mcp_readonly import currency_exponent
 
 
 class QuotePriceScope(BaseModel):
@@ -101,6 +105,96 @@ class RentalDiscovery(BaseModel):
     limitations: list[str] = Field(default_factory=list)
 
 
+class AwardSeatSighting(BaseModel):
+    """Award seats somebody saw earlier. Never a price in the budget, never a bookable offer."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    sighting_id: str
+    provider_id: str
+    program_id: str
+    program_name: str
+    origin: str
+    destination: str
+    depart_date: date
+    cabin: Cabin
+    travelers: int = Field(ge=1)
+    seats_seen: int | None = Field(default=None, ge=0)
+    # For the whole party, one way.
+    points_total: int = Field(gt=0)
+    # Only when the source reported the full taxes; never a zero standing in for "unknown".
+    fees_minor: int | None = Field(default=None, ge=0)
+    fees_currency: str | None = None
+    stops: int | None = Field(default=None, ge=0)
+    last_seen_at: AwareDatetime
+    retrieved_at: AwareDatetime
+    status: Literal["cached", "stale"]
+    needs_verification: Literal[True] = True
+    source_url: str | None = None
+    attribution: str | None = None
+
+    @model_validator(mode="after")
+    def source_is_https(self) -> AwardSeatSighting:
+        if self.source_url is not None and not self.source_url.startswith("https://"):
+            raise ValueError("public source links must be HTTPS")
+        return self
+
+
+# The source runs these words together; every other program id reads fine capitalized.
+_JOINED_PROGRAM_IDS = {"flyingblue": "Flying Blue", "virginatlantic": "Virgin Atlantic"}
+MAX_AWARD_SIGHTINGS = 6
+
+
+def award_stops(quote: AwardQuote) -> int | None:
+    for note in quote.evidence.notes:
+        value = note.removeprefix("stops:")
+        if value != note and value.isdigit():
+            return int(value)
+    return None
+
+
+def award_sightings(
+    quotes: list[AwardQuote], program_names: Mapping[str, str]
+) -> list[AwardSeatSighting]:
+    """The cheapest few, in points, as display-only rows."""
+    rows: list[AwardSeatSighting] = []
+    for quote in sorted(quotes, key=lambda q: (q.miles_total, q.program_id, q.id)):
+        if quote.miles_total <= 0:
+            continue
+        evidence = quote.evidence
+        link = evidence.deep_link_url or evidence.source_url
+        # The page shows two-decimal money, so other currencies' taxes are left as "not given".
+        fees_known = (
+            evidence.completeness == "complete" and currency_exponent(quote.fees_currency) == 2
+        )
+        rows.append(
+            AwardSeatSighting(
+                sighting_id=quote.id,
+                provider_id=evidence.provider_id,
+                program_id=quote.program_id,
+                program_name=program_names.get(quote.program_id)
+                or _JOINED_PROGRAM_IDS.get(quote.program_id)
+                or quote.program_id.replace("_", " ").title(),
+                origin=quote.origin,
+                destination=quote.destination,
+                depart_date=quote.depart_date,
+                cabin=quote.cabin,
+                travelers=max(1, quote.travelers.adults + quote.travelers.children),
+                seats_seen=quote.seats_available,
+                points_total=quote.miles_total,
+                fees_minor=quote.fees_minor if fees_known else None,
+                fees_currency=quote.fees_currency if fees_known else None,
+                stops=award_stops(quote),
+                last_seen_at=evidence.retrieved_at
+                - timedelta(seconds=evidence.cache_age_seconds or 0),
+                retrieved_at=evidence.retrieved_at,
+                status="stale" if evidence.status == "stale" else "cached",
+                source_url=link if link is not None and link.startswith("https://") else None,
+                attribution=evidence.attribution,
+            )
+        )
+    return rows[:MAX_AWARD_SIGHTINGS]
+
+
 class TravelInventorySummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
     flight: InventoryQuoteSummary | None = None
@@ -108,6 +202,10 @@ class TravelInventorySummary(BaseModel):
     alternatives: list[InventoryQuoteSummary] = Field(default_factory=list)
     flight_observations: list[FlightPriceObservation] = Field(default_factory=list)
     rental_discoveries: list[RentalDiscovery] = Field(default_factory=list)
+    # Left out of the answer entirely when nothing was seen.
+    award_sightings: list[AwardSeatSighting] = Field(
+        default_factory=list, exclude_if=lambda rows: not rows
+    )
     diagnostics: list[GatewayDiagnostic] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     reference_only_awards: bool = True
@@ -150,6 +248,7 @@ class TravelInventorySnapshot(BaseModel):
     flight_observations: list[FlightPriceObservation] = Field(default_factory=list)
     rental_discoveries: list[RentalDiscovery] = Field(default_factory=list)
     hotels: list[HotelQuote] = Field(default_factory=list)
+    awards: list[AwardQuote] = Field(default_factory=list, exclude_if=lambda rows: not rows)
     flight_scopes: dict[str, QuotePriceScope] = Field(default_factory=dict)
     hotel_scopes: dict[str, QuotePriceScope] = Field(default_factory=dict)
     diagnostics: list[GatewayDiagnostic] = Field(default_factory=list)

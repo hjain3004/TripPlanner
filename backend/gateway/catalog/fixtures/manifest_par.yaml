@@ -9,12 +9,20 @@ bbox:
 centroid_lat: 48.8566
 centroid_lon: 2.3522
 city_words: [paris, parigi, france, francia]
+neighbour_words: [versailles]
+not_suggested:
+- name: centre pompidou
+  reason: Closed for building work since 22 September 2025; due to reopen in 2030
+  source_url: https://www.centrepompidou.fr/en/the-centre-pompidou-is-transforming-itself/from-march-to-september-2025-at-a-glance
+- name: palais de la decouverte
+  reason: Closed since October 2020; its June 2026 press kit says it reopens in March 2027
+  source_url: https://www.palais-decouverte.fr/sites/default/files/documents/2026-07/PLD_DP_juin26.pdf
 sources:
 - source_id: overture_par
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 749fbe4db0e35a151876f44143956a7e243f3d4ce630d62d92d4046400acf0c9
+  checksum: 88180161ef01e7dbe1049cdca8d8ea2ce3e2688ac4273d40bc510db741f66ada
   max_bytes: 200000000
   geographic_scope: FR-75
   allowed_purpose: non-commercial student prototype

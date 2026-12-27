@@ -13,7 +13,7 @@ test("the header takes you from an open quick form back to the start of planning
 });
 
 test("every header link opens a page that exists", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/how-it-works");
   const links = await page.locator("header nav a").evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).pathname));
   expect(links.length).toBeGreaterThan(0);
   for (const link of new Set(links)) expect((await page.request.get(link)).status(), link).toBe(200);

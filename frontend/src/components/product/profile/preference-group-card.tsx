@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { AccessibilityIcon, BedDoubleIcon, CoinsIcon, PlaneIcon, SlidersHorizontalIcon, SunriseIcon, UtensilsIcon, type LucideIcon } from "lucide-react";
+import { CoverImage } from "@/components/product/city-cover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Picker } from "@/components/ui/picker";
 import { formatDay } from "@/lib/plan/dates";
+import type { SceneName } from "@/lib/scenes/scenes";
 import { cn } from "@/lib/utils";
 import {
   getPreferenceSourceLabel,
@@ -28,20 +29,21 @@ interface PreferenceGroupCardProps {
   onRemove: (groupId: string) => boolean | Promise<boolean>;
 }
 
-const ICONS: Record<string, LucideIcon> = {
-  flight: PlaneIcon,
-  stay: BedDoubleIcon,
-  rhythm: SunriseIcon,
-  experiences: UtensilsIcon,
-  constraints: AccessibilityIcon,
-  optimization: CoinsIcon,
+/** Each part of a trip is found again by its picture: a high view, a room, a morning, a table, an easy path, a far city. */
+const PICTURES: Record<string, SceneName> = {
+  flight: "manhattan",
+  stay: "tearoom",
+  rhythm: "sunrise",
+  experiences: "dinner",
+  constraints: "supertrees",
+  optimization: "marina",
 };
 
 const statusClasses: Record<ProfilePreferenceGroup["updateStatus"], string> = {
-  saved: "bg-success/15 text-success-text",
-  pending: "bg-warning/20 text-warning-text",
+  saved: "bg-surface text-success-text",
+  pending: "bg-surface text-warning-text",
   "needs-review": "bg-accent-2 text-text",
-  "not-set": "bg-bg text-text-muted",
+  "not-set": "bg-surface text-text",
 };
 
 function initialDraft(group: ProfilePreferenceGroup): PreferenceDraft {
@@ -101,17 +103,12 @@ function EditableField({
         {field.label}
       </Label>
       {field.type === "select" ? (
-        <NativeSelect
+        <Picker
           {...commonProps}
           value={String(value)}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {(field.options ?? []).map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </NativeSelect>
+          onChange={onChange}
+          options={(field.options ?? []).map((option) => ({ value: option, label: option }))}
+        />
       ) : (
         <Input
           {...commonProps}
@@ -137,7 +134,7 @@ export function PreferenceGroupCard({
   onReset,
   onRemove,
 }: PreferenceGroupCardProps) {
-  const Icon = ICONS[group.id] ?? SlidersHorizontalIcon;
+  const unset = group.fields.every((field) => field.value === "Not set");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PreferenceDraft>(() => initialDraft(group));
   const [confirmation, setConfirmation] = useState<"reset" | "remove" | null>(null);
@@ -169,23 +166,25 @@ export function PreferenceGroupCard({
   };
 
   return (
-    <article aria-labelledby={`${group.id}-title`} className="flex h-full flex-col rounded-lg border border-border bg-surface p-5 sm:p-7">
-      <div className="flex items-start gap-4">
-        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-accent-1 text-primary"><Icon className="size-[22px]" /></span>
-        <div className="min-w-0 flex-1">
+    <article aria-labelledby={`${group.id}-title`} className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="cover on-deep relative isolate flex min-h-44 flex-col justify-end overflow-hidden bg-deep p-5 text-on-deep sm:px-7 sm:py-6">
+        <CoverImage view={PICTURES[group.id] ?? "lake"} sizes="(min-width: 1024px) 600px, 100vw" className="-z-20" />
+        <span aria-hidden="true" className="cover-shade-foot absolute inset-0 -z-10" />
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 id={`${group.id}-title`} className="text-h3 font-semibold leading-[1.2] tracking-[-0.02em] text-text">{group.title}</h2>
+            <h2 id={`${group.id}-title`} className="text-[26px] font-medium leading-[1.15] tracking-[-0.03em]">{group.title}</h2>
             <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-medium", statusClasses[group.updateStatus])} aria-label={`Source: ${getPreferenceSourceLabel(group.source)}`}>
               {getPreferenceSourceLabel(group.source)}
             </span>
             {group.updateStatus === "pending" || group.updateStatus === "needs-review" ? (
-              <span className="text-[14px] text-text-muted" aria-label={`Update status: ${getPreferenceStatusLabel(group.updateStatus)}`}>{getPreferenceStatusLabel(group.updateStatus)}</span>
+              <span className="text-[14px]" aria-label={`Update status: ${getPreferenceStatusLabel(group.updateStatus)}`}>{getPreferenceStatusLabel(group.updateStatus)}</span>
             ) : null}
           </div>
-          <p className="mt-1 text-[15px] leading-[1.55] text-text-muted">{group.description}</p>
+          <p className="mt-1 text-[15px] leading-[1.5]">{group.description}</p>
         </div>
       </div>
 
+      <div className="flex flex-1 flex-col px-5 pb-5 sm:px-7 sm:pb-7">
       {editing ? (
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {group.fields.map((field) => (
@@ -197,7 +196,7 @@ export function PreferenceGroupCard({
             />
           ))}
         </div>
-      ) : group.fields.every((field) => field.value === "Not set") ? (
+      ) : unset ? (
         <p className="mt-6 max-w-[56ch] text-[15px] leading-[1.6] text-text">Covers {listed(group.fields.map((field) => field.label))}.</p>
       ) : (
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4">
@@ -224,11 +223,12 @@ export function PreferenceGroupCard({
           </>
         ) : (
           <>
-            <Button type="button" variant="outline" onClick={startEditing}>Edit group</Button>
-            <Button type="button" variant="ghost" aria-label={`Reset ${group.title}`} onClick={() => setConfirmation("reset")}>Reset</Button>
-            {group.canRemove !== false ? <Button type="button" variant="ghost" aria-label={`Remove ${group.title}`} onClick={() => setConfirmation("remove")}>Remove</Button> : null}
+            <Button type="button" variant="outline" onClick={startEditing} aria-label={`${unset ? "Set" : "Edit"} ${group.title}`}>{unset ? "Set these" : "Edit"}</Button>
+            {unset ? null : <><Button type="button" variant="ghost" aria-label={`Reset ${group.title}`} onClick={() => setConfirmation("reset")}>Reset</Button>
+            {group.canRemove !== false ? <Button type="button" variant="ghost" aria-label={`Remove ${group.title}`} onClick={() => setConfirmation("remove")}>Remove</Button> : null}</>}
           </>
         )}
+      </div>
       </div>
       <PreferenceConfirmationDialog
         action={confirmation}

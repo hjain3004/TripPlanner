@@ -1,6 +1,7 @@
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { http, HttpResponse, passthrough, type JsonBodyType } from "msw";
 import type {
   ApiErrorBody,
+  AwardSeatSighting,
   CredentialsIn,
   FinalReport,
   FlightPriceObservation,
@@ -32,13 +33,38 @@ import type {
 } from "@/lib/api";
 import { accountHandlers } from "./areas/account";
 import { advisorHandlers } from "./areas/advisor";
+import { priceChoiceHandlers } from "./areas/price-choice";
 import { tripsHandlers } from "./areas/trips";
-import { workspaceHandlers } from "./areas/workspace";
+import { mswSessionReport, workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
 
 const SPEED_MULTIPLIER = 1;
 
 // Synthetic leaf values with the observed discovery semantics, never live inventory.
+/** Invented: award seats "seen earlier" for a signed-in plan. Reference only, never a price. */
+export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
+  sighting_id: "sample-award-001",
+  provider_id: "seats_aero",
+  program_id: "sample_program",
+  program_name: "Sample Airline Program",
+  origin: "DEL",
+  destination: "SIN",
+  depart_date: "2026-12-27",
+  cabin: "economy",
+  travelers: 2,
+  seats_seen: 3,
+  points_total: 66000,
+  fees_minor: 4000,
+  fees_currency: "USD",
+  stops: 1,
+  last_seen_at: "2026-11-30T22:00:00Z",
+  retrieved_at: "2026-12-01T00:00:00Z",
+  status: "cached",
+  needs_verification: true,
+  source_url: null,
+  attribution: "TripWise sample fixture data (not a real sighting)",
+};
+
 export const GONDOLA_FLIGHT_OBSERVATION_FIXTURE: FlightPriceObservation = {
   id: "synthetic-flight-observation", origin: "DEL", destination: "SIN",
   depart_date: "2027-02-10", return_date: "2027-02-13", cabin: "economy", stops: 0,
@@ -207,7 +233,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
         needs_verification: true,
         source_url: null,
         deep_link_url: null,
-        attribution: "TripPlanner sample fixture data (not real inventory)",
+        attribution: "TripWise sample fixture data (not real inventory)",
         retrieved_at: "2026-08-01T00:00:00Z",
         expires_at: null,
         completeness: "taxes_uncertain",
@@ -614,6 +640,11 @@ export function resetMswTrips(): void {
   mswRerunStarts = new Map();
 }
 
+/** The trip a planning session was saved as, which the session itself reports. */
+export function mswTripIdFor(sessionId: string): string | null {
+  return mswTrips.find((trip) => trip.sessionId === sessionId)?.summary.id ?? null;
+}
+
 function tripError(
   status: number,
   code: ApiErrorBody["code"],
@@ -652,7 +683,7 @@ function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
   return {
     revision: n,
     computed_at: "2026-10-24T12:00:00+00:00",
-    trace_id: `msw-trace-${n}`,
+    trace_id: String(report.trace_id ?? `msw-trace-${n}`),
     schema_version: "1",
     is_current_schema: true,
     cost: mswCost(report),
@@ -660,8 +691,9 @@ function mswRevision(n: number, report: Record<string, unknown>): RevisionOut {
   };
 }
 
-function mswReport(): Record<string, unknown> {
-  return createHappyReport() as unknown as Record<string, unknown>;
+/** The plan the session holds now, edits included, as the API saves it. */
+function mswReport(sessionId?: string): Record<string, unknown> {
+  return (sessionId !== undefined ? mswSessionReport(sessionId) : null) ?? createHappyReport() as unknown as Record<string, unknown>;
 }
 
 function refreshSummary(record: MswTripRecord): void {
@@ -950,6 +982,7 @@ const PLAN_OPTIONS: PlanOptionsOut = {
 
 export const handlers = [
   ...accountHandlers,
+  ...priceChoiceHandlers,
   ...tripsHandlers,
   ...workspaceHandlers,
   ...advisorHandlers,
@@ -1039,6 +1072,8 @@ export const handlers = [
 
   http.get("*/plan/:jobId", ({ params }) => {
     const { jobId } = params;
+    // The pattern also matches pictures such as /journey/plan/flight.webp. Those are real files.
+    if (String(jobId).endsWith(".webp")) return passthrough();
     const entry = jobStore[jobId as string];
     if (!entry) {
       return HttpResponse.json(
@@ -1501,7 +1536,7 @@ export const handlers = [
     }
     mswTripSeq += 1;
     const id = `msw-trip-${mswTripSeq}`;
-    const revision = mswRevision(1, mswReport());
+    const revision = mswRevision(1, mswReport(body.session_id));
     const record: MswTripRecord = {
       summary: {
         id,
@@ -1564,7 +1599,7 @@ export const handlers = [
     if (record.revisions.length >= MSW_MAX_REVISIONS) {
       return tripError(409, "REVISION_LIMIT_REACHED", "This trip has reached its maximum number of revisions.");
     }
-    const revision = mswRevision(record.revisions.length + 1, mswReport());
+    const revision = mswRevision(record.revisions.length + 1, mswReport(body.session_id));
     record.revisions.push(revision);
     refreshSummary(record);
     mswTripEvents.set(`append:${body.client_event_id}`, { fingerprint, body: revision });

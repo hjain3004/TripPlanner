@@ -32,7 +32,7 @@ def _evidence(**overrides: object) -> EvidenceMeta:
         status="estimated",
         cache_age_seconds=None,
         terms_version="sample-fixture-v1",
-        attribution="TripPlanner sample fixture data",
+        attribution="TripWise sample fixture data",
         completeness="taxes_uncertain",
         needs_verification=True,
         notes=[],

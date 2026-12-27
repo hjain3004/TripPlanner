@@ -101,7 +101,8 @@ class Card(BaseModel):
     forex_markup_bp: int  # 200 = 2.00%
     forex_markup_tax_bp: int  # tax ON the markup; IN GST 1800 = 18%
     base_earn: EarnRate
-    lounge_intl_visits_per_year: int | None = None  # report color; not optimized
+    # report color; not optimized
+    lounge_intl_visits_per_year: int | Literal["unlimited"] | None = None
     provenance: Provenance
 
 

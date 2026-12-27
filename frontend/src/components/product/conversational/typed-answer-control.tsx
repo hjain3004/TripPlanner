@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Stepper } from "@/components/ui/stepper";
 import { Textarea } from "@/components/ui/textarea";
+import { DateField } from "@/components/product/dates/date-fields";
 import { cn } from "@/lib/utils";
 import { TripEssentialsControl } from "./trip-essentials-control";
 import type {
@@ -68,7 +70,7 @@ function ChoiceCard({
       )}
     >
       <input
-        className={cn("size-[18px] shrink-0 accent-primary outline-none", option.description && "mt-0.5")}
+        className={cn("shrink-0 outline-none", option.description && "mt-0.5")}
         type={type}
         name={name}
         value={option.value}
@@ -207,18 +209,7 @@ export function TypedAnswerControl({
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={`${inputId}-adults`} className="mb-1.5 block text-[15px] font-semibold text-text">Adults</label>
-            <Input
-              id={`${inputId}-adults`}
-              type="number"
-              min={1}
-              max={20}
-              value={typeof party.adults === "number" ? party.adults : control.defaultAdults}
-              onChange={(event) => onChange(updateStructured(value, "adults", Number(event.target.value) || 1))}
-              disabled={disabled}
-            />
-          </div>
+          <Stepper id={`${inputId}-adults`} label="Adults" min={1} max={20} value={typeof party.adults === "number" ? party.adults : control.defaultAdults} onChange={(adults) => onChange(updateStructured(value, "adults", adults ?? 1))} disabled={disabled} />
           <div>
             <label htmlFor={`${inputId}-children`} className="mb-1.5 block text-[15px] font-semibold text-text">Children’s ages</label>
             <Input
@@ -269,7 +260,7 @@ export function TypedAnswerControl({
         <div className="flex items-center gap-3">
           <input
             id={inputId}
-            className="h-3 min-h-[44px] w-full accent-primary"
+            className="min-h-[44px] w-full"
             type="range"
             min={control.min}
             max={control.max}
@@ -293,19 +284,7 @@ export function TypedAnswerControl({
 
   if (control.kind === "date") {
     return (
-      <div>
-        <label htmlFor={inputId} className="sr-only">{label}</label>
-        <Input
-          id={inputId}
-          type="date"
-          value={typeof value === "string" ? value : ""}
-          min={control.min}
-          max={control.max}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-          {...descriptionProps}
-        />
-      </div>
+      <DateField id={inputId} label={label} value={typeof value === "string" ? value : ""} min={control.min} max={control.max} onChange={onChange} disabled={disabled} />
     );
   }
 

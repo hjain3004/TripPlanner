@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -147,4 +148,26 @@ def load_loyalty_overlay_kb(
         transfer_edges=list(edges_by_id.values()),
         transfer_bonuses=list(getattr(base_kb, "_transfer_bonuses", ())),
         award_chart_entries=list(getattr(base_kb, "_award_chart_entries", ())),
+    )
+
+
+def kb_with_current_transfer_rates(kb: KnowledgeBase, on_date: date) -> KnowledgeBase:
+    """Return ``kb`` without transfer rates that have ended by ``on_date``.
+
+    Matches on the rate itself, so the same old rate is dropped whichever source it came from
+    and a newly reviewed rate for the same pair is kept.
+    """
+    ended = {
+        (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to)
+        for edge in _load_catalog_cached(REFERENCE_CATALOG_PATH.resolve()).transfer_edges
+        if edge.last_day is not None and on_date > edge.last_day
+    }
+    if not ended:
+        return kb
+    return kb.with_transfer_edges(
+        [
+            edge
+            for edge in kb.transfer_edges()
+            if (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to) not in ended
+        ]
     )

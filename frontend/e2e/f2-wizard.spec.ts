@@ -16,14 +16,18 @@ test.describe("Quick form", () => {
     await nextStep(page);
     await expect(page.locator("h1")).toContainText("Review your trip");
     await expect(page.getByText("Delhi to Singapore")).toBeVisible();
+    // The planner may not assume this one, so the form asks before it goes on.
+    await page.getByRole("button", { name: "Make my plan" }).click();
+    await expect(page.getByText("Choose one so we know what to plan around.")).toBeVisible();
+    await page.getByRole("radio", { name: /^No, nothing/ }).check();
     await page.getByRole("button", { name: "Make my plan" }).click();
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
-    await expect(page).toHaveURL(/\/plan\?job=/);
+    await expect(page).toHaveURL(/\/plan\?session=/);
     // The mock forgets its plans on reload, exactly as the server does once one has expired.
     await page.reload();
     await expect(page.getByText("This plan is no longer here")).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "Start again" }).click();
-    await expect(page.locator("h1")).toContainText("Where are you going?");
+    await page.getByRole("link", { name: "Plan it again" }).click();
+    await expect(page.locator("h1")).toContainText("Plan a trip");
   });
 
   test("says what is wrong with a trip it cannot plan, and moves to the first problem", async ({ page }) => {
@@ -41,6 +45,21 @@ test.describe("Quick form", () => {
     await expect(page.getByText("We can plan for up to 20 travelers.")).toBeVisible();
     await page.fill("#destination", "Tokyo");
     await expect(page.getByText("We don’t cover Tokyo yet.")).toBeVisible();
+  });
+
+  test("a link can fill in the destination, which stays the visitor's to change", async ({ page }) => {
+    await page.goto(`${PLAN_URL}&to=SIN`);
+    await expect(page.locator("#destination")).toHaveValue("Singapore (SIN)");
+    await page.fill("#destination", "");
+    await expect(page.locator("#destination")).toHaveValue("");
+    await page.fill("#destination", "London");
+    await page.locator("#origin").focus();
+    await expect(page.locator("#destination")).toHaveValue("London (LON)");
+    for (const unusable of ["PAR", "SFO", "%3Cscript%3E"]) {
+      await page.goto(`${PLAN_URL}&to=${unusable}`);
+      await expect(page.locator("#origin")).toBeVisible();
+      await expect(page.locator("#destination")).toHaveValue("");
+    }
   });
 
   test("a city can be picked with the keyboard alone", async ({ page }) => {

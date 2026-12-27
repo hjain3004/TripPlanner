@@ -3,7 +3,7 @@
 Developer tool, run by a person (normally through `make catalogs`). The application, its tests
 and the request path never import it. It reads Overture Maps' free public bucket over HTTPS,
 anonymously, and downloads only the parquet row groups and columns that cover the bounding box
-in each manifest: about 280 MB for all six regions, instead of the whole 12 GB theme.
+in each manifest: a few hundred MB for all the regions, instead of the whole 12 GB theme.
 
     python scripts/fetch_overture.py                       # every region, pinned release
     python scripts/fetch_overture.py --region SIN PAR
@@ -44,7 +44,7 @@ BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
 BACKEND = Path(__file__).resolve().parent.parent / "backend"
 MANIFESTS = BACKEND / "gateway" / "catalog" / "fixtures"
 RAW_DIR = BACKEND / "raw_overture"
-REGIONS = ("SIN", "BOM", "DXB", "NYC", "LON", "PAR")
+REGIONS = ("SIN", "BOM", "DXB", "NYC", "LON", "PAR", "VIE", "MIL", "XCO", "XIN")
 COLUMNS = [
     "id",
     "geometry",
@@ -139,9 +139,7 @@ def _slim(row: dict[str, Any], lon: float, lat: float) -> str | None:
     if hierarchy and hierarchy[0] in VISITABLE:
         slim["taxonomy"] = hierarchy
         slim["confidence"] = round(row["confidence"] or 0.0, 3)
-        address = (row["addresses"] or [None])[0] or {}
-        slim["country"] = address.get("country")
-        slim["region"] = address.get("region")
+        slim["country"] = ((row["addresses"] or [None])[0] or {}).get("country")
         slim["operating_status"] = row["operating_status"]
         slim["sources"] = sorted(
             {(s["dataset"] or "", s["license"] or "") for s in row["sources"] or []}

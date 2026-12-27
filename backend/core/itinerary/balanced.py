@@ -90,28 +90,8 @@ class BalancedComposer:
         travel_budget = (
             constraints.max_daily_travel_min if constraints else DAILY_TRAVEL_BUDGET_MIN[spec.pace]
         )
-        remaining = _distinct(retrieval.pois)  # already ranked by interest, fame and trust
-        wants_food = any(
-            canonical_travel_category(value) is TravelCategory.DINING for value in spec.interests
-        )
-        days: list[ItineraryDay] = []
-
-        for offset in range(spec.nights):
-            visit_date = spec.start_date + timedelta(days=offset)
-            quota = min(
-                STOPS_PER_DAY[spec.pace], math.ceil(len(remaining) / (spec.nights - offset))
-            )
-            chosen: list[POI] = []
-            hints: list[str | None] = []
-            for slot in _slots(quota, wants_food):
-                pick = self._pick(slot, chosen, remaining, spec, visit_date, travel_budget)
-                if pick is None:
-                    continue
-                remaining.remove(pick)
-                chosen.append(pick)
-                hints.append(_START[slot if chosen[:-1] or slot != "sight" else "first"])
-            days.append(ItineraryDay(date=visit_date, items=_timed(chosen, hints)))
-
+        dates = [spec.start_date + timedelta(days=offset) for offset in range(spec.nights)]
+        days = self.plan_days(spec, retrieval.pois, dates, travel_budget=travel_budget)
         draft = DraftItinerary(
             hotel_area_id=_hotel_area(spec, retrieval),
             days=days,
@@ -119,6 +99,37 @@ class BalancedComposer:
             itinerary_quality="fallback",
         )
         return build_final_schedule(draft, spec, retrieval)
+
+    def plan_days(
+        self,
+        spec: TripSpec,
+        places: list[POI],
+        dates: list[date],
+        *,
+        travel_budget: int | None = None,
+        max_stops: int | None = None,
+    ) -> list[ItineraryDay]:
+        """Arrange ``places`` (best first) over ``dates``: a whole trip or some of its days."""
+        budget = DAILY_TRAVEL_BUDGET_MIN[spec.pace] if travel_budget is None else travel_budget
+        most = STOPS_PER_DAY[spec.pace] if max_stops is None else max_stops
+        remaining = _distinct(places)
+        wants_food = any(
+            canonical_travel_category(value) is TravelCategory.DINING for value in spec.interests
+        )
+        days: list[ItineraryDay] = []
+        for index, visit_date in enumerate(dates):
+            quota = min(most, math.ceil(len(remaining) / (len(dates) - index)))
+            chosen: list[POI] = []
+            hints: list[str | None] = []
+            for slot in _slots(quota, wants_food):
+                pick = self._pick(slot, chosen, remaining, spec, visit_date, budget)
+                if pick is None:
+                    continue
+                remaining.remove(pick)
+                chosen.append(pick)
+                hints.append(_START[slot if chosen[:-1] or slot != "sight" else "first"])
+            days.append(ItineraryDay(date=visit_date, items=_timed(chosen, hints)))
+        return days
 
     @staticmethod
     def _pick(

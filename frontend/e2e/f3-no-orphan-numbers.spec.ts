@@ -24,6 +24,9 @@ const LOCALE = new Intl.NumberFormat("en-IN");
 function expectedDisplayStrings(report: Record<string, unknown>): Set<string> {
   const s = new Set<string>();
   const walk = (obj: unknown, path: string): void => {
+    // The trip's dates are written out as "Mon 15 Feb 2027": their day and year come from the fixture too.
+    const date = typeof obj === "string" ? /^(\d{4})-\d{2}-(\d{2})$/.exec(obj) : null;
+    if (date) [date[1], date[2]].forEach((part) => s.add(String(Number(part))));
     if (typeof obj === "number") {
       s.add(String(obj));
       s.add(LOCALE.format(obj));

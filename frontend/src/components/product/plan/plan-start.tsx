@@ -7,14 +7,18 @@ import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Destinations } from "@/components/product/plan/destinations";
+import { TripBar } from "@/components/product/plan/trip-bar";
 import { AppFrame } from "@/components/product/app-frame";
-import { CoverImage, PageCover, coverFor } from "@/components/product/city-cover";
+import { CoverImage, PageCover } from "@/components/product/city-cover";
+import { coverFor } from "@/lib/scenes/scenes";
 import { listSessionsPlanningSessionsGet, type SessionSummaryOut } from "@/lib/api";
 import { apiClient } from "@/lib/api/client-config";
 import { unwrap } from "@/lib/api/failure";
 import { formatDay } from "@/lib/plan/dates";
 import { placeName } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { carryPicture } from "@/lib/motion/carry-picture";
+import type { WizardData } from "@/lib/wizard/types";
 
 const LINKS: Record<SessionSummaryOut["status"], { note: string; action: string; plan: boolean } | null> = {
   interviewing: { note: "Questions not finished", action: "Continue", plan: false },
@@ -54,9 +58,9 @@ function StartedTrips() {
           if (!link) return null;
           const trip = session.destination ? `${placeName(places, session.origin)} to ${placeName(places, session.destination)}` : "Trip without a destination yet";
           return (
-            <li key={session.id}>
-              <Link href={`${link.plan ? "/plan" : "/plan/conversation"}?session=${encodeURIComponent(session.id)}`} className="group flex h-full items-stretch overflow-hidden rounded-lg border border-border bg-surface transition-[border-color,box-shadow] hover:border-primary hover:shadow-2">
-                <span className="cover relative w-24 shrink-0 overflow-hidden bg-deep"><CoverImage view={coverFor(session.destination)} sizes="96px" className="cover-zoom" /></span>
+            <li key={session.id} className="rise-in">
+              <Link onClick={carryPicture} transitionTypes={["carry"]} href={`${link.plan ? "/plan" : "/plan/conversation"}?session=${encodeURIComponent(session.id)}`} className="cover group flex h-full items-stretch overflow-hidden rounded-xl border border-border bg-surface transition-[border-color,box-shadow] hover:border-primary hover:shadow-2">
+                <span className="cover relative w-32 shrink-0 overflow-hidden bg-deep"><CoverImage view={coverFor(session.destination)} sizes="256px" className="cover-zoom" /></span>
                 <span className="flex min-w-0 flex-1 flex-col px-4 py-4">
                   <span className="block text-[16px] font-semibold leading-snug text-text">{trip}</span>
                   <span className="mt-1 block text-[14px] text-text-muted">{session.start_date && session.end_date ? `${formatDay(session.start_date)} to ${formatDay(session.end_date, true)}. ` : ""}{link.note}</span>
@@ -71,19 +75,23 @@ function StartedTrips() {
   );
 }
 
-/** Where a signed-in visitor begins. Only plans made from the questions can be edited and saved. */
-export function PlanStart({ headingRef }: { headingRef: RefObject<HTMLHeadingElement | null> }) {
+/** Where a signed-in visitor begins. Both ways in lead to a plan that can be changed and saved. */
+export function PlanStart({ headingRef, wizard, onChange, onDone }: {
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  wizard: WizardData;
+  onChange: (next: WizardData) => void;
+  onDone: () => void;
+}) {
   return (
     <div data-testid="plan-start">
       <AppFrame
         className="space-y-14"
         cover={
-          <PageCover tall place="SIN" headingRef={headingRef} title="Plan a trip" intro="Answer a few questions and get a day-by-day plan, what it costs, and which of your cards to use.">
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Button asChild size="lg" variant="cover"><Link href="/plan/conversation">Start planning</Link></Button>
-              <Link href="/plan?quick=1" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-on-deep underline decoration-on-deep/50 underline-offset-4 transition-colors hover:decoration-on-deep">Use the quick form</Link>
-            </div>
-            <p className="mt-4 max-w-[56ch] text-[15px] text-on-deep-muted">About 5 minutes. Uses the cards in your wallet, saves your answers as you go, and lets you change and save the plan afterwards.</p>
+          <PageCover tall place={wizard.destination || "SIN"} headingRef={headingRef} title="Plan a trip" intro="Get a day-by-day plan, what it costs, and which of your cards to use.">
+            <div className="mt-8"><TripBar wizard={wizard} onChange={onChange} onDone={onDone} /></div>
+            <p className="mt-4 text-[16px] text-on-deep">
+              Not sure yet? <Link href="/plan/conversation" className="inline-flex min-h-11 items-center font-semibold underline decoration-on-deep/60 underline-offset-4 transition-colors hover:decoration-on-deep">Answer a few questions instead</Link>. It takes about 5 minutes and keeps your answers as you go.
+            </p>
           </PageCover>
         }
       >

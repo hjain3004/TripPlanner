@@ -9,6 +9,7 @@ from uuid import uuid4
 from agents.config import load_agent_config
 from agents.confirmed_trip import (
     ConfirmedTripInput,
+    build_award_request,
     build_inventory_requests,
     build_rental_inventory_request,
     validate_confirmed_intake,
@@ -223,7 +224,12 @@ def run_pipeline(
         flight_request, hotel_request = build_inventory_requests(confirmed_input, itinerary)
         rental_request = build_rental_inventory_request(confirmed_input, hotel_request)
         confirmed_snapshot = asyncio.run(
-            inventory_service.search(flight_request, hotel_request, rental=rental_request)
+            inventory_service.search(
+                flight_request,
+                hotel_request,
+                rental=rental_request,
+                award=build_award_request(flight_request),
+            )
         )
         confirmed_snapshot = inventory_service.revalidate(confirmed_snapshot)
         gateway_estimate = estimate_confirmed_inventory(

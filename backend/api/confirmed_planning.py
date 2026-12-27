@@ -14,6 +14,7 @@ from gateway.travel.adapters.sample import SampleAdapter
 from gateway.travel.live_orchestrator import (
     GatewayProviderFactories,
     _build_default_kiwi,
+    _build_default_seats_aero,
     _build_default_trivago,
 )
 from gateway.travel.protocol import TravelProviderAdapter
@@ -68,6 +69,9 @@ def build_travel_service(
                 adapters["trivago"] = _build_default_trivago(
                     plan_id, now, True, gateway_budget_db_path, market_country=country
                 )
+        if registry.get_entry("seats_aero").enabled:
+            award_builder = factories.seats_aero or _build_default_seats_aero
+            adapters["seats_aero"] = award_builder(plan_id, now, True, gateway_budget_db_path)
     from gateway.travel.live_orchestrator import _openbnb_env_enabled
 
     if gateway_live_enabled_from_env() and _openbnb_env_enabled() and openbnb_adapter is not None:

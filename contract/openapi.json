@@ -6828,6 +6828,171 @@
         "title": "AwardRoadmapStep",
         "description": "Ordered actionable step in an award booking roadmap."
       },
+      "AwardSeatSighting": {
+        "properties": {
+          "sighting_id": {
+            "type": "string",
+            "title": "Sighting Id"
+          },
+          "provider_id": {
+            "type": "string",
+            "title": "Provider Id"
+          },
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "depart_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Depart Date"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin"
+          },
+          "travelers": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Travelers"
+          },
+          "seats_seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Seen"
+          },
+          "points_total": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Points Total"
+          },
+          "fees_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees Minor"
+          },
+          "fees_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees Currency"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cached",
+              "stale"
+            ],
+            "title": "Status"
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "const": true,
+            "title": "Needs Verification",
+            "default": true
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sighting_id",
+          "provider_id",
+          "program_id",
+          "program_name",
+          "origin",
+          "destination",
+          "depart_date",
+          "cabin",
+          "travelers",
+          "points_total",
+          "last_seen_at",
+          "retrieved_at",
+          "status"
+        ],
+        "title": "AwardSeatSighting",
+        "description": "Award seats somebody saw earlier. Never a price in the budget, never a bookable offer."
+      },
       "AwardTarget": {
         "properties": {
           "origin": {
@@ -18298,6 +18463,13 @@
             },
             "type": "array",
             "title": "Rental Discoveries"
+          },
+          "award_sightings": {
+            "items": {
+              "$ref": "#/components/schemas/AwardSeatSighting"
+            },
+            "type": "array",
+            "title": "Award Sightings"
           },
           "diagnostics": {
             "items": {

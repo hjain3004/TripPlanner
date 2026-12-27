@@ -230,6 +230,49 @@ def test_a_typed_edit_is_what_gets_saved(tmp_path: Path, monkeypatch: pytest.Mon
     assert saved["travel_inventory"]["inventory_revision"] == original_revision + 1
 
 
+def test_an_edit_that_does_not_fit_is_refused_and_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _store, _kit, session, job = _plan(tmp_path, monkeypatch)
+
+    response = client.post(
+        f"/planning/sessions/{session['id']}/recompute",
+        headers=csrf(client),
+        json={
+            "expected_inventory_revision": job["report"]["travel_inventory"]["inventory_revision"],
+            "edit": {"op": "remove_item", "poi_id": "not-in-this-plan", "day_index": 0},
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "INVALID_EDIT"
+    assert _save(client, session["id"]).json()["revision"]["report"] == job["report"]
+
+
+def test_refreshed_wording_is_marked_fresh_and_is_what_gets_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _store, kit, session, job = _plan(tmp_path, monkeypatch)
+    edited = _remove_item(client, session["id"], job).json()
+    assert edited["freshness"]["prose"] == "stale"
+    kit.queue_run(summary="Written after the edit.")
+
+    refreshed = client.post(
+        f"/planning/sessions/{session['id']}/refresh-prose",
+        headers=csrf(client),
+        json={"expected_inventory_revision": edited["travel_inventory"]["inventory_revision"]},
+    )
+
+    assert refreshed.status_code == 200, refreshed.text
+    body = refreshed.json()
+    assert body["freshness"] == {**edited["freshness"], "prose": "fresh"}
+    assert body["summary"] == "Written after the edit."
+    assert body["itinerary"] == edited["itinerary"]
+    assert body["budget_totals"] == edited["budget_totals"]
+    assert body["weather_context"] == edited["weather_context"]
+    assert _save(client, session["id"]).json()["revision"]["report"] == body
+
+
 def test_saving_attaches_the_session_to_the_trip(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

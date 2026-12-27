@@ -53,3 +53,43 @@ regions:
     centroid_lon: 2.3522
     currency: "EUR"
     budget_supported: false
+  - iata: "VIE"
+    city_name: "Vienna"
+    country_code: "AT"
+    timezone: "Europe/Vienna"
+    catalog_id: "vie-core"
+    centroid_lat: 48.2082
+    centroid_lon: 16.3738
+    currency: "EUR"
+    budget_supported: false
+  - iata: "MIL"
+    city_name: "Milan"
+    country_code: "IT"
+    timezone: "Europe/Rome"
+    catalog_id: "mil-core"
+    centroid_lat: 45.4642
+    centroid_lon: 9.19
+    currency: "EUR"
+    budget_supported: false
+  # Not an airport code: Lake Como has none, so TripWise uses its own and the site never shows it.
+  - iata: "XCO"
+    city_name: "Lake Como"
+    country_code: "IT"
+    timezone: "Europe/Rome"
+    catalog_id: "xco-core"
+    centroid_lat: 45.987
+    centroid_lon: 9.262
+    currency: "EUR"
+    budget_supported: false
+    own_code: true
+  # Not an airport code either. The base for Lauterbrunnen, Grindelwald, Wengen and Muerren.
+  - iata: "XIN"
+    city_name: "Interlaken"
+    country_code: "CH"
+    timezone: "Europe/Zurich"
+    catalog_id: "xin-core"
+    centroid_lat: 46.6863
+    centroid_lon: 7.8632
+    currency: "CHF"
+    budget_supported: false
+    own_code: true

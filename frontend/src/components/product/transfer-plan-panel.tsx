@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { TransferAdvice } from "@/lib/api";
 import { MoneyText } from "./money-text";
+import { StepBeam } from "./points-route";
 import { TrustChip } from "./trust-chip";
 import { WhyThis } from "./why-this";
 
@@ -63,7 +64,7 @@ export function TransferPlanPanel({ advice }: TransferPlanPanelProps) {
                       <span className="flex items-center gap-3 font-medium text-text">
                         <span className="break-words">{step.from_id}</span>
                         <span className="sr-only">to</span>
-                        <span aria-hidden="true" className="h-0.5 min-w-6 flex-1 rounded-full bg-accent-3" />
+                        <StepBeam />
                         <span className="break-words">{step.to_id}</span>
                       </span>
                       <span className="mt-1 block text-text-muted tabular-nums">{step.amount_source.toLocaleString()} pts · {step.transfer_time_hours_typical}h</span>
