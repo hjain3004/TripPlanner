@@ -40,3 +40,12 @@ The owner authorized one Kiwi search, one Trivago search, one Seats.aero cached-
 - **Open-Meteo:** no new call was made because the existing audited installation could not be located in the checked task/worktree and temporary directories. No new installation was made.
 
 The unchanged `make gate` passed on clean commit `936da81e3add8438092fa49bc4ed8d846f363ae9`: 3,795 backend tests passed, one skipped, four warnings; strict mypy, Ruff, `GOLDENS_OK`, `CONTRACT_OK`, `BRIEFS_IDENTICAL`, and `TREE_CLEAN` passed. This report-only update requires the gate to be repeated on the eventual final commit. Private sanitized captures and durable markers are under `/private/tmp/tripwise-bounded-provider-acceptance/`; they are not committed. Live acceptance remains incomplete and ongoing traffic stays disabled.
+
+## Authorized replacement attempts
+
+On 2026-12-27 the owner separately authorized one replacement Trivago search and one OpenBnB initialization with at most one tool-list request. Durable one-use markers were separate from the first attempts; no automatic retries occurred.
+
+- The corrected Trivago capture returned 74 prices with coordinates at 00:44:04 UTC. Offline replay through the signed-in interview and confirmation selected ST Signature Chinatown at INR 18,528 for the four-night stay and saved/reopened the report. This is a returned stay price, with taxes and final availability still requiring verification. The Kiwi quote from the earlier attempt had expired by this replay, so the flight was a labeled sample; the two live results have **not** been demonstrated together as concurrently fresh.
+- OpenBnB initialization failed again in 0.13 seconds with an `MCPError`, before tool listing. The diagnostic recorded the leaf exception type but not its safe status or message; the cause remains unknown. No OAuth, tool listing, search, details, account change or charge occurred. A further request is not authorized by these attempts.
+
+The earlier temporary screenshot and demo paths may be removed by the operating system; private replacement artifacts are under `/private/tmp/tripwise-provider-retry/` and are not committed. These results do not establish OpenBnB live readiness or activate ongoing provider traffic.
