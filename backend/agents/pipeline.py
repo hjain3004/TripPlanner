@@ -9,7 +9,9 @@ from uuid import uuid4
 from agents.config import load_agent_config
 from agents.confirmed_trip import (
     ConfirmedTripInput,
+    build_award_request,
     build_inventory_requests,
+    build_rental_inventory_request,
     validate_confirmed_intake,
 )
 from agents.critic import run_critic
@@ -220,7 +222,15 @@ def run_pipeline(
         import asyncio
 
         flight_request, hotel_request = build_inventory_requests(confirmed_input, itinerary)
-        confirmed_snapshot = asyncio.run(inventory_service.search(flight_request, hotel_request))
+        rental_request = build_rental_inventory_request(confirmed_input, hotel_request)
+        confirmed_snapshot = asyncio.run(
+            inventory_service.search(
+                flight_request,
+                hotel_request,
+                rental=rental_request,
+                award=build_award_request(flight_request),
+            )
+        )
         confirmed_snapshot = inventory_service.revalidate(confirmed_snapshot)
         gateway_estimate = estimate_confirmed_inventory(
             spec, itinerary, kb, confirmed_snapshot, booking_date=booking_date
@@ -364,9 +374,7 @@ def run_pipeline(
         if on_inventory is not None:
             on_inventory(gateway_estimate)
     elif live_estimate is not None:
-        merged_warnings = sorted(
-            {*report.provenance_warnings, *live_estimate.provenance_flags}
-        )
+        merged_warnings = sorted({*report.provenance_warnings, *live_estimate.provenance_flags})
         report = report.model_copy(
             update={
                 "travel_inventory": live_estimate.inventory_summary,

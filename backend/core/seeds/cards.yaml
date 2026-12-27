@@ -28,7 +28,7 @@
   forex_markup_bp: 350             # Axis Atlas page, 26 November 2026
   forex_markup_tax_bp: 1800
   base_earn: { points: 2, per_amount_minor: 10000, currency: INR }
-  lounge_intl_visits_per_year: 8
+  lounge_intl_visits_per_year: 4   # Silver tier, guests included; Axis Atlas terms, 27 December 2026
   provenance:
     source_type: manual_curation
     last_verified: 2026-07-07
@@ -63,7 +63,7 @@
   forex_markup_bp: 200
   forex_markup_tax_bp: 1800
   base_earn: { points: 6, per_amount_minor: 20000, currency: INR }
-  lounge_intl_visits_per_year: 16
+  lounge_intl_visits_per_year: unlimited   # ICICI card page, 27 December 2026
   provenance:
     source_type: manual_curation
     last_verified: 2026-07-07

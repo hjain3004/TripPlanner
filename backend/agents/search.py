@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import heapq
 import math
 import re
 from pathlib import Path
@@ -119,6 +120,7 @@ def search_catalog_places(
 
     items: list[tuple[POI, POIEvidence]] = []
     seen_ids: set[str] = set()
+    prominence: dict[str, int] = {}
 
     # 1. Load active snapshot catalog if present
     if region is not None:
@@ -132,11 +134,18 @@ def search_catalog_places(
             if catalog_path and catalog_path.exists():
                 adapter = SnapshotPlaceAdapter(catalog_path)
                 candidates = adapter._load()
+                if not request.query.strip() and not request.category and provider_adapter is None:
+                    # Nothing to match, so prominence decides. Only the best can be returned, and
+                    # converting the other tens of thousands of places takes about a second.
+                    best = heapq.nlargest(request.limit, (c.prominence or 0 for c in candidates))
+                    least = best[-1] if best else 0
+                    candidates = [c for c in candidates if (c.prominence or 0) >= least]
                 for c in candidates:
                     if c.place_id not in seen_ids:
                         poi, ev = _map_candidate_to_poi_and_evidence(c, city_name, region)
                         items.append((poi, ev))
                         seen_ids.add(c.place_id)
+                        prominence[c.place_id] = c.prominence or 0
         except (FileNotFoundError, Exception):
             pass
 
@@ -225,7 +234,9 @@ def search_catalog_places(
         ]
 
     # 5. Deterministic sorting
-    def _sort_key(entry: tuple[POI, POIEvidence]) -> tuple[int, int, int, int, float, str, str]:
+    def _sort_key(
+        entry: tuple[POI, POIEvidence],
+    ) -> tuple[int, int, int, int, int, float, str, str]:
         poi, _ = entry
         name_norm = _normalized_query_text(poi.name)
         q_norm = _normalized_query_text(q)
@@ -248,6 +259,7 @@ def search_catalog_places(
             source_penalty,
             plausible_bucket,
             name_score,
+            -prominence.get(poi.id, 0),
             distance,
             name_norm,
             poi.id,
@@ -256,12 +268,14 @@ def search_catalog_places(
     items.sort(key=_sort_key)
     sliced = items[: request.limit]
 
+    from agents.retrieval import area_display_name
+
     results = [
         PlaceSearchResult(
             poi_id=poi.id,
             name=poi.name,
             category=poi.tags[0] if poi.tags else "other",
-            area=poi.area,
+            area=area_display_name(poi.area),
             lat=poi.lat,
             lon=poi.lon,
             price_minor=poi.price_minor,

@@ -15,6 +15,7 @@ indices (``reward_rules(card_id)``, ``offers(merchant)``, ``offers(valid_to)``,
 
 from __future__ import annotations
 
+import copy
 import os
 import sys
 import threading
@@ -374,6 +375,12 @@ class KnowledgeBase:
     def transfer_edges(self) -> list[TransferEdge]:
         """Every transfer route, ordered by id."""
         return list(self._transfer_edges)
+
+    def with_transfer_edges(self, edges: list[TransferEdge]) -> KnowledgeBase:
+        """A copy of this knowledge base with only ``edges`` as its transfer routes."""
+        changed = copy.copy(self)
+        changed._transfer_edges = sorted(edges, key=lambda e: e.id)
+        return changed
 
     def edges_from(self, currency_ids: list[str]) -> list[TransferEdge]:
         wanted = set(currency_ids)

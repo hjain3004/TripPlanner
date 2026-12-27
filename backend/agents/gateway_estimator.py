@@ -24,6 +24,7 @@ not yet have a product reason to become the request-time default).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
@@ -40,6 +41,7 @@ from agents.estimator import (
 )
 from agents.models import DraftItinerary, EstimatorResult
 from core.db import KnowledgeBase
+from core.itinerary.compose import haversine_km
 from core.models import (
     AwardChartEntry,
     AwardTarget,
@@ -78,6 +80,8 @@ from gateway.travel.product import (
     QuotePriceScope,
     TravelInventorySnapshot,
     TravelInventorySummary,
+    award_sightings,
+    refresh_inventory_freshness,
 )
 from gateway.travel.registry import get_default_travel_registry
 
@@ -320,11 +324,75 @@ def _safe_public_url(value: str | None) -> str | None:
     return value
 
 
+_PUBLIC_NOTES = {
+    "kiwi_response_confirms_passenger_scope": (
+        "The provider response specified the searched passenger count."
+    ),
+    "taxes_and_baggage_ancillaries_subject_to_kiwi_checkout": (
+        "Bags and other extras may cost more. Check the final price with Kiwi before you pay."
+    ),
+    "timestamps_airport_local_without_tz_offset": (
+        "Flight times are local to each airport. Time zones were not "
+        "supplied; do not use these clock times to calculate flight duration."
+    ),
+    ("virtual_interline_or_multi_carrier_check_baggage_and_self_transfer"): (
+        "This itinerary may use separate tickets. Check self-transfer, "
+        "baggage collection and missed-connection protection before booking."
+    ),
+    "taxes_and_resort_fees_scope_unconfirmed_check_advertiser": (
+        "Taxes and resort fees may cost extra. Check with the booking site before you pay."
+    ),
+    "arrival_adjusted_from_duration_due_to_local_clock_offset": (
+        "An arrival time was adjusted using the provider's duration because "
+        "time zones were missing. Confirm the local arrival time with the "
+        "airline."
+    ),
+    "connection_adjusted_for_missing_timezone_offset": (
+        "A connection time was adjusted because time zones were missing. "
+        "Confirm connection times with the airline."
+    ),
+    "suspected_prompt_injection_redacted": (
+        "Suspicious instructions in provider text were removed. Check the "
+        "remaining details with the provider."
+    ),
+}
+
+
+def public_inventory_note(note: str) -> str:
+    if note in _PUBLIC_NOTES:
+        return _PUBLIC_NOTES[note]
+    if note.startswith("gateway:"):
+        parts = note.split(":")
+        if len(parts) >= 4:
+            domain, provider, result = parts[1:4]
+            if result.startswith("ok"):
+                return (
+                    f"{domain.capitalize()} search from {provider}: "
+                    f"{result.replace('ok', 'returned', 1)}."
+                )
+            reason = ": ".join(parts[4:]).replace("_", " ") or result.replace("_", " ")
+            return (
+                f"{domain.capitalize()} search from {provider} was unavailable ({reason}). "
+                "Sample prices are used only if no usable live result remains."
+            )
+    if note.startswith("amenities:"):
+        return "Amenities reported by the provider: " + note.split(":", 1)[1]
+    if note.startswith("location:"):
+        return "Location reported by the provider: " + note.split(":", 1)[1]
+    if note.startswith("source_currency_differs_from_request:"):
+        return (
+            "The provider returned a different currency: "
+            + note.split(":", 1)[1]
+            + ". The source currency is retained."
+        )
+    return note.replace("_", " ")
+
+
 def _summary_quote(
     domain: str, quote: FlightQuote | HotelQuote, *, selected: bool, scope: object
 ) -> InventoryQuoteSummary:
     evidence = quote.evidence
-    limitations = list(evidence.notes)
+    limitations = [public_inventory_note(note) for note in evidence.notes]
     source_url = _safe_public_url(evidence.source_url)
     deep_link_url = _safe_public_url(evidence.deep_link_url)
     if evidence.source_url is not None and source_url is None:
@@ -345,6 +413,22 @@ def _summary_quote(
             "Sample hotel packaging is a nightly fixture estimate; verify room "
             "availability and taxes before booking."
         )
+    if isinstance(quote, HotelQuote):
+        if quote.rate_plan:
+            limitations.append("Booking offer: " + quote.rate_plan + ".")
+        limitations.append(
+            "Cancellation: "
+            + (quote.cancellation_summary or "terms not supplied; check before booking")
+            + "."
+        )
+    elif quote.baggage_summary:
+        limitations.append(
+            "Baggage reported by the provider: "
+            + quote.baggage_summary.replace("personal=", "personal items: ")
+            .replace("cabin=", "cabin bags: ")
+            .replace("checked=", "checked bags: ")
+            + "."
+        )
     return InventoryQuoteSummary(
         domain=domain,
         quote_id=quote.id,
@@ -352,6 +436,7 @@ def _summary_quote(
         provider_quote_id=evidence.provider_quote_id,
         property_name=quote.name if isinstance(quote, HotelQuote) else None,
         room_name=quote.room_name if isinstance(quote, HotelQuote) else None,
+        flight_segments=quote.segments if isinstance(quote, FlightQuote) else [],
         source_url=source_url,
         deep_link_url=deep_link_url,
         attribution=evidence.attribution,
@@ -387,18 +472,42 @@ def estimate_confirmed_inventory(
     diagnostics = list(snapshot.diagnostics)
     current_flights = [quote for quote in snapshot.flights if quote.evidence.status != "stale"]
     current_hotels = [quote for quote in snapshot.hotels if quote.evidence.status != "stale"]
+    eligible_flights = [
+        quote
+        for quote in current_flights
+        if quote.id in snapshot.flight_scopes and snapshot.flight_scopes[quote.id].cost_eligible
+    ]
     eligible_hotels = [
         quote
         for quote in current_hotels
         if quote.id in snapshot.hotel_scopes and snapshot.hotel_scopes[quote.id].cost_eligible
     ]
-    flight = min(current_flights, key=lambda q: (q.total_minor, q.id), default=None)
-    hotel = min(
-        eligible_hotels or current_hotels, key=lambda q: (q.total_minor, q.id), default=None
+    live_flights = [q for q in eligible_flights if q.evidence.provider_id == "kiwi"]
+    live_hotels = [q for q in eligible_hotels if q.evidence.provider_id == "trivago"]
+    home_ccy = home_currency(spec)
+    flight, flight_diags = _select_live_flight_candidate(live_flights, spec, kb, home_ccy)
+    hotel, hotel_diags = (
+        _select_live_hotel_candidate(live_hotels, spec, kb, home_ccy, itinerary=itinerary)
+        if live_hotels
+        else (None, [])
     )
+    diagnostics.extend(flight_diags)
+    diagnostics.extend(hotel_diags)
+    if flight is None:
+        flight = min(
+            (q for q in eligible_flights if q.evidence.provider_id.startswith("sample_")),
+            key=lambda q: (q.total_minor, q.id),
+            default=None,
+        )
+    if hotel is None:
+        hotel = min(
+            (q for q in eligible_hotels if q.evidence.provider_id.startswith("sample_")),
+            key=lambda q: (q.total_minor, q.id),
+            default=None,
+        )
     flight_scope = snapshot.flight_scopes.get(flight.id) if flight else None
     hotel_scope = snapshot.hotel_scopes.get(hotel.id) if hotel else None
-    if flight is not None and flight_scope is not None and not flight_scope.cost_eligible:
+    if flight is None and current_flights:
         diagnostics.append(
             GatewayDiagnostic(
                 code="missing_price_scope",
@@ -408,8 +517,7 @@ def estimate_confirmed_inventory(
                 ),
             )
         )
-        flight = None
-    if hotel is not None and hotel_scope is not None and not hotel_scope.cost_eligible:
+    if hotel is None and current_hotels:
         diagnostics.append(
             GatewayDiagnostic(
                 code="missing_price_scope",
@@ -419,7 +527,6 @@ def estimate_confirmed_inventory(
                 ),
             )
         )
-        hotel = None
 
     only_sample = (
         flight is not None
@@ -583,7 +690,7 @@ def estimate_confirmed_inventory(
         *[
             _summary_quote("flight", q, selected=False, scope=snapshot.flight_scopes[q.id])
             for q in snapshot.flights
-            if flight is not None and q.id != flight.id and q.id in snapshot.flight_scopes
+            if (flight is None or q.id != flight.id) and q.id in snapshot.flight_scopes
         ],
         *[
             _summary_quote("hotel", q, selected=False, scope=snapshot.hotel_scopes[q.id])
@@ -599,10 +706,16 @@ def estimate_confirmed_inventory(
             hotel=selected_hotel_summary,
             alternatives=alternatives,
             flight_observations=snapshot.flight_observations,
+            rental_discoveries=snapshot.rental_discoveries,
+            # Display only: cached award seats never reach the costed trip or the transfer advice.
+            award_sightings=award_sightings(
+                snapshot.awards, {program.id: program.name for program in kb.programs()}
+            ),
             diagnostics=diagnostics,
             limitations=[
                 "Award guidance remains seed-backed reference only; verify "
-                "availability before transfer."
+                "availability before transfer.",
+                *[item.message for item in diagnostics if item.code.startswith("award_")],
             ],
         ),
     )
@@ -660,6 +773,19 @@ def _select_live_flight_candidate(
     diags: list[GatewayDiagnostic] = []
     eligible: list[tuple[tuple[int, int, int, str], FlightQuote]] = []
     for quote in quotes:
+        if quote.evidence.provider_id == "kiwi" and spec.travelers > 1:
+            diags.append(
+                GatewayDiagnostic(
+                    code="group_price_unverified",
+                    domain="flight",
+                    provider_id="kiwi",
+                    message=(
+                        "Kiwi's price scope has only been checked for one adult. "
+                        "For this group the flight budget uses a sample price instead."
+                    ),
+                )
+            )
+            continue
         if quote.evidence.status == "stale":
             continue
         if not _can_convert_currency(quote.currency, home_ccy, kb):
@@ -691,15 +817,61 @@ def _select_live_flight_candidate(
     return eligible[0][1], diags
 
 
+def _hotel_area_matches(
+    quote: HotelQuote, itinerary: DraftItinerary, kb: KnowledgeBase, city: str
+) -> bool:
+    requested = itinerary.hotel_area_id.removeprefix("area:")
+    if quote.area_id is not None:
+        return quote.area_id.removeprefix("area:") == requested
+    if quote.lat is None or quote.lon is None:
+        return False
+    # Catalog plans already name a geographic cell; use that exact cell, not a city-wide match.
+    parts = requested.split(":")
+    if len(parts) == 4 and parts[0] == "geo-cell":
+        try:
+            lat, lon = float(parts[2]), float(parts[3])
+        except ValueError:
+            return False
+        return lat <= quote.lat < lat + 0.1 and lon <= quote.lon < lon + 0.1
+    anchors = [
+        (p.lat, p.lon)
+        for p in kb.pois(city)
+        if p.area.removeprefix("area:") == requested and p.lat is not None and p.lon is not None
+    ]
+    if not anchors:
+        return False
+    lat = sum(p[0] for p in anchors) / len(anchors)
+    lon = sum(p[1] for p in anchors) / len(anchors)
+    return haversine_km(quote.lat, quote.lon, lat, lon) <= 3.0
+
+
 def _select_live_hotel_candidate(
     quotes: list[HotelQuote],
     spec: TripSpec,
     kb: KnowledgeBase,
     home_ccy: str,
+    *,
+    itinerary: DraftItinerary,
 ) -> tuple[HotelQuote | None, list[GatewayDiagnostic]]:
     diags: list[GatewayDiagnostic] = []
+    if spec.travelers > 1:
+        return None, [
+            GatewayDiagnostic(
+                code="room_capacity_unverified",
+                domain="hotel",
+                message=(
+                    "The live stay search covers one room. Its capacity for this group is"
+                    " not established; the budget uses a sample stay instead."
+                ),
+            )
+        ]
     eligible: list[tuple[tuple[int, int, int, str], HotelQuote]] = []
     for quote in quotes:
+        minimum_stars = {"budget": 1, "balanced": 3, "luxury": 5}[spec.style]
+        if quote.star_rating is None or quote.star_rating < minimum_stars:
+            continue
+        if not _hotel_area_matches(quote, itinerary, kb, destination_city(spec)):
+            continue
         if quote.evidence.status == "stale":
             continue
         if quote.evidence.completeness == "partial":
@@ -733,6 +905,16 @@ def _select_live_hotel_candidate(
         )
         eligible.append((rank, quote))
     if not eligible:
+        diags.append(
+            GatewayDiagnostic(
+                code="no_matching_stay",
+                domain="hotel",
+                message=(
+                    "No live stay has confirmed stars and location matching your comfort "
+                    "level and planned area; the budget uses a sample stay instead."
+                ),
+            )
+        )
         return None, diags
     eligible.sort(key=lambda item: item[0])
     return eligible[0][1], diags
@@ -753,10 +935,11 @@ def estimate_costed_trip_with_live_gateway(
     plan_id: str,
     provider_factories: GatewayProviderFactories | None = None,
     budget_db_path: Path | str | None = None,
+    now: Callable[[], datetime] | None = None,
 ) -> LiveGatewayEstimate:
     """Resolve cash/award travel evidence via enabled MCPs with SampleAdapter fallback."""
     home_ccy = home_currency(spec)
-    now = datetime.combine(booking_date, datetime.min.time(), tzinfo=UTC)
+    clock = now or (lambda: datetime.now(UTC))
     city = destination_city(spec)
     cabin = preferred_cabin(spec.style)
 
@@ -795,7 +978,7 @@ def estimate_costed_trip_with_live_gateway(
         country=spec.home_country,
         booking_date=booking_date,
         plan_id=plan_id,
-        now=lambda: now,
+        now=clock,
         factories=provider_factories,
         budget_db_path=budget_db_path,
     )
@@ -804,7 +987,7 @@ def estimate_costed_trip_with_live_gateway(
     status_notes = [entry.as_assumption_string() for entry in bundle.statuses]
     provenance_flags: list[str] = []
 
-    sample_adapter = SampleAdapter(kb, now=lambda: now)
+    sample_adapter = SampleAdapter(kb, now=clock)
     sample_flights = run_coro_sync(sample_adapter.search_flights(flight_request))
     sample_flight_cabin_fallback = False
     if not sample_flights and cabin != "economy":
@@ -815,9 +998,7 @@ def estimate_costed_trip_with_live_gateway(
             sample_flight_cabin_fallback = True
     sample_hotels = run_coro_sync(sample_adapter.search_hotels(hotel_request))
 
-    flight_winner, flight_diags = _select_live_flight_candidate(
-        bundle.flights, spec, kb, home_ccy
-    )
+    flight_winner, flight_diags = _select_live_flight_candidate(bundle.flights, spec, kb, home_ccy)
     diagnostics.extend(flight_diags)
     flight_assumptions: list[str] = []
     if flight_winner is None:
@@ -834,12 +1015,16 @@ def estimate_costed_trip_with_live_gateway(
             )
     else:
         flight_assumptions.append(
-            f"Selected live {flight_winner.evidence.provider_id} cash flight "
-            f"({flight_winner.evidence.completeness})."
+            f"Using a saved flight price from {flight_winner.evidence.provider_id}. "
+            "Check taxes, bags and availability before booking."
         )
-        flight_assumptions.extend(flight_winner.evidence.notes)
+        flight_assumptions.extend(
+            public_inventory_note(note) for note in flight_winner.evidence.notes
+        )
 
-    hotel_winner, hotel_diags = _select_live_hotel_candidate(bundle.hotels, spec, kb, home_ccy)
+    hotel_winner, hotel_diags = _select_live_hotel_candidate(
+        bundle.hotels, spec, kb, home_ccy, itinerary=itinerary
+    )
     diagnostics.extend(hotel_diags)
     hotel_assumptions: list[str] = []
     if hotel_winner is None:
@@ -848,10 +1033,17 @@ def estimate_costed_trip_with_live_gateway(
         hotel_winner, hotel_assumptions = _select_hotel_winner(sample_hotels, itinerary, kb, city)
     else:
         hotel_assumptions.append(
-            f"Selected live {hotel_winner.evidence.provider_id} hotel "
-            f"({hotel_winner.evidence.completeness})."
+            f"Using a saved hotel price from {hotel_winner.evidence.provider_id}. "
+            "Check taxes, fees and availability before booking."
         )
-        hotel_assumptions.extend(hotel_winner.evidence.notes)
+        hotel_assumptions.append(
+            f"Picked {hotel_winner.name}: {hotel_winner.star_rating} stars, matching the planned "
+            "area (provider area, map cell, or within 3 km of the area's known stops); "
+            "lowest price among matching stays with equivalent evidence."
+        )
+        hotel_assumptions.extend(
+            public_inventory_note(note) for note in hotel_winner.evidence.notes
+        )
 
     lines: list[SpendLineItem] = []
     flight_line: SpendLineItem | None = None
@@ -891,7 +1083,8 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(flight_line)
         if flight_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"flight:{flight_winner.evidence.provider_id}:{flight_winner.id}:needs_verification"
+                f"The flight price from {flight_winner.evidence.provider_id} "
+                "needs checking before booking."
             )
 
     hotel_line: SpendLineItem | None = None
@@ -929,12 +1122,15 @@ def estimate_costed_trip_with_live_gateway(
         lines.append(hotel_line)
         if hotel_winner.evidence.needs_verification:
             provenance_flags.append(
-                f"hotel:{hotel_winner.evidence.provider_id}:{hotel_winner.id}:needs_verification"
+                f"The hotel price from {hotel_winner.evidence.provider_id} "
+                "needs checking before booking."
             )
 
     for award in bundle.awards:
         if award.evidence.needs_verification:
-            provenance_flags.append(f"award:{award.evidence.provider_id}:{award.id}:needs_verification")
+            provenance_flags.append(
+                f"award:{award.evidence.provider_id}:{award.id}:needs_verification"
+            )
 
     poi_line_items, poi_assumptions = poi_lines(spec, itinerary, kb)
     per_diem_line_items, per_diem_assumptions = per_diem_lines(spec, kb)
@@ -1010,7 +1206,11 @@ def estimate_costed_trip_with_live_gateway(
             q,
             selected=False,
             scope=QuotePriceScope(
-                basis="party_total", scope_verified=True, travelers=spec.travelers
+                basis="party_total"
+                if spec.travelers == 1 or q.evidence.provider_id != "kiwi"
+                else "unknown",
+                scope_verified=spec.travelers == 1 or q.evidence.provider_id != "kiwi",
+                travelers=spec.travelers,
             ),
         )
         for q in bundle.flights
@@ -1025,7 +1225,7 @@ def estimate_costed_trip_with_live_gateway(
                 QuotePriceScope(
                     basis="unknown", scope_verified=False, travelers=spec.travelers, rooms=1
                 )
-                if q.evidence.completeness == "partial"
+                if q.evidence.completeness == "partial" or spec.travelers > 1
                 else QuotePriceScope(
                     basis="party_total", scope_verified=True, travelers=spec.travelers, rooms=1
                 )
@@ -1041,15 +1241,20 @@ def estimate_costed_trip_with_live_gateway(
         alternatives=[*alt_flights[:10], *alt_hotels[:10]],
         diagnostics=diagnostics,
         limitations=[
-            "External quotes carry verify_required state; verify live totals, baggage, and award "
-            "space with the issuer/merchant before booking or transferring points."
+            (
+                "Check final prices, taxes, baggage and availability with the "
+                "provider before booking. No booking has been made."
+            ),
+            *[public_inventory_note(note) for note in status_notes],
+            *[diag.message for diag in diagnostics],
+            *[note for note in hotel_assumptions if note.startswith("Picked ")],
         ],
         reference_only_awards=len(bundle.awards) == 0,
     )
 
     return LiveGatewayEstimate(
         estimate=estimate,
-        inventory_summary=summary,
+        inventory_summary=refresh_inventory_freshness(summary, now=clock()),
         award_quotes=bundle.awards,
         provenance_flags=sorted(set(provenance_flags)),
         flight_line=flight_line,
@@ -1079,9 +1284,7 @@ def reprice_live_estimate_for_itinerary(
     per_diem_line_items, per_diem_assumptions = per_diem_lines(spec, kb)
     lines.extend([*poi_line_items, *per_diem_line_items])
 
-    status_notes = [
-        a for a in previous.estimate.assumptions if a.startswith("gateway:")
-    ]
+    status_notes = [a for a in previous.estimate.assumptions if a.startswith("gateway:")]
     estimate = EstimatorResult(
         costed_trip=CostedTrip(
             id=previous.estimate.costed_trip.id,

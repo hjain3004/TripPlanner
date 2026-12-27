@@ -224,6 +224,7 @@ class TripIntakeRequest(BaseModel):
 
 
 class RecomputeRequest(BaseModel):
+    job_id: str | None = Field(default=None, min_length=1, max_length=128)
     trip_spec: TripSpec
     itinerary: DraftItinerary
     edit: ItineraryEdit
@@ -231,6 +232,7 @@ class RecomputeRequest(BaseModel):
 
 
 class RefreshProseRequest(BaseModel):
+    job_id: str | None = Field(default=None, min_length=1, max_length=128)
     trip_spec: TripSpec
     itinerary: DraftItinerary
     kernel_result: KernelResult

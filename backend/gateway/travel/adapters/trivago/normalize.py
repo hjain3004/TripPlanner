@@ -59,7 +59,7 @@ def _extract_trivago_hotels(raw: RawMcpToolResponse) -> list[dict[str, Any]]:
         raise TravelGatewayError("invalid_response", "Trivago returned no parsable JSON payload")
 
     # Discard untrusted ``system_message`` formatting prompt; read only structured ``output``.
-    output = outer.get("output")
+    output = outer.get("accommodations") if "accommodations" in outer else outer.get("output")
     if output is None:
         return []
     if isinstance(output, str):
@@ -182,6 +182,8 @@ def normalize_trivago_hotels(
         if request.property_kinds and prop_kind not in request.property_kinds:
             continue
 
+        stars = hotel.get("hotel_rating")
+        star_rating = stars if type(stars) is int and 1 <= stars <= 5 else None
         review_scaled, review_scale_source = _parse_review_score(hotel.get("review_rating"))
         review_count = _parse_review_count(hotel.get("review_count"))
         lat = _parse_lat_lon(hotel.get("latitude"))
@@ -275,6 +277,7 @@ def normalize_trivago_hotels(
                     property_kind=prop_kind,
                     city=city_clean,
                     area_id=None,
+                    star_rating=star_rating,
                     lat=lat,
                     lon=lon,
                     check_in=check_in,

@@ -382,11 +382,12 @@ def test_recorded_live_end_to_end_pipeline_flow_with_real_captures(
     assert resp.report is not None
     report = resp.report
 
-    # Real Kiwi (INR 93,741 = 9_374_100 paise) and Trivago cheapest INR deal flowed into CostedTrip.
+    # Real Kiwi and the cheapest five-star stay matching the planned area reach costing.
     by_cat = {line.category.value: line for line in report.costed_trip.lines}
     assert by_cat["flights"].amount_minor == 9_374_100
     assert by_cat["flights"].id.startswith("flight:kiwi:")
-    assert by_cat["hotels"].amount_minor == 1_993_400
+    assert by_cat["hotels"].amount_minor == 5_523_100
+    assert "Grand Park City Hall" in by_cat["hotels"].label
     assert by_cat["hotels"].id.startswith("hotel:trivago:")
 
     assert any("gateway:flight:kiwi:ok (15 quotes)" in a for a in report.assumptions)
@@ -578,6 +579,8 @@ def test_kill_switch_and_complete_hotel_beats_incomplete_on_missing_taxes(
                     name="Cheaper Taxes Uncertain",
                     property_kind="hotel",
                     city="Singapore",
+                    area_id="marina_bay",
+                    star_rating=4,
                     check_in=request.check_in,
                     check_out=request.check_out,
                     travelers=TravelerMix(adults=1),
@@ -601,6 +604,8 @@ def test_kill_switch_and_complete_hotel_beats_incomplete_on_missing_taxes(
                     name="Complete Taxed Hotel",
                     property_kind="hotel",
                     city="Singapore",
+                    area_id="marina_bay",
+                    star_rating=4,
                     check_in=request.check_in,
                     check_out=request.check_out,
                     travelers=TravelerMix(adults=1),

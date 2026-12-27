@@ -52,6 +52,7 @@ from core.loyalty import (
     evaluate_hotel_stay_cap_split,
     evaluate_luxury_hotel_stay,
     hotel_award_stay_rule_for_program,
+    kb_with_current_transfer_rates,
     load_card_bank_overlay,
     load_loyalty_overlay_kb,
     resolve_program_id,
@@ -1348,7 +1349,7 @@ def execute_concierge_intent(
     if not kb_ctx.card_bank_active:
         warnings.add("card_bank:inactive_using_reference_catalog")
 
-    kb = kb_ctx.kb
+    kb = kb_with_current_transfer_rates(kb_ctx.kb, ref_today)
     balances = {
         (resolve_program_id(k) or k.strip().lower()): v
         for k, v in (points_balances or {}).items()

@@ -1,0 +1,171 @@
+catalog_id: xin-core
+catalog_release: 2026-11-18.0
+max_places: 80000
+bbox:
+  min_lon: 7.66
+  min_lat: 46.52
+  max_lon: 8.12
+  max_lat: 46.78
+centroid_lat: 46.6863
+centroid_lon: 7.8632
+city_words: [interlaken, switzerland, schweiz, suisse, swiss]
+# Checked against each sight's known position; the order is ours, not a ranking from the data.
+landmarks:
+- id: d82a6066-ae04-43be-9c0e-7f007816be31
+  name: "Lauterbrunnen Valley"
+- id: d78f266c-9640-43dd-a1a1-00f6652e4004
+  name: "Passo Jungfraujoch"
+- id: 0304fa27-a0a7-4e4a-82f6-614b3c9a6e05
+  name: "Höhematte Park"
+- id: 115c2656-f305-4f2e-8f52-18b0c44d5ffe
+  name: "007 Walk of Fame at Schilthorn"
+- id: 69b2d4f1-c266-4c99-858b-c841ac7a0df8
+  name: "St. Beatus-Höhlen, Swiss Caves"
+- id: fb80ee49-5bcf-4553-a6f9-09ee1719e88e
+  name: "Trümmelbach Falls"
+- id: c0e0527a-3841-409c-a6bf-6f958fd6632e
+  name: "Luftseilbahn Wengen-Männlichen"
+- id: ccae7fea-1d4d-4b88-b96a-1b9686d94083
+  name: "Oberhofen Castle"
+- id: d9c670d9-4f40-42fd-b7d3-af495a868a49
+  name: "Sphinx-Observatorium"
+- id: 55eb4663-c6ed-4bcc-aae3-69fd42b2a3cf
+  name: "Tourism Museum"
+- id: b51ffe5c-8ae7-468c-b68a-8dcb3e185837
+  name: "Freilichtmuseum Ballenberg"
+- id: 9c73d183-7c7c-48a3-b174-523e9d5d848c
+  name: "Alpengarten Schynige Platte"
+- id: d90dc949-c16c-41bd-82da-1c1ce0f8f72b
+  name: "Heimwehfluh"
+- id: 8b46d839-c38b-454a-ba67-31ea5325287e
+  name: "Giessbachfälle"
+- id: 5a7d12da-4aa1-4388-962c-800cce482328
+  name: "Wildpark Brienz"
+- id: e7a9b193-1a77-4c4d-965c-1b24b642d084
+  name: "Panorama-Restaurant Harder Kulm"
+- id: 8d19ad7e-829b-448b-a3cf-ff7ce251a22d
+  name: "360 Restaurant Piz Gloria"
+- id: e288506c-5ef3-40e9-b531-1d0aa032717a
+  name: "Bergrestaurant Kleine Scheidegg"
+- id: 5613976b-3294-42df-8c7a-68f8654d626e
+  name: "Berggasthaus First"
+- id: 50d4aa5f-0ea9-43b6-97b8-147bfdd47782
+  name: "Restaurant Eiger Wengen"
+- id: 6f7848cd-7511-4d73-815b-89698ffcdc74
+  name: "Restaurant Grindelwaldblick Kleine Scheidegg"
+- id: bb8d9b99-77a0-4bff-943d-0c3fdc522f88
+  name: "Restaurant Gletscherschlucht"
+- id: 977f3466-6cac-4406-ae2a-c4a0ac118b23
+  name: "Seegarten Iseltwald"
+- id: 2de919e3-afd1-4815-90cc-b12c7c73c8fe
+  name: "Restaurant Krone Spiez"
+may_lack: [food_court]
+towns:
+- {name: Interlaken, lat: 46.685, lon: 7.86, radius_km: 2.6}
+- {name: Lauterbrunnen, lat: 46.593, lon: 7.908, radius_km: 3.2}
+- {name: Mürren, lat: 46.559, lon: 7.892, radius_km: 1.6}
+- {name: Schilthorn, lat: 46.5574, lon: 7.8351, radius_km: 1.5}
+- {name: Wengen, lat: 46.607, lon: 7.922, radius_km: 1.4}
+- {name: Männlichen, lat: 46.613, lon: 7.941, radius_km: 0.8}
+- {name: Kleine Scheidegg, lat: 46.585, lon: 7.961, radius_km: 1.5}
+- {name: Jungfraujoch, lat: 46.5475, lon: 7.983, radius_km: 2.0}
+- {name: Grindelwald, lat: 46.624, lon: 8.041, radius_km: 3.0}
+- {name: Grindelwald First, lat: 46.6595, lon: 8.0535, radius_km: 1.0}
+- {name: Brienz, lat: 46.754, lon: 8.038, radius_km: 2.5}
+- {name: Hofstetten, lat: 46.75, lon: 8.085, radius_km: 1.5}
+- {name: Iseltwald, lat: 46.711, lon: 7.964, radius_km: 1.5}
+- {name: Spiez, lat: 46.687, lon: 7.682, radius_km: 2.5}
+- {name: Oberhofen, lat: 46.73, lon: 7.669, radius_km: 2.0}
+- {name: Beatushöhlen, lat: 46.6845, lon: 7.781, radius_km: 1.0}
+- {name: Niederhorn, lat: 46.711, lon: 7.775, radius_km: 1.0}
+- {name: Blausee, lat: 46.5327, lon: 7.6648, radius_km: 2.5}
+# Left out by hand after reading trial plans. Still searchable.
+not_suggested:
+- id: 5b1aaf79-6092-4edf-8f97-2493acf5ad36
+  reason: "JungfrauPark Interlaken: main shows closed and the site sold"
+  source_url: https://www.srf.ch/news/schweiz/innovation-statt-nostalgie-der-mystery-park-ist-verkauft-das-passiert-jetzt-damit
+- id: dcbe4630-9e85-48b2-ab5e-d760e4206ed6
+  reason: "JungfrauPark Interlaken: main shows closed and the site sold"
+  source_url: https://www.srf.ch/news/schweiz/innovation-statt-nostalgie-der-mystery-park-ist-verkauft-das-passiert-jetzt-damit
+- id: 0b7216cd-e845-499c-8e00-1d27baef522d
+  reason: "Spielplatz Faulensee: not a place to visit"
+- id: d8bfa784-fac7-4858-acdf-625f5e20ebc2
+  reason: "Indoor Rope Park: not a place to visit"
+- id: 26af3bcf-abd1-4316-9d5d-3d3b1ca8493d
+  reason: "Trummelbach Waterfalls: pinned in the wrong spot"
+- id: fd776c18-cf7c-4997-adbd-85a84394d6fa
+  reason: "Trummelbach Waterfalls: pinned in the wrong spot"
+- id: e90f31f7-8c6d-4f24-83eb-8c4d9118bcbb
+  reason: "Parkhaus Zentrum Interlaken Pzi: not a place to visit"
+- id: bf3632f4-870f-47bd-bdbc-a22fb5c04a64
+  reason: "Parking Spiez Park: not a place to visit"
+- id: 12f2c7d1-1e1e-47b8-b251-766723206a5b
+  reason: "Ibex Gallery: not a place to visit"
+- id: 1bfa3a16-a690-4044-a873-7f438afe3ba1
+  reason: "Glacier Museum Lucerne: pinned in the wrong spot"
+- id: a84058a4-4ae6-4b8a-b6f0-2871941686f0
+  reason: "Alpin Center: not a place to visit"
+- id: f61ce742-86a2-4c80-a1c0-4d390da43374
+  reason: "Alpin Center: not a place to visit"
+- id: 619be288-6ade-4437-9510-3fe73d79d426
+  reason: "Jungfraujoch: pinned in the wrong spot"
+- id: a0cf5bcb-b262-4994-b033-46b72b92dd41
+  reason: "Jungfraujoch: pinned in the wrong spot"
+- id: dc87dfe6-ffd5-4ea1-bd6c-478235dd6c8e
+  reason: "Jungfraujoch: pinned in the wrong spot"
+- id: a0d5b09f-ac1c-4d82-ba17-5b47343ca34e
+  reason: "Brienzer Rothorn: pinned in the wrong spot"
+- id: b88f118b-baa2-4e52-a78a-4564857a5a73
+  reason: "Sphinx Observatory: pinned in the wrong spot"
+- id: aa75458e-a1a6-4fcd-a72e-482f9ddcd75b
+  reason: "Kirchgemeindehaus Ringgenberg: not a place to visit"
+- id: a5ca6e49-ac84-4ca5-811a-f786396c2931
+  reason: "Mystery Park Interlaken: second entry for a place already listed"
+- id: 57d1e554-dad0-4543-9277-d116e4333e79
+  reason: "Twin Paragliding Interlaken: not a place to visit"
+- id: 9969669d-e6cb-4406-8149-087c618fa716
+  reason: "Twin Paragliding Interlaken: not a place to visit"
+- id: b0aba83e-069e-4065-9667-13f01841e06e
+  reason: "Ammann-Hofer-Platz: not a place to visit"
+- id: 1a95bbb6-0a7e-49e5-a3e6-92bc5b93ee05
+  reason: "Berner Oberland: not a place to visit"
+- id: c7471b08-6e9e-4d07-88cb-5aaf8e3e644b
+  reason: "Berner Oberland: not a place to visit"
+- id: add6781b-f54d-4608-b2d7-1a9cf1c25763
+  reason: "Flower Park: pinned in the wrong spot"
+- id: a97f6592-2c6c-4535-b0c6-83e98154d004
+  reason: "Spiezwiler: not a place to visit"
+- id: 3cad7cf6-4a3d-4f1a-ba4f-2e15d4c8bfb6
+  reason: "ICS Resort Mission: Wengen: not a place to visit"
+- id: c5f3e9d6-cc34-4262-9004-872fd1c32232
+  reason: "ICS Resort Mission: Wengen: not a place to visit"
+- id: a7495363-ce3d-45e8-8e37-8fc359f27c9d
+  reason: "Kifferinseli: not a place to visit"
+- id: 7b9579e2-7f7b-4317-a14c-37ded9225e4d
+  reason: "Gasser Felstechnik AG, Filiale Hofstetten: not a place to visit"
+- id: 71de4955-bfc6-4595-a16f-70cbfcb2137a
+  reason: "Talmuseum Lauterbrunnen: second entry for a place already listed"
+- id: 20dd7db7-8ca9-4944-83a5-8b4c659ab5b1
+  reason: "Für Erlebendes Gestalten: not a place to visit"
+- id: c219d3ad-b51c-49e0-aead-dda474658236
+  reason: "Schneebar Männlichen: not a place to visit"
+- id: de1e4ddd-c3d0-47cf-b8ce-36c669e1b3ac
+  reason: "Kinderspielparadies: not a place to visit"
+- id: 57a59bf6-74e4-4164-8ce8-40df8629f579
+  reason: "Schloss Oberhofen, Hof: second entry for a place already listed"
+- id: 8a240d4b-8e9d-47b0-bfc1-39aeb7746116
+  reason: "Ballenberg Swiss Open-Air Museum: second entry for a place already listed"
+- id: 664f9111-a342-437d-bbd9-7a17e2c032ad
+  reason: "Lauterbrunnen Valley: second entry for a place already listed"
+- id: 7800fe32-eb3b-4554-9a63-3ab908ea0c67
+  reason: "Artilleriefort Spiez-Krattigen: second entry for a place already listed"
+sources:
+- source_id: overture_xin
+  source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
+  licence_id: CDLA-Permissive-2.0
+  source_release: 2026-11-18.0
+  checksum: d7d338b073c3d6385d5b991cec8cb6f1ab627ea20761cd6877d7c0909cb7a29e
+  max_bytes: 200000000
+  geographic_scope: CH-BE
+  allowed_purpose: non-commercial student prototype
+  attribution_text: (c) Overture Maps Foundation

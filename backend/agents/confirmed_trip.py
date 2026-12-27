@@ -12,9 +12,15 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from agents.request_parser import DESTINATION_NAMES
 from core.models import OptimizationPrefs
 from core.trip_models import DraftItinerary, TripSpec
-from gateway.travel.contracts import FlightSearchRequest, HotelSearchRequest, TravelerMix
+from gateway.travel.contracts import (
+    AwardSearchRequest,
+    FlightSearchRequest,
+    HotelSearchRequest,
+    TravelerMix,
+)
 from planning.contracts import ConfirmedBriefSnapshot
 
 OBJECTIVE_MAP = {
@@ -205,16 +211,8 @@ def build_inventory_requests(
         nearby_airports=bool(flight and flight.airport_flexible),
         currency=currency,
     )
-    destination_names = {
-        "SIN": "Singapore",
-        "BOM": "Mumbai",
-        "DXB": "Dubai",
-        "NYC": "New York",
-        "LON": "London",
-        "PAR": "Paris",
-    }
     hotel_request = HotelSearchRequest(
-        city=destination_names.get(essentials.destination, essentials.destination),
+        city=DESTINATION_NAMES.get(essentials.destination, essentials.destination),
         check_in=essentials.start_date,
         check_out=essentials.end_date,
         travelers=traveler_mix,
@@ -226,3 +224,36 @@ def build_inventory_requests(
         currency=currency,
     )
     return flight_request, hotel_request
+
+
+def build_award_request(flight_request: FlightSearchRequest) -> AwardSearchRequest:
+    """The outbound leg of the confirmed flight, in the cabin the traveler chose."""
+    return AwardSearchRequest(
+        origin=flight_request.origin,
+        destination=flight_request.destination,
+        depart_date=flight_request.depart_date,
+        return_date=None,
+        travelers=flight_request.travelers,
+        cabin=flight_request.cabin,
+    )
+
+
+def build_rental_inventory_request(
+    inputs: ConfirmedTripInput, hotel_request: HotelSearchRequest
+) -> HotelSearchRequest | None:
+    """Only ask for rentals when the traveler explicitly chose a rental style.
+
+    OpenBnB cannot filter by neighborhood; its results are labeled accordingly and
+    are not admitted to costing merely because this city-wide search was requested.
+    """
+    stay = inputs.snapshot.brief.stay_preferences
+    if stay is None:
+        return None
+    styles = {
+        item.strip().casefold().replace("-", "_").replace(" ", "_") for item in stay.lodging_styles
+    }
+    if not styles.intersection(
+        {"vacation_rental", "vacation_rentals", "rental", "rentals", "entire_home"}
+    ):
+        return None
+    return hotel_request.model_copy(update={"property_kinds": {"vacation_rental"}, "area_ids": []})

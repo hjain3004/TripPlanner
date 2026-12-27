@@ -16,6 +16,7 @@ help" and keep their own deterministic behaviour.
 
 from __future__ import annotations
 
+import re
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -37,6 +38,7 @@ from agents.retrieval import resolve_destination_city
 from core.itinerary.balanced import STOPS_PER_DAY, BalancedComposer
 from core.itinerary.compose import (
     DAILY_TRAVEL_BUDGET_MIN,
+    ScheduleWarning,
     check_poi_hours,
     validate_day_travel_budget,
 )
@@ -85,25 +87,68 @@ def _plural(count: int, noun: str) -> str:
 
 def plan_without_model(spec: TripSpec, retrieval: RetrievalContext) -> PlannerResult:
     result = BalancedComposer().compose(spec, retrieval)
+    return PlannerResult(
+        itinerary=result.itinerary,
+        used_fallback=True,
+        caveats=_schedule_notes(spec, result.itinerary, result.warnings, retrieval),
+    )
+
+
+def _schedule_notes(
+    spec: TripSpec,
+    itinerary: DraftItinerary,
+    warnings: list[ScheduleWarning],
+    retrieval: RetrievalContext,
+) -> list[str]:
     caveats: list[str] = []
     pois = {poi.id: poi for poi in retrieval.pois}
     unknown_hours = [
         pois[warning.poi_id].name
-        for warning in result.warnings
+        for warning in warnings
         if warning.kind == "unknown_hours" and warning.poi_id in pois
     ]
     if unknown_hours:
         caveats.append(
             f"Opening hours are not known for {_some(unknown_hours)}. Check them before you go."
         )
-    open_days = sum(not day.items for day in result.itinerary.days)
+    open_days = sum(not day.items for day in itinerary.days)
     if open_days:
         city = resolve_destination_city(spec.destination_city)
         caveats.append(
             f"{_plural(open_days, 'day')} left open: only {_plural(len(pois), 'place')} "
             f"listed for {city} fit this trip."
         )
-    return PlannerResult(itinerary=result.itinerary, used_fallback=True, caveats=caveats)
+    return caveats
+
+
+# Every note that `_schedule_notes` and `check_without_model` write about one exact plan.
+_PLAN_NOTE = re.compile(
+    r"Opening hours are not known for |No price is known for |\d+ days? left open: "
+    r"|\d{4}-\d\d-\d\d(?:: | has more stops )|.+ is closed on \d{4}-\d\d-\d\d\.$"
+    r"|Your budget is in |The estimated cost before discounts is above "
+    r"|Food places were not checked for: "
+)
+
+
+def notes_after_change(
+    notes: list[str],
+    spec: TripSpec,
+    itinerary: DraftItinerary,
+    warnings: list[ScheduleWarning],
+    estimate: EstimatorResult,
+    retrieval: RetrievalContext,
+) -> list[str]:
+    """A changed plan's notes: those about the old plan go, and the same checks run again."""
+    kept = [note for note in notes if note != RULE_CHECK_CAVEAT and not _PLAN_NOTE.match(note)]
+    checks = check_without_model(spec, itinerary, estimate, retrieval)
+    return [
+        *kept,
+        *_schedule_notes(spec, itinerary, warnings, retrieval),
+        *(warning.message for warning in warnings if warning.kind == "overlap"),
+        RULE_CHECK_CAVEAT,
+        # The traveler chose how full a changed day is, so its pace is not a finding.
+        *(issue.message for issue in checks.verdict.issues if issue.kind != "pace"),
+    ]
 
 
 def check_without_model(

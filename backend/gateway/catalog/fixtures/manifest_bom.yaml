@@ -9,12 +9,208 @@ bbox:
 centroid_lat: 19.0760
 centroid_lon: 72.8777
 city_words: [mumbai, bombay, india, maharashtra]
+neighbour_words: [thane, navi, vashi, pune]
+not_suggested:
+# Reviewed by Claude in December 2026, not by a local. Closed places:
+- name: taraporewala aquarium
+  reason: Shut since the pandemic and found unsafe in 2022; still waiting to be rebuilt in July 2026
+  source_url: https://www.freepressjournal.in/mumbai/fpj-interview-colaba-to-nmia-water-taxi-ride-will-take-16-minutes-by-2027-says-minister-nitesh-rane-unveils-900-crore-taraporewala-aquarium-plan
+- name: monetary museum
+  reason: Closed for renovation from 22 July 2026 until further notice
+  source_url: https://hellobanker.in/rbi-monetary-museum-in-mumbai-to-close-temporarily-for-renovation-from-july-22-2026/
+- name: hanging gardens
+  reason: Reported closed or partly closed for years while the reservoir under it is rebuilt
+  source_url: https://citizenmatters.in/mumbai-hanging-gardens-closure-bmc/
+# Somewhere else in India
+- {name: "taj mahal agra", reason: Somewhere else in India}
+- {name: "golconda fort", reason: Somewhere else in India}
+- {name: "hyderabad charminar", reason: Somewhere else in India}
+- {name: "science city center", reason: Somewhere else in India}
+- {name: "kanha national park", reason: Somewhere else in India}
+- {name: "bhitar kanika", reason: Somewhere else in India}
+- {name: "jim corbett", reason: Somewhere else in India}
+- {name: "kashid beach", reason: Somewhere else in India}
+- {name: "st jerome fort", reason: Somewhere else in India}
+- {name: "kalangute beach", reason: Somewhere else in India}
+- {name: "lohagad fort", reason: Somewhere else in India}
+- {id: b4ba9106-27c2-40ef-8726-7616861dd1d9, reason: "Somewhere else in India: Shirgaon Fort"}
+- {id: 927a75be-4e3a-463c-83dc-d91241a01f36, reason: "Somewhere else in India: Shirgaon Fort"}
+# Broken up for scrap in 2014
+- {name: "ins vikrant", reason: Broken up for scrap in 2014}
+# Pinned in the wrong place
+- {id: 3584a33e-1cdc-4ae3-815b-4885c4b7a6b8, reason: "Pinned in the wrong place: Chhatrapati shivaji terminus"}
+- {id: 756805b4-1896-4a09-995b-af12710a2e29, reason: "Pinned in the wrong place: Chatrapati Shivaji Museum"}
+- {id: c27b9797-bd1b-40f9-ae47-4f24903a00ce, reason: "Pinned in the wrong place: Jaya He, GVK New Museum Mumbai"}
+- {id: e695fead-8da2-4b62-bb2a-a5a0dd9d88d3, reason: "Pinned in the wrong place: MumbaiSealink"}
+- {id: 7afac602-7aa2-479d-a73d-1cb4e4e4861e, reason: "Pinned in the wrong place: MumbaiSealink"}
+- {id: 9233fc48-861c-416c-a0ee-0835e2bb3900, reason: "Pinned in the wrong place: Snow Kingdom"}
+# Second entry for a place already in the list
+- {id: feeb7f8d-bc39-43b4-b8a4-effb1385bc30, reason: "Second entry for a place already in the list: Prince of Wales Museum"}
+- {id: 3873a84c-f657-4f78-8780-07dfb3508487, reason: "Second entry for a place already in the list: Chhatrapati Shivaji Museum"}
+- {id: 611fd89f-833f-4a8d-a0f0-2376de1b550a, reason: "Second entry for a place already in the list: Coomaraswamy Hall"}
+- {id: 2ae24285-6503-4060-b4c3-e329e5544ad0, reason: "Second entry for a place already in the list: The Mumbai Zoo and Botanical Udyan"}
+- {id: 99e61ed4-92c9-46a2-a955-fe2ba3ba23d8, reason: "Second entry for a place already in the list: Rani Bagh Garden"}
+- {id: 56c6bca8-253f-47d0-9c80-da9d19b7eced, reason: "Second entry for a place already in the list: Chowpatty Beach"}
+- {id: d3fc1b1f-df57-425c-9007-363cd1f6e224, reason: "Second entry for a place already in the list: Silver Beach"}
+- {id: de7d6f6b-4696-497e-b119-9ec25ce2d974, reason: "Second entry for a place already in the list: Sanjay Gandhi Rashtriya Udyan"}
+- {id: b411d553-b724-4a16-bb45-9031ed2ca3e8, reason: "Second entry for a place already in the list: National Park"}
+- {id: e54017f2-12df-4a6c-8a7c-fbb06ab45e82, reason: "Second entry for a place already in the list: Ghandi House"}
+- {id: f1e3cedf-d224-41ce-96c2-451b6830b591, reason: "Second entry for a place already in the list: Victoria and Albert Museum"}
+- {id: d81b2657-54a1-45f1-9a7c-2eef501a9863, reason: "Second entry for a place already in the list: Rani Baugh Zoo Byculla"}
+- {id: b5607ae0-7c88-465d-93ee-ee717e89cdf6, reason: "Second entry for a place already in the list: Ranichi Baug"}
+- {id: 73856387-2a94-4735-b7a2-c2fc261768f6, reason: "Second entry for a place already in the list: Rani's Baugh Play Ground"}
+- {id: a4d32a5d-7a7f-4e42-9cdd-e60e7fd84011, reason: "Second entry for a place already in the list: Marine Lines the Queen Necklace"}
+- {id: dd6c0709-4e1f-4eec-816d-9a87b3b259b8, reason: "Second entry for a place already in the list: Gate of India"}
+- {id: 537cee33-a99a-4873-b3b1-17d752980ea6, reason: "Second entry for a place already in the list: the mumbai zoo and botanical garden"}
+- {id: f98829e0-4915-481a-a67e-e3d55430e8cc, reason: "Second entry for a place already in the list: NMICMumbai"}
+- {id: a4e4c7b4-1f8d-4081-b6bc-6bb565823003, reason: "Second entry for a place already in the list: NMICMumbai"}
+- {id: 26a2f44b-c45b-4531-8a4d-ae9f40e4dd1b, reason: "Second entry for a place already in the list: Bandra - Worli Sea Link"}
+# A shared name with no telling which temple
+- {name: "hanuman temple", reason: A shared name with no telling which temple}
+- {name: "shiv mandir", reason: A shared name with no telling which temple}
+- {name: "ganesh temple", reason: A shared name with no telling which temple}
+- {name: "sai baba", reason: A shared name with no telling which temple}
+- {name: "sai mandir", reason: A shared name with no telling which temple}
+- {name: "datta mandir", reason: A shared name with no telling which temple}
+- {name: "hanuman mandir", reason: A shared name with no telling which temple}
+- {name: "ganesh mandir", reason: A shared name with no telling which temple}
+- {name: "balaji mandir", reason: A shared name with no telling which temple}
+# A district or road or local ground and not worth a stop
+- {name: "madh island", reason: A district or road or local ground and not worth a stop}
+- {id: 00afce40-5609-44f0-8d1f-8359bdac2f01, reason: "A district or road or local ground and not worth a stop: New Marine Lines"}
+- {id: 0dc481c7-69dc-42a0-ae96-a230df1ee3a3, reason: "A district or road or local ground and not worth a stop: Mumbai - Mulund"}
+- {id: c5ccb9bd-d14f-4699-9435-f125e65322ed, reason: "A district or road or local ground and not worth a stop: Bhoiwada"}
+- {id: b37919e0-ea07-411d-adfc-a1db595afa7e, reason: "A district or road or local ground and not worth a stop: Nepean Sea Road"}
+- {id: a282f366-0828-4da0-92a8-566e8262e10f, reason: "A district or road or local ground and not worth a stop: JB Nagar Mumbai"}
+- {id: 15b54dc2-4566-4b34-bad2-d17e6c47b5b2, reason: "A district or road or local ground and not worth a stop: JB Nagar Mumbai"}
+- {id: c338c849-e784-494b-8890-7a33553a52db, reason: "A district or road or local ground and not worth a stop: Khar Danda"}
+- {id: 8e661f98-9a4c-4091-8b9d-888e9abfcc6e, reason: "A district or road or local ground and not worth a stop: Sangharsh Nagar"}
+- {id: ed4f761f-81a3-4968-8501-2731a9b19ec4, reason: "A district or road or local ground and not worth a stop: Sangharsh Nagar"}
+- {id: b55a9a72-2e5f-4b56-81c3-664bd77af809, reason: "A district or road or local ground and not worth a stop: Vitawa"}
+- {id: afd5b90e-e254-422f-92c7-a8c93024d064, reason: "A district or road or local ground and not worth a stop: Bandra-Worli Sea Link"}
+- {id: fcb18f7b-3e9f-40f6-907d-a5beb20e449f, reason: "A district or road or local ground and not worth a stop: Khetwadi"}
+- {id: e7074bd8-c203-457d-ae3e-cdebb739a026, reason: "A district or road or local ground and not worth a stop: Powai Park"}
+- {id: 71b320b7-280e-4994-93e6-5c7ffa697c0c, reason: "A district or road or local ground and not worth a stop: Sant Gadge Maharaj Chowk"}
+- {id: e3b64aa9-6410-4e23-ac17-a9788f48c2e8, reason: "A district or road or local ground and not worth a stop: Sion Bridge"}
+- {id: fe77dc4f-92c2-48cf-9b08-2811814b9bff, reason: "A district or road or local ground and not worth a stop: Thakur village"}
+- {id: 18cb58af-1fe5-4a12-946f-a8d2709eb859, reason: "A district or road or local ground and not worth a stop: Thakur village"}
+- {id: ee38af19-ed26-4baa-b9ad-823e171377f8, reason: "A district or road or local ground and not worth a stop: Vidyavihar"}
+- {id: 56b7475f-fc50-43f2-8177-fc5b9c417b04, reason: "A district or road or local ground and not worth a stop: Kalwa Bridge"}
+- {id: 656cf30d-7ad1-4c1d-bc6d-c72735e376c7, reason: "A district or road or local ground and not worth a stop: Prabhadevi Beach"}
+- {id: 30540829-fece-4117-a0b7-abbbfdfcffe3, reason: "A district or road or local ground and not worth a stop: Bhayandar West Park"}
+- {id: 582a3fca-c55e-4fae-8983-b4dd43e5c8bb, reason: "A district or road or local ground and not worth a stop: Kajupada Garden"}
+- {id: f4e9d8ac-8cd9-4d06-a29e-0f448b99322c, reason: "A district or road or local ground and not worth a stop: Liberty Garden"}
+- {id: 21000979-8008-42cd-8860-74f734aa0358, reason: "A district or road or local ground and not worth a stop: Bhoiwada park"}
+- {id: bee458e3-c73f-4bb0-9b6b-1d95c4b32654, reason: "A district or road or local ground and not worth a stop: Somaiya Ground"}
+- {id: 09c3a6e1-f6df-47f0-9007-c0c32024a41d, reason: "A district or road or local ground and not worth a stop: Jio Garden"}
+- {id: b47c9ceb-f38a-497d-bf78-2c2d208771df, reason: "A district or road or local ground and not worth a stop: Jio Garden"}
+- {id: 14906ed0-37d6-4dcb-b298-db6974df44bc, reason: "A district or road or local ground and not worth a stop: Picnic Point Garden - Aarey Forest"}
+# A shop, a business or homes and not a sight
+- {id: a9d3488a-eba9-4817-bb78-872b62983972, reason: "A shop, a business or homes and not a sight: Something's Fishy"}
+- {id: 14400238-e7c5-4910-b3bb-319cbc583bda, reason: "A shop, a business or homes and not a sight: Something's Fishy"}
+- {id: d268f379-1477-4c17-9269-81d5ddd14eef, reason: "A shop, a business or homes and not a sight: Dolphin Aquarium"}
+- {id: 459c17a5-6ce5-4137-90ae-1a6ab2752903, reason: "A shop, a business or homes and not a sight: Zen Aqua Living - Aquariums, Koi Ponds & Landscape Experts"}
+- {id: 7e855578-f568-4551-9476-065270d28d6a, reason: "A shop, a business or homes and not a sight: Mindblast Landscape Garden"}
+- {id: 7be1db9b-91e8-4653-972c-35d902970cce, reason: "A shop, a business or homes and not a sight: Mindblast Landscape Garden"}
+- {id: 79c35989-d18c-45fe-a36f-bf324929f8e2, reason: "A shop, a business or homes and not a sight: Indian Safari"}
+- {id: 3e957167-d6b6-4ae4-a6fc-2fae3479811f, reason: "A shop, a business or homes and not a sight: Royal Garden Resort"}
+- {id: 09d49e4b-b871-4117-94b3-e9d4773acf25, reason: "A shop, a business or homes and not a sight: Shivar Garden"}
+- {id: d60bd899-94cf-4cf3-b4f5-14dd39407d58, reason: "A shop, a business or homes and not a sight: Dinodia Photo Library"}
+- {id: e2ecef22-04d9-43f0-acfc-3626f435ecb5, reason: "A shop, a business or homes and not a sight: Tulika Arts Gallery"}
+- {id: 486926ce-ea47-4806-b117-1abdcb6cce90, reason: "A shop, a business or homes and not a sight: ArtZolo.com Art Gallery"}
+- {id: 72464306-6fe2-47c8-bfea-1dfdb92bf10e, reason: "A shop, a business or homes and not a sight: AUM-The Global Art Center"}
+- {id: 8eff56e0-c9ea-41a7-a8b6-120a14dcc9cd, reason: "A shop, a business or homes and not a sight: Playseum"}
+- {id: 0878f90c-ea75-4b89-966b-2afdc7deb60a, reason: "A shop, a business or homes and not a sight: Pundole's"}
+- {id: 887bb02a-5f5f-429e-86bf-f5efb024e63d, reason: "A shop, a business or homes and not a sight: Malkish Jewels"}
+- {id: 9979ecd7-2dbe-4d6a-8123-0cf035162dd6, reason: "A shop, a business or homes and not a sight: The Bombay Glassware Museum"}
+- {id: debd96dc-a69b-4a71-950a-307282541d13, reason: "A shop, a business or homes and not a sight: Aai Museum"}
+- {id: e35881ab-c693-4a2e-bdaa-8ab922081829, reason: "A shop, a business or homes and not a sight: Material Immaterial"}
+- {id: c1472004-8407-42ca-b19e-e60d82fce04d, reason: "A shop, a business or homes and not a sight: Shankar Park"}
+- {id: 123055d9-2a98-4c5c-8f6a-46d019b0434a, reason: "A shop, a business or homes and not a sight: Bhakti Park"}
+- {id: f23ddf23-3096-48ca-a5ba-d8d80c31f5a0, reason: "A shop, a business or homes and not a sight: The Park Worli"}
+- {id: 7cd0115e-3146-4e8a-89d7-2f7fcdf90cdd, reason: "A shop, a business or homes and not a sight: Xeno's Play Space"}
+- {id: 3db164d8-8c75-40f2-bf16-f4c4e7cd56ca, reason: "A shop, a business or homes and not a sight: Xeno's Play Space"}
+- {id: d5823d13-d922-4d56-aec0-25651930e3d3, reason: "A shop, a business or homes and not a sight: Hiranandani Garden"}
+- {id: 6bcc658f-cf7c-46ea-b2b5-add9c50d9a35, reason: "A shop, a business or homes and not a sight: Kohinoor Park"}
+- {id: 65cb549b-4527-4f07-be79-8b6cb366ca83, reason: "A shop, a business or homes and not a sight: Vijay Nagar Park"}
+- {id: 4c1eaf59-1d2d-4036-b3ea-c5edc0cdbb0a, reason: "A shop, a business or homes and not a sight: Ramdev Park"}
+- {id: b4d86789-06e0-4bca-82ac-05b452d80a47, reason: "A shop, a business or homes and not a sight: Chhatrapati Shivaji Maharaj Park"}
+- {id: 470957ad-6578-4539-87a1-8497d22fe4cd, reason: "A shop, a business or homes and not a sight: Logitech Park"}
+- {id: 49d6a23d-a820-44bd-95aa-a9c87616ff71, reason: "A shop, a business or homes and not a sight: Kohinoor Square Business Park"}
+- {id: 7699f5e9-5a01-49c6-af66-eaeafc93e7c9, reason: "A shop, a business or homes and not a sight: Fulcrum Business Park"}
+- {id: 335d9236-0577-4935-bf30-80a29a211bf3, reason: "A shop, a business or homes and not a sight: RNA Royale Park"}
+- {id: fcf95e0d-6506-4e7b-84df-1e300fdc3ed8, reason: "A shop, a business or homes and not a sight: Lotus park"}
+- {id: 5c534b04-f641-40c6-a4a7-002f849f19b6, reason: "A shop, a business or homes and not a sight: Eco Park"}
+- {id: a605e09a-3641-4476-834f-ea9b3678e296, reason: "A shop, a business or homes and not a sight: Damodar Park, Ghatkopar"}
+- {id: de2d62e9-5e14-4924-99a6-7553897d4ab4, reason: "A shop, a business or homes and not a sight: Damodar Park, Ghatkopar"}
+- {id: 4a64d55d-031a-4eb0-b302-6114f7d69f6f, reason: "A shop, a business or homes and not a sight: Cosmos Park"}
+- {id: 79efea8c-1749-4a80-8185-2624c3a53eb1, reason: "A shop, a business or homes and not a sight: Manish Nagar Park"}
+- {id: cfe72cef-4c3a-472b-a00c-a79e91560de2, reason: "A shop, a business or homes and not a sight: Mayur Dev Aquascaper"}
+- {id: 1fef5f50-c6c5-496b-8ae3-10ac1c24bf7c, reason: "A shop, a business or homes and not a sight: Edwina Aquarium"}
+- {id: 4882a7d2-9362-4445-8e6d-19a608d63794, reason: "A shop, a business or homes and not a sight: Edwina Aquarium"}
+- {id: 26033cab-86a1-4669-9a91-9b7bfe08076b, reason: "A shop, a business or homes and not a sight: Aquatic World"}
+- {id: 1d1c8669-1491-4016-a2e8-b609c2d99037, reason: "A shop, a business or homes and not a sight: Aquarium of discuss fish-ADF"}
+- {id: 92f46df4-5078-47ed-9f35-2e3840524059, reason: "A shop, a business or homes and not a sight: Srishti Complex"}
+- {id: b65d2c16-1205-4e97-b0ae-69c64da9728d, reason: "A shop, a business or homes and not a sight: Box Zone Mumbai"}
+- {id: c8a3d15d-a692-4b87-96c8-6a2b6eeb629a, reason: "A shop, a business or homes and not a sight: Timezone Phoenix Palladium Lower Parel"}
+- {id: 1562e5ab-d7e8-4190-abb6-e97b05fb125b, reason: "A shop, a business or homes and not a sight: The Church at Powai"}
+- {id: e7fe39c3-7463-4c39-a235-1da7f2fd6c11, reason: "A shop, a business or homes and not a sight: Timezone India"}
+- {id: 66aca29d-6ba9-4330-86b5-0ba557d502ec, reason: "A shop, a business or homes and not a sight: Timezone India"}
+- {id: daa39f92-13cf-4049-8fcb-ccc26f7ceaf7, reason: "A shop, a business or homes and not a sight: TIMEZONE - Arcade Gaming Zone"}
+- {id: ce5285b0-aff7-4043-91cf-b160c5614e37, reason: "A shop, a business or homes and not a sight: Gravity Zone"}
+- {id: b47c62ed-893f-4b15-8751-931222bbb94b, reason: "A shop, a business or homes and not a sight: Sports Authority of India"}
+# Inside the airport and only for passengers
+- {id: e89ab55c-c8f6-48e5-b23e-ce9d76f0ce71, reason: "Inside the airport and only for passengers: Jaya He New Museum"}
+# By the airport offices or in Thane and far from the sights
+- {name: "mitron cafe", reason: By the airport offices or in Thane and far from the sights}
+- {id: 7dac2520-f571-4308-aa8a-4d0231c183d3, reason: "By the airport offices or in Thane and far from the sights: Balaji Food Court"}
+- {id: 317af4aa-cb37-4aa9-8949-46c892d86a6d, reason: "By the airport offices or in Thane and far from the sights: Sun City"}
+- {id: f0352072-6798-4538-82f4-60906d4128bb, reason: "By the airport offices or in Thane and far from the sights: Unicorn Family Restaurant"}
+- {id: bbd1358d-bc54-4613-8e79-08c12684b8d2, reason: "By the airport offices or in Thane and far from the sights: Al Nizami Darbar"}
+- {id: 0a58c9a6-c5d6-49b4-940c-debfaa04afa2, reason: "By the airport offices or in Thane and far from the sights: All Stir Fry"}
+- {id: 9f5fe4c4-9d82-40a4-839d-657add2ff5dc, reason: "By the airport offices or in Thane and far from the sights: 1522 Bar and Kitchen"}
+- {id: e04393e4-9774-49e3-a540-3a59630a34fd, reason: "By the airport offices or in Thane and far from the sights: Opa Bar and Cafe"}
+- {id: 1bdec75c-5582-4b1d-b4bc-a4414132453d, reason: "By the airport offices or in Thane and far from the sights: Saptami"}
+- {id: 13dcad1b-a627-46d7-8edd-f61a1ddc2d22, reason: "By the airport offices or in Thane and far from the sights: Naanaya's Simply Veg"}
+- {id: 9df67d1a-9703-4ff0-88cf-128efe1cb38a, reason: "By the airport offices or in Thane and far from the sights: Caravan Serai"}
+- {id: 54118ab1-8774-4a5f-9006-f896cb301390, reason: "By the airport offices or in Thane and far from the sights: Asia Kitchen"}
+- {id: 4b18c63c-a081-495e-8e24-1b2d7d371368, reason: "By the airport offices or in Thane and far from the sights: Asia Kitchen"}
+- {id: 6ac7081d-af48-431d-9283-74d91f54d0eb, reason: "By the airport offices or in Thane and far from the sights: British Brewing Company"}
+- {id: e63aab4b-1c3d-4574-b0c0-2978f5c9b596, reason: "By the airport offices or in Thane and far from the sights: Gurukripa"}
+- {id: 20f89297-1157-4c1e-beef-15dd245f65d2, reason: "By the airport offices or in Thane and far from the sights: New Airport Restaurant"}
+- {id: a32f3976-84c6-4629-8e66-afd34d6c5b41, reason: "By the airport offices or in Thane and far from the sights: Om Uncle's Chinese Corner"}
+- {id: d911a937-8c50-4e42-809c-8ce756432f9f, reason: "By the airport offices or in Thane and far from the sights: Cafe Marol"}
+- {id: be395ba1-5a35-4e1d-80ee-59cb3e7c2aa2, reason: "By the airport offices or in Thane and far from the sights: Ummrao"}
+- {id: e14ad372-a2b8-4d36-ba93-5c8c0121a15d, reason: "By the airport offices or in Thane and far from the sights: Poptates Sakinaka"}
+- {id: 3f576db3-7245-42a5-9ec4-1f87cb52201c, reason: "By the airport offices or in Thane and far from the sights: Nav Gomantak"}
+- {id: 59a3845c-41e9-4264-ab6a-7e5d4e4bc80f, reason: "By the airport offices or in Thane and far from the sights: Gopal Krishna Veg Restaurant"}
+- {id: f1b9d6cf-2bd0-40b3-b6fe-ad1cc7256691, reason: "By the airport offices or in Thane and far from the sights: The Punjabi's Kitchen and Bar"}
+- {id: e40aa2cc-c806-4cb0-92f3-9d1290f898b4, reason: "By the airport offices or in Thane and far from the sights: Bombay to Barcelona Library Cafe"}
+- {id: ea02aa73-7d0c-46e6-aef2-98c95269a57e, reason: "By the airport offices or in Thane and far from the sights: The Bigg Small Cafe + Bar"}
+- {id: 63255a3a-fa68-4fa4-b586-9577ac30d495, reason: "By the airport offices or in Thane and far from the sights: Mitron Cafe & Bar"}
+- {id: ce7a71f1-145b-4615-b9a9-c87bdb1e2d54, reason: "By the airport offices or in Thane and far from the sights: Mitron Cafe & Bar"}
+- {id: 94aa2267-e1be-4448-aba9-eda2d2a728e3, reason: "By the airport offices or in Thane and far from the sights: What the filling cake & snacks"}
+- {id: 75dce6cf-5d1c-45d3-80c5-2347c76361dc, reason: "By the airport offices or in Thane and far from the sights: Delight Corner"}
+- {id: 40fb3699-3020-456e-84d1-4350bea8e6e8, reason: "By the airport offices or in Thane and far from the sights: Nosh & Beyond"}
+- {id: 5d0bd200-025c-4795-9ac0-7f84005b37fd, reason: "By the airport offices or in Thane and far from the sights: Cafe O"}
+- {id: 0eebb3b5-5eeb-4d08-ac09-54c03c1bc4bb, reason: "By the airport offices or in Thane and far from the sights: Merwans Marol"}
+# Sweets or juice and not a meal
+- {id: f0c09406-2cea-4613-b6fe-db3e379f5e58, reason: "Sweets or juice and not a meal: Badri Sweets"}
+- {id: ec7d4673-9b2c-4e3a-af15-71ff8bf15985, reason: "Sweets or juice and not a meal: American Express Bakery"}
+- {id: 3c99d1cc-9b4b-4192-8078-030190026bdd, reason: "Sweets or juice and not a meal: American Express Bakery"}
+- {id: f6a62338-9e48-40af-8172-766dec149eec, reason: "Sweets or juice and not a meal: Mumbai Central Juice and Snacks"}
+- {id: de409471-fb03-4f82-921e-5b9e17bda725, reason: "Sweets or juice and not a meal: Suleman Mithaiwala"}
+- {id: dc57d720-a68c-455c-9e4e-0b5df17f33c6, reason: "Sweets or juice and not a meal: Tawakkal Sweets"}
+- {id: b24c489d-7446-44e7-84f0-039b1f5dea9c, reason: "Sweets or juice and not a meal: La Glace Creamery"}
+- {id: 3f9a2766-a8c2-4f64-8b69-6003cdf5a4c0, reason: "Sweets or juice and not a meal: Shalimar Tea Point"}
+- {id: b25ec733-daa2-4a57-bf86-df863fb018f2, reason: "Sweets or juice and not a meal: Taj Ice Cream"}
+- {id: 4f192364-00d1-40ec-8f20-96334c4354cd, reason: "Sweets or juice and not a meal: Liberty Juice Center"}
 sources:
 - source_id: overture_bom
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: fbebfd670477a4046a656cb1aebf0f11d6c7b768b962b08aa4001ab239c14a99
+  checksum: 0b75c7f1c4edcc23f21e19f7c044f1807b5ecc8e95d1c186687a5cbaf1921615
   max_bytes: 100000000
   geographic_scope: IN-MH
   allowed_purpose: non-commercial student prototype

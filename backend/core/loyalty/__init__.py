@@ -18,6 +18,7 @@ from core.loyalty.catalog_loader import (
     default_hotel_award_stay_rules,
     default_hotel_brand_rules,
     hotel_award_stay_rule_for_program,
+    kb_with_current_transfer_rates,
     load_loyalty_overlay_kb,
     load_loyalty_reference_catalog,
 )
@@ -97,6 +98,7 @@ __all__ = [
     "find_partner_booking_programs",
     "hotel_award_stay_rule_for_program",
     "load_card_bank_overlay",
+    "kb_with_current_transfer_rates",
     "load_loyalty_overlay_kb",
     "load_loyalty_reference_catalog",
     "match_hotel_brand",

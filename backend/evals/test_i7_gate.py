@@ -26,6 +26,10 @@ _MANIFEST_BY_CATALOG_ID = {
     "nyc-core": FIXTURES / "manifest_nyc.yaml",
     "lon-core": FIXTURES / "manifest_lon.yaml",
     "par-core": FIXTURES / "manifest_par.yaml",
+    "vie-core": FIXTURES / "manifest_vie.yaml",
+    "mil-core": FIXTURES / "manifest_mil.yaml",
+    "xco-core": FIXTURES / "manifest_xco.yaml",
+    "xin-core": FIXTURES / "manifest_xin.yaml",
 }
 
 

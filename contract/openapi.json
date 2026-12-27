@@ -6828,6 +6828,171 @@
         "title": "AwardRoadmapStep",
         "description": "Ordered actionable step in an award booking roadmap."
       },
+      "AwardSeatSighting": {
+        "properties": {
+          "sighting_id": {
+            "type": "string",
+            "title": "Sighting Id"
+          },
+          "provider_id": {
+            "type": "string",
+            "title": "Provider Id"
+          },
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "depart_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Depart Date"
+          },
+          "cabin": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium",
+              "business",
+              "first"
+            ],
+            "title": "Cabin"
+          },
+          "travelers": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Travelers"
+          },
+          "seats_seen": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats Seen"
+          },
+          "points_total": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Points Total"
+          },
+          "fees_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees Minor"
+          },
+          "fees_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fees Currency"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cached",
+              "stale"
+            ],
+            "title": "Status"
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "const": true,
+            "title": "Needs Verification",
+            "default": true
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sighting_id",
+          "provider_id",
+          "program_id",
+          "program_name",
+          "origin",
+          "destination",
+          "depart_date",
+          "cabin",
+          "travelers",
+          "points_total",
+          "last_seen_at",
+          "retrieved_at",
+          "status"
+        ],
+        "title": "AwardSeatSighting",
+        "description": "Award seats somebody saw earlier. Never a price in the budget, never a bookable offer."
+      },
       "AwardTarget": {
         "properties": {
           "origin": {
@@ -9492,6 +9657,70 @@
         ],
         "title": "FlightPriceObservation"
       },
+      "FlightSegment": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
+          "marketing_airline": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Marketing Airline"
+          },
+          "operating_airline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Airline"
+          },
+          "flight_number": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Flight Number"
+          },
+          "cabin": {
+            "type": "string",
+            "title": "Cabin"
+          },
+          "duration_min": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "departure_at",
+          "arrival_at",
+          "marketing_airline",
+          "flight_number",
+          "cabin",
+          "duration_min"
+        ],
+        "title": "FlightSegment"
+      },
       "FlightSelectionAction": {
         "properties": {
           "kind": {
@@ -11203,6 +11432,13 @@
               }
             ],
             "title": "Room Name"
+          },
+          "flight_segments": {
+            "items": {
+              "$ref": "#/components/schemas/FlightSegment"
+            },
+            "type": "array",
+            "title": "Flight Segments"
           },
           "status": {
             "type": "string",
@@ -15592,6 +15828,19 @@
       },
       "RecomputeRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },
@@ -15661,6 +15910,19 @@
       },
       "RefreshProseRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },
@@ -15777,6 +16039,121 @@
           "day_index"
         ],
         "title": "RemoveItem"
+      },
+      "RentalDiscovery": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "const": "openbnb",
+            "title": "Provider Id",
+            "default": "openbnb"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "advertised_nightly_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advertised Nightly Minor"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "travelers": {
+            "$ref": "#/components/schemas/TravelerMix"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "synthetic_fixture",
+              "openbnb_stdio_live"
+            ],
+            "title": "Origin"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "check_in",
+          "check_out",
+          "travelers",
+          "retrieved_at",
+          "origin"
+        ],
+        "title": "RentalDiscovery",
+        "description": "A rental listing whose price cannot be used as a payable stay total."
       },
       "ReorderDay": {
         "properties": {
@@ -18080,6 +18457,20 @@
             "type": "array",
             "title": "Flight Observations"
           },
+          "rental_discoveries": {
+            "items": {
+              "$ref": "#/components/schemas/RentalDiscovery"
+            },
+            "type": "array",
+            "title": "Rental Discoveries"
+          },
+          "award_sightings": {
+            "items": {
+              "$ref": "#/components/schemas/AwardSeatSighting"
+            },
+            "type": "array",
+            "title": "Award Sightings"
+          },
           "diagnostics": {
             "items": {
               "$ref": "#/components/schemas/GatewayDiagnostic"
@@ -18183,6 +18574,32 @@
           "home_currency"
         ],
         "title": "TravelerHomeContext"
+      },
+      "TravelerMix": {
+        "properties": {
+          "adults": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Infants",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "adults"
+        ],
+        "title": "TravelerMix"
       },
       "TripBrief": {
         "properties": {

@@ -9,12 +9,18 @@ bbox:
 centroid_lat: 51.5074
 centroid_lon: -0.1278
 city_words: [london, londres, uk, england]
+not_suggested:
+- name: jewish museum london
+  reason: Left its Camden building in 2023; no new home found when checked in December 2026
+  source_url: https://jewishmuseum.org.uk/?p=19490
+- {name: winter wonderland, reason: A Christmas fair and not there for most of the year}
+- {id: 9a544d1d-bc03-4071-87b2-671238db3558, reason: The Royal Parks is the body that runs the parks}
 sources:
 - source_id: overture_lon
   source_url: s3://overturemaps-us-west-2/release/2026-11-18.0/
   licence_id: CDLA-Permissive-2.0
   source_release: 2026-11-18.0
-  checksum: 6a27714228fd3e0d4434aa1391041813701d8f0e89ec76260fc623d3c21cf336
+  checksum: cb65deca16038573be4305c0ca8f5dafcd8f9e78c494785b266c6769ee055ce4
   max_bytes: 200000000
   geographic_scope: GB-LND
   allowed_purpose: non-commercial student prototype

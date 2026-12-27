@@ -1,0 +1,333 @@
+"""Award seats seen earlier, on a signed-in confirmed trip. Invented rows, no provider calls."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from evals.test_gateway_pipeline_wiring import _fixture_factories, _itinerary, _seeded_kb, _spec
+from gateway.travel.adapters.seats_aero.adapter import SeatsAeroAdapter
+from gateway.travel.errors import TravelGatewayError
+from gateway.travel.live_orchestrator import GatewayProviderFactories
+from gateway.travel.mcp_readonly import McpCallBudget, RawMcpToolResponse
+
+NOW = datetime(2026, 12, 1, tzinfo=UTC)
+CASH_FLAGS = ("TRIPWISE_KIWI_LIVE_ENABLED", "TRIPWISE_TRIVAGO_LIVE_ENABLED")
+AWARD_FLAG = "TRIPWISE_SEATS_AERO_LIVE_ENABLED"
+
+
+def _row(ref: str, program: str, miles: int, **over: Any) -> dict[str, Any]:
+    return {
+        "flight_ref": ref,
+        "origin": "DEL",
+        "destination": "SIN",
+        "cabin": "economy",
+        "departs_at": "2026-12-27 09:00",
+        "stops": 1,
+        "miles_price": miles,
+        "mileage_program": program,
+        "operating_carriers": ["AI"],
+        "taxes": "$20.00 USD",
+        "minutes_old": 120,
+        "remaining_seats": 3,
+        **over,
+    }
+
+
+ROWS = [
+    _row("inventedA", "united", 41000),
+    _row("inventedB", "aeroplan", 33000, stops=0),
+    _row("inventedC", "singapore", 36000, taxes=None),
+    _row("inventedD", "united", 9000, departs_at="2026-12-28 09:00"),
+    _row("inventedE", "united", 8000, cabin="business"),
+]
+
+
+class _Transport:
+    def __init__(self, rows: list[dict[str, Any]] | None = None, fail: str | None = None) -> None:
+        self.rows, self.fail = rows, fail
+        self.calls: list[dict[str, Any]] = []
+
+    async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> RawMcpToolResponse:
+        self.calls.append(arguments)
+        if self.fail == "hangs":
+            await asyncio.sleep(60)
+        if self.fail is not None:
+            raise TravelGatewayError(self.fail, "simulated")  # type: ignore[arg-type]
+        return RawMcpToolResponse(
+            provider_id="seats_aero",
+            tool_name=tool_name,
+            text_blocks=["\n".join(json.dumps(row) for row in self.rows or [])],
+        )
+
+
+def _plan(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    transport: _Transport,
+    *,
+    flags: tuple[str, ...] = ("TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS, AWARD_FLAG),
+    now: datetime = NOW,
+) -> tuple[TestClient, dict[str, Any], dict[str, Any]]:
+    """Interview, confirm and finish one real job with saved-answer transports."""
+    import api.confirmed_planning as planning_api
+    import api.main as api_main
+    import evals.a4_support as support
+    from core.models import UserWallet
+
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    for name in flags:
+        monkeypatch.setenv(name, "1")
+    for name in {"TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS, AWARD_FLAG} - set(flags):
+        monkeypatch.delenv(name, raising=False)
+    kb = _seeded_kb(tmp_path, with_live_award_edges=True)
+    cash = _fixture_factories(tmp_path)
+    factories = GatewayProviderFactories(
+        kiwi=cash.kiwi,
+        trivago=cash.trivago,
+        seats_aero=lambda pid, clock, enabled, _db: SeatsAeroAdapter(
+            transport=transport,
+            budget=McpCallBudget(tmp_path / "awards.sqlite", provider_id="seats_aero"),
+            plan_id=pid,
+            now=clock,
+            live_enabled=enabled,
+        ),
+    )
+    builder = _REAL_BUILDER or planning_api.build_travel_service
+
+    def replay(kb: object, *, plan_id: str, now: object, country: str = "IN") -> object:
+        return builder(
+            kb,
+            plan_id=plan_id,
+            now=lambda: instant,
+            country=country,
+            gateway_factories=factories,
+            gateway_budget_db_path=tmp_path / "budget.sqlite",
+        )
+
+    instant = now
+    monkeypatch.setattr(planning_api, "build_travel_service", replay)
+    monkeypatch.setattr(api_main, "get_kb", lambda: kb)
+    monkeypatch.setattr(
+        support, "_spec", lambda wallet: _spec().model_copy(update={"wallet": wallet})
+    )
+    monkeypatch.setattr(support, "_itinerary", _itinerary)
+    answers = [dict(row) for row in support.INTERVIEW_PAYLOADS]
+    answers[0].update(start_date="2026-12-27", end_date="2026-12-30", travelers=1)
+    answers[1]["adults"] = 1
+    answers[2]["budget_minor"] = 50_000_000
+    answers[3].update(max_stops=None, cabin="economy")
+    answers[6]["interests"] = ["nature", "food"]
+    monkeypatch.setattr(support, "INTERVIEW_PAYLOADS", answers)
+    kit = support.PlanningKit(monkeypatch, tmp_path)
+    client, _ = support.signed_in_client(tmp_path)
+    # Enough points to reach these programs, so transfer advice could change if it were wired.
+    added = client.post(
+        "/account/wallet",
+        headers=support.csrf(client),
+        json={
+            "card_id": "hdfc-infinia",
+            "nickname": "Main",
+            "points_balances": {"voyager-prime": 900_000},
+        },
+    )
+    assert added.status_code == 201, added.text
+    wallet = UserWallet(**client.get("/account/wallet/projection").json())
+    session, job = support.finished_plan(client, kit, wallet=wallet)
+    return client, session, job["report"]
+
+
+def _builder() -> Any:
+    import api.confirmed_planning as planning_api
+
+    return planning_api.build_travel_service
+
+
+_REAL_BUILDER = _builder()
+
+# Different on every run, or the note itself.
+_VOLATILE = {"trace_id"}
+
+
+def _without_award_note(report: dict[str, Any]) -> dict[str, Any]:
+    clean = {key: value for key, value in report.items() if key not in _VOLATILE}
+    inventory = dict(clean["travel_inventory"])
+    inventory.pop("award_sightings", None)
+    inventory["diagnostics"] = [
+        row for row in inventory["diagnostics"] if row["provider_id"] != "seats_aero"
+    ]
+    inventory["limitations"] = [
+        row for row in inventory["limitations"] if not row.startswith(("Award seats", "No award"))
+    ]
+    clean["travel_inventory"] = inventory
+    return clean
+
+
+def test_seen_award_seats_reach_the_plan_without_touching_money_or_transfer_advice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    off = _Transport(ROWS)
+    _, _, plain = _plan(
+        monkeypatch, tmp_path / "off", off, flags=("TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS)
+    )
+    transport = _Transport(ROWS)
+    _, _, report = _plan(monkeypatch, tmp_path / "on", transport)
+
+    assert off.calls == [] and len(transport.calls) == 1
+    assert "award_sightings" not in plain["travel_inventory"]
+    rows = report["travel_inventory"]["award_sightings"]
+    # Cheapest first; the other date and the other cabin are left out.
+    assert [(row["program_id"], row["points_total"]) for row in rows] == [
+        ("aeroplan", 33000),
+        ("singapore", 36000),
+        ("united", 41000),
+    ]
+    first = rows[0]
+    assert first["seats_seen"] == 3 and first["stops"] == 0 and first["cabin"] == "economy"
+    assert first["status"] == "cached" and first["needs_verification"] is True
+    seen = datetime.fromisoformat(first["last_seen_at"])
+    assert seen == NOW - timedelta(minutes=120)
+    # Taxes the source left out stay unknown rather than reading as free.
+    assert rows[1]["fees_minor"] is None and rows[0]["fees_minor"] == 2000
+    assert report["travel_inventory"]["reference_only_awards"] is True
+    assert plain["transfer_advice"] is not None
+    # Budget, card strategy and transfer advice are exactly those of a plan with no award search.
+    assert _without_award_note(report) == _without_award_note(plain)
+
+
+@pytest.mark.parametrize(
+    "extra_env",
+    [
+        {},
+        {
+            "TRIPWISE_GATEWAY_LIVE_ENABLED": "1",
+            AWARD_FLAG: "1",
+            "TRIPWISE_GATEWAY_KILL_SWITCH": "1",
+        },
+        {
+            "TRIPWISE_GATEWAY_LIVE_ENABLED": "1",
+            AWARD_FLAG: "1",
+            "TRIPWISE_SEATS_AERO_KILL_SWITCH": "1",
+        },
+    ],
+)
+def test_switched_off_never_searches_and_adds_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, extra_env: dict[str, str]
+) -> None:
+    from gateway.travel.product import TravelInventorySummary
+
+    for name, value in extra_env.items():
+        monkeypatch.setenv(name, value)
+    transport = _Transport(ROWS)
+    _, _, report = _plan(monkeypatch, tmp_path, transport, flags=tuple(extra_env))
+
+    assert transport.calls == []
+    text = json.dumps(report["travel_inventory"])
+    assert "award_" not in text.replace("reference_only_awards", "")
+    assert report["travel_inventory"]["limitations"] == [
+        "Award guidance remains seed-backed reference only; verify availability before transfer."
+    ]
+    # The new field leaves no trace in the serialized form while empty.
+    assert "award_sightings" not in TravelInventorySummary().model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("transport", "calls", "says"),
+    [
+        (_Transport(fail="rate_limited"), 1, "could not be checked"),
+        (_Transport(fail="hangs"), 1, "could not be checked"),
+        (_Transport([]), 1, "No award seats were seen"),
+    ],
+)
+def test_a_failed_or_empty_award_search_leaves_the_cash_plan_alone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, transport: _Transport, calls: int, says: str
+) -> None:
+    transport.calls.clear()
+    monkeypatch.setattr("gateway.travel.service.AWARD_WAIT_S", 0.2)
+    _, _, plain = _plan(
+        monkeypatch,
+        tmp_path / "off",
+        _Transport(),
+        flags=("TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS),
+    )
+    _, _, report = _plan(monkeypatch, tmp_path / "on", transport)
+
+    assert len(transport.calls) == calls
+    assert "award_sightings" not in report["travel_inventory"]
+    assert any(says in note for note in report["travel_inventory"]["limitations"])
+    assert "simulated" not in json.dumps(report)
+    assert _without_award_note(report) == _without_award_note(plain)
+
+
+def test_a_trip_beyond_sixty_days_is_not_searched(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    transport = _Transport(ROWS)
+    early = datetime(2026, 10, 1, tzinfo=UTC)
+    _, _, report = _plan(monkeypatch, tmp_path, transport, now=early)
+
+    assert transport.calls == []
+    assert report["travel_inventory"]["flight"] is not None
+    assert any("next 60 days" in note for note in report["travel_inventory"]["limitations"])
+
+
+def test_saving_reopening_and_editing_keep_the_award_note_without_searching_again(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import evals.a4_support as support
+
+    transport = _Transport(ROWS)
+    client, session, report = _plan(monkeypatch, tmp_path, transport)
+    seen = report["travel_inventory"]["award_sightings"]
+    edited = client.post(
+        f"/planning/sessions/{session['id']}/recompute",
+        headers=support.csrf(client),
+        json={
+            "expected_inventory_revision": report["travel_inventory"]["inventory_revision"],
+            "edit": {"op": "remove_item", "poi_id": "sg-hawker-maxwell", "day_index": 0},
+        },
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["travel_inventory"]["award_sightings"] == seen
+    saved = client.post(
+        "/account/trips",
+        headers=support.csrf(client),
+        json={"session_id": session["id"], "client_event_id": "award-note-trip"},
+    )
+    assert saved.status_code == 201, saved.text
+    reopened = client.get(f"/account/trips/{saved.json()['trip']['id']}/revisions/1")
+    assert reopened.status_code == 200, reopened.text
+    assert reopened.json()["report"]["travel_inventory"]["award_sightings"] == seen
+    assert len(transport.calls) == 1
+
+
+def test_a_refreshed_report_drops_seats_seen_for_another_date() -> None:
+    from types import SimpleNamespace
+
+    from agents.post_plan_execution import _keep_award_note
+    from gateway.travel.contracts import FlightSearchRequest, TravelerMix
+    from gateway.travel.product import AwardSeatSighting, TravelInventorySummary
+
+    row = AwardSeatSighting(
+        sighting_id="s", provider_id="seats_aero", program_id="united", program_name="United",
+        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27), cabin="economy",
+        travelers=1, points_total=9000, last_seen_at=NOW, retrieved_at=NOW, status="cached",
+    )
+    before: Any = SimpleNamespace(travel_inventory=TravelInventorySummary(award_sightings=[row]))
+    same = FlightSearchRequest(
+        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27),
+        return_date=date(2026, 12, 30), travelers=TravelerMix(adults=1), cabin="economy",
+        currency="INR",
+    )
+    moved = same.model_copy(update={"depart_date": date(2026, 12, 28)})
+
+    assert _keep_award_note(before, TravelInventorySummary(), same).award_sightings == [row]
+    dropped = _keep_award_note(before, TravelInventorySummary(), moved)
+    assert dropped.award_sightings == []
+    assert dropped.limitations == ["Award seats were not checked again after your change."]

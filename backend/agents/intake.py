@@ -33,6 +33,9 @@ IATA_ALIASES: dict[str, str] = {
     "EWR": "NYC",
     "LGA": "NYC",
     "DWC": "DXB",
+    "MXP": "MIL",
+    "LIN": "MIL",
+    "BGY": "MIL",
 }
 
 

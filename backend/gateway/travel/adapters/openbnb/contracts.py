@@ -99,6 +99,7 @@ class IncompleteListing(BaseModel):
 
 
 class RentalSearchOutcome(BaseModel):
+    origin: Literal["synthetic_fixture", "openbnb_stdio_live"]
     quotes: list[HotelQuote] = Field(default_factory=list)
     incomplete: list[IncompleteListing] = Field(default_factory=list)
     search_url: str | None = None

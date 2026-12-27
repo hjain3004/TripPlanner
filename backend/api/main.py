@@ -82,6 +82,7 @@ from core.runtime_paths import state_path
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
 from gateway.places.registry import ProviderRegistry, get_default_place_registry
+from gateway.travel.product import refresh_inventory_freshness
 from gateway.travel.service import TravelInventoryService
 from gateway.weather.adapter import OpenMeteoWeatherAdapter
 from gateway.weather.budget import WeatherCallBudget
@@ -316,9 +317,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post(
-    "/plan", status_code=202, responses={**OPEN_ROUTE_RESPONSES, **PLANNING_LIMIT_RESPONSES}
-)
+@app.post("/plan", status_code=202, responses={**OPEN_ROUTE_RESPONSES, **PLANNING_LIMIT_RESPONSES})
 def plan(
     req: Request,
     request: TripIntakeRequest,
@@ -380,7 +379,51 @@ def get_job_status(
         user = optional_user(request, store)
         if user is None or user.id != state.owner_id:
             raise HTTPException(status_code=404, detail="Job not found")
-    return state.to_status(job_id)
+    result = state.to_status(job_id)
+    if result.report is not None and result.report.travel_inventory is not None:
+        result = result.model_copy(
+            update={
+                "report": result.report.model_copy(
+                    update={
+                        "travel_inventory": refresh_inventory_freshness(
+                            result.report.travel_inventory
+                        )
+                    }
+                )
+            }
+        )
+    return result
+
+
+def _retained_report(
+    job_id: str | None, request: Request, store: AccountStore
+) -> FinalReport | None:
+    if job_id is None:
+        return None
+    state = job_manager.get_job(job_id, store)
+    if state is None or (
+        state.owner_id is not None
+        and ((user := optional_user(request, store)) is None or user.id != state.owner_id)
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "RETAINED_PRICES_UNAVAILABLE",
+                "message": (
+                    "This plan's saved prices are no longer available. "
+                    "Make a new plan; no prices were replaced."
+                ),
+            },
+        )
+    if state.report is None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "PLAN_NOT_COMPLETE",
+                "message": "Wait for the plan to finish before editing it.",
+            },
+        )
+    return state.report
 
 
 @app.post(
@@ -391,9 +434,12 @@ def get_job_status(
 )
 def recompute_plan(
     request: RecomputeRequest,
+    http_request: Request,
+    store: Annotated[AccountStore, Depends(get_store)],
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
     booking_date: Annotated[date, Depends(get_booking_date)],
 ) -> FinalReport:
+    retained = _retained_report(request.job_id, http_request, store)
     try:
         return recompute_itinerary(
             request.trip_spec,
@@ -402,6 +448,7 @@ def recompute_plan(
             kb,
             booking_date=booking_date,
             previous_freshness=request.previous_freshness,
+            retained_report=retained,
         )
     except ValueError as exc:
         logger.warning("recompute refused: %s", exc)
@@ -414,11 +461,14 @@ def recompute_plan(
 @app.post("/plan/refresh-prose", response_model=FinalReport, responses=OPEN_ROUTE_RESPONSES)
 def refresh_prose_plan(
     request: RefreshProseRequest,
+    http_request: Request,
+    store: Annotated[AccountStore, Depends(get_store)],
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
     llm: Annotated[LLMClient, Depends(get_llm)],
     booking_date: Annotated[date, Depends(get_booking_date)],
     user: Annotated[User | None, Depends(open_route("model"))],
 ) -> FinalReport:
+    retained = _retained_report(request.job_id, http_request, store)
     try:
         return refresh_prose(
             request.trip_spec,
@@ -428,6 +478,7 @@ def refresh_prose_plan(
             llm if user is not None else signed_out_llm(llm),
             booking_date=booking_date,
             previous_freshness=request.previous_freshness,
+            retained_report=retained,
         )
     except Exception as exc:
         logger.exception("refresh-prose failed")
@@ -591,9 +642,7 @@ class UserOut(BaseModel):
     status: str
 
 
-@app.post(
-    "/auth/register", status_code=201, response_model=UserOut, responses=RATE_LIMIT_RESPONSES
-)
+@app.post("/auth/register", status_code=201, response_model=UserOut, responses=RATE_LIMIT_RESPONSES)
 def register(
     body: CredentialsIn, request: Request, store: AccountStore = Depends(get_store)
 ) -> UserOut:

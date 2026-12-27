@@ -184,6 +184,20 @@ def normalize_kiwi_flights(
         raise TravelGatewayError("invalid_response", "Kiwi payload missing valid 3-letter currency")
     currency = currency_raw.strip().upper()
 
+    passengers = payload.get("passengers")
+    passenger_scope_verified = (
+        isinstance(passengers, dict)
+        and type(passengers.get("adults")) is int
+        and type(passengers.get("children")) is int
+        and type(passengers.get("infants")) is int
+        and passengers.get("adults") == request.travelers.adults
+        and passengers.get("children") == request.travelers.children
+        and passengers.get("infants") == request.travelers.infants
+    )
+    if isinstance(passengers, dict) and not passenger_scope_verified:
+        raise TravelGatewayError(
+            "invalid_response", "Kiwi passenger scope does not match the search"
+        )
     itineraries = payload.get("itineraries")
     if itineraries is None:
         return []
@@ -204,6 +218,8 @@ def normalize_kiwi_flights(
 
         total_minor = parse_decimal_to_minor(raw_price, currency)
         notes: list[str] = ["taxes_and_baggage_ancillaries_subject_to_kiwi_checkout"]
+        if passenger_scope_verified:
+            notes.append("kiwi_response_confirms_passenger_scope")
 
         outbound_raw = it.get("outbound")
         if outbound_raw is None:
