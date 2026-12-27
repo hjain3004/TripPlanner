@@ -2479,6 +2479,48 @@ export type FlightPriceObservation = {
 };
 
 /**
+ * FlightSegment
+ */
+export type FlightSegment = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Departure At
+     */
+    departure_at: string;
+    /**
+     * Arrival At
+     */
+    arrival_at: string;
+    /**
+     * Marketing Airline
+     */
+    marketing_airline: string;
+    /**
+     * Operating Airline
+     */
+    operating_airline?: string | null;
+    /**
+     * Flight Number
+     */
+    flight_number: string;
+    /**
+     * Cabin
+     */
+    cabin: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+};
+
+/**
  * FlightSelectionAction
  *
  * Select an admitted flight quote or record a separately scoped planning total.
@@ -3436,6 +3478,10 @@ export type InventoryQuoteSummary = {
      * Room Name
      */
     room_name?: string | null;
+    /**
+     * Flight Segments
+     */
+    flight_segments?: Array<FlightSegment>;
     /**
      * Status
      */
@@ -5852,6 +5898,10 @@ export type RecommendationKind = 'REDEEM' | 'PAY_CASH' | 'NO_DATA';
  * RecomputeRequest
  */
 export type RecomputeRequest = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
     trip_spec: TripSpec;
     itinerary: DraftItineraryInput;
     /**
@@ -5880,6 +5930,10 @@ export type RedemptionPath = 'cashback' | 'portal_flights' | 'portal_hotels' | '
  * RefreshProseRequest
  */
 export type RefreshProseRequest = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
     trip_spec: TripSpec;
     itinerary: DraftItineraryInput;
     kernel_result: KernelResult;
@@ -5946,6 +6000,63 @@ export type RemoveItem = {
      * Day Index
      */
     day_index: number;
+};
+
+/**
+ * RentalDiscovery
+ *
+ * A rental listing whose price cannot be used as a payable stay total.
+ */
+export type RentalDiscovery = {
+    /**
+     * Provider Id
+     */
+    provider_id?: 'openbnb';
+    /**
+     * Listing Id
+     */
+    listing_id?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Advertised Nightly Minor
+     */
+    advertised_nightly_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Check In
+     */
+    check_in: string;
+    /**
+     * Check Out
+     */
+    check_out: string;
+    travelers: TravelerMix;
+    /**
+     * Retrieved At
+     */
+    retrieved_at: string;
+    /**
+     * Origin
+     */
+    origin: 'synthetic_fixture' | 'openbnb_stdio_live';
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
 };
 
 /**
@@ -7251,6 +7362,10 @@ export type TravelInventorySummary = {
      */
     flight_observations?: Array<FlightPriceObservation>;
     /**
+     * Rental Discoveries
+     */
+    rental_discoveries?: Array<RentalDiscovery>;
+    /**
      * Diagnostics
      */
     diagnostics?: Array<GatewayDiagnostic>;
@@ -7309,6 +7424,24 @@ export type TravelerHomeContext = {
      * Default Origin
      */
     default_origin?: string | null;
+};
+
+/**
+ * TravelerMix
+ */
+export type TravelerMix = {
+    /**
+     * Adults
+     */
+    adults: number;
+    /**
+     * Children
+     */
+    children?: number;
+    /**
+     * Infants
+     */
+    infants?: number;
 };
 
 /**

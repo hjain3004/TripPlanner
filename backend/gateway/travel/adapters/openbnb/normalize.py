@@ -365,5 +365,9 @@ def parse_search_payload(
             "invalid_response", "OpenBnB results do not match the reviewed schema"
         )
     return RentalSearchOutcome(
-        quotes=quotes, incomplete=incomplete, search_url=search_url, truncated=truncated
+        origin=origin,
+        quotes=quotes,
+        incomplete=incomplete,
+        search_url=search_url,
+        truncated=truncated,
     )

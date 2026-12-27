@@ -4,14 +4,24 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
 from accounts.store import AccountStore
 from agents.confirmed_trip import compile_confirmed_input
 from agents.models import TripIntakeRequest
 from api.job_manager import job_manager
 from gateway.travel.adapters.sample import SampleAdapter
+from gateway.travel.live_orchestrator import (
+    GatewayProviderFactories,
+    _build_default_kiwi,
+    _build_default_trivago,
+)
 from gateway.travel.protocol import TravelProviderAdapter
-from gateway.travel.registry import get_default_travel_registry
+from gateway.travel.registry import (
+    TravelProviderRegistryEntry,
+    gateway_live_enabled_from_env,
+    get_default_travel_registry,
+)
 from gateway.travel.service import TravelInventoryService
 from planning.contracts import PlanningSession
 
@@ -24,6 +34,9 @@ def build_travel_service(
     country: str = "IN",
     gondola_hotel_adapter: TravelProviderAdapter | None = None,
     gondola_adapter: TravelProviderAdapter | None = None,
+    openbnb_adapter: TravelProviderAdapter | None = None,
+    gateway_factories: GatewayProviderFactories | None = None,
+    gateway_budget_db_path: Path | str | None = None,
 ) -> TravelInventoryService:
     """Default sample inventory, plus explicitly enabled Gondola evidence.
 
@@ -43,6 +56,37 @@ def build_travel_service(
     adapter = SampleAdapter(kb, now=lambda: current)
     registry = get_default_travel_registry().model_copy(deep=True)
     adapters: dict[str, TravelProviderAdapter] = {"sample_travel_adapter": adapter}
+    if gateway_live_enabled_from_env():
+        factories = gateway_factories or GatewayProviderFactories()
+        if registry.get_entry("kiwi").enabled:
+            builder = factories.kiwi or _build_default_kiwi
+            adapters["kiwi"] = builder(plan_id, now, True, gateway_budget_db_path)
+        if registry.get_entry("trivago").enabled:
+            if factories.trivago is not None:
+                adapters["trivago"] = factories.trivago(plan_id, now, True, gateway_budget_db_path)
+            else:
+                adapters["trivago"] = _build_default_trivago(
+                    plan_id, now, True, gateway_budget_db_path, market_country=country
+                )
+    from gateway.travel.live_orchestrator import _openbnb_env_enabled
+
+    if gateway_live_enabled_from_env() and _openbnb_env_enabled() and openbnb_adapter is not None:
+        if openbnb_adapter.capabilities.provider_id != "openbnb":
+            raise ValueError("Rental adapter must identify OpenBnB")
+        adapters["openbnb"] = openbnb_adapter
+        registry.entries.append(
+            TravelProviderRegistryEntry(
+                provider_id="openbnb",
+                enabled=True,
+                allowed_profiles={"student_noncommercial"},
+                domains={"hotel"},
+                countries="configured",
+                source_method="scraper_wrapper",
+                live_data=False,
+                monthly_cost_minor=0,
+                priority=800,
+            )
+        )
     gondola_entry = registry.get_entry("gondola")
     if not gondola_kill_switch_active() and (gondola_entry.enabled or injected is not None):
         if injected is not None:
@@ -97,9 +141,7 @@ def start_confirmed_job(session: PlanningSession, job_id: str) -> None:
     )
     request = TripIntakeRequest(raw_request=confirmed.raw_request, wallet=session.wallet)
     current_llm = (
-        app.dependency_overrides[get_llm]()
-        if get_llm in app.dependency_overrides
-        else get_llm()
+        app.dependency_overrides[get_llm]() if get_llm in app.dependency_overrides else get_llm()
     )
     from agents.claude_client import AnthropicMessagesClient
     from agents.llm import RefusalLLMClient

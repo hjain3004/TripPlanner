@@ -18,9 +18,10 @@ import { placeName } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { allPlaces } from "@/lib/trips/trip-text";
 
-export function ResultsView({ report: initialReport, onRetry }: {
+export function ResultsView({ report: initialReport, onRetry, jobId }: {
   report: NonNullable<PlanJobStatus["report"]>;
   onRetry: () => void;
+  jobId?: string;
 }) {
   const [report, setReport] = useState(initialReport);
   const [isRecomputing, setIsRecomputing] = useState(false);
@@ -51,8 +52,10 @@ export function ResultsView({ report: initialReport, onRetry }: {
       const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
       const resp = await fetch(`${apiBase}/plan/recompute`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          job_id: jobId,
           trip_spec: report.trip_spec,
           itinerary: report.itinerary,
           edit,
@@ -61,7 +64,8 @@ export function ResultsView({ report: initialReport, onRetry }: {
       });
       if (currentSeq !== requestSeqRef.current) return;
       if (!resp.ok) {
-        throw new Error(`Recompute failed (${resp.status}): ${resp.statusText}`);
+        const failure = await resp.json().catch(() => null);
+        throw new Error(failure?.detail?.message ?? (typeof failure?.detail === "string" ? failure.detail : "That change could not be made. Your prices have not changed."));
       }
       const updated = await resp.json();
       if (currentSeq !== requestSeqRef.current) return;
@@ -86,8 +90,10 @@ export function ResultsView({ report: initialReport, onRetry }: {
       const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
       const resp = await fetch(`${apiBase}/plan/refresh-prose`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          job_id: jobId,
           trip_spec: report.trip_spec,
           itinerary: report.itinerary,
           kernel_result: {
@@ -99,7 +105,8 @@ export function ResultsView({ report: initialReport, onRetry }: {
       });
       if (currentSeq !== proseSeqRef.current) return;
       if (!resp.ok) {
-        throw new Error(`Prose refresh failed (${resp.status}): ${resp.statusText}`);
+        const failure = await resp.json().catch(() => null);
+        throw new Error(failure?.detail?.message ?? "The explanation could not be refreshed. Your prices have not changed.");
       }
       const updated = await resp.json();
       if (currentSeq !== proseSeqRef.current) return;

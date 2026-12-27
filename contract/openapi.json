@@ -9492,6 +9492,70 @@
         ],
         "title": "FlightPriceObservation"
       },
+      "FlightSegment": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
+          "marketing_airline": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Marketing Airline"
+          },
+          "operating_airline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Airline"
+          },
+          "flight_number": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Flight Number"
+          },
+          "cabin": {
+            "type": "string",
+            "title": "Cabin"
+          },
+          "duration_min": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "departure_at",
+          "arrival_at",
+          "marketing_airline",
+          "flight_number",
+          "cabin",
+          "duration_min"
+        ],
+        "title": "FlightSegment"
+      },
       "FlightSelectionAction": {
         "properties": {
           "kind": {
@@ -11203,6 +11267,13 @@
               }
             ],
             "title": "Room Name"
+          },
+          "flight_segments": {
+            "items": {
+              "$ref": "#/components/schemas/FlightSegment"
+            },
+            "type": "array",
+            "title": "Flight Segments"
           },
           "status": {
             "type": "string",
@@ -15592,6 +15663,19 @@
       },
       "RecomputeRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },
@@ -15661,6 +15745,19 @@
       },
       "RefreshProseRequest": {
         "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "trip_spec": {
             "$ref": "#/components/schemas/TripSpec"
           },
@@ -15777,6 +15874,121 @@
           "day_index"
         ],
         "title": "RemoveItem"
+      },
+      "RentalDiscovery": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "const": "openbnb",
+            "title": "Provider Id",
+            "default": "openbnb"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "advertised_nightly_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advertised Nightly Minor"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "title": "Check In"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Out"
+          },
+          "travelers": {
+            "$ref": "#/components/schemas/TravelerMix"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "synthetic_fixture",
+              "openbnb_stdio_live"
+            ],
+            "title": "Origin"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "check_in",
+          "check_out",
+          "travelers",
+          "retrieved_at",
+          "origin"
+        ],
+        "title": "RentalDiscovery",
+        "description": "A rental listing whose price cannot be used as a payable stay total."
       },
       "ReorderDay": {
         "properties": {
@@ -18080,6 +18292,13 @@
             "type": "array",
             "title": "Flight Observations"
           },
+          "rental_discoveries": {
+            "items": {
+              "$ref": "#/components/schemas/RentalDiscovery"
+            },
+            "type": "array",
+            "title": "Rental Discoveries"
+          },
           "diagnostics": {
             "items": {
               "$ref": "#/components/schemas/GatewayDiagnostic"
@@ -18183,6 +18402,32 @@
           "home_currency"
         ],
         "title": "TravelerHomeContext"
+      },
+      "TravelerMix": {
+        "properties": {
+          "adults": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Adults"
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Infants",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "adults"
+        ],
+        "title": "TravelerMix"
       },
       "TripBrief": {
         "properties": {

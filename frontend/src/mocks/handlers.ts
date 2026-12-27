@@ -194,12 +194,14 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
       edit_count: 0,
     },
     travel_inventory: {
+      rental_discoveries: [],
       flight: {
         domain: "flight",
         quote_id: "sample-flight-001",
         provider_id: "sample_travel_adapter",
         provider_quote_id: "sample-flight-001",
         property_name: null,
+        flight_segments: [],
         room_name: null,
         status: "estimated",
         needs_verification: true,
@@ -1108,7 +1110,9 @@ export const handlers = [
 
   http.post("*/plan/recompute", async ({ request }) => {
     const body = (await request.json()) as RecomputeRequest;
-    const rep = createHappyReport();
+    const stored = body.job_id ? jobStore[body.job_id]?.status : undefined;
+    if (body.job_id && !stored?.report) return HttpResponse.json({ detail: { code: "RETAINED_PRICES_UNAVAILABLE", message: "This plan's saved prices are no longer available." } }, { status: 404 });
+    const rep = stored?.report ? structuredClone(stored.report) : createHappyReport();
     rep.itinerary = body.itinerary ? JSON.parse(JSON.stringify(body.itinerary)) : rep.itinerary;
 
     // Apply edit to mock itinerary if present
@@ -1169,7 +1173,9 @@ export const handlers = [
 
   http.post("*/plan/refresh-prose", async ({ request }) => {
     const body = (await request.json()) as RefreshProseRequest;
-    const rep = createHappyReport();
+    const stored = body.job_id ? jobStore[body.job_id]?.status : undefined;
+    if (body.job_id && !stored?.report) return HttpResponse.json({ detail: { code: "RETAINED_PRICES_UNAVAILABLE", message: "This plan's saved prices are no longer available." } }, { status: 404 });
+    const rep = stored?.report ? structuredClone(stored.report) : createHappyReport();
     rep.itinerary = body.itinerary || rep.itinerary;
     const prev = body.previous_freshness;
     rep.freshness = {

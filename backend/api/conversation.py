@@ -1257,12 +1257,24 @@ def session_job(
             _repo(store).save(failed, expected_version=session.version)
         except StalePlanningSessionError:
             pass
+    if status.report is not None and status.report.travel_inventory is not None:
+        from gateway.travel.product import refresh_inventory_freshness
+
+        status = status.model_copy(
+            update={
+                "report": status.report.model_copy(
+                    update={
+                        "travel_inventory": refresh_inventory_freshness(
+                            status.report.travel_inventory, now=now_utc()
+                        )
+                    }
+                )
+            }
+        )
     return status
 
 
-def _owned_job_report(
-    session: PlanningSession, user: User, store: AccountStore
-) -> tuple[Any, Any]:
+def _owned_job_report(session: PlanningSession, user: User, store: AccountStore) -> tuple[Any, Any]:
     if session.planning_job_id is None:
         raise _error(404, "JOB_NOT_STARTED", "Planning has not started")
     state = job_manager.get_job(session.planning_job_id, store)
