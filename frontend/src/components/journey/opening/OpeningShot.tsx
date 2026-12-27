@@ -7,7 +7,7 @@ import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { ASIA, PLACES, TALL_WINDOW } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
-import styles from "../fuji/fuji.module.css";
+import styles from "../../../themes/fuji.module.css";
 import own from "./opening.module.css";
 import { holdLastPicture, lastPicture } from "./last-picture";
 import { TURN_SCREENS, totalScreens } from "./opening-path";

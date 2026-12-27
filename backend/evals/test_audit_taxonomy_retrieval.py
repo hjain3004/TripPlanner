@@ -73,7 +73,7 @@ def test_later_places_plan_from_their_landmarks(destination: str) -> None:
     region = get_region(destination)
     assert region is not None
     if not (default_catalog_root() / f"active_{region.catalog_id}.json").is_file():
-        pytest.skip(f"no place list for {region.city_name}")
+        pytest.skip(f"regional catalog artifacts for {region.city_name} are not provisioned")
     manifest = load_manifest(
         DEFAULT_REGIONS_PATH.parent / f"manifest_{destination.casefold()}.yaml"
     )

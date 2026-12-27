@@ -89,7 +89,7 @@ export class SingaporeDescent {
   private sway = 1;
   private dragging: number | null = null;
   private lastInput = performance.now();
-  private readonly ink: { route: string; label: string; font: string };
+  private readonly ink: { route: string; label: string; shadow: string; font: string };
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -100,6 +100,7 @@ export class SingaporeDescent {
     this.ink = {
       route: style.getPropertyValue("--jr-track"),
       label: style.getPropertyValue("--jr-paper"),
+      shadow: style.getPropertyValue("--jr-label-shadow"),
       font: style.fontFamily,
     };
     this.program = createShotProgram(gl, DESCENT_FRAGMENT);
@@ -295,7 +296,7 @@ export class SingaporeDescent {
     context.arc(home.x, home.y, 4.5, 0, 7);
     context.fill();
     context.font = `600 17px ${ink.font}`;
-    context.shadowColor = "black";
+    context.shadowColor = ink.shadow;
     context.shadowBlur = 6;
     context.fillText("Delhi", home.x + 11, home.y + 6);
     context.shadowBlur = 0;

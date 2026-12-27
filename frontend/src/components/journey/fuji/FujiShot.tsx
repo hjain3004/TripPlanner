@@ -7,7 +7,7 @@ import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES, TALL_WINDOW } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import shared from "../journey.module.css";
-import styles from "./fuji.module.css";
+import styles from "../../../themes/fuji.module.css";
 import { FUJI_PLACES, TOTAL_SCREENS, TURN_SCREENS } from "./fuji-path";
 import type { FujiScene } from "./fuji-scene";
 

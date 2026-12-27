@@ -7,7 +7,7 @@ import { attachScroll, type SectionScroll } from "../journey-scroll";
 import { PLACES } from "../stops";
 import { isHeld, useFilmCut, useReducedMotion } from "../use-journey-mode";
 import styles from "../journey.module.css";
-import cards from "../fuji/fuji.module.css";
+import cards from "../../../themes/fuji.module.css";
 import type { SingaporeScene } from "./sg-scene";
 import { GLOBE_START, OPENING_SCREENS, SHOT_SCREENS, TURN_SCREENS } from "./sg-timeline";
 

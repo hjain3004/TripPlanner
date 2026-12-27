@@ -17,7 +17,7 @@ import shared from "../journey.module.css";
 import { LONDON_FROM_WINDOW } from "../city/london-window";
 import { CabinSound } from "./cabin-sound";
 import { CABIN_ARRIVAL, CABIN_PICTURE } from "./cabin-picture";
-import styles from "./cabin.module.css";
+import styles from "../../../themes/cabin.module.css";
 
 const CITY_KEY = process.env.NEXT_PUBLIC_GOOGLE_3D_KEY;
 const ID = "london-live";

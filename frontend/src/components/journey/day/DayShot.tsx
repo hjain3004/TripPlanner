@@ -7,11 +7,11 @@ import { useReducedMotion } from "../use-journey-mode";
 import { CabinSound } from "../cabin/cabin-sound";
 import { CABIN_ARRIVAL, CABIN_PICTURE } from "../cabin/cabin-picture";
 import { holdLastPicture } from "../opening/last-picture";
-import seat from "../cabin/cabin.module.css";
+import seat from "../../../themes/cabin.module.css";
 import { DAYS, folderOf, type Day } from "./days";
 import { closestStop, lineAt, nextStop, secondAt } from "./day-path";
 import type { DayScene, DayState } from "./day-scene";
-import styles from "./day.module.css";
+import styles from "../../../themes/day.module.css";
 
 /** The words need room beside the window. */
 const roomy = () => innerWidth >= 1000 && innerWidth / innerHeight >= 1.35 && innerWidth / innerHeight <= 2.6;

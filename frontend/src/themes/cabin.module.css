@@ -47,7 +47,7 @@
 .left p { margin: 0; font-size: max(15px, 16.5 * var(--u)); font-weight: 500; line-height: 1.5; }
 .left h1 + p { margin-top: calc(22 * var(--u)); }
 .plan {
-  composes: control from "../../../themes/journey.module.css";
+  composes: control from "./journey.module.css";
   display: block;
   width: fit-content;
   margin-top: calc(24 * var(--u));
@@ -93,7 +93,7 @@
 .air button:focus-visible { outline: 3px solid var(--jr-on-globe); outline-offset: 4px; }
 .controls { position: absolute; inset: calc(30 * var(--u)) calc(56 * var(--u)) auto; display: flex; gap: 12px; opacity: 0; visibility: hidden; transition: opacity var(--jr-intro) var(--jr-ease), visibility 0s var(--jr-intro); }
 .controls[data-on="true"] { opacity: 1; visibility: visible; transition-delay: 0s; }
-.pill { composes: control from "../../../themes/journey.module.css"; padding: 9px 16px; font-size: 15px; font-weight: 600; pointer-events: auto; }
+.pill { composes: control from "./journey.module.css"; padding: 9px 16px; font-size: 15px; font-weight: 600; pointer-events: auto; }
 .controls .pill:last-child { margin-left: auto; }
 .pill.pill { background: var(--jr-paper-glass); color: var(--jr-ink); text-shadow: none; }
 .pill.pill:hover { background: var(--jr-paper); }

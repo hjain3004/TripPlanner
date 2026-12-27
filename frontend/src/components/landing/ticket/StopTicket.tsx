@@ -13,7 +13,7 @@ import {
   formatPoints,
   shortDate,
 } from "./format";
-import styles from "./ticket.module.css";
+import styles from "../../../themes/ticket.module.css";
 
 /** The label is wording for the whole sample, not a per-fact claim, so it is always on the ticket. */
 export const SAMPLE_LABEL = "Illustrative sample · unverified terms";

@@ -128,6 +128,7 @@ export class GlobeScene {
   private readonly program: WebGLProgram;
   private readonly routeColor: string;
   private readonly labelColor: string;
+  private readonly labelShadow: string;
   private readonly labelFont: string;
   private readonly aerialTexture: WebGLTexture;
   private target: V3;
@@ -157,6 +158,7 @@ export class GlobeScene {
     const style = getComputedStyle(overlay);
     this.routeColor = style.getPropertyValue("--jr-track");
     this.labelColor = style.getPropertyValue("--jr-paper");
+    this.labelShadow = style.getPropertyValue("--jr-label-shadow");
     this.labelFont = style.fontFamily;
     this.program = createShotProgram(gl, fragment);
     this.aerialTexture = gl.createTexture();
@@ -427,7 +429,7 @@ export class GlobeScene {
         octx.arc(sd.x, sd.y, 4.5, 0, 7);
         octx.fill();
         octx.font = `600 17px ${this.labelFont}`;
-        octx.shadowColor = "black";
+        octx.shadowColor = this.labelShadow;
         octx.shadowBlur = 6;
         octx.fillText("Delhi", sd.x + 11, sd.y + 6);
         octx.shadowBlur = 0;

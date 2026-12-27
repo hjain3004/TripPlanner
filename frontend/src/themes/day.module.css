@@ -11,7 +11,7 @@
 .chapter { flex-wrap: wrap; row-gap: 4px; max-width: calc(100% - 330 * var(--u)); }
 .chapter[data-aside="true"] { margin-left: 41%; max-width: calc(59% - 330 * var(--u)); }
 
-.next { composes: control from "../../../themes/journey.module.css"; }
+.next { composes: control from "./journey.module.css"; }
 .next.next {
   padding: 13px 22px;
   border: 0;
