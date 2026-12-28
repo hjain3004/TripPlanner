@@ -44,9 +44,7 @@ from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
     CardBankUnavailableError,
-    FreeNightCertOption,
     HeldCardPointsConfig,
-    LuxuryProgramBookingOption,
     PartnerValuationSpec,
     audit_wallet_transfers,
     evaluate_hotel_stay_cap_split,
@@ -619,20 +617,94 @@ def _extract_miles(question: str) -> int | None:
     return int(dec)
 
 
-def _extract_cash_minor(question: str, default_currency: str) -> tuple[int | None, str]:
-    usd_m = re.search(r"\$\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", question)
-    if usd_m:
-        dec = Decimal(usd_m.group(1).replace(",", ""))
-        return int(dec * Decimal(100)), "USD"
-    inr_m = re.search(
-        r"(?:₹|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
-        question,
+_AMOUNT = r"([0-9][0-9,]*(?:\.[0-9]+)?)(?:\s*(k|lakhs?|lacs?)\b)?"
+_AMOUNT_START = r"(?<![\w.,$₹])"
+_CASH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    # "S$", "HK$" and the like are other currencies, so only a bare "$" or "US$" is dollars.
+    ("USD", re.compile(
+        rf"(?:(?<![A-Za-z])|(?<=\bUS))\$\s*{_AMOUNT}|\bUSD\s*{_AMOUNT}"
+        rf"|{_AMOUNT_START}{_AMOUNT}\s*(?:USD|(?:US\s+)?dollars?)\b",
         re.IGNORECASE,
-    )
-    if inr_m:
-        dec = Decimal(inr_m.group(1).replace(",", ""))
-        return int(dec * Decimal(100)), "INR"
-    return None, default_currency
+    )),
+    ("INR", re.compile(
+        rf"(?:₹|\b(?:INR|Rs\.?|rupees?))\s*{_AMOUNT}"
+        rf"|{_AMOUNT_START}{_AMOUNT}\s*(?:INR|Rs|rupees?)\b",
+        re.IGNORECASE,
+    )),
+)
+
+
+def _amount(number: str, unit: str | None) -> Decimal:
+    scale = 1 if not unit else 1_000 if unit.lower() == "k" else 100_000
+    return Decimal(number.replace(",", "")) * scale
+
+
+def _find_cash(question: str) -> tuple[re.Match[str], int, str] | None:
+    """Return the first cash amount, its value in minor units and its currency."""
+    for currency, pattern in _CASH_PATTERNS:
+        m = pattern.search(question)
+        if m:
+            number, unit = next(
+                (m.group(g), m.group(g + 1)) for g in range(1, pattern.groups, 2) if m.group(g)
+            )
+            return m, int(_amount(number, unit) * 100), currency
+    return None
+
+
+def _extract_cash_minor(question: str, default_currency: str) -> tuple[int | None, str]:
+    found = _find_cash(question)
+    return (None, default_currency) if found is None else (found[1], found[2])
+
+
+_HOTEL_POINTS_RE = re.compile(
+    rf"{_AMOUNT_START}{_AMOUNT}[\s-]*"
+    r"(?:(?:world of hyatt|hyatt|marriott|bonvoy|hilton|honors|ihg|accor)\s+)*(?:points?|pts?)\b",
+    re.IGNORECASE,
+)
+_HELD_BEFORE_RE = re.compile(
+    r"\b(?:have|got|hold|holding|earned|balance of)\s+(?:about\s+)?$", re.IGNORECASE
+)
+_PER_NIGHT_RE = re.compile(r"\b(?:per|a|each|every)\s+night\b|/\s*(?:night|nt)\b|\bnightly\b")
+_STAY_TOTAL_RE = re.compile(
+    r"\b(?:total|altogether|in all)\b|\bfor (?:the|my|our) (?:whole |entire )?stay\b"
+    r"|\bfor (?:all )?[0-9]+ nights\b"
+)
+
+
+def _extract_nightly_prices(question: str, nights: int) -> tuple[int | None, int | None]:
+    """Read one night's cash price (minor units) and points price; a stay total is neither."""
+    amounts: list[tuple[str, int, int, int]] = []
+    cash = _find_cash(question)
+    if cash is not None:
+        amounts.append(("cash", cash[0].start(), cash[0].end(), cash[1]))
+    for m in _HOTEL_POINTS_RE.finditer(question):
+        if not _HELD_BEFORE_RE.search(question[: m.start()]):
+            points = int(_amount(m.group(1), m.group(2)))
+            amounts.append(("points", m.start(), m.end(), points))
+            break
+    amounts.sort(key=lambda item: item[1])
+
+    # "a night" or "total" belongs to the amount before it; an amount with neither shares the
+    # wording of its neighbour ("$450 or 25,000 points a night").
+    is_total: list[bool | None] = []
+    for index, (_, start, end, _value) in enumerate(amounts):
+        stop = amounts[index + 1][1] if index + 1 < len(amounts) else len(question)
+        after = question[end:stop].lower()
+        if _PER_NIGHT_RE.search(after):
+            is_total.append(False)
+        elif _STAY_TOTAL_RE.search(after) or re.search(
+            r"\btotal(?: of)?\s+$", question[:start].lower()
+        ):
+            is_total.append(True)
+        else:
+            is_total.append(None)
+    known = next((flag for flag in reversed(is_total) if flag is not None), False)
+    prices = {
+        kind: value
+        for (kind, _start, _end, value), flag in zip(amounts, is_total, strict=True)
+        if value > 0 and (nights == 1 or not (known if flag is None else flag))
+    }
+    return prices.get("cash"), prices.get("points")
 
 
 def _extract_travel_date(question: str, today: date) -> date | None:
@@ -1014,9 +1086,10 @@ def _deterministic_parse_intent(
     cards = _detect_cards(question, wallet_cards)
     extracted_balances = _extract_card_balances(question)
     cash_minor, detected_ccy = _extract_cash_minor(question, home_currency.strip().upper() or "USD")
-    if "inr" in lower or "rupee" in lower or "₹" in question or (
+    wants_rupees = "inr" in lower or "rupee" in lower or "₹" in question or (
         "infinia" in lower and "chase" not in lower and "amex" not in lower and "$" not in question
-    ):
+    )
+    if wants_rupees and cash_minor is None:  # an amount keeps the currency it was given in
         detected_ccy = "INR"
 
     cabin: CabinClass = "economy"
@@ -1044,16 +1117,19 @@ def _deterministic_parse_intent(
 
     home_country = (
         "IN"
-        if detected_ccy == "INR" or (origin in {"DEL", "BOM", "BLR", "INDIA"})
+        if wants_rupees or detected_ccy == "INR" or (origin in {"DEL", "BOM", "BLR", "INDIA"})
         else "US"
     )
 
     # Classify intent kind cleanly.
+    names_a_route = origin is not None and (
+        dest is not None or _has_word(lower, ("fly", "flying", "flight", "flights"))
+    )
     is_hotel = any(
         w in lower
         for w in ("hotel", "resort", "hyatt", "marriott", "hilton", "ihg", "accor", "smartbuy",
                   "fnc", "free night", "fhr", "cap split", "cap-split", "split stay", "nights")
-    ) and origin is None
+    ) and not names_a_route
     is_wallet_audit = any(
         w in lower
         for w in ("wallet", "audit", "hurdle", "speculative", "transfer partners", "expiry",
@@ -1083,11 +1159,12 @@ def _deterministic_parse_intent(
             return transfer_intent
 
     if is_hotel:
-        is_cap_split = any(
-            w in lower for w in ("cap", "split", "smartbuy", "accor", "25,000", "25000")
-        )
         nights_m = re.search(r"\b([0-9]{1,2})\s*(?:nights?|nt)\b", lower)
-        nights = max(1, min(30, int(nights_m.group(1)) if nights_m else (4 if is_cap_split else 5)))
+        nights = max(1, min(30, int(nights_m.group(1)))) if nights_m else 1
+        nightly_cash, nightly_points = _extract_nightly_prices(question, nights)
+        is_cap_split = _has_word(lower, ("cap", "caps", "split", "smartbuy")) or (
+            "accor" in lower and nightly_points is None
+        )
         hotel_prog = "world-of-hyatt"
         if "marriott" in lower:
             hotel_prog = "marriott-bonvoy"
@@ -1103,7 +1180,8 @@ def _deterministic_parse_intent(
             hotel_mode="cap_split" if is_cap_split else "luxury_stay",
             hotel_program_id=hotel_prog,
             nights=nights,
-            nightly_cash_minor=cash_minor,
+            nightly_cash_minor=nightly_cash,
+            nightly_points=nightly_points,
             currency=detected_ccy,
             user_home_country=home_country,
         )
@@ -1333,6 +1411,61 @@ def _answer_points_transfer(
     )
 
 
+def _answer_hotel_stay(
+    intent: ConciergeIntent, *, home_currency: str, warnings: set[str]
+) -> tuple[dict[str, Any], list[str]]:
+    """Compare a stay from the prices in the question; a missing one is asked for."""
+    split = intent.hotel_mode == "cap_split"
+    ccy = (intent.currency or home_currency).strip().upper()
+    # The portal's earn rates are per rupee spent; points are valued in rupees and dollars only.
+    usable_currency = ccy == "INR" or (ccy == "USD" and not split)
+    cash = intent.nightly_cash_minor if usable_currency else None
+    points = intent.nightly_points
+    missing = ["nightly_cash"] if cash is None else []
+    if points is None and not split:
+        missing.append("nightly_points")
+    stay = {
+        "hotel_mode": intent.hotel_mode,
+        "nights": intent.nights,
+        "missing_details": missing,
+        "nightly_cash_minor": cash,
+        "nightly_points": points,
+    }
+    if split and cash is not None:
+        evaluated = evaluate_hotel_stay_cap_split(
+            nightly_rates_minor=[cash] * intent.nights,
+            currency=ccy,
+            portal_accelerated_earn=EarnRate(points=50, per_amount_minor=15_000, currency=ccy),
+            portal_base_earn=EarnRate(points=5, per_amount_minor=15_000, currency=ccy),
+            portal_bonus_cap_points=15_000,
+            portal_card_point_value_micro_major=1_000_000,
+            hotel_chain_points_per_eur_or_usd_block=25,
+            hotel_chain_block_fx_currency_minor=1_000,
+            fx_pegged_to_home_micro=90_000_000,
+            hotel_point_value_micro_home=1_800_000,
+        )
+        return {**evaluated.model_dump(mode="json"), **stay}, sorted(warnings)
+    if split or cash is None or points is None:
+        return stay, sorted(warnings)
+
+    point_value = 18_000 if ccy == "USD" else 1_500_000
+    lux = evaluate_luxury_hotel_stay(
+        program_id=intent.hotel_program_id,
+        nightly_cash_rates_minor=[cash] * intent.nights,
+        nightly_points=[points] * intent.nights,
+        resort_fee_per_night_minor=intent.resort_fee_per_night_minor,
+        currency=ccy,
+        hotel_point_value_micro_major=point_value,
+        award_stay_rule=default_award_stay_rule(intent.hotel_program_id),
+    )
+    warnings.update(lux.provenance_warnings)
+    warnings.add("hotel_point_value:needs_verification")
+    return (
+        {**lux.model_dump(mode="json"), **stay, "point_value_micro_major": point_value},
+        sorted(warnings),
+    )
+
+
 def execute_concierge_intent(
     intent: ConciergeIntent,
     *,
@@ -1413,68 +1546,7 @@ def execute_concierge_intent(
         return expl.model_dump(mode="json"), sorted(warnings)
 
     if intent.intent_kind == "hotel_arbitrage":
-        if intent.hotel_mode == "cap_split":
-            ccy = intent.currency or "INR"
-            nightly_rate = intent.nightly_cash_minor or 2_500_000
-            eval_split = evaluate_hotel_stay_cap_split(
-                nightly_rates_minor=[nightly_rate] * intent.nights,
-                currency=ccy,
-                portal_accelerated_earn=EarnRate(
-                    points=50, per_amount_minor=15_000, currency=ccy
-                ),
-                portal_base_earn=EarnRate(
-                    points=5, per_amount_minor=15_000, currency=ccy
-                ),
-                portal_bonus_cap_points=15_000,
-                portal_card_point_value_micro_major=1_000_000,
-                hotel_chain_points_per_eur_or_usd_block=25,
-                hotel_chain_block_fx_currency_minor=1_000,
-                fx_pegged_to_home_micro=90_000_000,
-                hotel_point_value_micro_home=1_800_000,
-            )
-            return eval_split.model_dump(mode="json"), sorted(warnings)
-
-        ccy = intent.currency or home_currency
-        prog_id = intent.hotel_program_id
-        rule = default_award_stay_rule(prog_id)
-        nightly_cash = intent.nightly_cash_minor or 45_000
-        nightly_pts = intent.nightly_points or 25_000
-        lux = evaluate_luxury_hotel_stay(
-            program_id=prog_id,
-            nightly_cash_rates_minor=[nightly_cash] * intent.nights,
-            nightly_points=[nightly_pts] * intent.nights,
-            resort_fee_per_night_minor=intent.resort_fee_per_night_minor or 5_000,
-            currency=ccy,
-            hotel_point_value_micro_major=18_000 if ccy == "USD" else 1_500_000,
-            award_stay_rule=rule,
-            fnc_option=FreeNightCertOption(
-                program_id=prog_id,
-                cert_count=1,
-                max_points_per_night=30_000,
-                provenance=_unverified_provenance(
-                    "https://tripwise.local/fnc",
-                    "Reference sample FNC terms; UNVERIFIED.",
-                ),
-            ),
-            luxury_program_options=[
-                LuxuryProgramBookingOption(
-                    program_name="Amex Fine Hotels + Resorts",
-                    gross_cash_minor=nightly_cash * intent.nights,
-                    resort_fee_total_minor=(
-                        (intent.resort_fee_per_night_minor or 5_000) * intent.nights
-                    ),
-                    property_credit_minor=10_000,
-                    breakfast_value_total_minor=8_000 * intent.nights,
-                    annual_card_statement_credit_minor=20_000,
-                    provenance=_unverified_provenance(
-                        "https://www.americanexpress.com/",
-                        "Reference FHR benefits; UNVERIFIED.",
-                    ),
-                )
-            ],
-        )
-        warnings.update(lux.provenance_warnings)
-        return lux.model_dump(mode="json"), sorted(warnings)
+        return _answer_hotel_stay(intent, home_currency=home_currency, warnings=warnings)
 
     if intent.intent_kind == "points_transfer":
         answer, transfer_warnings = _answer_points_transfer(
@@ -1715,6 +1787,30 @@ def _render_points_transfer(artifact: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _render_missing_hotel_details(artifact: Mapping[str, Any]) -> str:
+    missing = artifact["missing_details"]
+    lines = ["### Hotel: more details needed"]
+    if "nightly_cash" in missing:
+        wanted = "rupees" if artifact["hotel_mode"] == "cap_split" else "rupees or US dollars"
+        lines.append(
+            f"- Tell me the cash price for one night, not the whole stay, in {wanted}."
+        )
+    if "nightly_points" in missing:
+        lines.append("- Tell me how many hotel points one night costs, not the whole stay.")
+    lines.append("- Prices are never guessed, so there is no comparison yet.")
+    return "\n".join(lines)
+
+
+def _hotel_price_read(artifact: Mapping[str, Any]) -> str:
+    amount = Decimal(artifact["nightly_cash_minor"]) / 100
+    points = artifact["nightly_points"]
+    price = f"{artifact['currency']} {amount:,}"
+    if points is not None:
+        price += f" and {points:,} points"
+    nights = artifact["nights"]
+    return f"{price} a night for {nights} night{'' if nights == 1 else 's'}"
+
+
 def _deterministic_render_summary(
     intent_kind: ConciergeIntentKind,
     artifact: Mapping[str, Any],
@@ -1824,6 +1920,8 @@ def _deterministic_render_summary(
         return _render_points_transfer(artifact)
 
     # hotel_arbitrage
+    if artifact.get("missing_details"):
+        return _render_missing_hotel_details(artifact)
     if "best_option_kind" in artifact:
         lines = [
             f"### Luxury Hotel Stay Arbitrage ({artifact.get('currency')})",
@@ -1837,12 +1935,23 @@ def _deterministic_render_summary(
             )
         for warn in artifact.get("warnings", []):
             lines.append(f"- Note: {warn}")
+        value = Decimal(artifact["point_value_micro_major"]) / 1_000_000
+        lines.append(
+            f"- Read as {_hotel_price_read(artifact)}. One point is assumed to be worth "
+            f"{artifact['currency']} {value.normalize():f}."
+        )
+        fees_paid = any(opt["resort_fees_paid_minor"] for opt in artifact["options"])
+        lines.append(
+            f"- {'Free' if fees_paid else 'Resort fees, free'} night certificates and card hotel "
+            "perks are not included."
+        )
         return "\n".join(lines)
 
     lines = [
         f"### Hotel Portal Cap-Split Arbitrage ({artifact.get('currency')})",
         f"- Recommendation: `{artifact.get('recommendation')}`",
         f"- {artifact.get('explanation')}",
+        f"- Read as {_hotel_price_read(artifact)}.",
     ]
     return "\n".join(lines)
 
@@ -1864,7 +1973,7 @@ def render_grounded_summary(
 ) -> tuple[str, bool, list[str]]:
     """Render summary markdown and enforce strict numeric groundedness verification."""
     deterministic_md = _deterministic_render_summary(intent_kind, artifact)
-    if llm is None:
+    if llm is None or artifact.get("missing_details"):
         return deterministic_md, verify_numeric_groundedness(deterministic_md, artifact), []
 
     user_prompt = (

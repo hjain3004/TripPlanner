@@ -6,7 +6,7 @@ import ast
 import asyncio
 import json
 import socket
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +69,19 @@ PROV = Provenance(
     needs_verification=True,
     confidence=1.0,
 )
+
+
+class _CaptureDay(datetime):
+    """The saved answers are for a trip starting 2026-12-27, so the clock stays on that day."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
+        return datetime(2026, 12, 27, 12, tzinfo=UTC).astimezone(tz)
+
+
+@pytest.fixture(autouse=True)
+def _clock_on_capture_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("agents.gateway_estimator.datetime", _CaptureDay)
 
 
 @pytest.fixture(autouse=True)
