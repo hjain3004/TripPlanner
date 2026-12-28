@@ -37,7 +37,11 @@ from core.models import CostedTrip, OptimizationPrefs, SpendCategory, SpendLineI
 from core.travel_taxonomy import TravelCategory, canonical_travel_category
 from core.trip_models import ItineraryDay, ItineraryEdit, RetrievalContext, TripSpec
 from gateway.travel.contracts import FlightSearchRequest
-from gateway.travel.product import TravelInventorySnapshot, TravelInventorySummary
+from gateway.travel.product import (
+    TravelInventorySnapshot,
+    TravelInventorySummary,
+    refresh_inventory_freshness,
+)
 from gateway.travel.service import TravelInventoryService
 from planning.answers import QuestionId
 from planning.contracts import ConfirmedBriefSnapshot, TripBrief
@@ -423,7 +427,9 @@ def refresh_provider_inventory(
             requested.discard("flight")
         if hotel_request == retained_snapshot.hotel_request and "hotel" not in requested:
             requested.discard("hotel")
-    fresh = asyncio.run(inventory_service.search(flight_request, hotel_request, domains=requested))
+    # With nothing kept from the last search, the other half has to be looked up again too.
+    searched = requested if retained_snapshot is not None else {"flight", "hotel"}
+    fresh = asyncio.run(inventory_service.search(flight_request, hotel_request, domains=searched))
     if retained_snapshot is not None:
         fresh = fresh.model_copy(
             update={
@@ -479,6 +485,17 @@ def refresh_provider_inventory(
         )
     if "hotel" in requested_domains:
         rebuilt = rebuilt.model_copy(update={"hotel_selection": None})
+    elif report.hotel_selection is not None:
+        accepted_hotel = next(
+            line for line in report.costed_trip.lines if line.category is SpendCategory.HOTELS
+        )
+        rebuilt = recompute_hotel_selection(
+            rebuilt,
+            hotel_line=accepted_hotel,
+            record=report.hotel_selection,
+            kb=kb,
+            now=now,
+        )
     return PostPlanExecutionResult(report=rebuilt, brief=brief, inventory_snapshot=fresh)
 
 
@@ -555,11 +572,10 @@ def recompute_confirmed_report(
     that final costed trip**, and every total, payment allocation and transfer
     recommendation is assembled from its result. Nothing is replaced after assembly.
 
-    ``now`` is accepted so callers pass one injected clock through the whole action;
-    evidence-expiry decisions are made by the service layer before this function runs,
-    because a report cannot be rebuilt "fresher" than its evidence by copying it.
+    ``now`` is the caller's one injected clock. It only ages the shown prices, so one that has
+    run out stops being called live; whether an expired price may be chosen is decided by the
+    service layer before this function runs.
     """
-    del now  # this function never reads a clock
     retrieval = retrieve_candidates(spec, kb)
     scheduled = build_final_schedule(itinerary, spec, retrieval)
 
@@ -632,7 +648,7 @@ def recompute_confirmed_report(
     inventory = report.travel_inventory
     if inventory is not None:
         # The report's edit counter, independent of evidence generation and expiry.
-        inventory = inventory.model_copy(
+        inventory = refresh_inventory_freshness(inventory, now=now).model_copy(
             update={"inventory_revision": inventory.inventory_revision + 1}
         )
     weather_context = (

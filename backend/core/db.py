@@ -302,6 +302,7 @@ class KnowledgeBase:
         channel: ChannelEnum,
         category: SpendCategory,
         on_date: date,
+        currency: str | None = None,
     ) -> list[Offer]:
         """Merchant/channel/category/date-valid candidates (spec 01 §10, 02 §6).
 
@@ -319,6 +320,7 @@ class KnowledgeBase:
             and channel in o.channels
             and category in o.categories
             and o.valid_to >= on_date
+            and (currency is None or o.currency == currency)
         ]
         return out  # already id-sorted (self._offers is sorted)
 

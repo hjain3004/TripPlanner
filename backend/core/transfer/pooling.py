@@ -5,10 +5,12 @@ from __future__ import annotations
 import heapq
 import math
 from collections.abc import Sequence
+from typing import Annotated
 
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.currency import micro_per_minor
 from core.models import (
     AwardChartEntry,
     AwardTarget,
@@ -28,6 +30,8 @@ from core.transfer.arithmetic import (
 from core.transfer.checklist import build_checklist
 
 _SAFE_FLOW_BOUND = 1 << 40
+_SAFE_COST_BOUND = 1 << 60
+_MAX_FEE_MINOR = 10**12
 
 
 class TransferGroupCap(BaseModel):
@@ -58,14 +62,20 @@ class PoolingConfig(BaseModel):
     deadline_hours: int | None = Field(default=None, ge=0)
     max_transfers: int = Field(default=3, ge=1, le=20)
     grouped_caps: tuple[TransferGroupCap, ...] = ()
-    edge_fixed_fees_minor: dict[str, int] = Field(default_factory=dict)
+    edge_fixed_fees_minor: dict[
+        str, Annotated[int, Field(ge=0, le=_MAX_FEE_MINOR)]
+    ] = Field(default_factory=dict)
     edge_max_transfer: dict[str, int] = Field(default_factory=dict)
     expiry_discounts: dict[str, ExpiryDiscount] = Field(default_factory=dict)
     max_time_seconds: int = Field(default=2, ge=1, le=30)
 
 
 class EdgeLotSpec(BaseModel):
-    """Exact reduced rational lot parameters for one transfer edge."""
+    """Transfer sizes for one edge.
+
+    A transfer is any whole number of ``step`` points and delivers the floor of the ratio.
+    ``delta_tilde`` is the smallest size that loses nothing to that floor.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -75,6 +85,11 @@ class EdgeLotSpec(BaseModel):
     delta_tilde: int
     dest_per_lot: int
     min_lots_when_active: int
+    step: int
+    min_steps: int
+
+    def delivered(self, steps: int) -> int:
+        return steps * self.step * self.q_to // self.p_from
 
 
 class LatencyPruneResult(BaseModel):
@@ -181,6 +196,8 @@ def effective_lot_spec(edge: TransferEdge, bonus_bp: int = 0) -> EdgeLotSpec:
             delta_tilde=edge.increment,
             dest_per_lot=0,
             min_lots_when_active=1,
+            step=edge.increment,
+            min_steps=1,
         )
     gcd_val = math.gcd(raw_num, raw_den)
     q_to = raw_num // gcd_val
@@ -196,6 +213,8 @@ def effective_lot_spec(edge: TransferEdge, bonus_bp: int = 0) -> EdgeLotSpec:
         delta_tilde=delta_tilde,
         dest_per_lot=dest_per_lot,
         min_lots_when_active=min_lots,
+        step=edge.increment,
+        min_steps=(max(edge.min_transfer, 1) + edge.increment - 1) // edge.increment,
     )
 
 
@@ -335,11 +354,11 @@ def _backward_demand_bounds(
         for edge in edges:
             spec = specs[edge.id]
             to_demand = demand.get(edge.to_id)
-            if to_demand is None or spec.dest_per_lot <= 0:
+            if to_demand is None or spec.q_to <= 0:
                 continue
-            lots_needed = (to_demand + spec.dest_per_lot - 1) // spec.dest_per_lot
-            lots_needed = max(lots_needed, spec.min_lots_when_active)
-            src_needed = min(lots_needed * spec.delta_tilde, _SAFE_FLOW_BOUND)
+            per_step = spec.step * spec.q_to
+            steps = (to_demand * spec.p_from + per_step - 1) // per_step
+            src_needed = min(max(steps, spec.min_steps) * spec.step, _SAFE_FLOW_BOUND)
             if src_needed > updated.get(edge.from_id, 0):
                 updated[edge.from_id] = src_needed
         demand = updated
@@ -361,8 +380,7 @@ def _forward_supply_bounds(
         for edge in edges:
             spec = specs[edge.id]
             avail = supply.get(edge.from_id, 0)
-            max_lots = avail // spec.delta_tilde
-            inflow = min(max_lots * spec.dest_per_lot, _SAFE_FLOW_BOUND)
+            inflow = min(spec.delivered(avail // spec.step), _SAFE_FLOW_BOUND)
             cand = min(supply.get(edge.to_id, 0) + inflow, _SAFE_FLOW_BOUND)
             if cand > next_supply.get(edge.to_id, 0):
                 next_supply[edge.to_id] = cand
@@ -473,7 +491,7 @@ def solve_pooled_transfer(
         bonus = bonus_by_edge.get(edge.id)
         bonus_bp = bonus.bonus_bp if bonus is not None else 0
         spec = effective_lot_spec(edge, bonus_bp=bonus_bp)
-        if spec.dest_per_lot <= 0:
+        if spec.q_to <= 0:
             pruned_reasons[edge.id] = "zero_effective_yield"
             continue
         specs[edge.id] = spec
@@ -493,6 +511,14 @@ def solve_pooled_transfer(
     for cap in cfg.grouped_caps:
         for edge_id in dict.fromkeys(cap.edge_ids):
             edge_group_caps.setdefault(edge_id, []).append(cap.max_source_points)
+
+    micro_minor = micro_per_minor(target.home_currency)
+    most_cost = sum(cfg.edge_fixed_fees_minor.values()) + sum(
+        min(points, _SAFE_FLOW_BOUND) * eff_valuations[cid] // micro_minor
+        for cid, points in usable_wallet.items()
+    )
+    if most_cost > _SAFE_COST_BOUND:
+        raise ValueError("the balances and point values are too large to plan with")
 
     model = cp_model.CpModel()
     nodes = sorted(
@@ -518,14 +544,14 @@ def solve_pooled_transfer(
             upper_src = min(upper_src, cfg.edge_max_transfer[edge.id])
         for gcap in edge_group_caps.get(edge.id, []):
             upper_src = min(upper_src, gcap)
-        k_max = upper_src // spec.delta_tilde
-        if k_max < spec.min_lots_when_active:
+        k_max = upper_src // spec.step
+        if k_max < spec.min_steps or spec.delivered(k_max) <= 0:
             pruned_reasons[edge.id] = "insufficient_supply_or_cap_for_min_transfer"
             continue
 
         z_var = model.new_bool_var(f"z_{idx}")
         k_var = model.new_int_var(0, k_max, f"k_{idx}")
-        model.add(k_var >= spec.min_lots_when_active * z_var)
+        model.add(k_var >= spec.min_steps * z_var)
         model.add(k_var <= k_max * z_var)
 
         z_vars[edge.id] = z_var
@@ -533,8 +559,16 @@ def solve_pooled_transfer(
         k_max_by_edge[edge.id] = k_max
         modeled_edges.append(edge)
 
-        out_edge_terms[edge.from_id].append(k_var * spec.delta_tilde)
-        in_edge_terms[edge.to_id].append(k_var * spec.dest_per_lot)
+        out_edge_terms[edge.from_id].append(k_var * spec.step)
+        if spec.step * spec.q_to % spec.p_from == 0:
+            in_edge_terms[edge.to_id].append(k_var * spec.delivered(1))
+        else:
+            # Part of a point is lost to rounding: 2,000 points at 3 to 1 give 666.
+            dest_var = model.new_int_var(0, spec.delivered(k_max), f"dest_{idx}")
+            model.add_division_equality(
+                dest_var, k_var * (spec.step * spec.q_to), spec.p_from
+            )
+            in_edge_terms[edge.to_id].append(dest_var)
 
     if not modeled_edges:
         return None
@@ -548,7 +582,7 @@ def solve_pooled_transfer(
         unique_ids = [eid for eid in dict.fromkeys(cap.edge_ids) if eid in k_vars]
         if unique_ids:
             model.add(
-                sum(k_vars[eid] * specs[eid].delta_tilde for eid in unique_ids)
+                sum(k_vars[eid] * specs[eid].step for eid in unique_ids)
                 <= cap.max_source_points
             )
 
@@ -582,7 +616,7 @@ def solve_pooled_transfer(
         avail = min(usable_wallet.get(node, 0), supply_bounds.get(node, 0))
         inflow_max = min(
             sum(
-                k_max_by_edge[e.id] * specs[e.id].dest_per_lot
+                specs[e.id].delivered(k_max_by_edge[e.id])
                 for e in modeled_edges
                 if e.to_id == node
             ),
@@ -597,19 +631,19 @@ def solve_pooled_transfer(
 
         eff_val = eff_valuations.get(node, 0)
         if avail > 0 and eff_val > 0:
-            q_val = eff_val // BASIS_POINTS
-            r_val = eff_val % BASIS_POINTS
+            q_val = eff_val // micro_minor
+            r_val = eff_val % micro_minor
             if q_val > 0:
                 opp_cost_terms.append(used_var * q_val)
             if r_val > 0:
-                rem_max = (avail * r_val) // BASIS_POINTS
+                rem_max = (avail * r_val) // micro_minor
                 rem_var = model.new_int_var(0, rem_max, f"opp_rem_{i}")
-                model.add_division_equality(rem_var, used_var * r_val, BASIS_POINTS)
+                model.add_division_equality(rem_var, used_var * r_val, micro_minor)
                 opp_cost_terms.append(rem_var)
 
     target_inflow_max = min(
         sum(
-            k_max_by_edge[e.id] * specs[e.id].dest_per_lot
+            specs[e.id].delivered(k_max_by_edge[e.id])
             for e in modeled_edges
             if e.to_id == target_id
         ),
@@ -722,12 +756,12 @@ def solve_pooled_transfer(
     for edge in chosen_edges:
         k_val = snap_k[edge.id]
         spec = specs[edge.id]
-        source_amt = k_val * spec.delta_tilde
+        source_amt = k_val * spec.step
         bonus = bonus_by_edge.get(edge.id)
         bonus_bp = bonus.bonus_bp if bonus is not None else 0
         dest_amt = destination_units(source_amt, edge, bonus_bp)
-        if dest_amt != k_val * spec.dest_per_lot:
-            expected_dest = k_val * spec.dest_per_lot
+        expected_dest = spec.delivered(k_val)
+        if dest_amt != expected_dest:
             raise AssertionError(
                 f"Conservation mismatch on edge {edge.id}: {dest_amt} != {expected_dest}"
             )
@@ -755,7 +789,9 @@ def solve_pooled_transfer(
         qty = snap_used[cid]
         if qty > 0:
             consumed_by_currency[cid] = qty
-            total_opp_minor += opportunity_cost_minor(qty, eff_valuations[cid])
+            total_opp_minor += opportunity_cost_minor(
+                qty, eff_valuations[cid], target.home_currency
+            )
             weighted_base_num += qty * baseline_valuations[cid]
             weighted_eff_num += qty * eff_valuations[cid]
 
@@ -766,7 +802,9 @@ def solve_pooled_transfer(
     total_fees_minor = award_total_fees_minor + fixed_fees_minor
     effective_cost_minor = total_fees_minor + total_opp_minor
     savings_minor = cash_price_minor - effective_cost_minor
-    value_per_point = redemption_value_micro(cash_price_minor, total_fees_minor, points_consumed)
+    value_per_point = redemption_value_micro(
+        cash_price_minor, total_fees_minor, points_consumed, target.home_currency
+    )
     blended_baseline = (
         weighted_eff_num // points_consumed
         if cfg.expiry_discounts

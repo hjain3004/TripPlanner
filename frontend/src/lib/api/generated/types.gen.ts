@@ -1521,7 +1521,7 @@ export type CapSplitHotelStayRequest = {
     /**
      * Minor Per Major
      */
-    minor_per_major?: number;
+    minor_per_major?: number | null;
 };
 
 /**
@@ -3953,7 +3953,7 @@ export type LuxuryHotelStayRequest = {
     /**
      * Minor Per Major
      */
-    minor_per_major?: number;
+    minor_per_major?: number | null;
 };
 
 /**
@@ -4399,7 +4399,7 @@ export type OptimizeV2Response = {
     /**
      * Status
      */
-    status: 'optimal' | 'frozen_deterministic';
+    status: 'optimal' | 'heuristic_order' | 'frozen_deterministic';
     /**
      * Objective Scaled
      */

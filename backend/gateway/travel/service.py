@@ -49,6 +49,18 @@ def _safe_link(value: str | None) -> str | None:
     return value
 
 
+def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bool:
+    """Whether the first leg or an unbroken chain of legs goes from origin to destination."""
+    at = request.origin
+    for segment in quote.segments:
+        if segment.origin != at:
+            return False
+        at = segment.destination
+        if at == request.destination:
+            return True
+    return False
+
+
 class TravelInventoryService:
     def __init__(
         self,
@@ -149,10 +161,11 @@ class TravelInventoryService:
                         )
                     )
                     continue
-                segment = quote.segments[0]
-                if segment.origin != flight.origin or segment.destination != flight.destination:
+                if not _reaches_destination(quote, flight):
                     continue
-                if not provider_id.startswith("sample_") and segment.cabin != flight.cabin:
+                if not provider_id.startswith("sample_") and any(
+                    segment.cabin != flight.cabin for segment in quote.segments
+                ):
                     continue
                 if (
                     not provider_id.startswith("sample_")

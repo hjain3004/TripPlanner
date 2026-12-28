@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from accounts.models import (
     JOB_INTERRUPTED_CODE,
@@ -757,20 +757,28 @@ def read_session(
     return _session_out(session)
 
 
+def _typed_answer(body: AnswerRequest, *, now: datetime) -> InterviewAnswer:
+    try:
+        return InterviewAnswer(
+            question_id=body.question_id,
+            payload=body.payload,
+            delegated=body.delegated,
+            memory_scope=body.memory_scope,
+            client_event_id=body.client_event_id,
+            answered_at=now,
+        )
+    except ValidationError as exc:
+        message = exc.errors()[0]["msg"].removeprefix("Value error, ")
+        raise _error(422, "INVALID_ANSWER", message) from None
+
+
 def _apply_answer(
     session: PlanningSession,
     body: AnswerRequest,
     *,
     now: datetime,
 ) -> PlanningSession:
-    answer = InterviewAnswer(
-        question_id=body.question_id,
-        payload=body.payload,
-        delegated=body.delegated,
-        memory_scope=body.memory_scope,
-        client_event_id=body.client_event_id,
-        answered_at=now,
-    )
+    answer = _typed_answer(body, now=now)
     updated = record_answer(session, answer, expected_version=body.expected_version, now=now)
     updated = updated.model_copy(
         update={
@@ -928,14 +936,7 @@ def amend_session(
     if body.expected_version != session.version:
         raise _error(409, "STALE_SESSION", "Session version is stale")
     try:
-        answer = InterviewAnswer(
-            question_id=body.question_id,
-            payload=body.payload,
-            delegated=body.delegated,
-            memory_scope=body.memory_scope,
-            client_event_id=body.client_event_id,
-            answered_at=now_utc(),
-        )
+        answer = _typed_answer(body, now=now_utc())
         updated = amend_answer(
             session, answer, expected_version=body.expected_version, now=now_utc()
         )

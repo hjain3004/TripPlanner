@@ -7488,10 +7488,16 @@
             "default": 0
           },
           "minor_per_major": {
-            "type": "integer",
-            "exclusiveMinimum": 0.0,
-            "title": "Minor Per Major",
-            "default": 100
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minor Per Major"
           }
         },
         "additionalProperties": false,
@@ -12194,10 +12200,16 @@
             "title": "Luxury Program Options"
           },
           "minor_per_major": {
-            "type": "integer",
-            "exclusiveMinimum": 0.0,
-            "title": "Minor Per Major",
-            "default": 100
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minor Per Major"
           }
         },
         "additionalProperties": false,
@@ -12946,6 +12958,7 @@
             "type": "string",
             "enum": [
               "optimal",
+              "heuristic_order",
               "frozen_deterministic"
             ],
             "title": "Status"
@@ -14197,7 +14210,9 @@
           },
           "edge_fixed_fees_minor": {
             "additionalProperties": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "object",
             "title": "Edge Fixed Fees Minor"
@@ -15360,7 +15375,9 @@
           },
           "children_ages": {
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 17.0,
+              "minimum": 0.0
             },
             "type": "array",
             "title": "Children Ages"
@@ -17629,6 +17646,7 @@
           },
           "amount_minor": {
             "type": "integer",
+            "minimum": 0.0,
             "title": "Amount Minor"
           },
           "currency": {

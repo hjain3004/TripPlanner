@@ -186,7 +186,7 @@ class OptimizeV2Response(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: Literal["kernel_frozen", "opt3_milp"]
-    status: Literal["optimal", "frozen_deterministic"]
+    status: Literal["optimal", "heuristic_order", "frozen_deterministic"]
     objective_scaled: int
     gamma: int
     execution_order: list[str]

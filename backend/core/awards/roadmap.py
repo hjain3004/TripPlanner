@@ -32,6 +32,7 @@ from core.awards.reality_profiles import (
     check_deprecated_or_blocked_path,
     get_award_reality_profiles,
 )
+from core.currency import micro_per_minor
 
 _EAST_COAST_GATEWAYS: tuple[str, ...] = ("JFK", "BOS", "IAD")
 _UK_APD_AIRPORTS: frozenset[str] = frozenset({"LHR", "MAN"})
@@ -268,10 +269,11 @@ def build_award_booking_roadmap(
         min_transfer=min_transfer,
     )
 
-    # Opportunity cost of using existing points: points * micro_major_per_point // 10_000
-    opp_cost_minor = (src_needed * source_baseline_value_micro) // BASIS_POINTS
+    # Opportunity cost of using existing points, in the minor units of the home currency.
+    micro_minor = micro_per_minor(norm_ccy)
+    opp_cost_minor = (src_needed * source_baseline_value_micro) // micro_minor
     target_points_used = min(held_target, resolved_miles)
-    target_opp_cost_minor = (target_points_used * source_baseline_value_micro) // BASIS_POINTS
+    target_opp_cost_minor = (target_points_used * source_baseline_value_micro) // micro_minor
     if target_points_used:
         risks.append(
             "Existing target miles are valued at the supplied source-points baseline; "
@@ -388,7 +390,7 @@ def build_award_booking_roadmap(
     if hybrid_eval is not None:
         hybrid_outlay = (
             hybrid_eval.total_cash_outlay_minor + target_opp_cost_minor
-            + (transferable_src * source_baseline_value_micro) // BASIS_POINTS
+            + (transferable_src * source_baseline_value_micro) // micro_minor
         )
         candidates.append((hybrid_outlay, 2, "HYBRID_TOP_UP", transferable_src))
     effective_outlay, _, funding_mode, reported_src = min(candidates)

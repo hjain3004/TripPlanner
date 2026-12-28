@@ -538,7 +538,8 @@ def _matches_retained_flight_request(quote: FlightQuote, request: FlightSearchRe
     return (
         outbound_end < len(segments) - 1
         and segments[-1].destination == request.origin
-        and segments[-1].departure_at.date() == request.return_date
+        # The day the way home starts; an overnight connection can leave the day after.
+        and segments[outbound_end + 1].departure_at.date() == request.return_date
     )
 
 
@@ -789,6 +790,12 @@ def _hotel_selection_resolution(
     )
     linked_provider_id = quote.evidence.provider_id if quote is not None else None
     if action.source == "inventory_quote":
+        if not snapshot.is_current(now):
+            raise _error(
+                "STALE_HOTEL_INVENTORY",
+                "The retained hotel prices have expired; reload the alternatives.",
+                409,
+            )
         if quote is None:
             raise _error(
                 "HOTEL_CANDIDATE_NOT_FOUND",

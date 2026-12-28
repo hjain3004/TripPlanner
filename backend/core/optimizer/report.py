@@ -91,6 +91,7 @@ def build_result(
     alloc: AllocationResult,
     prefs: OptimizationPrefs,
 ) -> OptimizerResult:
+    trip.require_one_currency()
     assignments: list[LineAssignment] = []
     for line in alloc.lines:
         opt = alloc.chosen[line.id]

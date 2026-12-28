@@ -31,6 +31,8 @@ from core.optimizer.rules import pool_key
 
 SCALE = 100_000
 _SAFE_MAX = (1 << 61) - 1
+# More lines than this on one reward limit take too long to put in the best order.
+_MAX_ORDERED_LINES = 8
 
 
 @dataclass(frozen=True)
@@ -77,7 +79,9 @@ class MilestoneSolution:
     chosen: tuple[Bundle, ...]
     achieved_milestones: tuple[int, ...]
     objective_scaled: int
-    status: Literal["optimal"] = "optimal"
+    # "heuristic_order": more lines share a reward limit than their order can be solved for, so
+    # the best choice was proven for one fixed order only.
+    status: Literal["optimal", "heuristic_order"] = "optimal"
     execution_order: tuple[str, ...] = ()
 
 
@@ -179,6 +183,7 @@ def _kernel_terms(
     dict[str, tuple[cp_model.LinearExpr, cp_model.LinearExpr]],
     list[list[tuple[str, cp_model.IntVar]]],
     list[str],
+    bool,
 ]:
     """Reproduce the kernel's ordered block floors and shared-cap fall-through.
 
@@ -203,7 +208,7 @@ def _kernel_terms(
     shared_line_ids = sorted(
         {lid for lids in pool_lines.values() if len(lids) >= 2 for lid in lids}
     )
-    use_slots = 2 <= len(shared_line_ids) <= 8
+    use_slots = 2 <= len(shared_line_ids) <= _MAX_ORDERED_LINES
     slot_order_vars: list[list[tuple[str, cp_model.IntVar]]] = []
 
     if use_slots:
@@ -277,7 +282,8 @@ def _kernel_terms(
             after_line = model.new_int_var(0, pool_sizes[key], f"pool_{line_index}_{key}")
             model.add(after_line == prior[key] - sum(items))
             prior[key] = after_line
-    return output, slot_order_vars, remaining_line_ids
+    fixed_order = len(shared_line_ids) > _MAX_ORDERED_LINES
+    return output, slot_order_vars, remaining_line_ids, fixed_order
 
 
 def solve_milestones(
@@ -351,11 +357,11 @@ def solve_milestones(
     nominal: list[cp_model.LinearExpr] = []
     downside: dict[str, list[cp_model.LinearExpr]] = defaultdict(list)
     if _programs is not None:
-        kernel, slot_order_vars, remaining_line_ids = _kernel_terms(
+        kernel, slot_order_vars, remaining_line_ids, fixed_order = _kernel_terms(
             model, choices, variables, _programs, _pool_sizes or {}
         )
     else:
-        kernel, slot_order_vars, remaining_line_ids = {}, [], []
+        kernel, slot_order_vars, remaining_line_ids, fixed_order = {}, [], [], False
     for b, var in zip(choices, variables, strict=True):
         by_line[b.line_id].append(var)
         if b.id in kernel:
@@ -382,6 +388,10 @@ def solve_milestones(
     for i, m in enumerate(milestones):
         var = model.new_bool_var(f"milestone_{i}")
         milestone_vars.append(var)
+        if m.prior_spend_minor >= m.threshold_minor:
+            # Already reached before this trip, so the trip earns nothing toward it.
+            model.add(var == 0)
+            continue
         eligible = sum(
             b.spend_minor * v
             for b, v in zip(choices, variables, strict=True)
@@ -496,7 +506,13 @@ def solve_milestones(
         execution_order = tuple(ordered_shared + remaining_line_ids)
     else:
         execution_order = tuple(b.line_id for b in picked)
-    return MilestoneSolution(picked, achieved, objective, execution_order=execution_order)
+    return MilestoneSolution(
+        picked,
+        achieved,
+        objective,
+        status="heuristic_order" if fixed_order else "optimal",
+        execution_order=execution_order,
+    )
 
 
 def optimize_trip(
@@ -519,6 +535,7 @@ def optimize_trip(
     from core.optimizer.allocate import _line_options, _on_date_fn, _pool_sizes
     from core.optimizer.rules import matching_rules
 
+    trip.require_one_currency()
     if not milestones and gamma == 0:
         return optimize(trip, wallet, kb, prefs)
     if prefs is not None and prefs.objective != "max_savings":

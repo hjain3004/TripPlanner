@@ -26,6 +26,7 @@ from typing import Any, Literal
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, Field
 
+from core.currency import micro_per_minor
 from core.db import KnowledgeBase
 from core.models import (
     Channel,
@@ -46,7 +47,6 @@ from core.optimizer.offers import eligible_offers, offer_subsets
 from core.optimizer.rules import POS_CHANNELS, pool_key
 from core.transfer.arithmetic import BASIS_POINTS
 
-MICRO_MAJOR_PER_MINOR = 10_000
 MICRO_MAJOR_PER_MAJOR = 1_000_000
 # Conservative int64 safe ceiling for individual CP-SAT variable/RHS bounds so
 # multi-term sums stay well under 2^63 - 1 (~9.22e18).
@@ -734,6 +734,7 @@ def _shared_currency_breakeven(
     cash_net_chosen: int,
     pts_runner: int,
     cash_net_runner: int,
+    micro_minor: int,
 ) -> tuple[bool, Literal["above", "below", "unreachable"], int | None]:
     """Find threshold V for shared valuation where runner strictly beats chosen."""
     if pts_runner > pts_chosen:
@@ -743,14 +744,14 @@ def _shared_currency_breakeven(
         diff_pts = pts_runner - pts_chosen
         # Proof: floor(pts_runner * V / D) - floor(pts_chosen * V / D) >= cash_gap + 1
         # holds whenever (pts_runner - pts_chosen) * V >= (cash_gap + 1) * D.
-        v_bound = ((cash_gap + 1) * MICRO_MAJOR_PER_MINOR + diff_pts - 1) // diff_pts
+        v_bound = ((cash_gap + 1) * micro_minor + diff_pts - 1) // diff_pts
         return True, "above", v_bound
     if pts_runner < pts_chosen and cash_net_runner > cash_net_chosen:
         # Runner has higher non-point cash gain; beats chosen only below valuation ceiling.
         cash_adv = cash_net_runner - cash_net_chosen
         diff_pts = pts_chosen - pts_runner
         # Need floor(pts_chosen * V / D) - floor(pts_runner * V / D) < cash_adv
-        v_ceil = max(0, (cash_adv * MICRO_MAJOR_PER_MINOR - 1) // diff_pts)
+        v_ceil = max(0, (cash_adv * micro_minor - 1) // diff_pts)
         return True, "below", v_ceil
     return False, "unreachable", None
 
@@ -759,11 +760,12 @@ def _independent_breakeven(
     chosen_benefit_minor: int,
     runner_points: int,
     runner_cash_net_minor: int,
+    micro_minor: int,
 ) -> tuple[bool, Literal["above", "below", "unreachable"], int | None]:
     """Exact Forel single-shot valuation breakeven holding chosen valuation fixed.
 
     Finds the smallest integer ``V >= 0`` (in micro-major per point) such that:
-    ``runner_cash_net_minor + (runner_points * V) // 10_000 > chosen_benefit_minor``.
+    ``runner_cash_net_minor + (runner_points * V) // micro_minor > chosen_benefit_minor``.
     """
     if runner_points <= 0:
         if runner_cash_net_minor > chosen_benefit_minor:
@@ -772,7 +774,7 @@ def _independent_breakeven(
     required_pv = chosen_benefit_minor - runner_cash_net_minor
     if required_pv < 0:
         return True, "above", 0
-    v_star = ((required_pv + 1) * MICRO_MAJOR_PER_MINOR + runner_points - 1) // runner_points
+    v_star = ((required_pv + 1) * micro_minor + runner_points - 1) // runner_points
     return True, "above", v_star
 
 
@@ -824,14 +826,15 @@ def _build_valuation_breakevens(
             runner_cash_net = a.runner_up.benefit_minor
             runner_benefit = a.runner_up.benefit_minor
 
+        micro_minor = micro_per_minor(a.line.currency)
         shared_currency = a.card_id == a.runner_up.card_id
         if shared_currency:
             reachable, direction, breakeven = _shared_currency_breakeven(
-                a.points_earned, chosen_cash_net, runner_points, runner_cash_net
+                a.points_earned, chosen_cash_net, runner_points, runner_cash_net, micro_minor
             )
         else:
             reachable, direction, breakeven = _independent_breakeven(
-                a.benefit_minor, runner_points, runner_cash_net
+                a.benefit_minor, runner_points, runner_cash_net, micro_minor
             )
 
         delta_vs_current = (
@@ -1843,7 +1846,7 @@ def _collect_rule_provenance(
                     seen.setdefault(("reward_rule", r.id), (r.provenance, r))
             for app in a.offers_applied:
                 matched = kb.offers_matching(
-                    a.line.merchant_hint, a.channel, a.line.category, on_date
+                    a.line.merchant_hint, a.channel, a.line.category, on_date, a.line.currency
                 )
                 for off in matched:
                     if off.id == app.offer_id:

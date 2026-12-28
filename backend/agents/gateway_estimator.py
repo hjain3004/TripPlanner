@@ -666,6 +666,12 @@ def estimate_confirmed_inventory(
                     amount_minor=amount,
                     currency=home_ccy,
                     available_channels=flight.purchasable_channels,
+                    # Lets card offers for that airline match, as they do on a sample-only trip.
+                    merchant_hint=(
+                        flight.segments[0].marketing_airline
+                        if flight.evidence.provider_id.startswith("sample_")
+                        else None
+                    ),
                 )
             )
         if hotel is not None and hotel_scope is not None:
@@ -684,6 +690,11 @@ def estimate_confirmed_inventory(
                     amount_minor=amount,
                     currency=home_ccy,
                     available_channels=hotel.purchasable_channels,
+                    merchant_hint=(
+                        hotel.name
+                        if hotel.evidence.provider_id.startswith("sample_")
+                        else None
+                    ),
                 )
             )
         poi, poi_assumptions = poi_lines(spec, itinerary, kb)

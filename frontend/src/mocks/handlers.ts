@@ -1234,7 +1234,11 @@ export const handlers = [
     return HttpResponse.json({ ...conversationSession, version: body.expected_version + 1, assistance_status: "degraded", assistance_diagnostics: ["unavailable"], interview_llm_calls: 1 });
   }),
   http.post("*/planning/sessions/:sessionId/answers", async ({ request }) => {
-    const body = (await request.json()) as { client_event_id?: string };
+    const body = (await request.json()) as { client_event_id?: string; payload?: { start_date?: string } };
+    const start = body.payload?.start_date;
+    if (start && start < new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10)) {
+      return HttpResponse.json({ detail: { code: "INVALID_ANSWER", message: `The start date ${start} has already passed.` } }, { status: 422 });
+    }
     return HttpResponse.json({ ...conversationSession, version: 1, answers: {}, events: [...conversationSession.events, { id: `msw-answer-${body.client_event_id ?? "1"}`, kind: "user_answer", text: "Answer recorded.", created_at: new Date().toISOString() }] });
   }),
   http.post("*/planning/sessions/:sessionId/skip", () => HttpResponse.json({ ...conversationSession, version: 1 })),

@@ -41,6 +41,7 @@ from core.awards import (
     reverse_engineer_award_claim,
 )
 from core.awards.contracts import CabinClass
+from core.awards.default_values import default_point_value_micro
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
@@ -91,22 +92,6 @@ _DEFAULT_PARTNER_VALUATIONS_INR: tuple[tuple[str, int], ...] = (
     ("turkish-miles-and-smiles", 1_100_000),
     ("world-of-hyatt", 1_400_000),
 )
-
-_DEFAULT_CARD_HURDLES_USD: dict[str, int] = {
-    "chase-ur": 12_500,
-    "amex-mr-us": 12_000,
-    "capital-one-miles": 11_000,
-    "citi-typ": 11_000,
-    "bilt-rewards": 12_500,
-}
-
-_DEFAULT_CARD_HURDLES_INR: dict[str, int] = {
-    "hdfc-infinia": 1_000_000,  # Re 1.00 SmartBuy floor -> INR 1,000,000 micro-INR/pt
-    "hdfc-diners-club-black": 1_000_000,
-    "hdfc-regalia-gold": 500_000,  # Re 0.50 SmartBuy floor
-    "axis-atlas": 800_000,
-    "amex-mr-in": 700_000,
-}
 
 _MONTH_MAP: dict[str, int] = {
     "jan": 1,
@@ -367,24 +352,6 @@ def default_partner_valuations_for_currency(
     return out
 
 
-def default_card_hurdle_micro(card_id: str, currency: str) -> int:
-    """Return conservative card baseline hurdle in home micro-major/point."""
-    ccy = currency.strip().upper()
-    table = _DEFAULT_CARD_HURDLES_INR if ccy == "INR" else _DEFAULT_CARD_HURDLES_USD
-    if card_id in table:
-        return table[card_id]
-    return 600_000 if ccy == "INR" else 10_000
-
-
-def default_baseline_valuations_micro(
-    wallet_balances: Mapping[str, int],
-    currency: str,
-) -> dict[str, int]:
-    """Build deterministic baseline per-point hurdle valuations for each held currency."""
-    ccy = currency.strip().upper()
-    return {cid: default_card_hurdle_micro(cid, ccy) for cid in wallet_balances}
-
-
 def execute_find_deals_for_origins(
     *,
     origins: Sequence[str],
@@ -422,11 +389,10 @@ def execute_find_deals_for_origins(
         for k, v in wallet_balances.items()
         if v >= 0
     }
-    baselines = (
-        dict(baseline_valuations_micro)
-        if baseline_valuations_micro is not None
-        else default_baseline_valuations_micro(resolved_wallet, norm_ccy)
-    )
+    baselines = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in (baseline_valuations_micro or {}).items()
+    }
     country = (user_home_country or ("IN" if norm_ccy == "INR" else "US")).strip().upper()
 
     if len(unique_origins) == 1:
@@ -1509,7 +1475,7 @@ def execute_concierge_intent(
                 HeldCardPointsConfig(
                     card_id=canon_id,
                     points_balance=bal,
-                    card_hurdle_micro=default_card_hurdle_micro(canon_id, ccy),
+                    card_hurdle_micro=default_point_value_micro(canon_id, ccy),
                     label=canon_id,
                 )
             )

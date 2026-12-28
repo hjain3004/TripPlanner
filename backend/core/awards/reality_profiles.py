@@ -1785,6 +1785,17 @@ def check_deprecated_or_blocked_path(
                 "Star Alliance partners; live availability is not checked."
             )
 
+    if cab == "first" and not carrier and dst in {"miles-and-more", "aeroplan"}:
+        eligibility_status = "eligibility_unknown"
+        clarifications.append(
+            "Say which airline operates the flight: some airlines keep first class awards for "
+            "members with status, or do not offer them to partner programs."
+        )
+        warnings.append(
+            "ELIGIBILITY_UNKNOWN: Whether you can book this first class award depends on the "
+            "airline that operates the flight, and that airline is not known yet."
+        )
+
     # 6. Scoped Flying Blue Business Light warning (AF/KL metal only, effective Sept 8, 2026)
     if dst == "flying-blue" and cab == "business":
         fb_tier = statuses.get("flying-blue") or statuses.get("af") or statuses.get("kl")

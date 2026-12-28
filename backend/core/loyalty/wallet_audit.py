@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.loyalty.award_rules import _minor_units_per_major
+from core.currency import minor_units_per_major
 from core.loyalty.program_aliases import AVIOS_BRIDGE_EDGES
 from core.models import Provenance, TransferEdge
 from core.transfer.arithmetic import BASIS_POINTS
@@ -168,7 +168,7 @@ def _resolve_partner_value_micro(
                 f"pegged valuation {spec.program_id}"
             )
         block = spec.pegged_points_block or 1
-        minor_per_major = _minor_units_per_major(ccy)
+        minor_per_major = minor_units_per_major(ccy)
         return (spec.pegged_fx_minor_amount * fx_micro) // (block * minor_per_major)
     if spec.point_value_micro_home is not None:
         return spec.point_value_micro_home

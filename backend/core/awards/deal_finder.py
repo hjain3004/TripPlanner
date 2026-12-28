@@ -12,7 +12,6 @@ from core.awards.buy_points import (
     FX_RATE_MICRO,
     _convert_minor,
     evaluate_buy_points_path,
-    minor_units_per_major,
 )
 from core.awards.contracts import (
     BuyPointsOffer,
@@ -20,6 +19,7 @@ from core.awards.contracts import (
     PartnerAwardChart,
     ProgramOperationalRules,
 )
+from core.awards.default_values import default_point_value_micro
 from core.awards.distance_charts import lookup_partner_award_band
 from core.awards.global_charts import (
     GLOBAL_OPERATIONAL_RULES,
@@ -37,6 +37,7 @@ from core.awards.reality_profiles import (
     get_award_reality_profiles,
 )
 from core.awards.roadmap import _UK_APD_AIRPORTS, _min_source_for_miles
+from core.currency import minor_units_per_major
 from core.db import KnowledgeBase
 from core.loyalty.program_aliases import AVIOS_BRIDGE_EDGES
 from core.models import AwardChartEntry, AwardTarget, LoyaltyProgram, TransferEdge, UserWallet
@@ -51,6 +52,24 @@ def _yield_micro_per_point(cash_saved_minor: int, points_used: int, home_ccy: st
     if points_used <= 0 or cash_saved_minor <= 0:
         return None
     return (cash_saved_minor * FX_RATE_MICRO) // (points_used * minor_units_per_major(home_ccy))
+
+
+def check_party(travelers: int, children: int, ages: Sequence[int] | None) -> None:
+    """Refuse a party that contradicts itself or has no adult in it."""
+    if children > travelers:
+        raise ValueError("child_travelers_2_to_11 cannot exceed total travelers")
+    if ages is None:
+        if children == travelers:
+            raise ValueError("at least one adult must be traveling")
+        return
+    if len(ages) != travelers:
+        raise ValueError("len(passenger_ages) must equal travelers when passenger_ages is supplied")
+    if any(age < 0 or age > 120 for age in ages):
+        raise ValueError("passenger_ages values must be between 0 and 120")
+    if not any(age >= 18 for age in ages):
+        raise ValueError("at least one adult must be traveling")
+    if children and children != sum(2 <= age <= 11 for age in ages):
+        raise ValueError("child_travelers_2_to_11 does not match passenger_ages")
 
 
 class DealFinderRequest(BaseModel):
@@ -88,6 +107,13 @@ class DealFinderRequest(BaseModel):
                 )
         return v
 
+    @field_validator("wallet_balances")
+    @classmethod
+    def _validate_non_negative_balances(cls, v: dict[str, int]) -> dict[str, int]:
+        if any(points < 0 for points in v.values()):
+            raise ValueError("wallet_balances must be nonnegative")
+        return v
+
     @field_validator("passenger_ages")
     @classmethod
     def _validate_passenger_ages(cls, v: list[int] | None) -> list[int] | None:
@@ -102,14 +128,7 @@ class DealFinderRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_child_travelers(self) -> DealFinderRequest:
-        if self.child_travelers_2_to_11 > self.travelers:
-            raise ValueError(
-                "child_travelers_2_to_11 cannot exceed total travelers"
-            )
-        if self.passenger_ages is not None and len(self.passenger_ages) != self.travelers:
-            raise ValueError(
-                "len(passenger_ages) must equal travelers when passenger_ages is supplied"
-            )
+        check_party(self.travelers, self.child_travelers_2_to_11, self.passenger_ages)
         return self
 
 
@@ -361,6 +380,12 @@ def find_best_point_deals(
     else:
         offers = buy_points_offers
 
+    def value_of(currency_id: str) -> int:
+        given = request.baseline_valuations_micro.get(currency_id)
+        if given is not None:
+            return given
+        return default_point_value_micro(currency_id, home_ccy, fx_map)
+
     kb_edges: Sequence[TransferEdge] = getattr(kb, "_transfer_edges", ())
     kb_programs = {p.id: p for p in kb.programs()}
     budget = request.max_source_points_budget
@@ -475,7 +500,7 @@ def find_best_point_deals(
 
                 # A. Existing balance in target program
                 if wallet.get(prog_id, 0) >= miles_req and (budget is None or miles_req <= budget):
-                    val_micro = request.baseline_valuations_micro.get(prog_id, 10_000)
+                    val_micro = value_of(prog_id)
                     opp_cost = _points_opp_cost_minor(miles_req, val_micro, home_ccy)
                     prog_options.append(
                         (
@@ -520,7 +545,7 @@ def find_best_point_deals(
                         increment=edge.increment,
                     )
                     if src_needed <= bal and (budget is None or src_needed <= budget):
-                        val_micro = request.baseline_valuations_micro.get(edge.from_id, 10_000)
+                        val_micro = value_of(edge.from_id)
                         opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                         edge_warns: tuple[str, ...] = (
                             (f"transfer_edge:{edge.id}:needs_verification", *b_warns)
@@ -571,7 +596,7 @@ def find_best_point_deals(
                                 increment=leg.increment,
                             )
                         if src_needed <= bal and (budget is None or src_needed <= budget):
-                            val_micro = request.baseline_valuations_micro.get(src_id, 10_000)
+                            val_micro = value_of(src_id)
                             opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                             existing = best_per_source.get(src_id)
                             if existing is None or (opp_cost, src_needed) < (
@@ -634,10 +659,7 @@ def find_best_point_deals(
                             e for e in all_edges if e.to_id == prog_id or e.from_id in wallet
                         ]
                         # Ensure every wallet key has a baseline valuation for OPT-2.
-                        baselines = {
-                            cid: request.baseline_valuations_micro.get(cid, 10_000)
-                            for cid in wallet
-                        }
+                        baselines = {cid: value_of(cid) for cid in wallet}
                         fallback_cash = (
                             request.cash_benchmark_minor
                             if request.cash_benchmark_minor is not None
@@ -766,6 +788,12 @@ def find_best_point_deals(
                     extra_gotchas: list[str] = [*gotchas, *trap_check.warnings]
                     if child_eval.note:
                         extra_gotchas.append(child_eval.note)
+                    if any(age < 2 for age in request.passenger_ages or ()):
+                        extra_gotchas.append(
+                            "A child under 2 is counted here at the full adult price in miles and "
+                            "fees. Programs often charge less for a child on an adult's lap, so "
+                            "ask the program for its price before you transfer."
+                        )
                     deal_gotchas = tuple(dict.fromkeys(extra_gotchas))
                     deal_clarifications = tuple(
                         dict.fromkeys(

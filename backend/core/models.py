@@ -12,7 +12,9 @@ from datetime import date
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from core.currency import require_currency
 
 # --------------------------------------------------------------------------- #
 # 1. Provenance (spec 01 §1)                                                    #
@@ -262,7 +264,7 @@ class SpendLineItem(BaseModel):
     id: str
     label: str
     category: SpendCategory
-    amount_minor: int  # sticker price in billing (home-currency) terms
+    amount_minor: int = Field(ge=0)  # sticker price in billing (home-currency) terms
     currency: str
     available_channels: list[Channel]
     merchant_hint: str | None = None
@@ -283,12 +285,34 @@ class CostedTrip(BaseModel):
     trip_start_date: date  # rule validity for POS lines
     lines: list[SpendLineItem]
 
+    def require_one_currency(self) -> None:
+        """Amounts are added up as they are, so every line must be in the home currency."""
+        require_currency(self.home_currency)
+        for line in self.lines:
+            if line.currency != self.home_currency:
+                raise ValueError(
+                    f"line {line.id!r} is in {line.currency}, but this trip is priced in "
+                    f"{self.home_currency}; convert it first"
+                )
+
 
 class UserWallet(BaseModel):
     """The user's owned cards + optional points balances (from TripSpec, spec 01 §8)."""
 
     card_ids: list[str]
     points_balances: dict[str, int] = Field(default_factory=dict)
+
+    @field_validator("card_ids")
+    @classmethod
+    def _each_card_once(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
+
+    @field_validator("points_balances")
+    @classmethod
+    def _no_negative_balances(cls, value: dict[str, int]) -> dict[str, int]:
+        if any(points < 0 for points in value.values()):
+            raise ValueError("points_balances must be nonnegative")
+        return value
 
 
 # --------------------------------------------------------------------------- #

@@ -283,7 +283,7 @@ def test_a_price_that_runs_out_cannot_be_previewed_or_applied(
         headers=csrf(client),
         json={"client_event_id": "late-apply", **versions},
     )
-    refused = {"hotel": "HOTEL_EVIDENCE_STALE", "flight": "STALE_FLIGHT_INVENTORY"}[domain]
+    refused = f"STALE_{domain.upper()}_INVENTORY"
     assert (late.status_code, late.json()["detail"]["code"]) == (409, refused)
     again = preview("late-preview")
     assert (again.status_code, again.json()["detail"]["code"]) == (409, refused)

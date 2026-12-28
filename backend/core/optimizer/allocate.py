@@ -320,7 +320,26 @@ def _allocate_core(
         _commit(best, pool_balances, uses_map)
 
     # --- pairwise improvement sweep ---
+    before = dict(chosen)
     _improvement_sweep(kb, trip, wallet, prefs, on_date_fn, chosen, pool_balances, uses_map)
+    if chosen != before:
+        # A swap moves shared limits around, so the second-best choices are looked up again.
+        for line in ordered:
+            picked = chosen[line.id]
+            _rollback(picked, pool_balances, uses_map)
+            runner_ups[line.id] = min(
+                (
+                    option
+                    for option in _line_options(
+                        kb, line, wallet, pool_balances, uses_map, on_date_fn
+                    )
+                    if not _same_choice(option, picked)
+                    and obj_scalar(option, prefs) <= obj_scalar(picked, prefs)
+                ),
+                key=lambda o: rank_key(o, prefs),
+                default=None,
+            )
+            _commit(picked, pool_balances, uses_map)
 
     return AllocationResult(
         lines=list(trip.lines),
@@ -329,6 +348,14 @@ def _allocate_core(
         pool_balances=pool_balances,
         pool_keys=sorted(pool_sizes),
     )
+
+
+def _same_choice(left: Option, right: Option) -> bool:
+    def key(option: Option) -> tuple[object, ...]:
+        offers = tuple(offer.offer_id for offer in option.applied)
+        return (option.card_id, option.channel, offers)
+
+    return key(left) == key(right)
 
 
 def _improvement_sweep(
@@ -455,6 +482,7 @@ def _expired_rule_notes(
 def allocate(
     kb: KnowledgeBase, trip: CostedTrip, wallet: UserWallet, prefs: OptimizationPrefs
 ) -> AllocationResult:
+    trip.require_one_currency()
     result = _allocate(kb, trip, wallet, prefs)
     on_date_fn = _on_date_fn(trip)
     for line in result.lines:

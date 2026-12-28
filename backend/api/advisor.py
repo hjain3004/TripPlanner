@@ -18,7 +18,6 @@ from agents.concierge import (
     AdvisorKBContext,
     ConciergeIntentKind,
     default_award_stay_rule,
-    default_baseline_valuations_micro,
     default_partner_valuations_for_currency,
     kb_fx_rates_map,
     load_advisor_kb_context,
@@ -44,6 +43,7 @@ from core.awards import (
 )
 from core.awards.buy_points import FX_RATE_MICRO
 from core.awards.contracts import CabinClass
+from core.awards.deal_finder import check_party
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
     FreeNightCertOption,
@@ -219,7 +219,7 @@ class LuxuryHotelStayRequest(BaseModel):
     direct_elite_perks_value_minor: int = Field(default=0, ge=0)
     fnc_option: FreeNightCertOption | None = None
     luxury_program_options: list[LuxuryProgramBookingOption] = Field(default_factory=list)
-    minor_per_major: int = Field(default=100, gt=0)
+    minor_per_major: int | None = Field(default=None, gt=0)
 
 
 class CapSplitHotelStayRequest(BaseModel):
@@ -241,7 +241,7 @@ class CapSplitHotelStayRequest(BaseModel):
     fx_pegged_to_home_micro: int | None = Field(default=None, gt=0)
     hotel_point_value_micro_home: int = Field(default=0, ge=0)
     direct_perks_value_minor: int = Field(default=0, ge=0)
-    minor_per_major: int = Field(default=100, gt=0)
+    minor_per_major: int | None = Field(default=None, gt=0)
 
 
 HotelArbitrageRequest = Annotated[
@@ -674,15 +674,9 @@ class AdvisorDealsRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_child_count(self) -> AdvisorDealsRequest:
-        if self.child_travelers_2_to_11 > self.travelers:
-            raise ValueError("child_travelers_2_to_11 cannot exceed travelers")
-        if self.passenger_ages is not None:
-            if len(self.passenger_ages) != self.travelers:
-                raise ValueError(
-                    "len(passenger_ages) must equal travelers when passenger_ages is supplied"
-                )
-            if any(age < 0 or age > 120 for age in self.passenger_ages):
-                raise ValueError("passenger_ages values must be between 0 and 120")
+        if any(points < 0 for points in self.wallet_balances.values()):
+            raise ValueError("wallet_balances must be nonnegative")
+        check_party(self.travelers, self.child_travelers_2_to_11, self.passenger_ages)
         return self
 
 
@@ -826,14 +820,10 @@ def post_advisor_deals(
         (resolve_program_id(k) or k.strip().lower()): v
         for k, v in payload.wallet_balances.items()
     }
-    baselines = (
-        {
-            (resolve_program_id(k) or k.strip().lower()): v
-            for k, v in payload.baseline_valuations_micro.items()
-        }
-        if payload.baseline_valuations_micro is not None
-        else default_baseline_valuations_micro(resolved_wallet, home_ccy)
-    )
+    baselines = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in (payload.baseline_valuations_micro or {}).items()
+    }
     fx_map = kb_fx_rates_map(ctx.kb)
 
     warnings: set[str] = set()
