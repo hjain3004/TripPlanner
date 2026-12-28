@@ -748,6 +748,59 @@ def get_revision(
     return stored
 
 
+class ChecklistIn(WholeNumbers):
+    model_config = ConfigDict(extra="forbid")
+
+    done: list[Annotated[int, Field(ge=0)]] = Field(max_length=200)
+
+
+class ChecklistOut(BaseModel):
+    """The ticked steps, by their place in this version's ``booking_checklist``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int
+    done: list[int]
+
+
+@router.get(
+    "/{trip_id}/revisions/{revision}/checklist",
+    response_model=ChecklistOut,
+    responses=_errors(401, 404, 422, 503),
+)
+def get_checklist(
+    trip_id: str,
+    revision: RevisionNumber,
+    user: Annotated[User, Depends(current_user)],
+    store: Annotated[AccountStore, Depends(get_store)],
+) -> ChecklistOut:
+    done: list[int] = _handle(lambda: store.checklist_ticks(user.id, trip_id, revision))
+    return ChecklistOut(revision=revision, done=done)
+
+
+@router.put(
+    "/{trip_id}/revisions/{revision}/checklist",
+    response_model=ChecklistOut,
+    responses=_errors(401, 403, 404, 422, 503),
+)
+def put_checklist(
+    request: Request,
+    trip_id: str,
+    revision: RevisionNumber,
+    payload: ChecklistIn,
+    user: Annotated[User, Depends(current_user)],
+    store: Annotated[AccountStore, Depends(get_store)],
+) -> ChecklistOut:
+    """Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved."""
+    require_csrf(request)
+    done: list[int] = _handle(
+        lambda: store.set_checklist_ticks(
+            user.id, trip_id, revision, payload.done, now=now_utc()
+        )
+    )
+    return ChecklistOut(revision=revision, done=done)
+
+
 # --------------------------------------------------------------------------- #
 # Re-run: fresh prices, appended server-side as the next revision                #
 # --------------------------------------------------------------------------- #

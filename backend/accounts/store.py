@@ -16,6 +16,7 @@ import json
 import secrets
 import threading
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -30,6 +31,7 @@ from sqlalchemy.orm import Session
 from accounts import passwords
 from accounts.db import (
     ACCOUNTS_DB_PATH,
+    ChecklistTicksRow,
     PlanningJobRow,
     PlanningSessionRow,
     PostPlanOperationRow,
@@ -56,6 +58,7 @@ from accounts.models import (
     MAX_SAVED_TRIPS,
     MAX_SCOPED_REPLANS_PER_SESSION,
     PLANNING_JOB_RETENTION_DAYS,
+    ChecklistTicks,
     PlanningJob,
     PlanningJobRecord,
     PlanningJobStatus,
@@ -1689,6 +1692,63 @@ class AccountStore:
                 raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
             return TripRevision.model_validate_json(row.payload)
 
+    def checklist_ticks(self, user_id: str, trip_id: str, revision: int) -> list[int]:
+        """The ticked steps of one saved version this user owns, in order."""
+        with Session(self._engine) as session:
+            self._owned_trip_row(session, user_id, trip_id)
+            row = session.get(ChecklistTicksRow, (trip_id, revision))
+            if row is not None:
+                return ChecklistTicks.model_validate_json(row.payload).done
+            exists = session.scalar(
+                select(TripRevisionRow.id).where(
+                    TripRevisionRow.trip_id == trip_id, TripRevisionRow.revision == revision
+                )
+            )
+            if exists is None:
+                raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
+            return []
+
+    def set_checklist_ticks(
+        self, user_id: str, trip_id: str, revision: int, done: Iterable[int], *, now: datetime
+    ) -> list[int]:
+        """Replace the ticked steps of one saved version. The saved plan is not touched."""
+        with Session(self._engine) as session:
+            self._begin_write(session)
+            self._owned_trip_row(session, user_id, trip_id)
+            stored = session.scalar(
+                select(TripRevisionRow.payload).where(
+                    TripRevisionRow.trip_id == trip_id, TripRevisionRow.revision == revision
+                )
+            )
+            if stored is None:
+                raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
+            report = json.loads(TripRevision.model_validate_json(stored).report_json)
+            steps = report.get("booking_checklist")
+            count = len(steps) if isinstance(steps, list) else 0
+            ticked = sorted(set(done))
+            if ticked and not 0 <= ticked[0] <= ticked[-1] < count:
+                raise ValueError("a ticked step is not on this version's checklist")
+            ticks = ChecklistTicks(trip_id=trip_id, revision=revision, done=ticked, updated_at=now)
+            session.merge(
+                ChecklistTicksRow(
+                    trip_id=trip_id,
+                    revision=revision,
+                    user_id=user_id,
+                    payload=ticks.model_dump_json(),
+                )
+            )
+            session.commit()
+        return ticked
+
+    def _export_checklist_ticks(self, user_id: str) -> list[ChecklistTicks]:
+        with Session(self._engine) as session:
+            rows = session.scalars(
+                select(ChecklistTicksRow)
+                .where(ChecklistTicksRow.user_id == user_id)
+                .order_by(ChecklistTicksRow.trip_id, ChecklistTicksRow.revision)
+            ).all()
+            return [ChecklistTicks.model_validate_json(row.payload) for row in rows]
+
     def trips(self, user_id: str) -> list[SavedTrip]:
         """Every saved trip for a user, ordered by ``(created_at, id)``."""
         with Session(self._engine) as session:
@@ -1754,6 +1814,9 @@ class AccountStore:
             if removed:
                 session.execute(
                     delete(TripRevisionRow).where(TripRevisionRow.trip_id == trip_id)
+                )
+                session.execute(
+                    delete(ChecklistTicksRow).where(ChecklistTicksRow.trip_id == trip_id)
                 )
                 # The trip's own save/append/rerun outcomes carry its report, so
                 # they go with it. Delete events are kept (trip_id is already NULL)
@@ -2833,6 +2896,7 @@ class AccountStore:
             wallet_mutation_events=self.wallet_mutation_events(user_id),
             trips=trips,
             revisions=revisions,
+            checklist_ticks=self._export_checklist_ticks(user_id),
             trip_mutation_events=self.trip_mutation_events(user_id),
             post_plan_workspaces=self._export_post_plan_workspaces(user_id),
             post_plan_results=self._export_post_plan_results(user_id),
@@ -2861,6 +2925,7 @@ class AccountStore:
                     )
                 )
             )
+            session.execute(delete(ChecklistTicksRow).where(ChecklistTicksRow.user_id == user_id))
             session.execute(delete(SavedTripRow).where(SavedTripRow.user_id == user_id))
             session.execute(
                 delete(TripMutationEventRow).where(TripMutationEventRow.user_id == user_id)

@@ -53,6 +53,22 @@ class GatewayDiagnostic(BaseModel):
     provider_id: str | None = None
 
 
+class HotelLoyaltyNote(BaseModel):
+    """The hotel program a stay belongs to. Reference data that nobody has approved yet."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    program_id: str
+    program_name: str
+    matched_brand: str
+    # What the same price would earn on the hotel's own site, when that can be worked out.
+    direct_points: int | None = Field(default=None, gt=0)
+    message: str
+    source_url: PublicUrl | None = None
+    last_verified: date
+    confidence: float = Field(ge=0, le=1)
+    needs_verification: Literal[True] = True
+
+
 class InventoryQuoteSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
     domain: Literal["flight", "hotel"]
@@ -77,6 +93,10 @@ class InventoryQuoteSummary(BaseModel):
     selected: bool = False
     alternative: bool = True
     limitations: list[str] = Field(default_factory=list)
+    # Left out of the answer entirely for flights and independent hotels.
+    hotel_loyalty: HotelLoyaltyNote | None = Field(
+        default=None, exclude_if=lambda note: note is None
+    )
 
     @model_validator(mode="after")
     def public_evidence_is_honest(self) -> InventoryQuoteSummary:
@@ -124,6 +144,9 @@ class AwardSeatSighting(BaseModel):
     fees_minor: int | None = Field(default=None, ge=0)
     fees_currency: str | None = None
     stops: int | None = Field(default=None, ge=0)
+    # Only when a wait between flights is longer than three hours.
+    long_layover_airport: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    long_layover_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
     last_seen_at: AwareDatetime
     retrieved_at: AwareDatetime
     status: Literal["cached", "stale"]
@@ -135,6 +158,17 @@ class AwardSeatSighting(BaseModel):
 # The source runs these words together; every other program id reads fine capitalized.
 _JOINED_PROGRAM_IDS = {"flyingblue": "Flying Blue", "virginatlantic": "Virgin Atlantic"}
 MAX_AWARD_SIGHTINGS = 6
+
+
+LONG_LAYOVER_NOTE = "long_layover:"
+
+
+def _long_layover(quote: AwardQuote) -> tuple[str | None, int | None]:
+    for note in quote.evidence.notes:
+        airport, _, minutes = note.removeprefix(LONG_LAYOVER_NOTE).partition(":")
+        if note.startswith(LONG_LAYOVER_NOTE) and minutes.isdigit():
+            return airport, int(minutes)
+    return None, None
 
 
 def award_stops(quote: AwardQuote) -> int | None:
@@ -159,6 +193,7 @@ def award_sightings(
         fees_known = (
             evidence.completeness == "complete" and currency_exponent(quote.fees_currency) == 2
         )
+        layover_airport, layover_minutes = _long_layover(quote)
         rows.append(
             AwardSeatSighting(
                 sighting_id=quote.id,
@@ -177,6 +212,8 @@ def award_sightings(
                 fees_minor=quote.fees_minor if fees_known else None,
                 fees_currency=quote.fees_currency if fees_known else None,
                 stops=award_stops(quote),
+                long_layover_airport=layover_airport,
+                long_layover_minutes=layover_minutes,
                 last_seen_at=evidence.retrieved_at
                 - timedelta(seconds=evidence.cache_age_seconds or 0),
                 retrieved_at=evidence.retrieved_at,

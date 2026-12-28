@@ -1,0 +1,111 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { BookingChecklist, toggled } from "../src/components/product/booking-checklist";
+import { BudgetRows } from "../src/components/product/budget-rows";
+import { TravelInventory } from "../src/components/product/travel-inventory";
+import { pointsOnlyOn, statementDayFrom } from "../src/components/product/wallet/wallet-policy";
+import type { ChecklistOut, InventoryQuoteSummary, SavedTripCreatedOut } from "../src/lib/api";
+import { AWARD_SEAT_SIGHTING_FIXTURE, HOTEL_LOYALTY_NOTE_FIXTURE, createHappyReport, handlers, resetMswTrips } from "../src/mocks/handlers";
+
+const wordsOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
+  renderToStaticMarkup(node).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+describe("removing the only card that holds points", () => {
+  const card = (id: string, points: Record<string, number>) => ({ id, points_balances: points });
+  it("names the points no other saved card holds", () => {
+    const atlas = card("a", { "axis-atlas": 35000, krisflyer: 0 });
+    expect(pointsOnlyOn(atlas, [atlas, card("b", { "hdfc-infinia": 50000 })])).toEqual(["axis-atlas"]);
+  });
+  it("says nothing when another card holds the same points, or there are none", () => {
+    const atlas = card("a", { "axis-atlas": 35000 });
+    expect(pointsOnlyOn(atlas, [atlas, card("b", { "axis-atlas": 10 })])).toEqual([]);
+    expect(pointsOnlyOn(atlas, [atlas, card("b", { "axis-atlas": 0 })])).toEqual(["axis-atlas"]);
+    expect(pointsOnlyOn(card("c", {}), [card("c", {})])).toEqual([]);
+  });
+});
+
+describe("the statement day", () => {
+  it("is a day of the month, or left out", () => {
+    expect(statementDayFrom("")).toBeNull();
+    expect(statementDayFrom("1")).toBe(1);
+    expect(statementDayFrom("31")).toBe(31);
+    for (const wrong of ["0", "32", "99"]) expect(statementDayFrom(wrong)).toBeUndefined();
+  });
+});
+
+describe("the hotel's own points program", () => {
+  const quote = {
+    ...createHappyReport().travel_inventory?.flight,
+    domain: "hotel", property_name: "Sample Grand Hotel", hotel_loyalty: HOTEL_LOYALTY_NOTE_FIXTURE,
+  } as InventoryQuoteSummary;
+  it("is named beside the hotel, with what booking elsewhere costs, marked as unchecked", () => {
+    const text = wordsOf(createElement(TravelInventory, { inventory: { hotel: quote } }));
+    expect(text).toContain(HOTEL_LOYALTY_NOTE_FIXTURE.program_name);
+    expect(text).toContain(HOTEL_LOYALTY_NOTE_FIXTURE.message);
+    expect(text).toContain("Not checked yet");
+  });
+  it("is left out for a hotel with none", () => {
+    const text = wordsOf(createElement(TravelInventory, { inventory: { hotel: { ...quote, hotel_loyalty: null } } }));
+    expect(text).not.toContain("Not checked yet");
+  });
+});
+
+describe("an award with a long wait between flights", () => {
+  const seat = (over: object) => wordsOf(createElement(TravelInventory, { inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
+  it("says where and how long", () => {
+    expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 320 })).toContain("Long wait in BOM: 5 h 20 min");
+    expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 240 })).toContain("Long wait in BOM: 4 h.");
+    expect(seat({})).not.toContain("Long wait");
+  });
+});
+
+describe("booking fees", () => {
+  const totals = createHappyReport().budget_totals;
+  it("have their own row only when there are some", () => {
+    expect(wordsOf(createElement(BudgetRows, { totals }))).not.toContain("Booking fees");
+    expect(wordsOf(createElement(BudgetRows, { totals: { ...totals, surcharges_minor: 45000 } }))).toMatch(/Booking fees ₹\s?450/);
+  });
+});
+
+describe("the booking checklist", () => {
+  const steps = ["VERIFY (blocking): check seats", "Book the hotel"];
+  it("shows the ticks kept with a saved trip", () => {
+    const html = renderToStaticMarkup(createElement(BookingChecklist, { steps, saved: { done: [1], onToggle: () => undefined } }));
+    expect(html).toContain('aria-label="Uncheck: Book the hotel"');
+    expect(html).toContain('aria-label="Check: VERIFY (blocking): check seats"');
+    expect(html).toContain("50%");
+  });
+  it("ticks and unticks one step at a time, in order", () => {
+    expect(toggled([], 2)).toEqual([2]);
+    expect(toggled([2], 0)).toEqual([0, 2]);
+    expect(toggled([0, 2], 2)).toEqual([0]);
+  });
+  it("waits for the kept ticks before it can be changed", () => {
+    const html = renderToStaticMarkup(createElement(BookingChecklist, { steps, saved: { done: undefined, onToggle: () => undefined } }));
+    expect(html.match(/disabled=""/g)).toHaveLength(2);
+  });
+});
+
+const server = setupServer(...handlers);
+const BASE = "http://localhost";
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+beforeEach(() => resetMswTrips());
+
+describe("the mock server keeps ticks as the real one does", () => {
+  const send = (path: string, method: string, body: unknown) =>
+    fetch(`${BASE}${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  it("per version, without touching the plan, and refuses a step that is not there", async () => {
+    const saved = (await (await send("/account/trips", "POST", { session_id: "s1", client_event_id: "e1" })).json()) as SavedTripCreatedOut;
+    const path = `/account/trips/${saved.trip.id}/revisions/1/checklist`;
+    expect(((await (await fetch(`${BASE}${path}`)).json()) as ChecklistOut)).toEqual({ revision: 1, done: [] });
+    expect(((await (await send(path, "PUT", { done: [1, 0, 1] })).json()) as ChecklistOut).done).toEqual([0, 1]);
+    expect(((await (await fetch(`${BASE}${path}`)).json()) as ChecklistOut).done).toEqual([0, 1]);
+    expect((await send(path, "PUT", { done: [99] })).status).toBe(422);
+    expect((await fetch(`${BASE}/account/trips/${saved.trip.id}/revisions/9/checklist`)).status).toBe(404);
+    expect((await fetch(`${BASE}/account/trips/none/revisions/1/checklist`)).status).toBe(404);
+  });
+});

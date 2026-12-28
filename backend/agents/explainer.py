@@ -81,6 +81,7 @@ def _totals(result: OptimizerResult) -> BudgetTotals:
         discounts_minor=result.discounts_minor,
         rewards_value_minor=result.rewards_value_minor,
         forex_fees_minor=result.forex_fees_minor,
+        surcharges_minor=result.surcharges_minor,
         effective_cost_minor=result.effective_cost_minor,
         cash_outlay_now_minor=result.cash_outlay_now_minor,
         deferred_value_minor=result.deferred_value_minor,
@@ -228,10 +229,11 @@ def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> Selecte
 
 def _template_explainer(kernel: KernelResult) -> ExplainerOutput:
     totals = kernel.optimizer_result
+    fees = "forex fees and booking fees" if totals.surcharges_minor else "forex fees"
     return ExplainerOutput(
         summary=(
             f"Estimated gross trip cost is {rupees(totals.gross_minor)}; effective cost after "
-            f"computed discounts, rewards value, and forex fees is "
+            f"computed discounts, rewards value, and {fees} is "
             f"{rupees(totals.effective_cost_minor)}."
         ),
         itinerary_overview="The itinerary uses only places listed on this site.",
@@ -249,6 +251,8 @@ def _allowed_currency_strings(estimate: EstimatorResult, kernel: KernelResult) -
         kernel.optimizer_result.cash_outlay_now_minor,
         kernel.optimizer_result.deferred_value_minor,
     }
+    if kernel.optimizer_result.surcharges_minor:
+        values.add(kernel.optimizer_result.surcharges_minor)
     values.update(line.amount_minor for line in estimate.costed_trip.lines)
     values.update(assignment.benefit_minor for assignment in kernel.optimizer_result.assignments)
     if kernel.transfer_advice is not None:
@@ -377,6 +381,8 @@ def _explainer_user(
         "effective_cost": _prompt_rupees(opt.effective_cost_minor),
         "savings_bp": opt.savings_pct_bp,
     }
+    if opt.surcharges_minor:
+        budget_summary["booking_fees"] = _prompt_rupees(opt.surcharges_minor)
 
     return (
         "Allowed currency values (any rupee figure in prose MUST match one of these verbatim):\n"

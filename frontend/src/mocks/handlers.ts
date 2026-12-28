@@ -2,6 +2,8 @@ import { http, HttpResponse, passthrough, type JsonBodyType } from "msw";
 import type {
   ApiErrorBody,
   AwardSeatSighting,
+  ChecklistIn,
+  ChecklistOut,
   CredentialsIn,
   RegistrationIn,
   FinalReport,
@@ -26,6 +28,7 @@ import type {
   AdvisorDealsResponse,
   AwardRoadmapResponse,
   HotelArbitrageResponse,
+  HotelLoyaltyNote,
   ReverseEngineerRequest,
   ReverseEngineerResponse,
   WalletAuditResponse,
@@ -65,6 +68,19 @@ export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
   needs_verification: true,
   source_url: null,
   attribution: "TripWise sample fixture data (not a real sighting)",
+};
+
+/** Invented: the points program behind a hotel's name. */
+export const HOTEL_LOYALTY_NOTE_FIXTURE: HotelLoyaltyNote = {
+  program_id: "sample_hotel_program",
+  program_name: "Sample Hotel Rewards",
+  matched_brand: "sample grand",
+  direct_points: 1200,
+  message: "A stay booked on another site usually earns none of these points. At the same price on the hotel's own site, you would earn about 1,200 points.",
+  source_url: null,
+  last_verified: "2026-08-01",
+  confidence: 0.5,
+  needs_verification: true,
 };
 
 export const GONDOLA_FLIGHT_OBSERVATION_FIXTURE: FlightPriceObservation = {
@@ -269,7 +285,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
   };
 }
 
-function createHappyReport(): FinalReport {
+export function createHappyReport(): FinalReport {
   return {
     ...baseReport(),
     trace_id: "msw-happy-001",
@@ -326,6 +342,10 @@ function createHappyReport(): FinalReport {
       itinerary_quality: "llm",
     },
     summary: "A well-balanced 4-night trip to Singapore with solid savings.",
+    booking_checklist: [
+      "VERIFY (blocking): check that the price and seats are still there",
+      "Book the flight, then the hotel",
+    ],
     itinerary_overview: "Explore Marina Bay with a nature-focused itinerary.",
     payment_overview: "Use HDFC Infinia for flights and attractions to maximize savings.",
     footer: "All prices are sample data. Verify before booking.",
@@ -618,6 +638,8 @@ interface MswTripRecord {
   summary: TripSummaryOut;
   revisions: RevisionOut[];
   sessionId: string;
+  /** Ticked checklist steps by version. */
+  ticks: Map<number, number[]>;
 }
 
 interface MswRerun {
@@ -1563,6 +1585,7 @@ export const handlers = [
       },
       revisions: [revision],
       sessionId: body.session_id,
+      ticks: new Map(),
     };
     mswTrips.push(record);
     const created = { trip: record.summary, revision };
@@ -1623,6 +1646,29 @@ export const handlers = [
     return found === undefined
       ? tripError(404, "REVISION_NOT_FOUND", "No such revision.")
       : HttpResponse.json(found);
+  }),
+
+  http.get("*/account/trips/:tripId/revisions/:revision/checklist", ({ params }) => {
+    const record = mswTrips.find((t) => t.summary.id === params.tripId);
+    if (record === undefined) return tripNotFound();
+    const revision = Number(params.revision);
+    if (!record.revisions.some((r) => r.revision === revision)) return tripError(404, "REVISION_NOT_FOUND", "No such revision.");
+    const kept: ChecklistOut = { revision, done: record.ticks.get(revision) ?? [] };
+    return HttpResponse.json(kept);
+  }),
+
+  http.put("*/account/trips/:tripId/revisions/:revision/checklist", async ({ params, request }) => {
+    const record = mswTrips.find((t) => t.summary.id === params.tripId);
+    if (record === undefined) return tripNotFound();
+    const revision = Number(params.revision);
+    const found = record.revisions.find((r) => r.revision === revision);
+    if (found === undefined) return tripError(404, "REVISION_NOT_FOUND", "No such revision.");
+    const done = [...new Set(((await request.json()) as ChecklistIn).done)].sort((a, b) => a - b);
+    const steps = (found.report as { booking_checklist?: string[] }).booking_checklist ?? [];
+    if (done.some((step) => step >= steps.length)) return tripError(422, "SAVED_TRIP_INVALID", "That saved-trip request is not valid.");
+    record.ticks.set(revision, done);
+    const kept: ChecklistOut = { revision, done };
+    return HttpResponse.json(kept);
   }),
 
   http.post("*/account/trips/:tripId/reruns", async ({ params, request }) => {

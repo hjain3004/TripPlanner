@@ -383,12 +383,11 @@ def evaluate_exact_candidate(
     card_id = ctx.card_id
     card_name = ctx.card_name
 
-    existing_points_balances = (
-        plan.planned_wallet.points_balances if plan.planned_wallet else {}
-    )
+    planned = plan.planned_wallet
     candidate_wallet = UserWallet(
         card_ids=[*stored_card_ids, card_id],
-        points_balances=existing_points_balances,
+        points_balances=planned.points_balances if planned else {},
+        prior_pool_usage_points=planned.prior_pool_usage_points if planned else {},
     )
     candidate_result = optimize(
         costed_trip,
@@ -401,6 +400,7 @@ def evaluate_exact_candidate(
         candidate_result.discounts_minor
         + candidate_result.rewards_value_minor
         - candidate_result.forex_fees_minor
+        - candidate_result.surcharges_minor
     )
     trip_earn_delta_minor = candidate_benefit - held_benefit_minor
 
@@ -646,7 +646,7 @@ def _line_card_benefit_ub(
                 if channel == Channel.POS_ABROAD
                 else 0
             )
-            benefit = discount + pv_ub - fee
+            benefit = discount + pv_ub - fee - line.channel_surcharge_minor.get(channel, 0)
             if best_benefit is None or benefit > best_benefit:
                 best_benefit = benefit
 
@@ -878,6 +878,7 @@ def retrieve_top_candidates(
         stored_result.discounts_minor
         + stored_result.rewards_value_minor
         - stored_result.forex_fees_minor
+        - stored_result.surcharges_minor
     )
     stored_line_benefits = {
         a.line.id: a.benefit_minor for a in stored_result.assignments

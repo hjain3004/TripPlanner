@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from agents.request_parser import DESTINATION_NAMES
+from core.db import KnowledgeBase
 from core.models import OptimizationPrefs
 from core.trip_models import DraftItinerary, TripSpec
 from gateway.travel.contracts import (
@@ -233,6 +234,19 @@ def build_inventory_requests(
         currency=currency,
     )
     return flight_request, hotel_request
+
+
+def hotel_area_center(kb: KnowledgeBase, area_id: str) -> tuple[float, float] | None:
+    """The middle of an area's mapped places, for a hotel search around it."""
+    points = [
+        (poi.lat, poi.lon)
+        for poi in kb.pois_in_area(area_id)
+        if poi.lat is not None and poi.lon is not None
+    ]
+    if not points:
+        return None
+    lats, lons = zip(*points, strict=True)
+    return round(sum(lats) / len(lats), 5), round(sum(lons) / len(lons), 5)
 
 
 def build_award_request(flight_request: FlightSearchRequest) -> AwardSearchRequest:

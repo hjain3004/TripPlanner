@@ -332,6 +332,9 @@ class KnowledgeBase:
             p for p in self._pois if p.city == city and (not wanted or wanted.issubset(set(p.tags)))
         ]
 
+    def pois_in_area(self, area_id: str) -> list[POI]:
+        return [p for p in self._pois if p.area == area_id]
+
     def areas(self, city: str) -> list[Area]:
         return [a for a in self._areas if a.city == city]
 

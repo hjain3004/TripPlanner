@@ -368,7 +368,7 @@ def solve_milestones(
             nominal_points, floor_points = kernel[b.id]
             option = _programs[b.id].option if _programs is not None else None
             assert option is not None
-            nominal.append((option.discount_minor - option.forex_fee_minor) * SCALE * var)
+            nominal.append(option.cash_net_minor * SCALE * var)
             nominal.append(SCALE * nominal_points)
             downside[b.currency_id].append((SCALE // quantum) * (nominal_points - floor_points))
         else:
@@ -486,7 +486,7 @@ def solve_milestones(
         if b.id in kernel and _programs is not None:
             nominal_points, floor_points = kernel[b.id]
             option = _programs[b.id].option
-            cash = option.discount_minor - option.forex_fee_minor
+            cash = option.cash_net_minor
             b = b.model_copy(
                 update={
                     "nominal_minor": cash + solver.value(nominal_points),
@@ -571,8 +571,7 @@ def optimize_trip(
             else:
                 currency = point_value.currency_id
                 floor_benefit = (
-                    option.discount_minor
-                    - option.forex_fee_minor
+                    option.cash_net_minor
                     + option.points * point_value.floor_micro_major // 10_000
                 )
             signatures = []

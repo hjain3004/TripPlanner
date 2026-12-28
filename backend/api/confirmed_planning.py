@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 from accounts.store import AccountStore
-from agents.confirmed_trip import compile_confirmed_input
+from agents.confirmed_trip import compile_confirmed_input, hotel_area_center
 from agents.models import TripIntakeRequest
 from api.job_manager import job_manager
 from gateway.travel.adapters.sample import SampleAdapter
@@ -67,7 +68,12 @@ def build_travel_service(
                 adapters["trivago"] = factories.trivago(plan_id, now, True, gateway_budget_db_path)
             else:
                 adapters["trivago"] = _build_default_trivago(
-                    plan_id, now, True, gateway_budget_db_path, market_country=country
+                    plan_id,
+                    now,
+                    True,
+                    gateway_budget_db_path,
+                    market_country=country,
+                    area_center=partial(hotel_area_center, kb),
                 )
         if registry.get_entry("seats_aero").enabled:
             award_builder = factories.seats_aero or _build_default_seats_aero

@@ -409,7 +409,8 @@ def _build_cap_ledger(
 
     entries: list[CapPoolLedgerEntry] = []
     for key in sorted(pool_meta):
-        card_id, initial_pts = pool_meta[key]
+        card_id, max_pts = pool_meta[key]
+        initial_pts = max(0, max_pts - wallet.prior_pool_usage_points.get(key, 0))
         remaining = result.cap_pools_final.get(key, initial_pts)
         consumed = max(0, initial_pts - remaining)
         affected_lines = sorted(
@@ -791,7 +792,7 @@ def _build_valuation_breakevens(
         chosen_val = kb.best_valuation_obj(a.card_id) if kb.has_card(a.card_id) else None
         chosen_val_micro = chosen_val.value_micro_major_per_point if chosen_val is not None else 0
         chosen_discount = sum(o.discount_minor for o in a.offers_applied)
-        chosen_cash_net = chosen_discount - a.forex_fee_minor
+        chosen_cash_net = chosen_discount - a.forex_fee_minor - a.surcharge_minor
 
         runner_opt: Option | None = (
             alloc.runner_ups.get(a.line.id) if alloc is not None else None
@@ -819,7 +820,7 @@ def _build_valuation_breakevens(
 
         if runner_opt is not None:
             runner_points = runner_opt.points
-            runner_cash_net = runner_opt.discount_minor - runner_opt.forex_fee_minor
+            runner_cash_net = runner_opt.cash_net_minor
             runner_benefit = runner_opt.benefit_minor
         else:
             runner_points = 0

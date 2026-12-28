@@ -133,7 +133,7 @@ function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => voi
 
       {!summary ? null : version.isPending ? <Loading label="Loading this version" />
         : version.isError ? <TripsProblem error={version.error} what="This version" next={home} onRetry={() => void version.refetch()} />
-          : <SavedPlan version={version.data} />}
+          : <SavedPlan tripId={trip.id} version={version.data} />}
 
       <div className="flex flex-wrap items-center gap-4">
         <Button asChild variant="outline"><Link href="/trips">All your trips</Link></Button>

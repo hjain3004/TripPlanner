@@ -334,6 +334,7 @@ class HeldCardsStrategySummary(BaseModel):
     discounts_minor: int
     rewards_value_minor: int
     forex_fees_minor: int
+    surcharges_minor: int = 0
     effective_cost_minor: int
     total_benefit_minor: int
     currency: str

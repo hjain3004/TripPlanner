@@ -28,6 +28,12 @@ from core.awards.global_charts import (
     GLOBAL_PARTNER_CHARTS,
     global_great_circle_distance_miles,
 )
+from core.awards.hold_policies import (
+    award_hold_policy,
+    hold_advice,
+    saver_code_advice,
+    stopover_advice,
+)
 from core.awards.reality_profiles import (
     check_deprecated_or_blocked_path,
     get_award_reality_profiles,
@@ -520,6 +526,13 @@ def build_award_booking_roadmap(
             f"{resolved_miles:,} miles; prepare {resolved_yq} {norm_ccy} minor YQ/taxes."
         )
 
+    if award_hold_policy(resolved_program) is not None:
+        warnings.add(f"hold_policy:{resolved_program}:needs_verification")
+    stopover = stopover_advice(resolved_program)
+    if stopover is not None:
+        risks.append(f"Stopovers: {stopover}")
+    code_note = saver_code_advice(resolved_carrier, cabin)
+
     age_note = (
         f" Confirm account meets {rules.min_account_age_days}-day minimum age."
         if rules is not None and rules.min_account_age_days > 0
@@ -542,6 +555,7 @@ def build_award_booking_roadmap(
                 f"Saver availability on {resolved_carrier} ({resolved_origin}->{resolved_dest} "
                 f"on {travel_date.isoformat()}) for {resolved_miles:,} miles plus exact YQ/taxes. "
                 "Do NOT transfer or buy points until seats appear; transfers are irreversible."
+                f"{f' {code_note}' if code_note else ''}"
             ),
         ),
         AwardRoadmapStep(
@@ -550,7 +564,7 @@ def build_award_booking_roadmap(
             title="Check loyalty account readiness and passenger name match",
             detail=(
                 f"Ensure passenger passport name matches {resolved_program} profile exactly."
-                f"{age_note}"
+                f"{age_note} Holding seats: {hold_advice(resolved_program)}"
             ),
         ),
         AwardRoadmapStep(

@@ -1856,6 +1856,207 @@
         }
       }
     },
+    "/account/trips/{trip_id}/revisions/{revision}/checklist": {
+      "get": {
+        "tags": [
+          "saved-trips"
+        ],
+        "summary": "Get Checklist",
+        "operationId": "get_checklist_account_trips__trip_id__revisions__revision__checklist_get",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTripErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SavedTripErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationErrorResponse"
+                    }
+                  ],
+                  "title": "Response 422 Get Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Get"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTripErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "saved-trips"
+        ],
+        "summary": "Put Checklist",
+        "description": "Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved.",
+        "operationId": "put_checklist_account_trips__trip_id__revisions__revision__checklist_put",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Revision"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTripErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SavedTripErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationErrorResponse"
+                    }
+                  ],
+                  "title": "Response 422 Put Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Put"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTripErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/account/trips/{trip_id}/reruns": {
       "post": {
         "tags": [
@@ -6940,6 +7141,29 @@
             ],
             "title": "Stops"
           },
+          "long_layover_airport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Layover Airport"
+          },
+          "long_layover_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Layover Minutes"
+          },
           "last_seen_at": {
             "type": "string",
             "format": "date-time",
@@ -7265,6 +7489,12 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Forex Fees Minor"
+          },
+          "surcharges_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Surcharges Minor",
+            "default": 0
           },
           "effective_cost_minor": {
             "type": "integer",
@@ -7594,6 +7824,82 @@
           "pos_domestic"
         ],
         "title": "Channel"
+      },
+      "ChecklistIn": {
+        "properties": {
+          "done": {
+            "items": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "title": "ChecklistIn"
+      },
+      "ChecklistOut": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "done"
+        ],
+        "title": "ChecklistOut",
+        "description": "The ticked steps, by their place in this version's ``booking_checklist``."
+      },
+      "ChecklistTicks": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "title": "Trip Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Done"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_id",
+          "revision",
+          "updated_at"
+        ],
+        "title": "ChecklistTicks",
+        "description": "The booking steps ticked on one saved version, by their place in its checklist.\n\nA saved version never changes, so a step's place in it does not either."
       },
       "ChildDiscountPolicy": {
         "properties": {
@@ -10476,6 +10782,11 @@
             "type": "integer",
             "title": "Forex Fees Minor"
           },
+          "surcharges_minor": {
+            "type": "integer",
+            "title": "Surcharges Minor",
+            "default": 0
+          },
           "effective_cost_minor": {
             "type": "integer",
             "title": "Effective Cost Minor"
@@ -10727,6 +11038,78 @@
         ],
         "title": "HotelAwardStayRule",
         "description": "Multi-night award stay discount rule (e.g., 5th or 4th night free)."
+      },
+      "HotelLoyaltyNote": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
+          },
+          "matched_brand": {
+            "type": "string",
+            "title": "Matched Brand"
+          },
+          "direct_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direct Points"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "last_verified": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Verified"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "needs_verification": {
+            "type": "boolean",
+            "const": true,
+            "title": "Needs Verification",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "program_name",
+          "matched_brand",
+          "message",
+          "last_verified",
+          "confidence"
+        ],
+        "title": "HotelLoyaltyNote",
+        "description": "The hotel program a stay belongs to. Reference data that nobody has approved yet."
       },
       "HotelSelectionAction": {
         "properties": {
@@ -11576,6 +11959,16 @@
             },
             "type": "array",
             "title": "Limitations"
+          },
+          "hotel_loyalty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotelLoyaltyNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -12031,6 +12424,12 @@
           "forex_fee_minor": {
             "type": "integer",
             "title": "Forex Fee Minor"
+          },
+          "surcharge_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Surcharge Minor",
+            "default": 0
           },
           "benefit_minor": {
             "type": "integer",
@@ -13086,6 +13485,12 @@
           "forex_fees_minor": {
             "type": "integer",
             "title": "Forex Fees Minor"
+          },
+          "surcharges_minor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Surcharges Minor",
+            "default": 0
           },
           "effective_cost_minor": {
             "type": "integer",
@@ -17734,6 +18139,17 @@
             "type": "boolean",
             "title": "Splittable",
             "default": false
+          },
+          "channel_surcharge_minor": {
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Channel"
+            },
+            "type": "object",
+            "title": "Channel Surcharge Minor"
           }
         },
         "type": "object",
@@ -19557,6 +19973,13 @@
             "type": "array",
             "title": "Revisions"
           },
+          "checklist_ticks": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistTicks"
+            },
+            "type": "array",
+            "title": "Checklist Ticks"
+          },
           "trip_mutation_events": {
             "items": {
               "$ref": "#/components/schemas/TripMutationEvent"
@@ -19721,6 +20144,14 @@
             },
             "type": "object",
             "title": "Points Balances"
+          },
+          "prior_pool_usage_points": {
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "type": "object",
+            "title": "Prior Pool Usage Points"
           }
         },
         "type": "object",

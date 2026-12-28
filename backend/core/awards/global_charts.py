@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.awards.airport_lookup import load_airport_lookup
 from core.awards.contracts import (
     AirportCoord,
     BuyPointsOffer,
@@ -124,7 +125,10 @@ _EXTRA_AIRPORTS: dict[str, AirportCoord] = {
     ),
 }
 
-GLOBAL_AIRPORTS: dict[str, AirportCoord] = {**REFERENCE_AIRPORTS, **_EXTRA_AIRPORTS}
+# The hand-checked airports. Their codes are the only ones read out of loose text, because in a
+# full world list everyday words such as "FOR" and "GET" are airports too.
+CURATED_AIRPORTS: dict[str, AirportCoord] = {**REFERENCE_AIRPORTS, **_EXTRA_AIRPORTS}
+GLOBAL_AIRPORTS: dict[str, AirportCoord] = {**load_airport_lookup(), **CURATED_AIRPORTS}
 
 
 def global_great_circle_distance_miles(origin_iata: str, dest_iata: str) -> int:

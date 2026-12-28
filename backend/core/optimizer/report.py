@@ -44,6 +44,8 @@ def _explanation(line: SpendLineItem, opt: Option) -> list[str]:
             f"Forex fee {rupees(opt.forex_fee_minor)} on {rupees(opt.post_amount_minor)} "
             f"(paid abroad)"
         )
+    if opt.surcharge_minor:
+        atoms.append(f"Booking fee {rupees(opt.surcharge_minor)} {where(opt.channel)}")
     atoms.extend(opt.expired_notes)
     return atoms
 
@@ -77,6 +79,7 @@ def _assignment(
         points_value_minor=opt.points_value_minor,
         assumed_redemption=opt.assumed_redemption,
         forex_fee_minor=opt.forex_fee_minor,
+        surcharge_minor=opt.surcharge_minor,
         benefit_minor=opt.benefit_minor,
         explanation=_explanation(line, opt),
         provenance_flags=opt.provenance_flags,
@@ -101,8 +104,9 @@ def build_result(
     discounts = sum(alloc.chosen[line.id].discount_minor for line in alloc.lines)
     rewards_value = sum(alloc.chosen[line.id].points_value_minor for line in alloc.lines)
     forex_fees = sum(alloc.chosen[line.id].forex_fee_minor for line in alloc.lines)
-    effective = gross - discounts - rewards_value + forex_fees
-    cash_now = gross - discounts + forex_fees
+    surcharges = sum(alloc.chosen[line.id].surcharge_minor for line in alloc.lines)
+    effective = gross - discounts - rewards_value + forex_fees + surcharges
+    cash_now = gross - discounts + forex_fees + surcharges
     deferred = rewards_value
     savings = gross - effective
     pools_final = {key: alloc.pool_balances.get(key, 0) for key in alloc.pool_keys}
@@ -110,7 +114,7 @@ def build_result(
     confidences = [alloc.chosen[line.id].min_confidence for line in alloc.lines]
     confidence = min(confidences) if confidences else 1.0
 
-    assumptions = _assumptions(assignments)
+    assumptions = _assumptions(assignments) + _used_limits(wallet, alloc.pool_keys)
 
     return OptimizerResult(
         assignments=assignments,
@@ -118,6 +122,7 @@ def build_result(
         discounts_minor=discounts,
         rewards_value_minor=rewards_value,
         forex_fees_minor=forex_fees,
+        surcharges_minor=surcharges,
         effective_cost_minor=effective,
         cash_outlay_now_minor=cash_now,
         deferred_value_minor=deferred,
@@ -126,6 +131,18 @@ def build_result(
         assumptions=assumptions,
         confidence=confidence,
     )
+
+
+def _used_limits(wallet: UserWallet, pool_keys: list[str]) -> list[str]:
+    counted = [
+        f"{key} ({wallet.prior_pool_usage_points[key]:,} points)"
+        for key in pool_keys
+        if wallet.prior_pool_usage_points.get(key)
+    ]
+    if not counted:
+        return []
+    names = ", ".join(counted)
+    return [f"Reward limits already partly used this period were counted: {names}."]
 
 
 def _assumptions(assignments: list[LineAssignment]) -> list[str]:

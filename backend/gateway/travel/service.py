@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Protocol, cast
 
-from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS
+from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS, SeatsAeroAdapter
 from gateway.travel.contracts import (
     AwardQuote,
     AwardSearchRequest,
@@ -21,6 +21,7 @@ from gateway.travel.contracts import (
 from gateway.travel.freshness import compute_status
 from gateway.travel.price_scope import flight_price_scope, hotel_price_scope
 from gateway.travel.product import (
+    LONG_LAYOVER_NOTE,
     GatewayDiagnostic,
     QuotePriceScope,
     RentalDiscovery,
@@ -34,6 +35,9 @@ from gateway.untrusted import public_https_url
 AWARD_PROVIDER_ID = "seats_aero"
 # The cash prices are already in hand by now, so a slow award search is not worth a longer wait.
 AWARD_WAIT_S = 30.0
+# How far either side of the trip to look when no seat was seen on the day itself.
+AWARD_CALENDAR_DAYS = 7
+MAX_OTHER_AWARD_DAYS = 3
 
 
 class _RentalSearchAdapter(Protocol):
@@ -385,8 +389,10 @@ class TravelInventoryService:
                 "Award seats were not checked: that search only covers trips leaving in the "
                 f"next {ANONYMOUS_MAX_ADVANCE_DAYS} days.",
             )
+        # One time limit for this search and the smaller one that may follow it.
+        deadline = asyncio.get_running_loop().time() + AWARD_WAIT_S
         try:
-            async with asyncio.timeout(AWARD_WAIT_S):
+            async with asyncio.timeout_at(deadline):
                 found = await adapter.search_awards(request)
         except Exception:
             return [], note(
@@ -408,11 +414,74 @@ class TravelInventoryService:
             and (not nonstop_only or award_stops(quote) == 0)
         ]
         if not awards:
-            return [], note(
-                "award_none_seen",
-                "No award seats were seen for this route, date and cabin.",
+            other_days = await self._other_award_days(
+                adapter, request, nonstop_only=nonstop_only, deadline=deadline
             )
-        return awards, []
+            message = "No award seats were seen for this route, date and cabin."
+            if other_days:
+                days = ", ".join(f"{day.day} {day:%B}" for day in other_days)
+                message += f" Some were seen on other days: {days}. Check before you change dates."
+            return [], note("award_none_seen", message)
+        return await self._with_long_layover(adapter, awards, deadline=deadline), []
+
+    @staticmethod
+    async def _other_award_days(
+        adapter: TravelProviderAdapter,
+        request: AwardSearchRequest,
+        *,
+        nonstop_only: bool,
+        deadline: float,
+    ) -> list[date]:
+        """The nearest days with seats, from one more search. Nothing at all if it fails."""
+        if not isinstance(adapter, SeatsAeroAdapter):
+            return []
+        reach = timedelta(days=AWARD_CALENDAR_DAYS)
+        try:
+            async with asyncio.timeout_at(deadline):
+                found = await adapter.search_award_calendar(
+                    request,
+                    first_date=request.depart_date - reach,
+                    last_date=request.depart_date + reach,
+                )
+        except Exception:
+            return []
+        days = {
+            quote.depart_date
+            for quote in found
+            if quote.miles_total > 0
+            and quote.depart_date != request.depart_date
+            and (not nonstop_only or award_stops(quote) == 0)
+        }
+        nearest = sorted(days, key=lambda day: (abs(day - request.depart_date), day))
+        return sorted(nearest[:MAX_OTHER_AWARD_DAYS])
+
+    @staticmethod
+    async def _with_long_layover(
+        adapter: TravelProviderAdapter, awards: list[AwardQuote], *, deadline: float
+    ) -> list[AwardQuote]:
+        """Ask once about the cheapest award that changes planes, and note a long wait."""
+        connecting = [quote for quote in awards if (award_stops(quote) or 0) > 0]
+        if not connecting or not isinstance(adapter, SeatsAeroAdapter):
+            return awards
+        cheapest = min(connecting, key=lambda q: (q.miles_total, q.program_id, q.id))
+        try:
+            async with asyncio.timeout_at(deadline):
+                layovers = await adapter.get_layovers(cheapest)
+        except Exception:
+            return awards
+        longest = max(layovers, key=lambda wait: wait.minutes, default=None)
+        if longest is None or not longest.is_long:
+            return awards
+        evidence = cheapest.evidence.model_copy(
+            update={
+                "notes": [
+                    *cheapest.evidence.notes,
+                    f"{LONG_LAYOVER_NOTE}{longest.airport}:{longest.minutes}",
+                ]
+            }
+        )
+        noted = cheapest.model_copy(update={"evidence": evidence})
+        return [noted if quote is cheapest else quote for quote in awards]
 
     @staticmethod
     def _sample_stops_allowed(adapter: TravelProviderAdapter, quote: FlightQuote) -> bool:

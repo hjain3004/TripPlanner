@@ -75,7 +75,7 @@ kill switches. Summary:
 | `TRIPWISE_ANONYMOUS_PLANNING` | `on` lets signed-out visitors plan and search, always with the no-cost planner | optional; **off** in production |
 | `TRIPWISE_MAX_PLANNING_JOBS`, `TRIPWISE_MAX_PLANNING_JOBS_PER_USER` | plans computed at once, in total and per person | optional (2 and 1, for a 2 GB server) |
 | `TRIPWISE_BEHIND_PROXY=1` | read the caller's address from the bundled nginx, for the rate limits | set by compose |
-| live-provider switches | `TRIPWISE_GONDOLA_LIVE_ENABLED`, `TRIPWISE_OPEN_METEO_ENABLED`, `TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED=1`, `TRIPWISE_TRIPADVISOR_API_KEY` | **each refused at startup in production** (a Gondola/Open-Meteo/Tripadvisor kill switch makes its flag moot); kill switches always win |
+| live-provider switches | `TRIPWISE_GONDOLA_LIVE_ENABLED`, `TRIPWISE_OPEN_METEO_ENABLED`, `TRIPWISE_KIWI_LIVE_ENABLED`, `TRIPWISE_TRIVAGO_LIVE_ENABLED`, `TRIPWISE_SEATS_AERO_LIVE_ENABLED`, `TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED=1`, `TRIPWISE_TRIPADVISOR_API_KEY` | **each refused at startup in production** (a Gondola/Open-Meteo/Kiwi/Trivago/seats.aero/Tripadvisor kill switch makes its flag moot); kill switches always win |
 
 Startup validation (`python -m api.runtime_config`, run by the entrypoint and again by the API
 lifespan) rejects an unwritable/missing data directory, an unknown `TRIPWISE_ENV`, malformed or
@@ -167,10 +167,12 @@ A legacy planning job in a deployment with no LLM configured fails *honestly* (`
 
 ## 10. Provider kill switches and live providers
 
-All live providers are disabled by default and the four live-capable switches (section 3) are
+All live providers are disabled by default and the live-capable switches (section 3) are
 **refused at startup in production**. Per
 provider: Gondola (`TRIPWISE_GONDOLA_LIVE_ENABLED` / `_KILL_SWITCH`), Open-Meteo
-(`TRIPWISE_OPEN_METEO_ENABLED` / `_KILL_SWITCH`), Tripadvisor (`TRIPWISE_TRIPADVISOR_KILL_SWITCH`,
+(`TRIPWISE_OPEN_METEO_ENABLED` / `_KILL_SWITCH`), Kiwi, Trivago and seats.aero
+(`TRIPWISE_<NAME>_LIVE_ENABLED` / `_KILL_SWITCH`, and none acts without
+`TRIPWISE_GATEWAY_LIVE_ENABLED`), Tripadvisor (`TRIPWISE_TRIPADVISOR_KILL_SWITCH`,
 live transport not wired), CP3 interview LLM (needs `TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED=1`).
 Kill switches always win. Why live activation is *structurally* impossible in this profile, not
 merely discouraged:

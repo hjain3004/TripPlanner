@@ -254,7 +254,10 @@ def post_optimize_v2(
 
     if isinstance(raw, OptimizerResult):
         total_benefit = (
-            raw.discounts_minor + raw.rewards_value_minor - raw.forex_fees_minor
+            raw.discounts_minor
+            + raw.rewards_value_minor
+            - raw.forex_fees_minor
+            - raw.surcharges_minor
         )
         assignments = [
             OptimizeV2Assignment(

@@ -127,6 +127,7 @@ def _build_default_trivago(
     budget_db_path: Path | str | None,
     *,
     market_country: str = "IN",
+    area_center: Callable[[str], tuple[float, float] | None] | None = None,
 ) -> TrivagoAdapter:
     return TrivagoAdapter(
         transport=build_live_trivago_transport(),
@@ -136,6 +137,7 @@ def _build_default_trivago(
         live_enabled=enabled,
         circuit_breaker=McpCircuitBreaker(),
         market_country=market_country,
+        area_center=area_center,
     )
 
 

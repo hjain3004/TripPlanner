@@ -84,6 +84,7 @@ class BudgetTotals(BaseModel):
     discounts_minor: int = Field(ge=0)
     rewards_value_minor: int = Field(ge=0)
     forex_fees_minor: int = Field(ge=0)
+    surcharges_minor: int = Field(default=0, ge=0)
     effective_cost_minor: int = Field(ge=0)
     cash_outlay_now_minor: int = Field(ge=0)
     deferred_value_minor: int = Field(ge=0)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -269,6 +269,10 @@ class SpendLineItem(BaseModel):
     available_channels: list[Channel]
     merchant_hint: str | None = None
     splittable: bool = False  # MVP: False (one card per line)
+    # What a channel adds on top of the price, such as a portal's booking fee (spec 02 §1).
+    channel_surcharge_minor: dict[Channel, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict
+    )
 
 
 class CostedTrip(BaseModel):
@@ -301,6 +305,11 @@ class UserWallet(BaseModel):
 
     card_ids: list[str]
     points_balances: dict[str, int] = Field(default_factory=dict)
+    # Points already earned this period under a reward limit, by the limit's name
+    # ("<card id>:<shared group or rule id>"), as in ``OptimizerResult.cap_pools_final``.
+    prior_pool_usage_points: dict[str, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict, exclude_if=lambda used: not used
+    )
 
     @field_validator("card_ids")
     @classmethod
@@ -459,6 +468,7 @@ class LineAssignment(BaseModel):
     points_value_minor: int
     assumed_redemption: RedemptionPath
     forex_fee_minor: int
+    surcharge_minor: int = Field(default=0, ge=0)
     benefit_minor: int
     explanation: list[str] = Field(default_factory=list)
     provenance_flags: list[str] = Field(default_factory=list)
@@ -471,6 +481,7 @@ class OptimizerResult(BaseModel):
     discounts_minor: int
     rewards_value_minor: int
     forex_fees_minor: int
+    surcharges_minor: int = Field(default=0, ge=0)
     effective_cost_minor: int
     cash_outlay_now_minor: int
     deferred_value_minor: int

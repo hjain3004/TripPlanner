@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import Any
 
 from gateway.travel.contracts import (
@@ -31,7 +33,19 @@ _CARRIERS_PREFIX = "Operating Carriers:"
 
 # Programs known by Seats.aero / points community to omit or under-report carrier taxes/surcharges.
 _PROGRAMS_OMITTING_FULL_TAXES = frozenset({"singapore", "krisflyer", "qatar", "turkish"})
+# A wait longer than this is worth telling the traveler about.
+LONG_LAYOVER_MINUTES = 180
 _VALID_CABINS: frozenset[str] = frozenset({"economy", "premium", "business", "first"})
+
+
+@dataclass(frozen=True)
+class AwardLayover:
+    airport: str
+    minutes: int
+
+    @property
+    def is_long(self) -> bool:
+        return self.minutes > LONG_LAYOVER_MINUTES
 
 
 def _parse_taxes_per_passenger(raw_taxes: Any) -> tuple[int, str, bool]:
@@ -148,8 +162,13 @@ def normalize_seats_aero_awards(
     request: AwardSearchRequest,
     *,
     now: datetime,
+    first_date: date | None = None,
+    last_date: date | None = None,
 ) -> list[AwardQuote]:
-    """Normalize real Seats.aero ``get_flights`` rows into Spec-16 ``AwardQuote`` list."""
+    """Normalize real Seats.aero ``get_flights`` rows into Spec-16 ``AwardQuote`` list.
+
+    Only the asked day is kept, unless a wider range of days was searched on purpose.
+    """
     if request.return_date is not None:
         raise TravelGatewayError(
             "unsupported_domain",
@@ -217,7 +236,9 @@ def normalize_seats_aero_awards(
             raise TravelGatewayError(
                 "invalid_response", f"Invalid Seats.aero departs_at date: {departs_at!r}"
             ) from exc
-        if depart_dt != request.depart_date:
+        if not (first_date or request.depart_date) <= depart_dt <= (
+            last_date or request.depart_date
+        ):
             continue
 
         minutes_old_raw = row.get("minutes_old")
@@ -333,3 +354,51 @@ def normalize_seats_aero_awards(
         )
 
     return quotes
+
+
+def _local_time(value: Any) -> datetime:
+    if not isinstance(value, str):
+        raise TravelGatewayError("invalid_response", "Seats.aero segment is missing a time")
+    try:
+        return datetime.fromisoformat(value.strip())
+    except ValueError as exc:
+        raise TravelGatewayError(
+            "invalid_response", f"Invalid Seats.aero segment time: {value!r}"
+        ) from exc
+
+
+def normalize_seats_aero_layovers(raw: RawMcpToolResponse, flight_ref: str) -> list[AwardLayover]:
+    """The waits between flights in one real ``get_flight_details`` answer.
+
+    Both times around a wait are local to the same airport, so they can be subtracted.
+    """
+    payload = raw.structured_content
+    if payload is None:
+        try:
+            payload = json.loads("\n".join(raw.text_blocks), parse_float=Decimal)
+        except json.JSONDecodeError as exc:
+            raise TravelGatewayError(
+                "invalid_response", f"Malformed Seats.aero flight details: {exc}"
+            ) from exc
+    flight = payload.get("flight") if isinstance(payload, dict) else None
+    segments = payload.get("segments") if isinstance(payload, dict) else None
+    if (
+        not isinstance(flight, dict)
+        or flight.get("flight_ref") != flight_ref
+        or not isinstance(segments, list)
+        or not segments
+        or not all(isinstance(segment, dict) for segment in segments)
+    ):
+        raise TravelGatewayError(
+            "invalid_response", "Seats.aero flight details do not describe the asked flight"
+        )
+    layovers: list[AwardLayover] = []
+    for before, after in pairwise(segments):
+        airport = before.get("destination")
+        if not isinstance(airport, str) or airport != after.get("origin"):
+            raise TravelGatewayError("invalid_response", "Seats.aero segments do not connect")
+        wait = _local_time(after.get("departs_at")) - _local_time(before.get("arrives_at"))
+        if wait < timedelta(0):
+            raise TravelGatewayError("invalid_response", "Seats.aero segments are out of order")
+        layovers.append(AwardLayover(airport=airport, minutes=int(wait.total_seconds()) // 60))
+    return layovers

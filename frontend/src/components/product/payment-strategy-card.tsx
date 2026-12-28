@@ -17,7 +17,7 @@ interface PaymentStrategyCardProps {
 export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
   const runnerUp = assignment.runner_up;
   const explanation = assignment.explanation ?? [];
-  const hasWorking = Boolean(runnerUp) || explanation.length > 0 || assignment.points_earned > 0 || assignment.points_value_minor > 0 || assignment.forex_fee_minor > 0;
+  const hasWorking = Boolean(runnerUp) || explanation.length > 0 || assignment.points_earned > 0 || assignment.points_value_minor > 0 || assignment.forex_fee_minor > 0 || Boolean(assignment.surcharge_minor);
   const amount = "font-medium text-text";
   return (
     <article className="rise-in overflow-hidden rounded-xl border border-border bg-surface">
@@ -53,6 +53,7 @@ export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
             {assignment.forex_fee_minor > 0 && (
               <Line label="Forex fee"><MoneyText minor={assignment.forex_fee_minor} className={amount} /></Line>
             )}
+            {assignment.surcharge_minor ? <Line label="Booking fee"><MoneyText minor={assignment.surcharge_minor} className={amount} /></Line> : null}
           </dl>
           {explanation.length > 0 && <ul className="space-y-1.5">{explanation.map((line, i) => <li key={i}>{line}</li>)}</ul>}
           {runnerUp && (

@@ -79,6 +79,21 @@ export function editedBalances(
   return { ...next, ...replacement };
 }
 
+/** The points only this card holds here, which planning would lose with it. */
+export function pointsOnlyOn<T extends { id: string; points_balances: Record<string, number> }>(entry: T, entries: readonly T[]): string[] {
+  const holds = (card: T, currency: string) => (card.points_balances[currency] ?? 0) > 0;
+  return Object.keys(entry.points_balances)
+    .filter((currency) => holds(entry, currency) && !entries.some((other) => other.id !== entry.id && holds(other, currency)))
+    .sort();
+}
+
+/** The day of the month a bill closes. Null when left out, undefined when it is no day at all. */
+export function statementDayFrom(value: string): number | null | undefined {
+  if (value === "") return null;
+  const day = Number.parseInt(value, 10);
+  return day >= 1 && day <= 31 ? day : undefined;
+}
+
 /** Each user mutation gets one retry-stable identity for the request attempt. */
 export function newClientEventId(): string {
   return crypto.randomUUID();

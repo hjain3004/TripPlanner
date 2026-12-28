@@ -95,6 +95,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
               <Row label="Discounts" minor={bt.discounts_minor} />
               <Row label="Rewards value" minor={bt.rewards_value_minor} />
               <Row label="Forex fees" minor={bt.forex_fees_minor} />
+              {bt.surcharges_minor ? <Row label="Booking fees" minor={bt.surcharges_minor} /> : null}
               <Row label="Effective cost" minor={bt.effective_cost_minor} bold />
               <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} />
               <Row label="Deferred value" minor={bt.deferred_value_minor} />

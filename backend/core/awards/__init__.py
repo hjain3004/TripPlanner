@@ -29,6 +29,7 @@ from core.awards.distance_charts import (
     lookup_partner_award_band,
 )
 from core.awards.global_charts import (
+    CURATED_AIRPORTS,
     GLOBAL_AIRPORTS,
     GLOBAL_BUY_POINTS_OFFERS,
     GLOBAL_OPERATIONAL_RULES,
@@ -95,6 +96,7 @@ __all__ = [
     "DEFAULT_BUY_POINTS_OFFERS",
     "DEFAULT_OPERATIONAL_RULES",
     "DistanceAwardBand",
+    "CURATED_AIRPORTS",
     "GLOBAL_AIRPORTS",
     "GLOBAL_BUY_POINTS_OFFERS",
     "GLOBAL_OPERATIONAL_RULES",

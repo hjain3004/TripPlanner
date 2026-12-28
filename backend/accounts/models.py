@@ -659,6 +659,18 @@ class PlanningJob(PlanningJobRecord):
     process_id: str
 
 
+class ChecklistTicks(AccountModel):
+    """The booking steps ticked on one saved version, by their place in its checklist.
+
+    A saved version never changes, so a step's place in it does not either.
+    """
+
+    trip_id: str
+    revision: int = Field(ge=1)
+    done: list[int] = Field(default_factory=list)
+    updated_at: datetime
+
+
 class SignIn(AccountModel):
     """One session as shown to its owner: when, never the token hash."""
 
@@ -677,6 +689,7 @@ class UserExport(AccountModel):
     wallet_mutation_events: list[WalletMutationEvent] = Field(default_factory=list)
     trips: list[SavedTrip] = Field(default_factory=list)
     revisions: list[TripRevision] = Field(default_factory=list)
+    checklist_ticks: list[ChecklistTicks] = Field(default_factory=list)
     trip_mutation_events: list[TripMutationEvent] = Field(default_factory=list)
     post_plan_workspaces: list[PostPlanWorkspaceSnapshot] = Field(default_factory=list)
     post_plan_results: list[PostPlanResult] = Field(default_factory=list)

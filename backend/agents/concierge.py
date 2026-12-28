@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agents.llm import LLMCallError, LLMClient, complete_with_repair
 from core.awards import (
+    CURATED_AIRPORTS,
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_AIRPORTS,
@@ -788,7 +789,7 @@ def _places_named(text: str) -> list[tuple[int, str]]:
     hits += [
         (match.start(), match.group(0))
         for match in re.finditer(r"\b[A-Z]{3}\b", text)
-        if match.group(0) in GLOBAL_AIRPORTS
+        if match.group(0) in CURATED_AIRPORTS
     ]
     return sorted(hits)
 
@@ -816,7 +817,10 @@ def _detect_airports_and_regions(question: str) -> tuple[str | None, list[str], 
     )
     if pair_match:
         o, d = pair_match.group(1), pair_match.group(2)
-        if o in GLOBAL_AIRPORTS and d in GLOBAL_AIRPORTS:
+        # Codes outside the short list count only when typed as codes: "MAA to COK".
+        typed = re.search(rf"\b{o}\s*(?:->|to|-)\s*{d}\b", question) is not None
+        known = GLOBAL_AIRPORTS if typed else CURATED_AIRPORTS
+        if o in known and d in known:
             return o, [], d
 
     # Find explicit "<loc1> to <loc2>" (skipping infinitives like "way to fly").

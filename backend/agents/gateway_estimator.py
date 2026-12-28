@@ -39,6 +39,7 @@ from agents.estimator import (
     price_in_home,
     sample_hotel_group_warning,
 )
+from agents.hotel_loyalty import hotel_loyalty_note
 from agents.models import DraftItinerary, EstimatorResult
 from core.db import KnowledgeBase
 from core.itinerary.compose import haversine_km
@@ -405,7 +406,12 @@ def flight_price_note(*, provider_id: str, trip_type: str) -> str | None:
 
 
 def _summary_quote(
-    domain: str, quote: FlightQuote | HotelQuote, *, selected: bool, scope: QuotePriceScope
+    domain: str,
+    quote: FlightQuote | HotelQuote,
+    *,
+    selected: bool,
+    scope: QuotePriceScope,
+    kb: KnowledgeBase | None = None,
 ) -> InventoryQuoteSummary:
     evidence = quote.evidence
     limitations = [
@@ -476,6 +482,11 @@ def _summary_quote(
         selected=selected,
         alternative=not selected,
         limitations=limitations,
+        hotel_loyalty=(
+            hotel_loyalty_note(quote, scope=scope, kb=kb)
+            if kb is not None and isinstance(quote, HotelQuote)
+            else None
+        ),
     )
 
 
@@ -722,7 +733,7 @@ def estimate_confirmed_inventory(
         else None
     )
     selected_hotel_summary = (
-        _summary_quote("hotel", hotel, selected=True, scope=hotel_scope)
+        _summary_quote("hotel", hotel, selected=True, scope=hotel_scope, kb=kb)
         if hotel and hotel_scope
         else None
     )
@@ -751,7 +762,7 @@ def estimate_confirmed_inventory(
             if (flight is None or q.id != flight.id) and q.id in snapshot.flight_scopes
         ],
         *[
-            _summary_quote("hotel", q, selected=False, scope=snapshot.hotel_scopes[q.id])
+            _summary_quote("hotel", q, selected=False, scope=snapshot.hotel_scopes[q.id], kb=kb)
             for q in snapshot.hotels
             if (hotel is None or q.id != hotel.id) and q.id in snapshot.hotel_scopes
         ],
@@ -1247,7 +1258,7 @@ def estimate_costed_trip_with_live_gateway(
         else None
     )
     selected_hotel_sum = (
-        _summary_quote("hotel", hotel_winner, selected=True, scope=hotel_scope).model_copy(
+        _summary_quote("hotel", hotel_winner, selected=True, scope=hotel_scope, kb=kb).model_copy(
             update={"converted_amount_minor": hotel_amount_converted}
         )
         if hotel_winner is not None
@@ -1260,7 +1271,7 @@ def estimate_costed_trip_with_live_gateway(
         if flight_winner is None or q.id != flight_winner.id
     ]
     alt_hotels = [
-        _summary_quote("hotel", q, selected=False, scope=hotel_price_scope(q))
+        _summary_quote("hotel", q, selected=False, scope=hotel_price_scope(q), kb=kb)
         for q in bundle.hotels
         if hotel_winner is None or q.id != hotel_winner.id
     ]

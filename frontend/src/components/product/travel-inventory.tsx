@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AwardSeatSighting, InventoryQuoteSummary, TravelInventorySummary } from "@/lib/api";
+import type { AwardSeatSighting, HotelLoyaltyNote, InventoryQuoteSummary, TravelInventorySummary } from "@/lib/api";
 import { formatAirportTime, formatDay, formatMoment } from "@/lib/plan/dates";
 import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
@@ -26,6 +26,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
         </p>
       ))}
       <p className="text-[15px] text-text-muted">{quote.attribution ?? quote.provider_id}</p>
+      {quote.hotel_loyalty ? <HotelProgram note={quote.hotel_loyalty} /> : null}
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <span>Price found: <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} /></span>
         {quote.converted_amount_minor != null && <span>In your plan: <MoneyText minor={quote.converted_amount_minor} /></span>}
@@ -37,6 +38,25 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
       {quote.deep_link_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={quote.deep_link_url} target="_blank" rel="noopener noreferrer">View provider details</a>}
     </article>
   );
+}
+
+/** The hotel chain's own points, which a booking on another site usually misses. */
+function HotelProgram({ note }: { note: HotelLoyaltyNote }) {
+  return (
+    <div className="space-y-1.5 rounded-lg bg-accent-2 p-3.5" data-testid="hotel-loyalty">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[15px] font-semibold text-text">{note.program_name}</p>
+        <TrustChip variant="needs-verification" label="Not checked yet" />
+      </div>
+      <p className="text-[14px] text-text">{note.message}</p>
+      {note.source_url && <a className="inline-flex min-h-11 items-center text-[14px] font-semibold text-primary underline-offset-4 hover:underline" href={note.source_url} target="_blank" rel="noopener noreferrer">See the program&rsquo;s rules</a>}
+    </div>
+  );
+}
+
+function waitWords(minutes: number): string {
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
 }
 
 const CABINS: Record<AwardSeatSighting["cabin"], string> = {
@@ -72,6 +92,7 @@ function AwardSeats({ rows }: { rows: AwardSeatSighting[] }) {
               {row.fees_minor != null && row.fees_currency ? <> + <MoneyText minor={row.fees_minor} currency={row.fees_currency} /> in taxes</> : ", taxes not given"}
             </p>
             <p className="text-[14px] text-text-muted">{[CABINS[row.cabin], row.stops == null ? null : row.stops === 0 ? "Nonstop" : `${row.stops} ${row.stops === 1 ? "stop" : "stops"}`, seatsSeen(row)].filter(Boolean).join(" · ")}</p>
+            {row.long_layover_airport && row.long_layover_minutes ? <p className="text-[14px] font-medium text-text">Long wait in {row.long_layover_airport}: {waitWords(row.long_layover_minutes)}.</p> : null}
             <p className="text-[14px] text-text-muted">Last seen <time dateTime={row.last_seen_at}>{formatMoment(row.last_seen_at)}</time>{row.attribution ? ` by ${row.attribution}` : ""}.</p>
             {row.source_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={row.source_url} target="_blank" rel="noopener noreferrer" aria-label={`See the ${row.program_name} sighting (opens in a new tab)`}>See this sighting</a>}
           </li>

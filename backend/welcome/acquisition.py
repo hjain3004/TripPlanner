@@ -91,6 +91,7 @@ def compute_acquisition_assessment(
         stored_result.discounts_minor
         + stored_result.rewards_value_minor
         - stored_result.forex_fees_minor
+        - stored_result.surcharges_minor
     )
     held_strategy = HeldCardsStrategySummary(
         card_ids=stored_card_ids,
@@ -98,6 +99,7 @@ def compute_acquisition_assessment(
         discounts_minor=stored_result.discounts_minor,
         rewards_value_minor=stored_result.rewards_value_minor,
         forex_fees_minor=stored_result.forex_fees_minor,
+        surcharges_minor=stored_result.surcharges_minor,
         effective_cost_minor=stored_result.effective_cost_minor,
         total_benefit_minor=held_benefit,
         currency=costed_trip.home_currency,
