@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import Engine, delete, func, select, update
+from sqlalchemy import Engine, delete, event, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -389,7 +389,16 @@ _account_engine_lock = threading.RLock()
 
 @lru_cache(maxsize=128)
 def _cached_accounts_engine(db_path: Path) -> Engine:
-    return create_accounts_engine(db_path)
+    engine = create_accounts_engine(db_path)
+
+    @event.listens_for(engine, "engine_disposed")
+    def _invalidate_disposed_engine(_engine: Engine) -> None:
+        # Explicit disposal may precede a database replacement or schema change.
+        # A later open must initialize again rather than reuse a stale cache entry.
+        with _account_engine_lock:
+            _cached_accounts_engine.cache_clear()
+
+    return engine
 
 
 class AccountStore:
