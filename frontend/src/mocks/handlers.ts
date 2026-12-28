@@ -3,6 +3,7 @@ import type {
   ApiErrorBody,
   AwardSeatSighting,
   CredentialsIn,
+  RegistrationIn,
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
@@ -991,7 +992,11 @@ export const handlers = [
   http.get("*/planning/sessions", () => HttpResponse.json([])),
 
   http.post("*/auth/register", async ({ request }) => {
-    const body = (await request.json()) as CredentialsIn;
+    const body = (await request.json()) as RegistrationIn;
+    if (!body.password.trim()) {
+      const detail = [{ type: "value_error", loc: ["body", "password"], msg: "Value error, password must not be only spaces" }];
+      return HttpResponse.json({ detail }, { status: 422 });
+    }
     const user: UserOut = {
       id: "msw-user-001",
       email: body.email.trim().toLowerCase(),

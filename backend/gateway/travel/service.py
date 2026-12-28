@@ -6,7 +6,6 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Protocol, cast
-from urllib.parse import urlsplit
 
 from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS
 from gateway.travel.contracts import (
@@ -30,6 +29,7 @@ from gateway.travel.product import (
 )
 from gateway.travel.protocol import Domain, TravelProviderAdapter
 from gateway.travel.registry import TravelProviderRegistry
+from gateway.untrusted import public_https_url
 
 AWARD_PROVIDER_ID = "seats_aero"
 # The cash prices are already in hand by now, so a slow award search is not worth a longer wait.
@@ -38,15 +38,6 @@ AWARD_WAIT_S = 30.0
 
 class _RentalSearchAdapter(Protocol):
     async def search_rental_stays(self, request: HotelSearchRequest) -> Any: ...
-
-
-def _safe_link(value: str | None) -> str | None:
-    if value is None or any(ord(char) < 32 for char in value):
-        return None
-    parsed = urlsplit(value)
-    if parsed.scheme != "https" or parsed.username or parsed.password:
-        return None
-    return value
 
 
 def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bool:
@@ -285,7 +276,7 @@ class TravelInventoryService:
                                 reason=item.reason,
                                 advertised_nightly_minor=item.advertised_nightly_minor,
                                 currency=item.currency,
-                                source_url=_safe_link(item.url),
+                                source_url=public_https_url(item.url),
                                 check_in=rental.check_in,
                                 check_out=rental.check_out,
                                 travelers=rental.travelers,

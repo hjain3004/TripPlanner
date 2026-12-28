@@ -19,7 +19,7 @@ from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy.exc import OperationalError
 
 from accounts.cards import (
@@ -35,11 +35,13 @@ from accounts.store import (
     AccountStore,
     StaleWalletEntryError,
     WalletEntryNotFoundError,
+    WalletFullError,
     WalletIdempotencyConflictError,
 )
 from api.auth import current_user, get_store, now_utc, require_csrf
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.models import UserWallet
+from core.strict import WholeNumbers
 
 router = APIRouter(prefix="/account", tags=["account"])
 
@@ -110,14 +112,21 @@ class WalletEntryOut(BaseModel):
 
 
 # Far above any real balance, and small enough that a browser keeps the number exact.
+def _printable(value: str) -> str:
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError("must not contain control characters")
+    return value
+
+
+Nickname = Annotated[str, Field(max_length=80), AfterValidator(_printable)]
 PointsBalances = dict[str, Annotated[int, Field(ge=0, le=10**12)]]
 
 
-class WalletEntryCreateIn(BaseModel):
+class WalletEntryCreateIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     card_id: str = Field(max_length=128)
-    nickname: str = Field(max_length=80)
+    nickname: Nickname
     last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
@@ -125,13 +134,13 @@ class WalletEntryCreateIn(BaseModel):
     client_event_id: str | None = Field(default=None, max_length=128)
 
 
-class WalletEntryPatchIn(BaseModel):
+class WalletEntryPatchIn(WholeNumbers):
     """Patch body. Omitted fields are left alone; explicit ``null`` clears one."""
 
     model_config = ConfigDict(extra="forbid")
 
     expected_version: int
-    nickname: str | None = Field(default=None, max_length=80)
+    nickname: Nickname | None = None
     last4: str | None = Field(default=None, max_length=8)
     statement_day: int | None = None
     opened_on: date | None = None
@@ -165,6 +174,12 @@ def _handle(call: Any) -> Any:
         return call()
     except WalletEntryNotFoundError as exc:
         raise _not_found() from exc
+    except WalletFullError as exc:
+        raise _error(
+            status.HTTP_409_CONFLICT,
+            "wallet_full",
+            f"A wallet holds up to {MAX_WALLET_ENTRIES} cards. Remove one to add another.",
+        ) from exc
     except StaleWalletEntryError as exc:
         raise _error(
             status.HTTP_409_CONFLICT,
@@ -237,12 +252,6 @@ def create_wallet_entry(
 
     def call() -> WalletEntry:
         assert_known_card_id(kb, payload.card_id)
-        if len(store.wallet_entries(user.id)) >= MAX_WALLET_ENTRIES:
-            raise _error(
-                status.HTTP_409_CONFLICT,
-                "wallet_full",
-                f"A wallet holds up to {MAX_WALLET_ENTRIES} cards. Remove one to add another.",
-            )
         return store.add_wallet_entry(
             user_id=user.id,
             card_id=payload.card_id,
@@ -253,6 +262,7 @@ def create_wallet_entry(
             opened_on=payload.opened_on,
             points_balances=payload.points_balances,
             client_event_id=payload.client_event_id,
+            max_entries=MAX_WALLET_ENTRIES,
         )
 
     return WalletEntryOut.of(_handle(call))

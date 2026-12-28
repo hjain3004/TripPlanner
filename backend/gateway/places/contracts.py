@@ -92,7 +92,9 @@ class PlaceSearchRequest(BaseModel):
 
 class PartialPlaceResult(BaseModel):
     unresolved_needs: list[str] = Field(min_length=1)
-    stop_reason: Literal["budget_exhausted", "evidence_missing", "rate_limited", "timeout"]
+    stop_reason: Literal[
+        "budget_exhausted", "evidence_missing", "rate_limited", "timeout", "provider_unavailable"
+    ]
 
 
 def validate_adapter_response(request: PlaceSearchRequest, candidate: PlaceCandidate) -> None:

@@ -16,10 +16,13 @@ Two invariants are load-bearing here:
 from __future__ import annotations
 
 import json
+import unicodedata
 from datetime import date, datetime
 from typing import Annotated, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from core.strict import WholeNumbers
 
 # Bumped when a stored JSON payload's shape changes incompatibly. Written onto
 # every ``SavedTrip`` / ``TripRevision`` so a future reader knows how to parse a
@@ -84,6 +87,25 @@ class AccountModel(BaseModel):
 # --------------------------------------------------------------------------- #
 # 1. Identity                                                                   #
 # --------------------------------------------------------------------------- #
+
+
+def normalize_new_email(value: str) -> str:
+    """The one stored form of an address given at sign-up, or ``ValueError``.
+
+    NFKC makes look-alike spellings of one address the same address. Invisible characters and
+    empty domain parts are refused: nobody can receive mail there, and they hide duplicates.
+    """
+    normalized = unicodedata.normalize("NFKC", value.strip()).lower()
+    local, _, domain = normalized.partition("@")
+    if (
+        not local
+        or "@" in domain
+        or "." not in domain
+        or not all(domain.split("."))
+        or any(c.isspace() or unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in normalized)
+    ):
+        raise ValueError("must be an email address")
+    return normalized
 
 
 class User(AccountModel):
@@ -270,7 +292,7 @@ class OptimizationPreferences(AccountModel):
     ) = None
 
 
-class TravelPreferenceProfile(AccountModel):
+class TravelPreferenceProfile(AccountModel, WholeNumbers):
     """One user's remembered travel preferences, grouped by domain.
 
     Every leaf is an optional ``PreferenceValue`` — absence means "never
@@ -596,7 +618,7 @@ PlanningJobKind = Literal["confirmed", "rerun"]
 JOB_INTERRUPTED_CODE = "JOB_INTERRUPTED"
 
 
-class PlanningJob(AccountModel):
+class PlanningJobRecord(AccountModel):
     """One user-owned planning job: its lifecycle state and, when finished, its report.
 
     ``interrupted`` is persisted, not inferred: it means the process that was running
@@ -623,13 +645,18 @@ class PlanningJob(AccountModel):
     error_message: str | None = None
     error_trace_id: str | None = None
     revision: int | None = None
-    process_id: str
     start_event_id: str | None = Field(default=None, min_length=1, max_length=200)
     start_fingerprint: str | None = None
     calls_may_have_started: bool = False
     created_at: datetime
     updated_at: datetime
     finished_at: datetime | None = None
+
+
+class PlanningJob(PlanningJobRecord):
+    """The stored job, which also names the server process running it (never exported)."""
+
+    process_id: str
 
 
 class SignIn(AccountModel):
@@ -656,7 +683,7 @@ class UserExport(AccountModel):
     post_plan_operations: list[PostPlanOperation] = Field(default_factory=list)
     travel_preferences: TravelPreferenceProfile | None = None
     planning_sessions: list[PlanningSessionSnapshot] = Field(default_factory=list)
-    planning_jobs: list[PlanningJob] = Field(default_factory=list)
+    planning_jobs: list[PlanningJobRecord] = Field(default_factory=list)
     sign_ins: list[SignIn] = Field(default_factory=list)
     exported_at: datetime
 

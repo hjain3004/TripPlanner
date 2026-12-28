@@ -175,6 +175,8 @@ class PlanningSession(BaseModel):
     current_question_id: QuestionId | None = None
     suggested_question_ids: list[QuestionId] = Field(default_factory=list)
     processed_event_ids: list[str] = Field(default_factory=list)
+    # What each processed event asked for, so reusing its id for something else is refused.
+    event_fingerprints: dict[str, str] = Field(default_factory=dict)
     assistance_status: AssistanceStatus = AssistanceStatus.NOT_RUN
     interview_llm_calls: int = Field(default=0, ge=0, le=2)
     assistance_diagnostics: list[AssistanceDiagnostic] = Field(default_factory=list)

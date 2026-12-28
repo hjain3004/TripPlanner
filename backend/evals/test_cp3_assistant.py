@@ -340,7 +340,7 @@ def test_complete_bounded_message_preserves_a_trailing_hard_constraint(tmp_path:
 
 
 def test_oversized_structured_context_fails_visibly_before_dispatch() -> None:
-    session = _answer_core(_start(), food=_food(["local cuisine" * 100] * 100))
+    session = _answer_core(_start(), food=_food(["x" * 500] * 50))
     client = ScriptedLLMClient({"interview_review": [_review_response()]})
     with pytest.raises(InvalidInterviewResponse):
         InterviewAssistant(client).review(session)

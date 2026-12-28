@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from gateway.untrusted import drop_unsafe_markup, looks_like_instructions
+
 MAX_TEXT_CHARS = 200
 
 _INJECTION_MARKERS = (
@@ -56,8 +58,8 @@ def sanitize_provider_text(text: str | None) -> str | None:
     cleaned = _strip_control(cleaned)
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
     folded = cleaned.casefold()
-    if any(marker in folded for marker in _INJECTION_MARKERS):
+    if any(marker in folded for marker in _INJECTION_MARKERS) or looks_like_instructions(cleaned):
         return REDACTED
-    cleaned = _URL_RE.sub("[link removed]", cleaned)
+    cleaned = _URL_RE.sub("[link removed]", drop_unsafe_markup(cleaned))
     cleaned = cleaned.replace("<", "").replace(">", "")
     return cleaned[:MAX_TEXT_CHARS]

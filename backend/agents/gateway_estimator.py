@@ -28,7 +28,6 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit
 
 from agents.estimator import (
     area_by_id,
@@ -88,6 +87,7 @@ from gateway.travel.product import (
     refresh_inventory_freshness,
 )
 from gateway.travel.registry import get_default_travel_registry
+from gateway.untrusted import public_https_url
 
 
 def _traveler_mix(spec: TripSpec) -> TravelerMix:
@@ -321,15 +321,6 @@ class GatewayEstimateResult:
         self.snapshot = snapshot
 
 
-def _safe_public_url(value: str | None) -> str | None:
-    if value is None or any(ord(char) < 32 for char in value):
-        return None
-    parsed = urlsplit(value)
-    if parsed.scheme != "https" or parsed.username or parsed.password:
-        return None
-    return value
-
-
 _PUBLIC_NOTES = {
     PASSENGERS_CONFIRMED: ("Kiwi priced this for the number of travelers you searched for."),
     OCCUPANCY_CONFIRMED: ("Trivago priced this for the rooms and guests you searched for."),
@@ -411,8 +402,8 @@ def _summary_quote(
         # Saying who a price was searched for would contradict refusing it for this group.
         if scope.cost_eligible or note not in {PASSENGERS_CONFIRMED, OCCUPANCY_CONFIRMED}
     ]
-    source_url = _safe_public_url(evidence.source_url)
-    deep_link_url = _safe_public_url(evidence.deep_link_url)
+    source_url = public_https_url(evidence.source_url)
+    deep_link_url = public_https_url(evidence.deep_link_url)
     if evidence.source_url is not None and source_url is None:
         limitations.append("Provider source link was omitted because it was not a safe HTTPS URL.")
     if evidence.deep_link_url is not None and deep_link_url is None:
@@ -1373,7 +1364,7 @@ def _clone_kb_with_award_quotes(
         if miles_cost <= 0:
             continue
         usable_quotes.append(quote)
-        source_link = _safe_public_url(quote.evidence.deep_link_url) or _safe_public_url(
+        source_link = public_https_url(quote.evidence.deep_link_url) or public_https_url(
             quote.evidence.source_url
         )
         prov = Provenance(

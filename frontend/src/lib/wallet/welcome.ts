@@ -80,7 +80,8 @@ export function welcomeProblem({ status, code, message }: ApiFailure): WelcomePr
   return { text: "We couldn’t check this just now. Nothing was changed.", way: "retry" };
 }
 
-/** Only a normal web address may become a link. */
+/** Only a plain, secure web address may become a link: no sign-in part, no odd characters. */
 export function webLink(url: string | null | undefined): string | null {
-  return url && /^https?:\/\//i.test(url) ? url : null;
+  if (!url || !/^[!-[\]-~]+$/.test(url) || !/^https:\/\/[^/?#@]+(?:[/?#]|$)/.test(url)) return null;
+  return URL.canParse(url) ? url : null;
 }

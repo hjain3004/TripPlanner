@@ -138,6 +138,7 @@ export type {
   ConfirmOut,
   ConfirmRequest,
   CredentialsIn,
+  RegistrationIn,
   DraftItineraryInput,
   DraftItineraryOutput,
   FinalReport,

@@ -26,6 +26,7 @@ from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import Path as UrlPath
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy.exc import OperationalError
 
@@ -57,8 +58,12 @@ from api.auth import current_user, get_store, now_utc, require_csrf
 from api.confirmed_planning import build_travel_service
 from api.job_manager import Finalizer, JobFinalizeError, job_manager
 from api.limits import planning_slot
+from core.strict import WholeNumbers
 from planning.contracts import PlanningSession
 from planning.repository import PlanningSessionRepository
+
+# The largest row number SQLite can look up.
+RevisionNumber = Annotated[int, UrlPath(ge=1, le=2**63 - 1)]
 
 router = APIRouter(prefix="/account/trips", tags=["saved-trips"])
 
@@ -251,7 +256,7 @@ def _handle(call: Any) -> Any:
 # --------------------------------------------------------------------------- #
 
 
-class SaveTripIn(BaseModel):
+class SaveTripIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     session_id: str
@@ -261,7 +266,7 @@ class SaveTripIn(BaseModel):
     expected_workspace_version: int | None = Field(default=None, ge=1)
 
 
-class AppendRevisionIn(BaseModel):
+class AppendRevisionIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     session_id: str
@@ -727,7 +732,7 @@ def delete_trip(
 )
 def get_revision(
     trip_id: str,
-    revision: int,
+    revision: RevisionNumber,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
 ) -> RevisionOut:
@@ -757,7 +762,7 @@ def get_revision(
 # revision exists and a half-written revision is impossible.
 
 
-class RerunIn(BaseModel):
+class RerunIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     client_event_id: EventId

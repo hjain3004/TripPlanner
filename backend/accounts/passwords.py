@@ -7,6 +7,7 @@ string encodes salt and parameters, so no separate salt column is needed.
 from __future__ import annotations
 
 import threading
+import unicodedata
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
@@ -23,6 +24,15 @@ _hashing = threading.BoundedSemaphore(2)
 # real verification, which is what keeps login timing uniform when the account
 # does not exist — see dummy_verify.
 _DUMMY_HASH = _hasher.hash("dummy-password-for-timing-uniformity")
+
+
+def check_new_password(plaintext: str) -> str:
+    """Refuse a new password that is blank or holds characters nobody can type on purpose."""
+    if not plaintext.strip():
+        raise ValueError("password must not be only spaces")
+    if any(unicodedata.category(c) in ("Cc", "Cs") for c in plaintext):
+        raise ValueError("password must not contain control characters")
+    return plaintext
 
 
 def hash_password(plaintext: str) -> str:

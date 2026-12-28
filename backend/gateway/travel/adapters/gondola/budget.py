@@ -99,5 +99,9 @@ class GondolaCallBudget:
                 row = cur.fetchone()
                 count: int = row[0] if row else 0
                 return count
+            except sqlite3.OperationalError as exc:
+                raise GondolaBudgetExhaustedError(
+                    f"Gondola call budget ledger is busy: {exc}"
+                ) from exc
             finally:
                 self._close(conn)

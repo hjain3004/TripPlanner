@@ -117,16 +117,21 @@ class SeedWriter:
             return
         path = self.lock_dir / f"{key}.lock"
         try:
-            with path.open("x", encoding="utf-8") as handle:
-                handle.write(
-                    json.dumps({"seeds_dir": str(seeds_dir), "at": self.now().isoformat()})
-                )
+            handle = path.open("x", encoding="utf-8")
         except FileExistsError as error:
             raise SeedWriteError(
                 "locked",
                 f"another operation holds this seed directory (lock file {path}); if no other "
                 "process is running, a previous one was killed and that file can be removed",
             ) from error
+        try:
+            with handle:
+                handle.write(
+                    json.dumps({"seeds_dir": str(seeds_dir), "at": self.now().isoformat()})
+                )
+        except BaseException:
+            path.unlink(missing_ok=True)  # a full disk must not leave the directory locked
+            raise
         self._held.add(key)
         try:
             yield
@@ -165,6 +170,18 @@ class SeedWriter:
             bundle_sha256=str(journal["bundle_sha256"]),
             files=tuple(FileChange(**item) for item in journal["files"]),
         )
+
+    def finished(self, apply_id: str) -> tuple[JournalSummary, dict[str, bytes]] | None:
+        """A finished apply and the bytes it replaced, by file name; ``None`` if there is none.
+
+        Lets a publisher record a publication whose files were written but whose event was not.
+        """
+        if not self._journal_path(apply_id).exists():
+            return None
+        summary = self.summary(apply_id)
+        if summary.state not in ("committed", "rolled_back"):
+            return None
+        return summary, {c.filename: self._backup_bytes(summary, c) for c in summary.files}
 
     def open_journals(self, seeds_dir: Path) -> list[JournalSummary]:
         """Non-terminal journals for this seed directory: an interrupted operation."""

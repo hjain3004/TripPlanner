@@ -24,7 +24,10 @@ class TripadvisorEntityLedger:
         self,
         db_path: Path | str | None = None,
         is_billable: bool = False,
+        *,
+        busy_timeout_s: float = 5.0,
     ) -> None:
+        self._busy_timeout_s = busy_timeout_s
         self._lock = threading.Lock()
         self._is_billable = is_billable
 
@@ -37,7 +40,7 @@ class TripadvisorEntityLedger:
             self._db_path = ":memory:"
             # Keep open connection for in-memory database to persist across method calls
             self._mem_conn: sqlite3.Connection | None = sqlite3.connect(
-                ":memory:", timeout=30.0, check_same_thread=False
+                ":memory:", timeout=busy_timeout_s, check_same_thread=False
             )
             self._mem_conn.row_factory = sqlite3.Row
         else:
@@ -61,7 +64,9 @@ class TripadvisorEntityLedger:
     def _get_connection(self) -> sqlite3.Connection:
         if self._mem_conn is not None:
             return self._mem_conn
-        conn = sqlite3.connect(self._db_path, timeout=30.0, check_same_thread=False)
+        conn = sqlite3.connect(
+            self._db_path, timeout=self._busy_timeout_s, check_same_thread=False
+        )
         conn.row_factory = sqlite3.Row
         return conn
 

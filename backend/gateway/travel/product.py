@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from gateway.travel.contracts import (
     AwardQuote,
@@ -26,6 +26,9 @@ from gateway.travel.contracts import (
 )
 from gateway.travel.freshness import compute_status
 from gateway.travel.mcp_readonly import currency_exponent
+from gateway.untrusted import require_public_https_url
+
+PublicUrl = Annotated[str, AfterValidator(require_public_https_url)]
 
 
 class QuotePriceScope(BaseModel):
@@ -61,8 +64,8 @@ class InventoryQuoteSummary(BaseModel):
     flight_segments: list[FlightSegment] = Field(default_factory=list)
     status: str
     needs_verification: bool
-    source_url: str | None = None
-    deep_link_url: str | None = None
+    source_url: PublicUrl | None = None
+    deep_link_url: PublicUrl | None = None
     attribution: str | None = None
     retrieved_at: AwareDatetime
     expires_at: AwareDatetime | None = None
@@ -79,10 +82,6 @@ class InventoryQuoteSummary(BaseModel):
     def public_evidence_is_honest(self) -> InventoryQuoteSummary:
         if self.provider_id.startswith("sample_") and self.status == "live":
             raise ValueError("sample evidence cannot claim live status")
-        if self.source_url is not None and not self.source_url.startswith("https://"):
-            raise ValueError("public source links must be HTTPS")
-        if self.deep_link_url is not None and not self.deep_link_url.startswith("https://"):
-            raise ValueError("public deep links must be HTTPS")
         return self
 
 
@@ -96,7 +95,7 @@ class RentalDiscovery(BaseModel):
     reason: str
     advertised_nightly_minor: int | None = Field(default=None, gt=0)
     currency: str | None = None
-    source_url: str | None = None
+    source_url: PublicUrl | None = None
     check_in: date
     check_out: date
     travelers: TravelerMix
@@ -129,14 +128,8 @@ class AwardSeatSighting(BaseModel):
     retrieved_at: AwareDatetime
     status: Literal["cached", "stale"]
     needs_verification: Literal[True] = True
-    source_url: str | None = None
+    source_url: PublicUrl | None = None
     attribution: str | None = None
-
-    @model_validator(mode="after")
-    def source_is_https(self) -> AwardSeatSighting:
-        if self.source_url is not None and not self.source_url.startswith("https://"):
-            raise ValueError("public source links must be HTTPS")
-        return self
 
 
 # The source runs these words together; every other program id reads fine capitalized.

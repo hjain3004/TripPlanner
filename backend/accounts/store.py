@@ -15,6 +15,7 @@ import hashlib
 import json
 import secrets
 import threading
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -56,6 +57,7 @@ from accounts.models import (
     MAX_SCOPED_REPLANS_PER_SESSION,
     PLANNING_JOB_RETENTION_DAYS,
     PlanningJob,
+    PlanningJobRecord,
     PlanningJobStatus,
     PlanningSessionSnapshot,
     PostPlanOperation,
@@ -72,6 +74,7 @@ from accounts.models import (
     UserProfile,
     WalletEntry,
     WalletMutationEvent,
+    normalize_new_email,
 )
 from accounts.models import (
     Session as SessionRecord,
@@ -309,6 +312,10 @@ class StalePlanningSessionError(ValueError):
     """Raised when a compare-and-swap session version no longer matches."""
 
 
+class WalletFullError(ValueError):
+    """The wallet already holds as many cards as it may."""
+
+
 class WalletEntryNotFoundError(ValueError):
     """Raised when no wallet entry with that id is owned by this user.
 
@@ -433,15 +440,43 @@ class AccountStore:
                 raise DuplicateEmailError(f"email already registered: {user.email}") from exc
         return user
 
+    def register_user(self, *, email: str, password: str, now: datetime) -> User:
+        """Create a user and their password together, or neither.
+
+        The password is hashed before the address is looked up, so a taken address takes as
+        long to refuse as a new one takes to accept.
+        """
+        password_hash = passwords.hash_password(password)
+        user = User(id=uuid4().hex, email=normalize_new_email(email), created_at=now)
+        credential = UserCredential(
+            user_id=user.id, password_hash=password_hash, updated_at=now, failed_attempts=0
+        )
+        with Session(self._engine) as session:
+            self._begin_write(session)
+            addresses = {user.email, email.strip().lower()}
+            if session.scalar(select(UserRow).where(UserRow.email.in_(addresses))) is not None:
+                raise DuplicateEmailError("email already registered")
+            session.add(UserRow(id=user.id, email=user.email, payload=user.model_dump_json()))
+            session.flush()
+            session.add(
+                UserCredentialRow(user_id=user.id, payload=credential.model_dump_json())
+            )
+            session.commit()
+        return user
+
     def get_user(self, user_id: str) -> User | None:
         with Session(self._engine) as session:
             row = session.get(UserRow, user_id)
             return None if row is None else User.model_validate_json(row.payload)
 
     def get_user_by_email(self, email: str) -> User | None:
-        needle = email.strip().lower()
+        # Accounts made before addresses were normalized keep the spelling they were made with.
+        typed = email.strip().lower()
         with Session(self._engine) as session:
-            row = session.scalar(select(UserRow).where(UserRow.email == needle))
+            row = session.scalar(select(UserRow).where(UserRow.email == typed))
+            if row is None:
+                needle = unicodedata.normalize("NFKC", typed).lower()
+                row = session.scalar(select(UserRow).where(UserRow.email == needle))
             return None if row is None else User.model_validate_json(row.payload)
 
     def _require_user(self, session: Session, user_id: str) -> UserRow:
@@ -747,6 +782,7 @@ class AccountStore:
         points_balances: dict[str, int] | None = None,
         entry_id: str | None = None,
         client_event_id: str | None = None,
+        max_entries: int | None = None,
     ) -> WalletEntry:
         fingerprint = wallet_event_fingerprint(
             "create",
@@ -781,6 +817,14 @@ class AccountStore:
                 )
                 if replayed is not None:
                     return WalletEntry.model_validate_json(replayed)
+            # Counted under the write lock, so cards added at the same moment cannot all fit.
+            held = session.scalar(
+                select(func.count())
+                .select_from(WalletEntryRow)
+                .where(WalletEntryRow.user_id == user_id)
+            )
+            if max_entries is not None and (held or 0) >= max_entries:
+                raise WalletFullError(f"a wallet holds up to {max_entries} cards")
             session.add(
                 WalletEntryRow(
                     id=entry.id,
@@ -2795,7 +2839,10 @@ class AccountStore:
             post_plan_operations=self._export_post_plan_operations(user_id),
             travel_preferences=self.get_travel_preferences(user_id),
             planning_sessions=self.planning_session_snapshots(user_id),
-            planning_jobs=self.planning_jobs(user_id),
+            planning_jobs=[
+                PlanningJobRecord(**job.model_dump(exclude={"process_id"}))
+                for job in self.planning_jobs(user_id)
+            ],
             sign_ins=self._sign_ins(user_id),
             exported_at=now,
         )
@@ -2904,6 +2951,7 @@ class AccountStore:
         credential = None if user is None else self.get_credential(user.id)
         if (
             user is None
+            or user.status != "active"
             or credential is None
             or (credential.locked_until is not None and now < credential.locked_until)
         ):

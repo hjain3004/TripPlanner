@@ -361,8 +361,9 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
         typical_yq_minor=28_000,
         yq_currency="USD",
         notes=(
-            "Half-round-trip equivalent shown; international NH awards typically need round-trip "
-            "ticketing and pass through notable fuel surcharges on NH/LH metal."
+            "Half-round-trip equivalent shown. ANA replaced mandatory round trips with one-way "
+            "awards on June 24, 2025; confirm the current partner-booking rules. Notable fuel "
+            "surcharges pass through on NH/LH metal."
         ),
         provenance=_unverified_prov(
             "https://www.ana.co.jp/en/us/amc/international-flight-awards/",
@@ -730,7 +731,8 @@ GLOBAL_OPERATIONAL_RULES: dict[str, ProgramOperationalRules] = {
         hard_expiry_months=36,
         cross_check_programs=["virgin-atlantic", "aeroplan"],
         caveats=[
-            "International ANA partner awards typically require round-trip booking.",
+            "One-way awards replaced mandatory round trips on June 24, 2025; confirm the current "
+            "partner-booking rules.",
             "Expect 48-72h bank transfer lag and high carrier fuel surcharges on NH/LH.",
         ],
         provenance=_unverified_prov("https://www.ana.co.jp/", "ANA AMC rules; UNVERIFIED."),

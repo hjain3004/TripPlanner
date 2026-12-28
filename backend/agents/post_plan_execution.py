@@ -98,6 +98,14 @@ def _inventory_with_choice(
     )
 
 
+def _with_choice(lines: list[SpendLineItem], chosen: SpendLineItem) -> list[SpendLineItem]:
+    """The plan's lines with ``chosen`` as the only one of its kind, added if there was none."""
+    if any(line.category is chosen.category for line in lines):
+        return [chosen if line.category is chosen.category else line for line in lines]
+    flights = [line for line in lines if line.category is SpendCategory.FLIGHTS]
+    return [*flights, chosen, *(line for line in lines if line not in flights)]
+
+
 def _notes_without_choice(report: FinalReport, domain: Literal["hotel", "flight"]) -> list[str]:
     """The plan's own notes, minus those about the hotel or flight that is being replaced."""
     record = report.hotel_selection if domain == "hotel" else report.flight_selection
@@ -119,13 +127,7 @@ def recompute_hotel_selection(
     now: datetime,
 ) -> FinalReport:
     """Re-run the frozen financial engine with one explicitly selected hotel line."""
-    existing = [line for line in report.costed_trip.lines if line.category is SpendCategory.HOTELS]
-    if not existing:
-        raise ValueError("the accepted plan has no hotel spend line")
-    lines = [
-        hotel_line if line.category is SpendCategory.HOTELS else line
-        for line in report.costed_trip.lines
-    ]
+    lines = _with_choice(report.costed_trip.lines, hotel_line)
     costed_trip = report.costed_trip.model_copy(update={"lines": lines})
     previous_assumptions = _notes_without_choice(report, "hotel")
     estimate = EstimatorResult(
@@ -175,13 +177,7 @@ def recompute_flight_selection(
     now: datetime,
 ) -> FinalReport:
     """Re-run the frozen financial engine with one explicitly selected flight line."""
-    existing = [line for line in report.costed_trip.lines if line.category is SpendCategory.FLIGHTS]
-    if not existing:
-        raise ValueError("the accepted plan has no flight spend line")
-    lines = [
-        flight_line if line.category is SpendCategory.FLIGHTS else line
-        for line in report.costed_trip.lines
-    ]
+    lines = _with_choice(report.costed_trip.lines, flight_line)
     previous_assumptions = _notes_without_choice(report, "flight")
     estimate = EstimatorResult(
         costed_trip=report.costed_trip.model_copy(update={"lines": lines}),

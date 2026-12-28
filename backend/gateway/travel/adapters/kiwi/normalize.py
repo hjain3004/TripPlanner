@@ -180,6 +180,9 @@ def normalize_kiwi_flights(
             f"Kiwi returned top-level error: {sanitize_untrusted_text(str(payload['error']))}",
         )
 
+    if payload.get("itineraries") == []:
+        return []  # a clean "nothing found", which may leave out everything else
+
     currency_raw = payload.get("currency")
     if not isinstance(currency_raw, str) or len(currency_raw.strip()) != 3:
         raise TravelGatewayError("invalid_response", "Kiwi payload missing valid 3-letter currency")

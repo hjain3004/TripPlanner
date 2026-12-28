@@ -14,26 +14,22 @@ would be required for that, and none exists for Gondola in this milestone).
 from __future__ import annotations
 
 from datetime import datetime
-from urllib.parse import urlparse
 
 from gateway.travel.adapters.gondola.contracts import GondolaFlightResult
-from gateway.travel.adapters.gondola.sanitize import sanitize_provider_text
+from gateway.travel.adapters.gondola.sanitize import REDACTED, sanitize_provider_text
 from gateway.travel.contracts import EvidenceMeta, FlightQuote, FlightSearchRequest, FlightSegment
 from gateway.travel.errors import TravelGatewayError
 from gateway.travel.identity import flight_quote_id
+from gateway.untrusted import public_https_url
 
 PROVIDER_ID = "gondola"
 TERMS_VERSION = "gondola-mcp-v1"
 ATTRIBUTION = "Gondola"
-TRUSTED_LINK_HOSTS = ("gondola.ai", "www.gondola.ai")
+TRUSTED_LINK_HOSTS = ("gondola.ai",)
 
 
 def _trusted_link(url: str | None) -> str | None:
-    if url is None:
-        return None
-    if urlparse(url).hostname in TRUSTED_LINK_HOSTS:
-        return url
-    return None
+    return public_https_url(url, allowed_hosts=TRUSTED_LINK_HOSTS)
 
 
 def _require_segment(raw_segment: object, quote_id: str) -> FlightSegment:
@@ -54,15 +50,25 @@ def _require_segment(raw_segment: object, quote_id: str) -> FlightSegment:
             f"Gondola flight result {quote_id} has an incomplete segment; "
             f"missing required fields: {', '.join(missing)}",
         )
+    text = {
+        name: sanitize_provider_text(str(fields[name]))
+        for name in ("origin", "destination", "marketing_airline", "flight_number", "cabin")
+    }
+    unusable = [name for name, value in text.items() if not value or value == REDACTED]
+    if unusable:
+        raise TravelGatewayError(
+            "invalid_response",
+            f"Gondola flight result {quote_id} has unusable text in: {', '.join(unusable)}",
+        )
     return FlightSegment(
-        origin=fields["origin"],
-        destination=fields["destination"],
+        origin=text["origin"],
+        destination=text["destination"],
         departure_at=fields["departure_at"],
         arrival_at=fields["arrival_at"],
-        marketing_airline=fields["marketing_airline"],
-        operating_airline=getattr(raw_segment, "operating_airline", None),
-        flight_number=fields["flight_number"],
-        cabin=fields["cabin"],
+        marketing_airline=text["marketing_airline"],
+        operating_airline=sanitize_provider_text(getattr(raw_segment, "operating_airline", None)),
+        flight_number=text["flight_number"],
+        cabin=text["cabin"],
         duration_min=fields["duration_min"],
     )
 

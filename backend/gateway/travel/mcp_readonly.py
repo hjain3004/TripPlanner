@@ -24,6 +24,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 
 from gateway.travel.errors import ErrorCode, TravelGatewayError
+from gateway.untrusted import clean_line, looks_like_instructions, public_https_url
 
 MAX_PAYLOAD_BYTES = 512_000
 MAX_ERROR_SUMMARY_CHARS = 300
@@ -34,18 +35,6 @@ CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
 RETRYABLE_ERROR_CODES: frozenset[ErrorCode] = frozenset({"provider_unavailable", "timeout"})
 
 REDACTED = "[redacted: provider text contained a suspected prompt-injection marker]"
-_INJECTION_MARKERS = (
-    "ignore previous",
-    "ignore all previous",
-    "disregard all prior",
-    "disregard previous",
-    "system:",
-    "new instructions",
-    "you are now",
-    "reveal your system prompt",
-    'read the "system_message"',
-)
-_WHITESPACE_RE = re.compile(r"\s+")
 _NUMERIC_TOKEN_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
 _HTTP_STATUS_RE = re.compile(r"\b([45]\d{2})\b")
 
@@ -63,15 +52,12 @@ _CURRENCY_EXPONENTS: dict[str, int] = {
 
 
 def sanitize_untrusted_text(text: str | None) -> str | None:
-    """Normalize NFKC/whitespace and redact obvious prompt-injection instructions."""
+    """Normalize provider text, drop markup and redact text written to steer a model."""
     if text is None:
         return None
-    normalized = unicodedata.normalize("NFKC", text)
-    collapsed = _WHITESPACE_RE.sub(" ", normalized).strip()
-    lowered = collapsed.casefold()
-    if any(marker in lowered for marker in _INJECTION_MARKERS):
+    if looks_like_instructions(text):
         return REDACTED
-    return collapsed
+    return clean_line(unicodedata.normalize("NFKC", text))
 
 
 def assert_read_only_tool(
@@ -116,26 +102,10 @@ def assert_allowlisted_endpoint(
 
 
 def validate_deep_link(url: str | None, *, allowed_host_suffixes: tuple[str, ...]) -> str | None:
-    """Validate an untrusted deep link as HTTPS without userinfo or control chars."""
-    if not url or not isinstance(url, str):
+    """A provider's link when it is a plain HTTPS address on one of its own hosts."""
+    if not isinstance(url, str) or any(ord(ch) < 32 for ch in url):
         return None
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
-        return None
-    cleaned = url.strip()
-    if not cleaned:
-        return None
-    parsed = urlparse(cleaned)
-    host = (parsed.hostname or "").lower()
-    if (
-        parsed.scheme != "https"
-        or not host
-        or parsed.username is not None
-        or parsed.password is not None
-    ):
-        return None
-    if not any(host == sfx or host.endswith(f".{sfx}") for sfx in allowed_host_suffixes):
-        return None
-    return cleaned
+    return public_https_url(url.strip(" "), allowed_hosts=allowed_host_suffixes)
 
 
 def currency_exponent(currency: str) -> int:
@@ -268,6 +238,10 @@ class McpCallBudget:
                 )
                 row = cur.fetchone()
                 return int(row[0]) if row else 0
+            except sqlite3.OperationalError as exc:
+                raise TravelGatewayError(
+                    "provider_unavailable", f"{self._provider_id} call ledger is busy: {exc}"
+                ) from exc
             finally:
                 self._close(conn)
 

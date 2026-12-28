@@ -615,6 +615,8 @@ DEFAULT_OPERATIONAL_RULES: dict[str, ProgramOperationalRules] = {
         cross_check_programs=["finnair-avios", "ba-avios", "jetblue-trueblue"],
         caveats=[
             "Supports instant 1:1 Avios bridge between Finnair Plus, BA, and Qatar.",
+            "Booking for someone on My List needs an account at least 30 days old; booking for "
+            "yourself does not.",
             "Confirm Qsuites equipment on exact flight number (aircraft swaps remain possible).",
         ],
         provenance=_unverified_prov(

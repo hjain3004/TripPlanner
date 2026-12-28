@@ -71,6 +71,7 @@ from api.post_plan_service import (
     recover_interrupted,
 )
 from core.models import Channel, SpendCategory, SpendLineItem
+from core.strict import WholeNumbers, whole_numbers_only
 from gateway.travel.contracts import (
     FlightPriceObservation,
     FlightQuote,
@@ -112,14 +113,14 @@ router = APIRouter(prefix="/planning/sessions/{session_id}", tags=["post-plan"])
 _ACTION: TypeAdapter[PostPlanAction] = TypeAdapter(PostPlanAction)
 
 
-class WorkspaceInitIn(BaseModel):
+class WorkspaceInitIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     source: Literal["job", "saved_revision"] = "job"
     trip_id: str | None = None
-    revision: int | None = Field(default=None, ge=1)
+    revision: int | None = Field(default=None, ge=1, le=2**63 - 1)
 
 
-class ActionIn(BaseModel):
+class ActionIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     client_event_id: str = Field(min_length=1, max_length=128)
     expected_session_version: int = Field(ge=0)
@@ -133,7 +134,7 @@ class ActionIn(BaseModel):
             raise ValueError("provide exactly one of text or action")
 
 
-class HotelSelectionPreviewIn(BaseModel):
+class HotelSelectionPreviewIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     client_event_id: str = Field(min_length=1, max_length=128)
     expected_session_version: int = Field(ge=0)
@@ -169,7 +170,7 @@ class HotelSelectionOptionsOut(BaseModel):
     limitations: list[str]
 
 
-class FlightSelectionPreviewIn(BaseModel):
+class FlightSelectionPreviewIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     client_event_id: str = Field(min_length=1, max_length=128)
     expected_session_version: int = Field(ge=0)
@@ -206,14 +207,14 @@ class FlightSelectionOptionsOut(BaseModel):
     limitations: list[str]
 
 
-class DecisionIn(BaseModel):
+class DecisionIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     client_event_id: str = Field(min_length=1, max_length=128)
     expected_session_version: int = Field(ge=0)
     expected_workspace_version: int = Field(ge=1)
 
 
-class WorkspaceRevisionIn(BaseModel):
+class WorkspaceRevisionIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     client_event_id: str = Field(min_length=1, max_length=128)
     expected_workspace_version: int = Field(ge=1)
@@ -421,7 +422,7 @@ def _routing_context(
 
 def _proposal_action(body: ActionIn, context: RoutingContext) -> PostPlanAction:
     if body.action is not None:
-        action = _ACTION.validate_python(body.action)
+        action = _ACTION.validate_python(whole_numbers_only(PostPlanAction, body.action))
         validate_action_references(action, context)
         return action
     assert body.text is not None
@@ -562,10 +563,11 @@ def _flight_selection_resolution(
     now: Any,
 ) -> tuple[SpendLineItem, FlightSelectionRecord]:
     """Resolve only a retained complete quote, never a discovery observation."""
-    snapshot = _flight_snapshot(loaded)
+    # A total the traveler typed in stands on its own; only a found price needs what was found.
+    own_total = action.source == "user_provided_total" and action.quote_id is None
+    snapshot = None if own_total else _flight_snapshot(loaded)
     retained = loaded.workspace.inventory
-    assert retained is not None
-    if retained.flight_fingerprint is not None:
+    if snapshot is not None and retained is not None and retained.flight_fingerprint is not None:
         from planning.post_plan import flight_fingerprint
 
         if retained.flight_fingerprint != flight_fingerprint(loaded.workspace.brief):
@@ -582,18 +584,20 @@ def _flight_selection_resolution(
         )
     )
     expected_request, _hotel_request = build_inventory_requests(inputs, loaded.report.itinerary)
-    if snapshot.flight_request != expected_request or not snapshot.is_current(now):
+    if snapshot is not None and (
+        snapshot.flight_request != expected_request or not snapshot.is_current(now)
+    ):
         raise _error(
             "STALE_FLIGHT_INVENTORY",
             "The retained flight request is no longer current for this trip.",
             409,
         )
     quote = next(
-        (candidate for candidate in snapshot.flights if candidate.id == action.quote_id), None
+        (q for q in (snapshot.flights if snapshot else []) if q.id == action.quote_id), None
     )
     linked_provider_id = quote.evidence.provider_id if quote is not None else None
     if action.source == "inventory_quote":
-        if quote is None:
+        if snapshot is None or quote is None:
             raise _error(
                 "FLIGHT_CANDIDATE_NOT_FOUND",
                 "That flight is not in the retained complete inventory.",
@@ -747,6 +751,15 @@ def _flight_selection_resolution(
     ), record
 
 
+def _hotel_in_home(amount_minor: int, currency: str, home_currency: str) -> int:
+    try:
+        return price_in_home(amount_minor, currency, home_currency, _get_kb())
+    except ValueError as exc:
+        raise _error(
+            "HOTEL_FX_UNAVAILABLE", "The hotel currency cannot be priced in the trip currency."
+        ) from exc
+
+
 def _hotel_selection_resolution(
     loaded: LoadedWorkspace,
     action: HotelSelectionAction,
@@ -754,10 +767,10 @@ def _hotel_selection_resolution(
     user: User,
     now: Any,
 ) -> tuple[SpendLineItem, HotelSelectionRecord]:
-    snapshot = _hotel_snapshot(loaded)
+    own_total = action.source == "user_provided_total" and action.quote_id is None
+    snapshot = None if own_total else _hotel_snapshot(loaded)
     retained = loaded.workspace.inventory
-    assert retained is not None
-    if retained.hotel_fingerprint is not None:
+    if snapshot is not None and retained is not None and retained.hotel_fingerprint is not None:
         from planning.post_plan import hotel_fingerprint
 
         if retained.hotel_fingerprint != hotel_fingerprint(
@@ -778,25 +791,25 @@ def _hotel_selection_resolution(
     _flight_request, expected_hotel_request = build_inventory_requests(
         inputs, loaded.report.itinerary
     )
-    if snapshot.hotel_request != expected_hotel_request:
+    if snapshot is not None and snapshot.hotel_request != expected_hotel_request:
         raise _error(
             "STALE_HOTEL_INVENTORY",
             "The retained hotel request no longer matches the confirmed trip.",
             409,
         )
     quote = next(
-        (candidate for candidate in snapshot.hotels if candidate.id == action.quote_id),
+        (q for q in (snapshot.hotels if snapshot else []) if q.id == action.quote_id),
         None,
     )
     linked_provider_id = quote.evidence.provider_id if quote is not None else None
     if action.source == "inventory_quote":
-        if not snapshot.is_current(now):
+        if snapshot is not None and not snapshot.is_current(now):
             raise _error(
                 "STALE_HOTEL_INVENTORY",
                 "The retained hotel prices have expired; reload the alternatives.",
                 409,
             )
-        if quote is None:
+        if snapshot is None or quote is None:
             raise _error(
                 "HOTEL_CANDIDATE_NOT_FOUND",
                 "That hotel is not in the retained inventory.",
@@ -815,20 +828,17 @@ def _hotel_selection_resolution(
             )
         source_amount = quote.total_minor
         source_currency = quote.currency
-        amount = price_in_home(
-            source_amount, source_currency, loaded.report.costed_trip.home_currency, _get_kb()
-        )
+        amount = _hotel_in_home(
+            source_amount, source_currency, loaded.report.costed_trip.home_currency)
         if scope.basis == "sample_nightly_stay":
             nights = loaded.report.trip_spec.nights
             # Preserve the sample estimator's frozen rounding order: convert
             # the exact nightly amount, then multiply by nights.
             amount = (
-                price_in_home(
+                _hotel_in_home(
                     source_amount // nights,
                     source_currency,
-                    loaded.report.costed_trip.home_currency,
-                    _get_kb(),
-                )
+                    loaded.report.costed_trip.home_currency)
                 * nights
             )
         channels = list(quote.purchasable_channels)
@@ -882,12 +892,10 @@ def _hotel_selection_resolution(
             "HOTEL_CANDIDATE_NOT_FOUND",
             "The linked hotel is not in the retained inventory.",
         )
-    amount = price_in_home(
+    amount = _hotel_in_home(
         action.amount_minor,
         action.currency,
-        loaded.report.costed_trip.home_currency,
-        _get_kb(),
-    )
+        loaded.report.costed_trip.home_currency)
     limitations = [
         "User-provided planning total; not a verified provider quote or booking guarantee.",
         "Taxes, fees, room availability and purchase channel are represented only "
@@ -937,10 +945,11 @@ def _get_kb() -> Any:
 def _hotel_computed(
     report: FinalReport, *, limitations: list[str] | None = None
 ) -> HotelSelectionComputedOut:
-    hotel = next(line for line in report.costed_trip.lines if line.category is SpendCategory.HOTELS)
+    # A plan for several rooms has no hotel line until the traveler gives a total.
+    hotels = [x for x in report.costed_trip.lines if x.category is SpendCategory.HOTELS]
     return HotelSelectionComputedOut(
-        hotel_amount_minor=hotel.amount_minor,
-        hotel_currency=hotel.currency,
+        hotel_amount_minor=sum(line.amount_minor for line in hotels),
+        hotel_currency=report.costed_trip.home_currency,
         trip_cost_minor=report.budget_totals.gross_minor,
         rewards_value_minor=report.budget_totals.rewards_value_minor,
         forex_fees_minor=report.budget_totals.forex_fees_minor,
@@ -954,12 +963,10 @@ def _hotel_computed(
 def _flight_computed(
     report: FinalReport, *, limitations: list[str] | None = None
 ) -> FlightSelectionComputedOut:
-    flight = next(
-        line for line in report.costed_trip.lines if line.category is SpendCategory.FLIGHTS
-    )
+    flights = [x for x in report.costed_trip.lines if x.category is SpendCategory.FLIGHTS]
     return FlightSelectionComputedOut(
-        flight_amount_minor=flight.amount_minor,
-        flight_currency=flight.currency,
+        flight_amount_minor=sum(line.amount_minor for line in flights),
+        flight_currency=report.costed_trip.home_currency,
         trip_cost_minor=report.budget_totals.gross_minor,
         rewards_value_minor=report.budget_totals.rewards_value_minor,
         forex_fees_minor=report.budget_totals.forex_fees_minor,

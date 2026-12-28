@@ -1788,6 +1788,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Revision"
             }
           }
@@ -2190,6 +2192,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Revision"
             }
           }
@@ -4605,7 +4609,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CredentialsIn"
+                "$ref": "#/components/schemas/RegistrationIn"
               }
             }
           },
@@ -5419,7 +5423,9 @@
           },
           "points_balances": {
             "additionalProperties": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "object",
             "title": "Points Balances"
@@ -5560,7 +5566,9 @@
           },
           "wallet_balances": {
             "additionalProperties": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "object",
             "title": "Wallet Balances"
@@ -5588,6 +5596,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 1000000000000.0,
                 "minimum": 0.0
               },
               {
@@ -6564,6 +6573,7 @@
           },
           "cash_fare_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Cash Fare Minor"
           },
@@ -6610,6 +6620,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 1000000000000.0,
                 "minimum": 0.0
               },
               {
@@ -6627,7 +6638,9 @@
           },
           "wallet_source_balances": {
             "additionalProperties": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "object",
             "title": "Wallet Source Balances"
@@ -6647,6 +6660,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -7408,7 +7422,9 @@
           },
           "nightly_rates_minor": {
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "array",
             "minItems": 1,
@@ -7483,6 +7499,7 @@
           },
           "direct_perks_value_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Direct Perks Value Minor",
             "default": 0
@@ -8175,6 +8192,7 @@
             "title": "Password"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "email",
@@ -9009,16 +9027,20 @@
         "properties": {
           "interests": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Interests"
           },
           "food_interests": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Food Interests"
           },
           "iconic_local_balance": {
@@ -10329,30 +10351,38 @@
           },
           "dietary": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Dietary"
           },
           "accessibility": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Accessibility"
           },
           "exclusions": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Exclusions"
           },
           "immovable_events": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Immovable Events"
           }
         },
@@ -12113,7 +12143,9 @@
           },
           "nightly_cash_rates_minor": {
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "maximum": 1000000000000.0,
+              "minimum": 0.0
             },
             "type": "array",
             "minItems": 1,
@@ -12129,6 +12161,7 @@
           },
           "resort_fee_per_night_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Resort Fee Per Night Minor",
             "default": 0
@@ -12160,24 +12193,28 @@
           },
           "cash_taxes_bp": {
             "type": "integer",
+            "maximum": 10000.0,
             "minimum": 0.0,
             "title": "Cash Taxes Bp",
             "default": 0
           },
           "cash_loyalty_earned_value_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Cash Loyalty Earned Value Minor",
             "default": 0
           },
           "cash_card_points_value_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Cash Card Points Value Minor",
             "default": 0
           },
           "direct_elite_perks_value_minor": {
             "type": "integer",
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Direct Elite Perks Value Minor",
             "default": 0
@@ -13535,6 +13572,7 @@
             "default": 10
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "destination"
@@ -13779,7 +13817,7 @@
         ],
         "title": "PlanOptionsOut"
       },
-      "PlanningJob": {
+      "PlanningJobRecord": {
         "properties": {
           "job_id": {
             "type": "string",
@@ -13929,10 +13967,6 @@
             ],
             "title": "Revision"
           },
-          "process_id": {
-            "type": "string",
-            "title": "Process Id"
-          },
           "start_event_id": {
             "anyOf": [
               {
@@ -13992,11 +14026,10 @@
           "user_id",
           "session_id",
           "kind",
-          "process_id",
           "created_at",
           "updated_at"
         ],
-        "title": "PlanningJob",
+        "title": "PlanningJobRecord",
         "description": "One user-owned planning job: its lifecycle state and, when finished, its report.\n\n``interrupted`` is persisted, not inferred: it means the process that was running\nthe job is gone and the job did not finish. Whether provider or model calls were\nalready made cannot be established, so the record says only what is known\n(``calls_may_have_started``: planning had begun) and nothing re-dispatches it. The\ntraveler retries through the ordinary confirm / re-run action, which creates a new\njob. Only bounded metadata is stored: the report as the traveler saw it and the\nadmitted-inventory snapshot, never credentials or raw provider bodies."
       },
       "PlanningSessionSnapshot": {
@@ -15380,6 +15413,7 @@
               "minimum": 0.0
             },
             "type": "array",
+            "maxItems": 20,
             "title": "Children Ages"
           },
           "companion_notes": {
@@ -16009,6 +16043,29 @@
         ],
         "title": "RegionCapability"
       },
+      "RegistrationIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "RegistrationIn",
+        "description": "A new account. Stricter than sign-in, so older accounts can still get in."
+      },
       "Rejection": {
         "properties": {
           "code": {
@@ -16401,6 +16458,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 1000000000000.0,
                 "minimum": 0.0
               },
               {
@@ -17112,6 +17170,7 @@
           },
           "edit_count": {
             "type": "integer",
+            "minimum": 0.0,
             "title": "Edit Count",
             "default": 0
           }
@@ -18010,16 +18069,20 @@
         "properties": {
           "lodging_styles": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Lodging Styles"
           },
           "neighborhood_priorities": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Neighborhood Priorities"
           },
           "room_count": {
@@ -18031,9 +18094,11 @@
           },
           "room_needs": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 500
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Room Needs"
           },
           "location_price_tradeoff": {
@@ -18985,6 +19050,7 @@
             ]
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "raw_request"
@@ -19538,7 +19604,7 @@
           },
           "planning_jobs": {
             "items": {
-              "$ref": "#/components/schemas/PlanningJob"
+              "$ref": "#/components/schemas/PlanningJobRecord"
             },
             "type": "array",
             "title": "Planning Jobs"
@@ -21074,6 +21140,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 9.223372036854776e+18,
                 "minimum": 1.0
               },
               {

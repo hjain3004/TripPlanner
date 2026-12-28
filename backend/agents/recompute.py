@@ -140,8 +140,8 @@ def refresh_prose(
     """Refreshes prose by running only the explainer LLM call site."""
     retrieval = retrieve_candidates(spec, kb)
     estimate = _estimate_with_retained_prices(spec, itinerary, kb, booking_date, retained_report)
-    if retained_report is not None:
-        kernel_result = run_kernel(spec, estimate, kb, booking_date=booking_date)
+    # Always worked out here: the amounts the caller sends are never the ones described.
+    kernel_result = run_kernel(spec, estimate, kb, booking_date=booking_date)
     region_cap = build_region_capability(spec.destination_city, Path("catalogs"))
 
     prev = previous_freshness or SectionFreshness()

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from typing import TypeVar
 
 from gateway.travel.adapters.gondola.budget import GondolaBudgetExhaustedError
 from gateway.travel.adapters.gondola.contracts import GondolaFlightResult, GondolaHotelResult
@@ -37,6 +38,9 @@ CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
 # as a hard stop, not a retry target -- an unpublished rate limit is a
 # reliability concern to defend against, never permission to hammer the API.
 _RETRYABLE_CODES = frozenset({"provider_unavailable", "timeout"})
+
+Raw = TypeVar("Raw")
+Quote = TypeVar("Quote")
 
 HotelFetcher = Callable[[HotelSearchRequest], Awaitable[list[GondolaHotelResult]]]
 FlightFetcher = Callable[[FlightSearchRequest], Awaitable[list[GondolaFlightResult]]]
@@ -95,23 +99,7 @@ class GondolaAdapter:
     def consecutive_failures(self) -> int:
         return self._circuit_breaker.consecutive_failures
 
-    async def _call_with_bounded_retry(self, fetch: Callable[[], Awaitable[list]]) -> list:  # type: ignore[type-arg]
-        try:
-            return await fetch()
-        except TravelGatewayError as exc:
-            if exc.code not in _RETRYABLE_CODES:
-                raise
-            return await fetch()  # exactly one bounded retry, no further attempts
-
-    def _guard(self) -> None:
-        if not self._live_enabled:
-            raise TravelGatewayError(
-                "provider_unavailable", "Gondola live mode is disabled (kill switch off)"
-            )
-        if self._circuit_breaker.is_open:
-            raise TravelGatewayError(
-                "provider_unavailable", "Gondola circuit breaker is open; falling back"
-            )
+    def _reserve(self) -> None:
         try:
             reserved = self._budget.reserve_call(self._plan_id)  # type: ignore[attr-defined]
         except GondolaBudgetExhaustedError as exc:
@@ -123,35 +111,60 @@ class GondolaAdapter:
                 "budget_exhausted", "Gondola per-plan call budget exhausted"
             )
 
-    async def search_hotels(self, request: HotelSearchRequest) -> list[HotelQuote]:
+    def _guard(self) -> None:
+        """Refuse before anything is sent, then take one budget slot."""
+        if not self._live_enabled:
+            raise TravelGatewayError(
+                "provider_unavailable", "Gondola live mode is disabled (kill switch off)"
+            )
+        if self._circuit_breaker.is_open:
+            raise TravelGatewayError(
+                "provider_unavailable", "Gondola circuit breaker is open; falling back"
+            )
+        self._reserve()
+
+    async def _search(
+        self,
+        fetch: Callable[[], Awaitable[list[Raw]]],
+        normalize: Callable[[Raw], Quote],
+    ) -> list[Quote]:
+        """One guarded search. Every upstream call, the retry too, takes a budget slot."""
         self._guard()
-        fetch_hotels = self._fetch_hotels
-        if fetch_hotels is None:
-            raise TravelGatewayError("unsupported_domain", f"{PROVIDER_ID} does not fetch hotels")
         try:
-            raw_results = await self._call_with_bounded_retry(lambda: fetch_hotels(request))
+            try:
+                raw_results = await fetch()
+            except TravelGatewayError as exc:
+                if exc.code not in _RETRYABLE_CODES:
+                    raise
+                self._reserve()
+                raw_results = await fetch()  # exactly one bounded retry, no further attempts
+            quotes = [normalize(raw) for raw in raw_results]
         except Exception:
             self._circuit_breaker.record_failure()
             raise
+        # Only an answer we could read counts as the provider working.
         self._circuit_breaker.record_success()
-        now = self._now()
-        return [normalize_gondola_hotel(raw, request, now=now) for raw in raw_results]
+        return quotes
+
+    async def search_hotels(self, request: HotelSearchRequest) -> list[HotelQuote]:
+        fetch_hotels = self._fetch_hotels
+        if fetch_hotels is None:
+            raise TravelGatewayError("unsupported_domain", f"{PROVIDER_ID} does not fetch hotels")
+        return await self._search(
+            lambda: fetch_hotels(request),
+            lambda raw: normalize_gondola_hotel(raw, request, now=self._now()),
+        )
 
     async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
-        self._guard()
         fetch_flights = self._fetch_flights
         if fetch_flights is None:
             raise TravelGatewayError(
                 "unsupported_domain", f"{PROVIDER_ID} does not fetch flights"
             )
-        try:
-            raw_results = await self._call_with_bounded_retry(lambda: fetch_flights(request))
-        except Exception:
-            self._circuit_breaker.record_failure()
-            raise
-        self._circuit_breaker.record_success()
-        now = self._now()
-        return [normalize_gondola_flight(raw, request, now=now) for raw in raw_results]
+        return await self._search(
+            lambda: fetch_flights(request),
+            lambda raw: normalize_gondola_flight(raw, request, now=self._now()),
+        )
 
     async def search_flight_price_trends(
         self, request: FlexibleFlightSearchRequest

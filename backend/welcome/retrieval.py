@@ -431,6 +431,9 @@ def evaluate_exact_candidate(
 
     # Gate 3: all trip spend counted in (2) falls on or before window_closes_on
     latest_payment_date = pt.latest_spend_date or pt.first_bookable_spend_date
+    if any(a.channel is Channel.POS_ABROAD for a in candidate_assignments):
+        # Paid at the counter during the trip, whatever date the bookings are made on.
+        latest_payment_date = max(latest_payment_date, plan.trip_end_date)
     spend_within_window = latest_payment_date <= ctx.window_closes_on
     if not spend_within_window:
         return None, AcquisitionRefusal(

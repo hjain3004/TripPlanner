@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.currency import minor_units_per_major
+from core.loyalty.contracts import ReferenceTransferEdge
 from core.loyalty.program_aliases import AVIOS_BRIDGE_EDGES
 from core.models import Provenance, TransferEdge
 from core.transfer.arithmetic import BASIS_POINTS
@@ -199,7 +200,6 @@ def audit_wallet_transfers(
     audit_date: date | None = None,
 ) -> WalletTransferAudit:
     """Audit all held card -> partner transfer paths, bridge arbitrages, and guardrails."""
-    _ = audit_date
     fx_map = {k.upper(): v for k, v in (fx_to_home_micro or {}).items()}
     policies = {**DEFAULT_PARTNER_EXPIRY_POLICIES, **(expiry_policies or {})}
 
@@ -210,7 +210,16 @@ def audit_wallet_transfers(
         if spec.provenance is not None and spec.provenance.needs_verification:
             provenance_warnings.add(f"partner_valuation:{spec.program_id}:needs_verification")
 
-    all_edges = [*transfer_edges, *bridge_edges]
+    all_edges = [
+        edge
+        for edge in (*transfer_edges, *bridge_edges)
+        if not (
+            audit_date is not None
+            and isinstance(edge, ReferenceTransferEdge)
+            and edge.last_day is not None
+            and edge.last_day < audit_date
+        )
+    ]
     by_from: dict[str, list[TransferEdge]] = {}
     for edge in all_edges:
         if edge.provenance.needs_verification:

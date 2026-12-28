@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from api.access import SOLVER_RESPONSES, open_route, solver_turn
+from api.access import SOLVER_RESPONSES, open_route, solver_turn, unprocessable
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.explain.audit import (
     AlwaysOnExplanation,
@@ -40,6 +40,7 @@ from core.optimizer.allocate import allocate
 from core.optimizer.milestones import SpendMilestone
 from core.optimizer.milp_solver import SCALE, PointFloor, optimize_trip
 from core.optimizer.report import build_result
+from core.strict import WholeNumbers
 from core.transfer.pathfinder import find_transfer_plans
 from core.transfer.pooling import PoolingConfig
 
@@ -68,7 +69,7 @@ def get_opt_date() -> date:
 # --------------------------------------------------------------------------- #
 
 
-class PooledTransferRequest(BaseModel):
+class PooledTransferRequest(WholeNumbers):
     """Request payload for OPT-2 pooled multi-currency transfer optimization."""
 
     model_config = ConfigDict(extra="forbid")
@@ -129,9 +130,7 @@ def post_pooled_transfers(
     except RuntimeError as exc:
         raise _unsolved() from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
 
 # --------------------------------------------------------------------------- #
@@ -139,7 +138,7 @@ def post_pooled_transfers(
 # --------------------------------------------------------------------------- #
 
 
-class OptimizeV2Request(BaseModel):
+class OptimizeV2Request(WholeNumbers):
     """Request payload for OPT-3 milestones and Bertsimas-Sim Gamma-robust optimization."""
 
     model_config = ConfigDict(extra="forbid")
@@ -251,9 +250,7 @@ def post_optimize_v2(
     except RuntimeError as exc:  # the solver ran out of time before proving an answer
         raise _unsolved() from exc
     except (ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
     if isinstance(raw, OptimizerResult):
         total_benefit = (
@@ -316,7 +313,7 @@ def post_optimize_v2(
 # --------------------------------------------------------------------------- #
 
 
-class ExplainAuditRequest(BaseModel):
+class ExplainAuditRequest(WholeNumbers):
     """Request payload for OPT-4 deterministic explanation and XAIOR audit certificate."""
 
     model_config = ConfigDict(extra="forbid")
@@ -372,9 +369,7 @@ def post_explain_audit(
     except RuntimeError as exc:
         raise _unsolved() from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
     return ExplainAuditResponse(
         optimizer_result=result,
         explanation=bundle.explanations,
@@ -382,7 +377,7 @@ def post_explain_audit(
     )
 
 
-class TransferInfeasibilityRequest(BaseModel):
+class TransferInfeasibilityRequest(WholeNumbers):
     """QUICKXPLAIN diagnosis request for an unsatisfiable transfer goal."""
 
     model_config = ConfigDict(extra="forbid")
@@ -397,7 +392,7 @@ class TransferInfeasibilityRequest(BaseModel):
     group_caps: list[TransferGroupCapSpec] = Field(default_factory=list)
 
 
-class MilestoneInfeasibilityRequest(BaseModel):
+class MilestoneInfeasibilityRequest(WholeNumbers):
     """QUICKXPLAIN diagnosis request for conflicting card spend milestones/caps."""
 
     model_config = ConfigDict(extra="forbid")
@@ -451,6 +446,4 @@ def post_diagnose_infeasibility(
     except RuntimeError as exc:
         raise _unsolved() from exc
     except (ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc

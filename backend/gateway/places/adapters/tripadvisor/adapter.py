@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import math
+import sqlite3
 import uuid
+from contextlib import suppress
 
 from gateway.places.adapters.tripadvisor.budget import (
     TripadvisorBudgetExhaustedError,
@@ -17,6 +19,12 @@ from gateway.places.contracts import (
     validate_adapter_response,
 )
 from gateway.places.registry import PlaceGatewayError
+
+
+def _unavailable() -> PartialPlaceResult:
+    return PartialPlaceResult(
+        unresolved_needs=["tripadvisor_candidate_search"], stop_reason="provider_unavailable"
+    )
 
 
 class TripadvisorTerraAdapter:
@@ -68,7 +76,10 @@ class TripadvisorTerraAdapter:
         call_id = f"call_{uuid.uuid4().hex[:12]}"
 
         # 2. Atomic Safety Budget Reservation
-        reserved = self.ledger.reserve(requested_count, call_id=call_id)
+        try:
+            reserved = self.ledger.reserve(requested_count, call_id=call_id)
+        except sqlite3.OperationalError:  # another process holds the ledger; nothing was sent
+            return [], _unavailable()
         if not reserved:
             return [], PartialPlaceResult(
                 unresolved_needs=["tripadvisor_candidate_search"],
@@ -163,7 +174,11 @@ class TripadvisorTerraAdapter:
                     unresolved_needs=["tripadvisor_candidate_search"],
                     stop_reason="timeout",
                 )
+            if e.code == "provider_unavailable":
+                return [], _unavailable()
             raise
         except Exception:
-            self.ledger.settle_ambiguous_failure(call_id=call_id)
-            raise
+            # Places are an extra: a broken provider answers "nothing", never an error page.
+            with suppress(sqlite3.OperationalError):
+                self.ledger.settle_ambiguous_failure(call_id=call_id)
+            return [], _unavailable()

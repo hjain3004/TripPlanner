@@ -13,34 +13,12 @@ whitespace, embedded newlines) without materially increasing complexity.
 
 from __future__ import annotations
 
-import re
-import unicodedata
+from gateway.untrusted import clean_line, looks_like_instructions
 
-_INJECTION_MARKERS = (
-    "ignore previous",
-    "ignore all previous",
-    "disregard all prior",
-    "disregard previous",
-    "system:",
-    "new instructions",
-    "you are now",
-    "reveal your system prompt",
-)
 REDACTED = "[redacted: provider text contained a suspected prompt-injection marker]"
-
-_WHITESPACE_RE = re.compile(r"\s+")
-
-
-def _normalize_for_matching(text: str) -> str:
-    normalized = unicodedata.normalize("NFKC", text)
-    collapsed = _WHITESPACE_RE.sub(" ", normalized)
-    return collapsed.casefold()
 
 
 def sanitize_provider_text(text: str | None) -> str | None:
     if text is None:
         return None
-    normalized = _normalize_for_matching(text)
-    if any(marker in normalized for marker in _INJECTION_MARKERS):
-        return REDACTED
-    return text
+    return REDACTED if looks_like_instructions(text) else clean_line(text)

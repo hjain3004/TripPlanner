@@ -8,8 +8,10 @@ not a substitute for the token.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException, Request, Response
 
@@ -26,16 +28,32 @@ def get_store() -> AccountStore:
 
 
 def now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-def new_csrf_token() -> str:
-    return secrets.token_urlsafe(32)
+def csrf_token_for(session_token: str) -> str:
+    """The CSRF token of one session: useless with any other session's cookie.
+
+    Derived from the raw session token, which scripts cannot read, so nothing is stored and
+    the token gives away nothing about the session.
+    """
+    return hmac.new(session_token.encode(), b"tripwise-csrf-v1", hashlib.sha256).hexdigest()
 
 
-def set_session_cookies(
-    response: Response, token: str, csrf_token: str, expires_at: datetime
-) -> None:
+def set_csrf_cookie(response: Response, token: str, expires_at: datetime | None = None) -> None:
+    # Not httpOnly by design — the SPA reads this and echoes it in CSRF_HEADER.
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf_token_for(token),
+        httponly=False,
+        secure=True,
+        samesite="lax",
+        path="/",
+        expires=expires_at,
+    )
+
+
+def set_session_cookies(response: Response, token: str, expires_at: datetime) -> None:
     response.set_cookie(
         SESSION_COOKIE,
         token,
@@ -45,29 +63,26 @@ def set_session_cookies(
         path="/",
         expires=expires_at,
     )
-    # Not httpOnly by design — the SPA reads this and echoes it in CSRF_HEADER.
-    response.set_cookie(
-        CSRF_COOKIE,
-        csrf_token,
-        httponly=False,
-        secure=True,
-        samesite="lax",
-        path="/",
-        expires=expires_at,
-    )
+    set_csrf_cookie(response, token, expires_at)
 
 
 def clear_session_cookies(response: Response) -> None:
-    response.delete_cookie(SESSION_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
+    response.delete_cookie(
+        SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax"
+    )
+    response.delete_cookie(CSRF_COOKIE, path="/", secure=True, samesite="lax")
 
 
 def require_csrf(request: Request) -> None:
-    """Double-submit check. Call on every state-changing request."""
-    cookie = request.cookies.get(CSRF_COOKIE)
-    header = request.headers.get(CSRF_HEADER)
-    if not cookie or not header or not secrets.compare_digest(
-        cookie.encode(), header.encode()
+    """Double-submit check, bound to the session. Call on every state-changing request."""
+    cookie = request.cookies.get(CSRF_COOKIE, "")
+    header = request.headers.get(CSRF_HEADER, "")
+    token = request.cookies.get(SESSION_COOKIE)
+    # Without a session there is nothing to act on, so the two copies only have to agree.
+    expected = csrf_token_for(token) if token else cookie
+    if not header or not (
+        secrets.compare_digest(cookie.encode(), header.encode())
+        and secrets.compare_digest(expected.encode(), header.encode())
     ):
         raise HTTPException(status_code=403, detail="CSRF check failed")
 

@@ -24,7 +24,7 @@ import yaml
 from pydantic import ValidationError
 
 from ingestion.artifacts import ContentAddressedStore
-from ingestion.contracts import ProposalStatus, ReviewDecisionStatus
+from ingestion.contracts import ChangeProposal, ProposalStatus, ReviewDecision, ReviewDecisionStatus
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.seed_writer import SeedWriteError, SeedWriter, sha256_file
 from ingestion.storage import FinancialIngestionStore
@@ -69,7 +69,11 @@ def init_catalog(catalog_dir: Path) -> Path:
     if path.exists():
         raise PublicationRefused("catalog_exists", f"{path} already exists")
     catalog_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(_HEADER + "[]\n", encoding="utf-8")
+    try:
+        path.write_text(_HEADER + "[]\n", encoding="utf-8")
+    except BaseException:
+        path.unlink(missing_ok=True)  # it did not exist a moment ago
+        raise
     return path
 
 
@@ -83,7 +87,11 @@ def read_catalog_rows(catalog_dir: Path) -> dict[str, dict[str, Any]]:
     path = catalog_dir / CATALOG_FILE
     if not path.is_file():
         return {}
-    raw = yaml.safe_load(path.read_bytes()) or []
+    return _parse_rows(path.read_bytes())
+
+
+def _parse_rows(content: bytes) -> dict[str, dict[str, Any]]:
+    raw = yaml.safe_load(content) or []
     rows: dict[str, dict[str, Any]] = {}
     for item in raw:
         typed = CardAcquisitionOffer.model_validate(item)
@@ -166,6 +174,13 @@ class WelcomePublisher:
                 "no_confidence", "an approval must state the curator's confidence to be published"
             )
         catalog_dir = self._check_destination()
+        publication_id = (
+            "pub-"
+            + hashlib.sha256(f"{proposal_id}:{decision.decision_id}".encode()).hexdigest()[:20]
+        )
+        unrecorded = self._finish_unrecorded(publication_id, proposal, decision)
+        if unrecorded is not None:
+            return unrecorded
         rows = read_catalog_rows(catalog_dir)
         before_sha = sha256_file(catalog_dir / CATALOG_FILE)
 
@@ -236,10 +251,6 @@ class WelcomePublisher:
             raise PublicationRefused("invalid_row", f"invalid published row: {error}") from error
         rows[offer_id] = typed.model_dump(mode="json")
         content = _render([rows[key] for key in sorted(rows)])
-        publication_id = (
-            "pub-"
-            + hashlib.sha256(f"{proposal_id}:{decision.decision_id}".encode()).hexdigest()[:20]
-        )
         try:
             self.writer.apply(
                 seeds_dir=catalog_dir,
@@ -269,6 +280,51 @@ class WelcomePublisher:
                 "published_at": self.now().isoformat(),
                 "row": rows[offer_id],
                 "prior_row": prior_row,
+            },
+        )
+        return record
+
+    def _finish_unrecorded(
+        self, publication_id: str, proposal: ChangeProposal, decision: ReviewDecision
+    ) -> PublicationRecord | None:
+        """Record a publication whose files were written but whose event was not.
+
+        The disk can fill, or the process can die, between the two writes. The approved row is
+        then live but has no history and no way back; running publish again completes it.
+        """
+        found = self.writer.finished(publication_id)
+        if found is None or found[0].state != "committed":
+            return None
+        summary, before = found
+        if any(e["publication_id"] == publication_id for e in self.history()):
+            return None
+        files = {change.filename: change for change in summary.files}
+        rows = read_catalog_rows(self.catalog_dir)
+        row = rows.get(proposal.target_id)
+        source = f"published from {proposal.proposal_id} after approval {decision.decision_id};"
+        if row is None or not str(row["provenance"].get("notes") or "").startswith(source):
+            raise PublicationRefused(
+                "catalog_changed", "the catalog changed after this unfinished publication"
+            )
+        record = PublicationRecord(
+            publication_id=publication_id,
+            proposal_id=proposal.proposal_id,
+            offer_id=proposal.target_id,
+            intent=proposal.intent,
+            curator_id=decision.reviewer_id,
+            needs_verification=bool(row["provenance"]["needs_verification"]),
+            catalog_sha256_before=files[CATALOG_FILE].prior_sha256,
+            catalog_sha256_after=files[CATALOG_FILE].new_sha256,
+        )
+        self.store.record_publication_event(
+            publication_id=publication_id,
+            event_type="published",
+            payload={
+                **record.to_dict(),
+                "decision_id": decision.decision_id,
+                "published_at": self.now().isoformat(),
+                "row": row,
+                "prior_row": _parse_rows(before[CATALOG_FILE]).get(proposal.target_id),
             },
         )
         return record
@@ -311,15 +367,18 @@ class WelcomePublisher:
         ):
             raise PublicationRefused("already_rolled_back", "this publication was rolled back")
         catalog_dir = self._check_destination()
-        if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"]:
-            raise PublicationRefused(
-                "catalog_changed",
-                "the catalog changed after this publication; roll back later ones first",
-            )
-        try:
-            self.writer.rollback(apply_id=publication_id)
-        except SeedWriteError as error:
-            raise PublicationRefused(error.code, str(error)) from error
+        done = self.writer.finished(publication_id)
+        # Restored already, but the process stopped before recording it: only record it now.
+        if done is None or done[0].state != "rolled_back":
+            if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"]:
+                raise PublicationRefused(
+                    "catalog_changed",
+                    "the catalog changed after this publication; roll back later ones first",
+                )
+            try:
+                self.writer.rollback(apply_id=publication_id)
+            except SeedWriteError as error:
+                raise PublicationRefused(error.code, str(error)) from error
         restored = sha256_file(catalog_dir / CATALOG_FILE)
         self.store.record_publication_event(
             publication_id=publication_id,

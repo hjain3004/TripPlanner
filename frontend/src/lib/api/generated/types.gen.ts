@@ -4862,7 +4862,7 @@ export type PlanOptionsOut = {
 };
 
 /**
- * PlanningJob
+ * PlanningJobRecord
  *
  * One user-owned planning job: its lifecycle state and, when finished, its report.
  *
@@ -4874,7 +4874,7 @@ export type PlanOptionsOut = {
  * job. Only bounded metadata is stored: the report as the traveler saw it and the
  * admitted-inventory snapshot, never credentials or raw provider bodies.
  */
-export type PlanningJob = {
+export type PlanningJobRecord = {
     /**
      * Job Id
      */
@@ -4935,10 +4935,6 @@ export type PlanningJob = {
      * Revision
      */
     revision?: number | null;
-    /**
-     * Process Id
-     */
-    process_id: string;
     /**
      * Start Event Id
      */
@@ -6052,6 +6048,22 @@ export type RegionCapability = {
      * Known Gaps
      */
     known_gaps?: Array<string>;
+};
+
+/**
+ * RegistrationIn
+ *
+ * A new account. Stricter than sign-in, so older accounts can still get in.
+ */
+export type RegistrationIn = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     */
+    password: string;
 };
 
 /**
@@ -8054,7 +8066,7 @@ export type UserExport = {
     /**
      * Planning Jobs
      */
-    planning_jobs?: Array<PlanningJob>;
+    planning_jobs?: Array<PlanningJobRecord>;
     /**
      * Sign Ins
      */
@@ -11410,7 +11422,7 @@ export type SearchPlacesPlacesSearchPostResponses = {
 export type SearchPlacesPlacesSearchPostResponse = SearchPlacesPlacesSearchPostResponses[keyof SearchPlacesPlacesSearchPostResponses];
 
 export type RegisterAuthRegisterPostData = {
-    body: CredentialsIn;
+    body: RegistrationIn;
     path?: never;
     query?: never;
     url: '/auth/register';

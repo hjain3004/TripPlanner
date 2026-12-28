@@ -16,11 +16,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.exc import OperationalError
 
 import accounts.db as accounts_db
-from accounts.models import User
+from accounts.models import User, normalize_new_email
+from accounts.passwords import check_new_password
 from accounts.store import AccountStore, DuplicateEmailError
 from agents.claude_client import AnthropicMessagesClient
 from agents.confirmed_trip import ConfirmedTripInput
@@ -46,14 +47,16 @@ from api.account import router as account_router
 from api.acquisition import router as acquisition_router
 from api.advisor import router as advisor_router
 from api.auth import (
+    CSRF_COOKIE,
     CSRF_HEADER,
     SESSION_COOKIE,
     clear_session_cookies,
+    csrf_token_for,
     current_user,
     get_store,
-    new_csrf_token,
     now_utc,
     require_csrf,
+    set_csrf_cookie,
     set_session_cookies,
 )
 from api.conversation import router as conversation_router
@@ -80,6 +83,7 @@ from api.wallet import router as wallet_router
 from api.welcome import router as welcome_router
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.runtime_paths import state_path
+from core.strict import WholeNumbers
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
 from gateway.places.registry import ProviderRegistry, get_default_place_registry
@@ -339,8 +343,6 @@ def plan(
     weather_service: Annotated[WeatherContextService, Depends(get_weather_context_service)],
     user: Annotated[User | None, Depends(open_route(None))],
 ) -> dict[str, str]:
-    if user is not None:
-        require_csrf(req)
     owner_id = user.id if user else None
     job_id = uuid4().hex
     with planning_slot(req, job_id, user_id=owner_id):
@@ -629,7 +631,9 @@ def _run_job(
         job_manager.release_slot(job_id)
 
 
-class CredentialsIn(BaseModel):
+class CredentialsIn(WholeNumbers):
+    model_config = ConfigDict(extra="forbid")
+
     email: str = Field(max_length=254)
     password: str = Field(min_length=MIN_PASSWORD, max_length=MAX_PASSWORD)
 
@@ -646,6 +650,20 @@ class CredentialsIn(BaseModel):
         return value
 
 
+class RegistrationIn(CredentialsIn):
+    """A new account. Stricter than sign-in, so older accounts can still get in."""
+
+    @field_validator("email")
+    @classmethod
+    def _one_spelling(cls, value: str) -> str:
+        return normalize_new_email(value)
+
+    @field_validator("password")
+    @classmethod
+    def _typeable_password(cls, value: str) -> str:
+        return check_new_password(value)
+
+
 class UserOut(BaseModel):
     id: str
     email: str
@@ -654,17 +672,16 @@ class UserOut(BaseModel):
 
 @app.post("/auth/register", status_code=201, response_model=UserOut, responses=RATE_LIMIT_RESPONSES)
 def register(
-    body: CredentialsIn, request: Request, store: AccountStore = Depends(get_store)
+    body: RegistrationIn, request: Request, store: AccountStore = Depends(get_store)
 ) -> UserOut:
     enforce_rate(request, "register")
     now = now_utc()
     try:
-        user = store.create_user(email=body.email, now=now)
+        user = store.register_user(email=body.email, password=body.password, now=now)
     except DuplicateEmailError:
-        # Deliberately uninformative: registration must not confirm which
-        # emails already exist.
-        raise HTTPException(status_code=409, detail="Registration failed")
-    store.set_password(user.id, body.password, now=now)
+        # The words and the time taken say nothing. The 409 itself still does: telling a
+        # stranger nothing would need a confirmation email, which this project cannot send.
+        raise HTTPException(status_code=409, detail="Registration failed") from None
     return UserOut(id=user.id, email=user.email, status=user.status)
 
 
@@ -683,8 +700,12 @@ def login(
         raise HTTPException(status_code=401, detail="Invalid credentials")
     if now - _last_sweep > timedelta(days=1):  # a server that never restarts still cleans up
         _sweep_expired(store)
+    replaced = request.cookies.get(SESSION_COOKIE)
+    previous = store.session_for_token(replaced, now=now) if replaced else None
+    if previous is not None:  # this browser is about to forget it, so nobody should hold it
+        store.revoke_session(previous.id, now=now)
     session, raw_token = store.create_session(user.id, now=now)
-    set_session_cookies(response, raw_token, new_csrf_token(), session.expires_at)
+    set_session_cookies(response, raw_token, session.expires_at)
     return UserOut(id=user.id, email=user.email, status=user.status)
 
 
@@ -703,7 +724,10 @@ def logout(request: Request, store: AccountStore = Depends(get_store)) -> Respon
 
 
 @app.get("/auth/me", response_model=UserOut)
-def me(user: User = Depends(current_user)) -> UserOut:
+def me(request: Request, response: Response, user: User = Depends(current_user)) -> UserOut:
+    token = request.cookies[SESSION_COOKIE]
+    if request.cookies.get(CSRF_COOKIE) != csrf_token_for(token):
+        set_csrf_cookie(response, token)  # signed in before tokens were tied to the session
     return UserOut(id=user.id, email=user.email, status=user.status)
 
 
