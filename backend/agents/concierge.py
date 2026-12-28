@@ -29,6 +29,7 @@ from core.awards import (
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_AIRPORTS,
     REFERENCE_PARTNER_CHARTS,
+    AwardPriceMissingError,
     DealFinderRequest,
     DealFinderResult,
     PointsTransferAnswer,
@@ -1628,34 +1629,45 @@ def execute_concierge_intent(
         else intent.passenger_ages
     )
     known_edges = [(e.from_id, e.to_id) for e in (*all_edges, *AVIOS_BRIDGE_EDGES)]
-    roadmap = build_award_booking_roadmap(
-        origin=intent.origin or "USA",
-        destination=intent.destination or "EUROPE",
-        cabin=intent.cabin,
-        travel_date=target_date,
-        booking_date=ref_today,
-        cash_fare_minor=intent.cash_fare_minor or default_cash,
-        currency=ccy,
-        operating_carrier=intent.operating_carrier,
-        booking_program_id=intent.booking_program_id,
-        miles_required=intent.miles_required,
-        taxes_yq_minor=intent.taxes_yq_minor,
-        wallet_source_balances=combined_balances,
-        source_program_id=intent.source_program_id,
-        transfer_bonus_bp=effective_bonus_bp,
-        transfer_increment=active_bonus.increment,
-        transfer_ratio_from=active_bonus.ratio_from,
-        transfer_ratio_to=active_bonus.ratio_to,
-        buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
-        fx_rates=fx_map,
-        program_account_age_days=intent.program_account_age_days,
-        user_home_country=intent.user_home_country,
-        program_statuses=effective_statuses,
-        passenger_ages=effective_ages,
-        known_edges=known_edges,
-        operational_rules=DEFAULT_OPERATIONAL_RULES,
-        charts=REFERENCE_PARTNER_CHARTS,
-    )
+    try:
+        roadmap = build_award_booking_roadmap(
+            origin=intent.origin or "USA",
+            destination=intent.destination or "EUROPE",
+            cabin=intent.cabin,
+            travel_date=target_date,
+            booking_date=ref_today,
+            cash_fare_minor=intent.cash_fare_minor or default_cash,
+            currency=ccy,
+            operating_carrier=intent.operating_carrier,
+            booking_program_id=intent.booking_program_id,
+            miles_required=intent.miles_required,
+            taxes_yq_minor=intent.taxes_yq_minor,
+            wallet_source_balances=combined_balances,
+            source_program_id=intent.source_program_id,
+            transfer_bonus_bp=effective_bonus_bp,
+            transfer_increment=active_bonus.increment,
+            transfer_ratio_from=active_bonus.ratio_from,
+            transfer_ratio_to=active_bonus.ratio_to,
+            buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
+            fx_rates=fx_map,
+            program_account_age_days=intent.program_account_age_days,
+            user_home_country=intent.user_home_country,
+            program_statuses=effective_statuses,
+            passenger_ages=effective_ages,
+            known_edges=known_edges,
+            operational_rules=DEFAULT_OPERATIONAL_RULES,
+            charts=REFERENCE_PARTNER_CHARTS,
+        )
+    except AwardPriceMissingError:
+        return {
+            "origin": intent.origin or "USA",
+            "destination": intent.destination or "EUROPE",
+            "cabin": intent.cabin,
+            "travel_date": target_date.isoformat(),
+            "booking_program_id": intent.booking_program_id,
+            "operating_carrier": intent.operating_carrier,
+            "missing_details": ["miles_required"],
+        }, sorted(warnings)
     if active_bonus.ratio_note:
         roadmap = roadmap.model_copy(
             update={"risks_and_gotchas": [*roadmap.risks_and_gotchas, active_bonus.ratio_note]}
@@ -1668,10 +1680,27 @@ def execute_concierge_intent(
 # Step 3: Grounded Synthesis & Numeric Groundedness Gate                      #
 # --------------------------------------------------------------------------- #
 
+# "47,500", "USD500", "99pts", "47.5k", "5 lakh" and "-$400" are all read; a hyphen inside a date or
+# a code such as "T-355" is not a minus sign.
 _NUMBER_RE = re.compile(
-    r"(?<![A-Za-z0-9_])([0-9][0-9,]*(?:\.[0-9]+)?)"
-    r"(?![0-9_])(?:(?=[kKdDhHxX](?![A-Za-z0-9_]))|(?![A-Za-z]))"
+    r"(?P<sign>(?<![\w.,)])[-\u2212][$\u20b9\u20ac\u00a3]?)?"
+    r"(?<!\d)(?<!\d[.,])(?P<num>[0-9][0-9,]*(?:\.[0-9]+)?)"
+    r"(?:\s?(?P<scale>k|m|mn|bn|thousand|million|billion|lakhs?|lacs?|crores?|cr)\b)?",
+    re.IGNORECASE,
 )
+_SCALES: dict[str, int] = {
+    "k": 1_000,
+    "thousand": 1_000,
+    "lakh": 100_000,
+    "lac": 100_000,
+    "m": 1_000_000,
+    "mn": 1_000_000,
+    "million": 1_000_000,
+    "cr": 10_000_000,
+    "crore": 10_000_000,
+    "bn": 1_000_000_000,
+    "billion": 1_000_000_000,
+}
 
 
 def _normalize_num_token(raw: str) -> str:
@@ -1681,38 +1710,59 @@ def _normalize_num_token(raw: str) -> str:
     return clean or "0"
 
 
+def _plain_number(value: Decimal) -> str:
+    return _normalize_num_token(f"{value:f}")
+
+
+def _spellings(match: re.Match[str]) -> tuple[str, ...]:
+    """How one figure may appear in the allowed set: as written, or multiplied out."""
+    sign = "-" if match["sign"] else ""
+    number = _normalize_num_token(match["num"])
+    if not match["scale"]:
+        return (f"{sign}{number}",)
+    scale = match["scale"].lower().removesuffix("s")
+    return (
+        f"{sign}{number}{scale}",
+        f"{sign}{_plain_number(Decimal(number) * _SCALES[scale])}",
+    )
+
+
 def allowed_number_tokens(artifact: Any) -> set[str]:
     """Build exact set of numeric tokens permitted in grounded summary prose."""
     allowed: set[str] = set()
 
-    def _add_int(n: int) -> None:
-        val = abs(n)
-        allowed.add(str(val))
-        allowed.add(f"{val // 100}")
-        if val % 100 != 0:
-            allowed.add(_normalize_num_token(str(Decimal(val) / Decimal(100))))
+    def _add(value: Decimal) -> None:
+        allowed.add(_plain_number(value))
+
+    def _add_text(text: str) -> None:
+        for match in _NUMBER_RE.finditer(text):
+            allowed.update(_spellings(match))
 
     def _walk(obj: Any, key: str = "") -> None:
         if isinstance(obj, bool):
             return
         if isinstance(obj, int):
-            _add_int(obj)
+            exact = Decimal(obj)
+            _add(exact)
+            if "minor" in key:
+                _add(exact / 100)
+                _add(Decimal(int(exact / 100)))
             if "bp" in key:
-                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(100))))
-                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(10_000))))
+                _add(exact / 100)
+                _add(exact / 10_000)
             if "micro" in key:
-                allowed.add(str(abs(obj) // 1_000_000))
-                allowed.add(_normalize_num_token(str(Decimal(abs(obj)) / Decimal(1_000_000))))
+                _add(Decimal(int(exact / 1_000_000)))
+                _add(exact / 1_000_000)
             return
         if isinstance(obj, float):
             allowed.add(_normalize_num_token(str(obj)))
             return
         if isinstance(obj, str):
-            for match in _NUMBER_RE.finditer(obj):
-                allowed.add(_normalize_num_token(match.group(1)))
+            _add_text(obj)
             return
         if isinstance(obj, Mapping):
             for k, v in obj.items():
+                _add_text(str(k))
                 _walk(v, str(k))
             return
         if isinstance(obj, (list, tuple)):
@@ -1726,11 +1776,23 @@ def allowed_number_tokens(artifact: Any) -> set[str]:
 def verify_numeric_groundedness(prose: str, artifact: Mapping[str, Any]) -> bool:
     """Return True iff every numeric literal in ``prose`` exists in ``artifact``."""
     allowed = allowed_number_tokens(artifact)
-    for match in _NUMBER_RE.finditer(prose):
-        token = _normalize_num_token(match.group(1))
-        if token not in allowed:
-            return False
-    return True
+    return all(
+        not allowed.isdisjoint(_spellings(match)) for match in _NUMBER_RE.finditer(prose)
+    )
+
+
+_BLOCKING_CHECK = "VERIFY (blocking)"
+
+
+def _missing_blocking_checks(candidate: str, deterministic_md: str) -> list[str]:
+    """The check-first steps of the computed answer that ``candidate`` does not repeat."""
+    written = " ".join(candidate.split())
+    checks = [
+        " ".join(line[line.index(_BLOCKING_CHECK) :].split())
+        for line in deterministic_md.splitlines()
+        if _BLOCKING_CHECK in line
+    ]
+    return [check for check in dict.fromkeys(checks) if check not in written]
 
 
 def _render_points_transfer(artifact: Mapping[str, Any]) -> str:
@@ -1866,6 +1928,17 @@ def _deterministic_render_summary(
                 lines.append(f"   - Clarification needed: {clar}")
         return "\n".join(lines)
 
+    if intent_kind == "award_roadmap" and artifact.get("missing_details"):
+        named = artifact["booking_program_id"] or artifact["operating_carrier"]
+        return "\n".join(
+            [
+                f"### Award Roadmap: {artifact['origin']} -> {artifact['destination']} "
+                f"({artifact['cabin']})",
+                f"- This app has no award price for `{named}` on this route and cabin.",
+                "- Tell me how many miles the airline asks for. Prices are never guessed.",
+            ]
+        )
+
     if intent_kind == "award_roadmap":
         lines = [
             f"### Award Roadmap: {artifact.get('origin')} -> {artifact.get('destination')} "
@@ -1992,7 +2065,9 @@ def render_grounded_summary(
             max_tokens=1024,
             timeout_s=20,
         )
-        candidate = f"### {llm_out.headline}\n{llm_out.summary_markdown}"
+        written = f"{llm_out.headline}\n{llm_out.summary_markdown}"
+        checks = [f"- {check}" for check in _missing_blocking_checks(written, deterministic_md)]
+        candidate = "\n".join([f"### {llm_out.headline}", *checks, llm_out.summary_markdown])
         if verify_numeric_groundedness(candidate, artifact):
             return candidate, True, []
         return (

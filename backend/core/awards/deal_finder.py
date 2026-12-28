@@ -251,6 +251,21 @@ def _kb_fx_map(
     return merged
 
 
+def _onward_edges(
+    edges: Mapping[tuple[str, str], TransferEdge], source_id: str, from_id: str, to_id: str
+) -> tuple[TransferEdge, ...]:
+    """One transfer from ``from_id`` to ``to_id``, or two when Avios must pass through BA."""
+    direct = edges.get((from_id, to_id))
+    if direct is not None:
+        return (direct,)
+    avios = {(e.from_id, e.to_id): e for e in AVIOS_BRIDGE_EDGES}
+    for (start, hub), first in avios.items():
+        second = avios.get((hub, to_id))
+        if start == from_id and second is not None and source_id not in (hub, to_id):
+            return (first, second)
+    return ()
+
+
 def _build_steps(
     *,
     program_id: str,
@@ -287,13 +302,14 @@ def _build_steps(
         )
         return (step1, step2)
     if funding_mode == "TWO_HOP_BRIDGE":
-        src_id, mid_id, tgt_id = funding_path[0], funding_path[1], funding_path[2]
+        src_id, mid_id = funding_path[0], funding_path[1]
         pts = source_points_used.get(src_id, 0)
         return (
             step1,
             f"Transfer {pts:,} points from {src_id} -> {mid_id}, wait for settlement.",
             (
-                f"Bridge {mid_id} -> {tgt_id} (1:1 instant for Avios; confirm timing otherwise), "
+                f"Bridge {' -> '.join(funding_path[1:])} "
+                "(1:1 instant for Avios; confirm timing otherwise), "
                 f"then book (+ {yq_minor} {home_ccy} minor YQ)."
             ),
         )
@@ -521,39 +537,39 @@ def find_best_point_deals(
                             edge_warns,
                         )
 
-                # C. 2-hop transfers (e.g. hdfc-infinia -> finnair-avios -> qatar-avios/ba-avios)
+                # C. Transfers through another program (e.g. hdfc-infinia -> finnair-avios ->
+                # ba-avios). Between two Avios programs the points pass through British Airways,
+                # so reaching qatar-avios takes one step more.
                 for src_id, first_edges in sorted(edges_from_wallet.items()):
                     bal = wallet.get(src_id, 0)
                     if bal <= 0:
                         continue
                     for first_e in sorted(first_edges, key=lambda e: e.id):
-                        second_e = all_edges_by_pair.get((first_e.to_id, prog_id))
-                        if second_e is None or first_e.to_id == prog_id:
+                        if first_e.to_id == prog_id:
                             continue
-                        b1, b1_warns = _bonus_info_for_edge(kb, first_e.id, check_date)
-                        b2, b2_warns = _bonus_info_for_edge(kb, second_e.id, check_date)
-                        mid_needed = _apply_min_transfer(
-                            _min_source_for_miles(
-                                miles_req,
-                                ratio_from=second_e.ratio_from,
-                                ratio_to=second_e.ratio_to,
-                                bonus_bp=b2,
-                                increment=second_e.increment,
-                            ),
-                            min_transfer=second_e.min_transfer,
-                            increment=second_e.increment,
-                        )
-                        src_needed = _apply_min_transfer(
-                            _min_source_for_miles(
-                                mid_needed,
-                                ratio_from=first_e.ratio_from,
-                                ratio_to=first_e.ratio_to,
-                                bonus_bp=b1,
-                                increment=first_e.increment,
-                            ),
-                            min_transfer=first_e.min_transfer,
-                            increment=first_e.increment,
-                        )
+                        onward = _onward_edges(all_edges_by_pair, src_id, first_e.to_id, prog_id)
+                        if not onward:
+                            continue
+                        chain = (first_e, *onward)
+                        src_needed = miles_req
+                        first_bonus_bp = 0
+                        chain_warns: list[str] = []
+                        for leg in reversed(chain):
+                            first_bonus_bp, leg_warns = _bonus_info_for_edge(
+                                kb, leg.id, check_date
+                            )
+                            chain_warns = [*leg_warns, *chain_warns]
+                            src_needed = _apply_min_transfer(
+                                _min_source_for_miles(
+                                    src_needed,
+                                    ratio_from=leg.ratio_from,
+                                    ratio_to=leg.ratio_to,
+                                    bonus_bp=first_bonus_bp,
+                                    increment=leg.increment,
+                                ),
+                                min_transfer=leg.min_transfer,
+                                increment=leg.increment,
+                            )
                         if src_needed <= bal and (budget is None or src_needed <= budget):
                             val_micro = request.baseline_valuations_micro.get(src_id, 10_000)
                             opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
@@ -563,21 +579,18 @@ def find_best_point_deals(
                                 existing[2],
                             ):
                                 edge_bridge_warns = [
-                                    f"transfer_edge:{eid}:needs_verification"
-                                    for eid, p in (
-                                        (first_e.id, first_e.provenance),
-                                        (second_e.id, second_e.provenance),
-                                    )
-                                    if p.needs_verification
+                                    f"transfer_edge:{leg.id}:needs_verification"
+                                    for leg in chain
+                                    if leg.provenance.needs_verification
                                 ]
                                 bridge_warns = tuple(
-                                    dict.fromkeys([*edge_bridge_warns, *b1_warns, *b2_warns])
+                                    dict.fromkeys([*edge_bridge_warns, *chain_warns])
                                 )
                                 best_per_source[src_id] = (
                                     "TWO_HOP_BRIDGE",
-                                    (src_id, first_e.to_id, prog_id),
+                                    (src_id, *(leg.to_id for leg in chain)),
                                     src_needed,
-                                    b1,
+                                    first_bonus_bp,
                                     opp_cost,
                                     bridge_warns,
                                 )
@@ -720,8 +733,8 @@ def find_best_point_deals(
 
                     cached_buy = buy_cache[buy_key]
                     if cached_buy is not None:
-                        chain, buy_cash, _, buy_warns = cached_buy
-                        path_tuple = (f"buy:{chain[0]}", *chain[1:])
+                        buy_path, buy_cash, _, buy_warns = cached_buy
+                        path_tuple = (f"buy:{buy_path[0]}", *buy_path[1:])
                         prog_options.append(
                             ("BUY_POINTS", path_tuple, {}, 0, 0, buy_cash, tuple(buy_warns))
                         )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Literal
@@ -227,7 +228,7 @@ def audit_wallet_transfers(
     for card in held_cards:
         direct_edges = [e for e in by_from.get(card.card_id, []) if e.to_id in partner_val_micro]
         direct_best_by_target: dict[str, tuple[int, TransferEdge]] = {}
-        bridge_best_by_target: dict[str, tuple[int, TransferEdge, TransferEdge]] = {}
+        bridge_best_by_target: dict[str, tuple[int, tuple[TransferEdge, ...]]] = {}
 
         # 1-hop direct transfers from card.
         for edge in sorted(direct_edges, key=lambda e: e.id):
@@ -237,19 +238,29 @@ def audit_wallet_transfers(
             if existing is None or eff_micro > existing[0]:
                 direct_best_by_target[edge.to_id] = (eff_micro, edge)
 
-        # 2-hop transfers via bridge edges (e.g., card -> finnair-avios -> qatar-avios/ba-avios).
-        for first_edge in sorted(by_from.get(card.card_id, []), key=lambda e: e.id):
-            for second_edge in sorted(bridge_by_from.get(first_edge.to_id, []), key=lambda e: e.id):
-                target = second_edge.to_id
-                if target == card.card_id or target not in partner_val_micro:
-                    continue
-                val_micro = partner_val_micro[target]
-                eff_micro = (val_micro * first_edge.ratio_to * second_edge.ratio_to) // (
-                    first_edge.ratio_from * second_edge.ratio_from
-                )
-                prev = bridge_best_by_target.get(target)
-                if prev is None or eff_micro > prev[0]:
-                    bridge_best_by_target[target] = (eff_micro, first_edge, second_edge)
+        # Transfers through bridge edges (e.g. card -> finnair-avios -> ba-avios), shortest first.
+        # Avios pass through British Airways, so card -> ... -> qatar-avios takes one step more.
+        chains: list[tuple[TransferEdge, ...]] = [
+            (first_edge, second_edge)
+            for first_edge in sorted(by_from.get(card.card_id, []), key=lambda e: e.id)
+            for second_edge in sorted(bridge_by_from.get(first_edge.to_id, []), key=lambda e: e.id)
+        ]
+        chains += [
+            (*chain, last_edge)
+            for chain in chains
+            for last_edge in sorted(bridge_by_from.get(chain[-1].to_id, []), key=lambda e: e.id)
+            if last_edge.to_id != chain[0].to_id
+        ]
+        for chain in chains:
+            target = chain[-1].to_id
+            if card.card_id in {e.to_id for e in chain} or target not in partner_val_micro:
+                continue
+            ratio_to = math.prod(e.ratio_to for e in chain)
+            ratio_from = math.prod(e.ratio_from for e in chain)
+            eff_micro = (partner_val_micro[target] * ratio_to) // ratio_from
+            prev = bridge_best_by_target.get(target)
+            if prev is None or eff_micro > prev[0]:
+                bridge_best_by_target[target] = (eff_micro, chain)
 
         targets = sorted(set(direct_best_by_target) | set(bridge_best_by_target))
         for target in targets:
@@ -283,7 +294,8 @@ def audit_wallet_transfers(
 
             bridge_entry = bridge_best_by_target.get(target)
             if bridge_entry is not None:
-                b_micro, first_e, second_e = bridge_entry
+                b_micro, best_chain = bridge_entry
+                bridge_path = (card.card_id, *(e.to_id for e in best_chain))
                 direct_micro = direct_entry[0] if direct_entry is not None else 0
                 if b_micro > direct_micro:
                     b_bp, b_class = _classify_vs_hurdle(b_micro, card.card_hurdle_micro)
@@ -291,8 +303,8 @@ def audit_wallet_transfers(
                         PartnerTransferEvaluation(
                             card_id=card.card_id,
                             target_program_id=target,
-                            path_program_ids=(card.card_id, first_e.to_id, target),
-                            edge_ids=(first_e.id, second_e.id),
+                            path_program_ids=bridge_path,
+                            edge_ids=tuple(e.id for e in best_chain),
                             is_two_hop_bridge=True,
                             effective_value_micro_per_source_pt=b_micro,
                             card_hurdle_micro=card.card_hurdle_micro,
@@ -310,13 +322,13 @@ def audit_wallet_transfers(
                         arbitrages.append(
                             BridgeArbitrageFinding(
                                 card_id=card.card_id,
-                                intermediate_program_id=first_e.to_id,
+                                intermediate_program_id=best_chain[0].to_id,
                                 target_program_id=target,
                                 direct_value_micro=direct_micro,
                                 bridge_value_micro=b_micro,
                                 gain_multiplier_bp=gain_bp,
                                 explanation=(
-                                    f"2-hop bridge {card.card_id} -> {first_e.to_id} -> {target} "
+                                    f"{len(best_chain)}-hop bridge {' -> '.join(bridge_path)} "
                                     f"yields {b_micro} vs direct {direct_micro} micro-major/pt."
                                 ),
                             )

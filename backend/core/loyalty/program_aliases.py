@@ -134,10 +134,11 @@ _CANONICAL_ALIASES: dict[str, str] = {
     "alaska atmos rewards": "alaska-mileage-plan",
     "atmos rewards": "alaska-mileage-plan",
     "atmos rewards alaska airlines hawaiian airlines": "alaska-mileage-plan",
-    "american": "american-aadvantage",
-    "american aadvantage": "american-aadvantage",
-    "american airlines aadvantage": "american-aadvantage",
-    "aa rewards": "american-aadvantage",
+    "american": "aa-aadvantage",
+    "american aadvantage": "aa-aadvantage",
+    "american airlines aadvantage": "aa-aadvantage",
+    "aa aadvantage": "aa-aadvantage",
+    "aa rewards": "aa-aadvantage",
     "delta": "delta-skymiles",
     "delta skymiles": "delta-skymiles",
     "eva air": "eva-infinity-mileage",
@@ -375,7 +376,8 @@ def resolve_observation_source_cards(source_program: str, card_scope: str) -> tu
     return ()
 
 
-_AVIOS_HUBS: tuple[str, ...] = (
+_AVIOS_HUB = "ba-avios"
+_AVIOS_PROGRAMS: tuple[str, ...] = (
     "finnair-avios",
     "ba-avios",
     "qatar-avios",
@@ -385,10 +387,11 @@ _AVIOS_HUBS: tuple[str, ...] = (
 
 
 def _build_avios_bridge_edges() -> tuple[TransferEdge, ...]:
+    """Link each program to British Airways only; no other pair moves Avios directly."""
     edges: list[TransferEdge] = []
-    for from_hub in _AVIOS_HUBS:
-        for to_hub in _AVIOS_HUBS:
-            if from_hub == to_hub:
+    for from_hub in _AVIOS_PROGRAMS:
+        for to_hub in _AVIOS_PROGRAMS:
+            if from_hub == to_hub or _AVIOS_HUB not in (from_hub, to_hub):
                 continue
             edges.append(
                 TransferEdge(

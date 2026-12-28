@@ -283,7 +283,12 @@ def post_hotel_arbitrage(
                 currency=payload.currency,
                 hotel_point_value_micro_major=payload.hotel_point_value_micro_major,
                 award_stay_rule=rule,
-                user_has_award_eligibility=payload.user_has_award_eligibility,
+                # The published default is true; only an answer the caller really sent counts.
+                user_has_award_eligibility=(
+                    payload.user_has_award_eligibility
+                    if "user_has_award_eligibility" in payload.model_fields_set
+                    else None
+                ),
                 cash_taxes_bp=payload.cash_taxes_bp,
                 cash_loyalty_earned_value_minor=payload.cash_loyalty_earned_value_minor,
                 cash_card_points_value_minor=payload.cash_card_points_value_minor,

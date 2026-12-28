@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/plan/money";
 
 /** What people call the programs the advisor knows. The API sends most of them as codes. */
 const PROGRAMS: Record<string, string> = {
-  "accor-all": "Accor ALL", "adcb-touchpoints": "ADCB TouchPoints", "aer-lingus-avios": "Aer Lingus Avios", aeroplan: "Air Canada Aeroplan",
+  "aa-aadvantage": "American AAdvantage", "accor-all": "Accor ALL", "adcb-touchpoints": "ADCB TouchPoints", "aer-lingus-avios": "Aer Lingus Avios", aeroplan: "Air Canada Aeroplan",
   "alaska-mileage-plan": "Alaska Atmos Rewards", "amex-mr-in": "Amex Membership Rewards (India)", "amex-mr-us": "Amex Membership Rewards (US)",
   "ana-mileage-club": "ANA Mileage Club", "avianca-lifemiles": "Avianca LifeMiles", "axis-atlas": "Axis Atlas", "axis-magnus": "Axis Magnus",
   "ba-avios": "British Airways Avios", "bilt-rewards": "Bilt Rewards", "capital-one-miles": "Capital One Miles", "cathay-asia-miles": "Cathay Asia Miles",

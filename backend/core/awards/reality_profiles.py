@@ -591,12 +591,12 @@ AWARD_REALITY_PROFILES: dict[str, AwardRealityProfile] = {
                 "New accounts making sudden large Avios transfers or purchases can trigger "
                 "security reviews; keep account profiles consistent."
             ),
-            "Finnair Plus serves as a key 1:1 Avios bridge to BA/Qatar/Iberia/Aer Lingus.",
+            "Finnair Plus Avios move 1:1 to BA, and from BA on to Qatar/Iberia/Aer Lingus.",
         ),
         best_workarounds=(
             (
-                "Use Finnair Plus 1:1 Avios transfers to BA/Qatar when bank ratios are better via "
-                "Finnair (e.g., HDFC Infinia 1:1 to Finnair vs 2:1 direct to BA/Qatar)."
+                "Use Finnair Plus 1:1 Avios transfers to BA (then Qatar) when bank ratios are "
+                "better via Finnair (e.g., HDFC Infinia 1:1 to Finnair vs 2:1 direct to BA/Qatar)."
             ),
         ),
         blunt_reality_check=(

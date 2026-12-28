@@ -431,7 +431,7 @@ def test_reference_catalog_unverified_and_overlay_works_with_opt2_pooling(tmp_pa
         "flying-blue",
         "virgin-atlantic",
         "emirates-skywards",
-        "turkish-miles-smiles",
+        "turkish-miles-and-smiles",
         "cathay-asia-miles",
         "ana-mileage-club",
         "jal-mileage-bank",

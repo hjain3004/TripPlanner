@@ -1232,6 +1232,12 @@ def explain_transfer_infeasibility(
     transfer caps, per-edge minimums, booking deadline, and max transfer count.
     """
     _validate_int64_bound(required_miles, "required_miles")
+    for limit, label in (
+        (max_transfers, "max_transfers"),
+        (max_transfer_hours, "max_transfer_hours"),
+    ):
+        if limit is not None:
+            _validate_int64_bound(limit, label)
     # Collect all transfer edges from KB programs/balances.
     all_program_ids = [p.id for p in kb.programs()]
     raw_edges = kb.edges_from(all_program_ids)

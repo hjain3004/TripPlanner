@@ -407,7 +407,7 @@ def load_card_bank_overlay(
             )
         )
 
-    # 3. Free instant intra-Avios bridge (1:1 Finnair <-> BA <-> Qatar <-> Iberia <-> Aer Lingus).
+    # 3. Free instant intra-Avios bridge (1:1, BA to or from Finnair, Qatar, Iberia, Aer Lingus).
     if include_avios_bridge:
         for bridge_edge in AVIOS_BRIDGE_EDGES:
             for hub_id in (bridge_edge.from_id, bridge_edge.to_id):

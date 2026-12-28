@@ -450,7 +450,7 @@ def post_diagnose_infeasibility(
         )
     except RuntimeError as exc:
         raise _unsolved() from exc
-    except ValueError as exc:
+    except (ValueError, OverflowError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc

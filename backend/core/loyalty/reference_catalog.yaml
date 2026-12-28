@@ -246,7 +246,7 @@ programs:
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.8
-  - id: turkish-miles-smiles
+  - id: turkish-miles-and-smiles
     kind: airline
     name: Turkish Airlines Miles&Smiles
     alliance: Star Alliance
@@ -692,7 +692,7 @@ transfer_edges:
       confidence: 0.7
   - id: ref-cap1-turkish
     from_id: capital-one-miles
-    to_id: turkish-miles-smiles
+    to_id: turkish-miles-and-smiles
     ratio_from: 1
     ratio_to: 1
     min_transfer: 1000
@@ -1565,7 +1565,7 @@ alliance_partner_edges:
       confidence: 0.8
   - operating_carrier_iata: LH
     operating_carrier_name: Lufthansa
-    booking_program_id: turkish-miles-smiles
+    booking_program_id: turkish-miles-and-smiles
     alliance_or_bilateral: Star Alliance
     provenance:
       source_url: https://www.turkishairlines.com/en-int/miles-and-smiles/
