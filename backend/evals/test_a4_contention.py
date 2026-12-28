@@ -1,9 +1,8 @@
-"""A4 closure — a locked accounts database is a typed 503 on every saved-trip route.
+"""A4 closure — SQLite WAL preserves reads and reports genuinely blocked writes.
 
-These tests use genuine SQLite contention, not a stubbed exception: a second raw
-connection holds ``BEGIN EXCLUSIVE`` while the store (configured with a short busy
-timeout) tries to read or write. Authentication is overridden so the lock reaches the
-route's own database access rather than failing the session lookup first.
+A second connection holds ``BEGIN EXCLUSIVE``. In WAL mode readers still see a
+consistent snapshot, while competing writes must fail with a typed 503. Authentication
+is overridden so the lock reaches the route's own database access.
 """
 
 from __future__ import annotations
@@ -80,7 +79,7 @@ def _assert_typed_unavailable(response: Any) -> None:
         assert word not in lowered, word
 
 
-def test_every_saved_trip_route_answers_a_locked_database_with_a_typed_503(
+def test_wal_reads_remain_available_and_blocked_writes_return_503(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, _store, path, session, trip_id = _arrange(tmp_path, monkeypatch)
@@ -111,19 +110,24 @@ def test_every_saved_trip_route_answers_a_locked_database_with_a_typed_503(
     with exclusive_lock(path):
         outcomes = {name: call() for name, call in calls.items()}
 
-    for name, response in outcomes.items():
+    for name in ("list", "detail", "revision"):
+        assert outcomes[name].status_code == 200, name
+    # A duplicate first-save is rejected before any write; an unknown job remains unknown.
+    assert outcomes["save"].status_code == 409
+    assert outcomes["rerun_status"].status_code == 404
+    for name in ("append", "delete", "rerun_start"):
         try:
-            _assert_typed_unavailable(response)
-        except AssertionError as exc:  # name the route that leaked
+            _assert_typed_unavailable(outcomes[name])
+        except AssertionError as exc:
             raise AssertionError(f"{name}: {exc}") from exc
     # Nothing was left half-done: the lock released, the trip is intact and usable.
     assert client.get(f"/account/trips/{trip_id}").status_code == 200
 
 
-def test_a_lock_hit_while_launching_a_rerun_is_a_503_and_frees_the_trip(
+def test_wal_read_during_rerun_does_not_duplicate_the_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The attached session is read while preparing a re-run, before any job is recorded."""
+    """A WAL reader can finish while a writer holds a lock, then create just one job."""
     client, store, path, _session, trip_id = _arrange(tmp_path, monkeypatch)
     kit = PlanningKit(monkeypatch, tmp_path)
     original = store.planning_session_for_trip
@@ -136,12 +140,13 @@ def test_a_lock_hit_while_launching_a_rerun_is_a_503_and_frees_the_trip(
     headers = csrf(client)
     body = {"client_event_id": "rr-1"}
 
-    contended = client.post(f"/account/trips/{trip_id}/reruns", headers=headers, json=body)
-
-    _assert_typed_unavailable(contended)
-    reruns = [j for j in store.planning_jobs(_user_id(client)) if j.kind == "rerun"]
-    assert reruns == []  # no job was recorded for a refused start
-    monkeypatch.setattr(store, "planning_session_for_trip", original)
     kit.queue_run()
+    contended = client.post(f"/account/trips/{trip_id}/reruns", headers=headers, json=body)
+    assert contended.status_code == 202, contended.text
+    reruns = [j for j in store.planning_jobs(_user_id(client)) if j.kind == "rerun"]
+    assert len(reruns) == 1
+    monkeypatch.setattr(store, "planning_session_for_trip", original)
     retry = client.post(f"/account/trips/{trip_id}/reruns", headers=headers, json=body)
-    assert retry.status_code == 202, retry.text  # same event id: nothing was remembered
+    assert retry.status_code == 202, retry.text
+    assert retry.json()["job_id"] == contended.json()["job_id"]
+    assert len([j for j in store.planning_jobs(_user_id(client)) if j.kind == "rerun"]) == 1
