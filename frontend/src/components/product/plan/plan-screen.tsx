@@ -16,6 +16,7 @@ import { failureFrom } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { usePlanJob, type PlanSource } from "@/lib/plan/use-plan-job";
+import { arriveAt } from "@/lib/ui/arrive";
 import { EMPTY_WIZARD, type WizardData } from "@/lib/wizard/types";
 
 /**
@@ -86,7 +87,7 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const status = plan.isError ? "unreadable" : job?.status ?? "queued";
   const phase = status === "queued" || status === "running" ? "working" : status;
-  useEffect(() => { headingRef.current?.focus(); }, [phase]);
+  useEffect(() => { arriveAt(headingRef.current); }, [phase]);
 
   const guided = source.kind === "session";
   const again: StoppedAction = guided && !formFilled

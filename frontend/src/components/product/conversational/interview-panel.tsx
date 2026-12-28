@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
+import { arriveAt } from "@/lib/ui/arrive";
 import { payloadForValue } from "./answer-payload";
 import { type AnswerValue, type InterviewQuestion } from "./conversational-types";
 import { QuestionProgress } from "./question-progress";
@@ -50,7 +51,7 @@ export function InterviewPanel({
   const descriptionId = `question-description-${question.id}`;
 
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    arriveAt(headingRef.current);
   }, [question.id]);
 
   return (

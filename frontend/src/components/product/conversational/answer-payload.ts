@@ -40,6 +40,8 @@ export function payloadForValue(questionId: string, value: AnswerValue, base?: A
 const CORE_IDS = ["trip_essentials", "purpose_and_party", "budget_and_objective", "flight_preferences", "stay_preferences", "daily_rhythm", "experiences_and_food", "hard_constraints"] as const;
 const INTERPRETABLE_IDS = new Set(["flight_preferences", "stay_preferences", "daily_rhythm", "experiences_and_food", "hard_constraints", "celebration_details", "children_needs", "mobility_details", "points_strategy", "flight_tradeoff", "hotel_tradeoff", "food_depth"]);
 export function supportsInterpretation(questionId: string): boolean { return INTERPRETABLE_IDS.has(questionId); }
+/** A question answered in free text already is a box for one's own words, so it gets no second one. */
+export function needsInterpretation(questionId: string, controlKind: string): boolean { return controlKind !== "text" && supportsInterpretation(questionId); }
 export function interpretationLimit(calls: number, answers: Partial<Record<typeof CORE_IDS[number], unknown>>): string | undefined {
   if (calls >= 2) return "The interview assistance limit has been reached. You can still use the answer controls.";
   if (calls >= 1 && CORE_IDS.some((id) => !answers[id])) return "The remaining assistance call is reserved for your trip review.";

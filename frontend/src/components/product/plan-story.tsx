@@ -27,7 +27,7 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
       <div className={styles.stage}>
         <h2 id="inside-heading" className={cn(styles.title, "text-center font-display display-hero text-[40px] leading-[1.0] text-text sm:text-hero")}>What you get in a plan</h2>
 
-        <Part at={0} view="marina" title="A plan for each day" text="Places in a sensible order, with travel times. Move, swap or remove anything.">
+        <Part at={0} next={27} view="marina" title="A plan for each day" text="Places in a sensible order, with travel times. Move, swap or remove anything.">
           <div className={cn(styles.piece, "w-full max-w-[460px] rounded-xl bg-surface p-5 text-text shadow-3 sm:p-8")}>
             <p className="flex items-center gap-3 text-[18px] font-semibold tracking-[-0.01em]">
               <span className="grid size-9 place-items-center rounded-full bg-accent-3 text-[16px] font-semibold tabular-nums">1</span>
@@ -46,7 +46,7 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
           </div>
         </Part>
 
-        <Part at={27} view="dinner" title="A card for every payment" text="Which card to use where, and why that one." note="These three are from a sample plan.">
+        <Part at={27} next={52} view="dinner" title="A card for every payment" text="Which card to use where, and why that one." note="These three are from a sample plan.">
           <div className={cn(styles.hand, "mx-auto lg:mr-16")}>
             <Held cardId="sbi-cashback" name="SBI Cashback" use="Tickets" y="-52%" r="-5deg" />
             <Held cardId="axis-atlas" name="Axis Atlas" use="Flights" y="-26%" r="-1deg" />
@@ -54,7 +54,7 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
           </div>
         </Part>
 
-        <Part at={52} view="manhattan" title="The full cost" text="What the trip costs before and after your cards and points.">
+        <Part at={52} next={77} view="manhattan" title="The full cost" text="What the trip costs before and after your cards and points.">
           <div className={cn(styles.piece, "w-full max-w-[500px] space-y-7 rounded-xl bg-surface p-6 text-text shadow-3 sm:p-8")}>
             <Cost label="Before cards and points" minor={before} fill="bg-text-faint" to={1} />
             <Cost label="After cards and points" minor={after} fill="bg-accent-3" to={after / before} />
@@ -74,12 +74,12 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
   );
 }
 
-function Part({ at, view, title, text, note, children }: { at: number; view: SceneName; title: string; text: string; note?: string; children: ReactNode }) {
+function Part({ at, next, view, title, text, note, children }: { at: number; next?: number; view: SceneName; title: string; text: string; note?: string; children: ReactNode }) {
   return (
-    <div className={cn(styles.part, "on-deep bg-deep text-on-deep")} style={{ "--at": `${at}%` } as CSSProperties}>
+    <div className={cn(styles.part, "on-deep bg-deep text-on-deep")} style={{ "--at": `${at}%`, "--next": next === undefined ? undefined : `${next}%` } as CSSProperties}>
       <div className={cn(styles.view, "absolute inset-0 -z-20")}><CoverImage view={view} /></div>
       <div aria-hidden="true" className="cover-shade absolute inset-0 -z-10" />
-      <div className="mx-auto grid w-full max-w-[1240px] content-end items-end gap-x-16 gap-y-7 px-5 pb-8 pt-20 sm:px-8 sm:pb-14 lg:grid-cols-2 lg:content-center lg:items-center lg:pb-10">
+      <div className={cn(next !== undefined && styles.words, "mx-auto grid w-full max-w-[1240px] content-end items-end gap-x-16 gap-y-7 px-5 pb-8 pt-20 sm:px-8 sm:pb-14 lg:grid-cols-2 lg:content-center lg:items-center lg:pb-10")}>
         <div className={cn(styles.piece, "max-lg:order-2")}>
           <h3 className="max-w-[11ch] font-display display-hero text-[38px] leading-[1.02] max-lg:max-w-none sm:text-hero">{title}</h3>
           <p className="mt-3 max-w-[34ch] text-[17px] leading-[1.5] sm:mt-5 sm:text-[21px]">{text}</p>

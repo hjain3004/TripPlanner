@@ -63,8 +63,8 @@ export function FlightCheck({ form, onForm, held, options }: { form: FlightForm;
         <DateField id="flight-date" label="Date" value={form.date} onChange={(day) => put("date", day)} error={errors.date} />
         <Stepper id="flight-travelers" label="Travelers" icon={<UsersIcon />} min={1} max={MOST_TRAVELERS} value={wholeNumber(form.travelers) ?? null} onChange={(travelers) => put("travelers", travelers === null ? "" : String(travelers))} error={errors.travelers} />
         <div className="pt-2">
-          <label htmlFor="flight-cabin" className={LABEL}>Cabin</label>
-          <Picker id="flight-cabin" value={form.cabin} onChange={(cabin) => put("cabin", cabin)} options={Object.entries(CABINS).map(([value, label]) => ({ value, label }))} />
+          <label id="flight-cabin-label" htmlFor="flight-cabin" className={LABEL}>Cabin</label>
+          <Picker id="flight-cabin" aria-labelledby="flight-cabin-label flight-cabin" value={form.cabin} onChange={(cabin) => put("cabin", cabin)} options={Object.entries(CABINS).map(([value, label]) => ({ value, label }))} />
         </div>
         <Field id="flight-cash" label="Cash price you found, for everyone (optional)" value={form.cash} onChange={set("cash")} error={errors.cash} placeholder="45,000" />
         <Button type="submit" size="lg" className="mt-3">Show my options</Button>

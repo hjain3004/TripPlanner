@@ -21,7 +21,7 @@ const DESTINATIONS = [
 
 /** Nearly solid on purpose: the words must be readable over any picture. */
 const PIECE = "min-h-12 rounded-full bg-surface/95 shadow-1 transition-colors";
-const LINK = "inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-text transition-colors hover:bg-accent-1";
+const LINK = "inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full px-4 text-text transition-colors hover:bg-accent-1";
 
 function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -45,7 +45,7 @@ export function SiteHeader() {
         TripWise
       </Link>
 
-      <nav aria-label="Main" className={cn(PIECE, "flex gap-1 p-1 text-[15px] font-medium max-[960px]:hidden")}>
+      <nav aria-label="Main" className={cn(PIECE, "flex gap-1 p-1 text-[15px] font-medium max-[1119px]:hidden")}>
         {DESTINATIONS.map(({ href, label }) => {
           const current = isCurrent(pathname, href);
           return (
@@ -54,7 +54,7 @@ export function SiteHeader() {
               href={href}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "flex min-h-10 items-center rounded-full px-4 transition-colors",
+                "flex min-h-10 items-center whitespace-nowrap rounded-full px-4 transition-colors",
                 current ? "nav-here bg-deep font-semibold text-on-deep" : "text-text hover:bg-accent-1",
               )}
             >
@@ -65,7 +65,7 @@ export function SiteHeader() {
       </nav>
 
       <div className="flex min-h-11 items-center gap-[18px] text-[15px] font-medium">
-        <div className="flex items-center gap-1 max-[960px]:hidden">
+        <div className="flex items-center gap-1 max-[1119px]:hidden">
           {signedIn ? (
             <div className={cn(PIECE, "flex p-1")}>
               <Link href="/profile" className={LINK}>Preferences</Link>
@@ -80,7 +80,7 @@ export function SiteHeader() {
         </div>
 
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className={cn(PIECE, "inline-flex w-12 cursor-pointer items-center justify-center hover:bg-surface min-[961px]:hidden")}>
+          <SheetTrigger className={cn(PIECE, "inline-flex w-12 cursor-pointer items-center justify-center hover:bg-surface min-[1120px]:hidden")}>
             <MenuIcon aria-hidden="true" className="size-5" />
             <span className="sr-only">Open menu</span>
           </SheetTrigger>

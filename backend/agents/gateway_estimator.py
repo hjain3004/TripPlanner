@@ -392,6 +392,18 @@ def flight_label(quote: FlightQuote) -> str:
     return f"{airlines} {'round-trip flight' if returns else 'flight'}"
 
 
+def flight_price_note(*, provider_id: str, trip_type: str) -> str | None:
+    """What a flight price covers. Sample prices are for the round trip, with one leg shown."""
+    if provider_id.startswith("sample_"):
+        return (
+            "This is a sample round trip price for each traveler. "
+            "It does not prove that the flight home is available."
+        )
+    if trip_type == "one_way":
+        return "This price is for one way. It does not include the flight home."
+    return None
+
+
 def _summary_quote(
     domain: str, quote: FlightQuote | HotelQuote, *, selected: bool, scope: QuotePriceScope
 ) -> InventoryQuoteSummary:
@@ -408,11 +420,12 @@ def _summary_quote(
         limitations.append("Provider source link was omitted because it was not a safe HTTPS URL.")
     if evidence.deep_link_url is not None and deep_link_url is None:
         limitations.append("Provider detail link was omitted because it was not a safe HTTPS URL.")
-    if domain == "flight" and isinstance(quote, FlightQuote) and quote.trip_type == "one_way":
-        limitations.append(
-            "Sample flight packaging is a per-traveler one-way estimate; "
-            "it is not proof of a current return itinerary."
+    if domain == "flight" and isinstance(quote, FlightQuote):
+        price_note = flight_price_note(
+            provider_id=evidence.provider_id, trip_type=quote.trip_type
         )
+        if price_note is not None:
+            limitations.append(price_note)
     if (
         domain == "hotel"
         and isinstance(quote, HotelQuote)

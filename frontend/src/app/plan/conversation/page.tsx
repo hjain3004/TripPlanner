@@ -30,11 +30,13 @@ import {
   type SessionOut,
 } from "@/lib/api";
 import { interpretSessionPlanningSessionsSessionIdInterpretPost } from "@/lib/api/generated/sdk.gen";
-import { payloadForValue, supportsInterpretation, valueFromPayload } from "@/components/product/conversational/answer-payload";
+import { needsInterpretation, payloadForValue, valueFromPayload } from "@/components/product/conversational/answer-payload";
+import { answerProblem, keepAnswers, travelersGiven } from "@/components/product/conversational/kept-answers";
 import { AssistanceStatus, ContradictionReview, InterpretationControl } from "@/components/product/conversational/interview-assistance";
 import { presentBrief } from "@/components/product/conversational/brief-presentation";
 import { basicsFromAnswer, tripProblem } from "@/components/product/conversational/trip-essentials-control";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
+import { unwrap } from "@/lib/api/failure";
 import { useSession } from "@/lib/auth/use-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 
@@ -59,7 +61,7 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
     totalSteps: session.progress.maximum_total,
     required: current.required,
     canSkip: current.allow_delegate,
-    control: controlFromServer(current.control),
+    control: controlFromServer(current.control, travelersGiven(session.answers.trip_essentials?.payload)),
     answer: { value, source: session.answers[current.id]?.delegated ? "delegated" : "trip" },
   };
 }
@@ -77,11 +79,14 @@ function Consultation() {
   const [assistancePollError, setAssistancePollError] = useState(false);
   const [resumeAttempt, setResumeAttempt] = useState(0);
 
+  const kept = useRef<SessionOut["answers"]>({});
   const hydrate = useCallback((next: SessionOut, answerId?: string) => {
     setSession(next);
     const id = answerId ?? next.current_question?.id;
-    setValue(id ? valueForAnswer(next, id) : null);
-    setDraftPayload(id ? next.answers[id as keyof typeof next.answers]?.payload ?? null : null);
+    const answers = keepAnswers(kept.current, next.answers);
+    kept.current = answers;
+    setValue(id ? valueForAnswer({ ...next, answers }, id) : null);
+    setDraftPayload(id ? answers[id as keyof typeof answers]?.payload ?? null : null);
   }, []);
   const load = useCallback(async (id?: string, answerId?: string) => {
     const result = id ? await readSessionPlanningSessionsSessionIdGet({ client: apiClient, path: { session_id: id } }) : await createSessionPlanningSessionsPost({ client: apiClient, headers: csrfHeaders() });
@@ -131,8 +136,8 @@ function Consultation() {
     setError("");
     try {
       await action();
-    } catch {
-      setError(failureMessage);
+    } catch (cause) {
+      setError(answerProblem(cause, failureMessage));
     } finally {
       mutationInFlight.current = false;
       setBusy(false);
@@ -158,8 +163,7 @@ function Consultation() {
         client_event_id: crypto.randomUUID(),
       };
       const result = await answerSessionPlanningSessionsSessionIdAnswersPost({ client: apiClient, path: { session_id: session.id }, body, headers: csrfHeaders() });
-      if (result.error || !result.data) throw new Error("answer");
-      hydrate(result.data);
+      hydrate(unwrap(result));
     }, "That answer could not be saved. Reload the page and try again.");
   };
   const goBack = async () => {
@@ -186,9 +190,9 @@ function Consultation() {
         body: { question_id: amendId as AnswerRequest["question_id"], expected_version: session.version, delegated, payload: delegated ? null : payloadForValue(amendId, value, draftPayload), client_event_id: crypto.randomUUID() },
         headers: csrfHeaders(),
       });
-      if (result.error || !result.data) throw new Error("amend");
+      const changed = unwrap(result);
       setAmendId(null);
-      hydrate(result.data);
+      hydrate(changed);
     }, "That change could not be saved. Your earlier answer is unchanged.");
   };
   const confirm = async () => {
@@ -268,7 +272,7 @@ function Consultation() {
           <Button type="button" variant="outline" disabled={busy || awaitingAssistance} onClick={() => openAmendment(session.pending_answer!.question_id)}>Review suggested answer</Button>
         </section> : null}
         {session && amendId && amendQuestion ? (
-          <InterviewPanel question={amendQuestion} value={value} onChange={changeValue} onContinue={() => void amend()} continueLabel="Save answer" onBack={() => { setAmendId(null); hydrate(session); }} canGoBack onReview={() => { setAmendId(null); hydrate(session); }} canContinue={answerable(amendQuestion.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(amendQuestion.id) ? <InterpretationControl key={amendQuestion.id} session={session} questionId={amendQuestion.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, amendQuestion.id)} onUseCandidate={useCandidate} /> : undefined} />
+          <InterviewPanel question={amendQuestion} value={value} onChange={changeValue} onContinue={() => void amend()} continueLabel="Save answer" onBack={() => { setAmendId(null); hydrate(session); }} canGoBack onReview={() => { setAmendId(null); hydrate(session); }} canContinue={answerable(amendQuestion.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={needsInterpretation(amendQuestion.id, amendQuestion.control.kind) ? <InterpretationControl key={amendQuestion.id} session={session} questionId={amendQuestion.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, amendQuestion.id)} onUseCandidate={useCandidate} /> : undefined} />
         ) : session && inReview && !amendId ? (
           session.status === "planning" ? (
             <section>
@@ -280,7 +284,7 @@ function Consultation() {
             <ReviewTripBrief brief={brief ?? presentBrief(session, options.data)} wallet={session.wallet} cardNames={Object.fromEntries((options.data?.cards ?? []).map((card) => [card.card_id, `${card.issuer.replace(/ (Bank|Card)$/, "")} ${card.display_name}`]))} actionsDisabled={awaitingAssistance} isReady={!awaitingAssistance && !hasContradictions && (session.status === "reviewing" || session.status === "failed")} readinessMessage={awaitingAssistance ? "We are still checking your answers." : hasContradictions ? "Two of your answers disagree. Change one of them first." : session.status === "failed" ? (session.planning_error ?? "Planning did not start. Check your answers and try again.") : "Check your answers, then start planning."} onAmend={openAmendment} onApproveProfileChange={(id) => void approve(id)} onConfirm={() => void confirm()} confirming={busy} />
           )
         ) : session && question ? (
-          <InterviewPanel question={question} value={value} onChange={changeValue} onContinue={() => void submit()} onBack={() => void goBack()} canGoBack={session.progress.completed > 0} onSkip={question.canSkip ? () => void submit(true) : undefined} onReview={() => setError("Finish the required questions before review.")} canContinue={!busy && answerable(question.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={supportsInterpretation(question.id) ? <InterpretationControl key={question.id} session={session} questionId={question.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, question.id)} onUseCandidate={useCandidate} /> : undefined} />
+          <InterviewPanel question={question} value={value} onChange={changeValue} onContinue={() => void submit()} onBack={() => void goBack()} canGoBack={session.progress.completed > 0} onSkip={question.canSkip ? () => void submit(true) : undefined} onReview={() => setError("Finish the required questions before review.")} canContinue={!busy && answerable(question.id)} isSubmitting={busy} actionsDisabled={awaitingAssistance} controlsDisabled={awaitingAssistance} assistance={needsInterpretation(question.id, question.control.kind) ? <InterpretationControl key={question.id} session={session} questionId={question.id} busy={busy || awaitingAssistance} onInterpret={(text) => void interpret(text, question.id)} onUseCandidate={useCandidate} /> : undefined} />
         ) : awaitingAssistance || error ? null : <div role="status" aria-label="Loading your questions" className="space-y-5"><Skeleton className="h-1 w-full" /><Skeleton className="h-12 w-3/4" /><Skeleton className="h-64 w-full" /></div>}
     </>
   );

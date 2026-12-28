@@ -1318,3 +1318,13 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: may a traveler enter their own hotel or flight total when no prices were kept, or for two rooms? Decision: yes. The total is added as its own line and is marked as theirs. A currency without a rate is refused. Files: `backend/api/post_plan.py`, `backend/agents/post_plan_execution.py`.
 - Question: how is place search made faster? Decision: each catalog is prepared once in memory, for as many catalogs as the loader already keeps. Results and their order are unchanged. File: `backend/agents/search.py`.
 - Question: what does an unreadable call ledger mean? Decision: that no calls are left, so nothing is sent. Files: `backend/gateway/travel/adapters/gondola/budget.py`, `backend/gateway/travel/mcp_readonly.py`, `backend/gateway/weather/budget.py`.
+
+## 2026-12-28 — Red-team fixes, phase 4: what a traveler sees and presses
+
+- Question: what does the interview say when the party does not match the number of travelers? Decision: a 422 with the code `PARTY_MISMATCH` and one sentence that names both numbers. "Who is going" starts from the number already given. Files: `backend/planning/policy.py`, `backend/api/conversation.py`, `frontend/src/app/plan/conversation/page.tsx`.
+- Question: is a sample flight price one way or round trip? Decision: round trip for each traveler, as the seed file says. The note also says that the flight home is not proven. A real one-way price says that it covers one way only. File: `backend/agents/gateway_estimator.py`.
+- Question: how are whole rupees shown? Decision: paise are dropped everywhere, the way the backend writes the summary. Tables that show paise keep both digits. File: `frontend/src/lib/plan/money.ts`.
+- Question: what happens on a double press? Decision: the second press of "Make my plan" is ignored while the first is running, and a second press on "Save trip" does not close the box it opened. File: `frontend/src/lib/ui/double-press.ts`.
+- Question: where does a new step open? Decision: at the top, with the focus on its heading. File: `frontend/src/lib/ui/arrive.ts`.
+- Question: when does the main menu become a button? Decision: below 1120 pixels, where the full menu no longer fits on one line. File: `frontend/src/components/product/site-header.tsx`.
+- Question: how does one page give way to the next? Decision: the old page fades out before the new one appears. On "How it works", the words of each part fade before the next picture covers them. Files: `frontend/src/themes/base.css`, `frontend/src/themes/story.module.css`.

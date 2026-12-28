@@ -13,7 +13,7 @@ export interface TripSketch {
   travelers: number | null;
 }
 
-/** The name rises letter by letter from behind its own line. Words stay whole. */
+/** The name rises letter by letter, and is never cut off on the way. Words stay whole. */
 function Letters({ text }: { text: string }) {
   let nth = 0;
   return text.split(" ").map((word, index) => (

@@ -75,6 +75,7 @@ from planning.contracts import (
 from planning.policy import (
     BackNavigationError,
     DelegationNotAllowedError,
+    PartyMismatchError,
     PlanningPolicyError,
     StaleSessionVersionError,
     UnexpectedQuestionError,
@@ -857,6 +858,8 @@ def answer_session(
             updated = run_adaptive_review(repo, updated, llm, now_utc)
     except (StaleSessionVersionError, StalePlanningSessionError) as exc:
         raise _error(409, "STALE_SESSION", str(exc)) from None
+    except PartyMismatchError as exc:
+        raise _error(422, "PARTY_MISMATCH", str(exc)) from None
     except (UnexpectedQuestionError, DelegationNotAllowedError, PlanningPolicyError) as exc:
         raise _error(422, "INVALID_ANSWER", str(exc)) from None
     return _session_out(updated)
@@ -980,6 +983,8 @@ def amend_session(
         repo.save(updated, expected_version=session.version)
     except StalePlanningSessionError as exc:
         raise _error(409, "STALE_SESSION", str(exc)) from None
+    except PartyMismatchError as exc:
+        raise _error(422, "PARTY_MISMATCH", str(exc)) from None
     except PlanningPolicyError as exc:
         raise _error(422, "INVALID_AMENDMENT", str(exc)) from None
     return _session_out(updated)

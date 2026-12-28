@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LineAssignment } from "@/lib/api";
+import { formatMoney } from "@/lib/plan/money";
 import { cardLabel } from "@/lib/plan/card-names";
 import { idWords, payWhere, unverifiedFact } from "@/lib/plan/unverified";
 import { Fold } from "@/components/ui/fold";
@@ -32,7 +33,7 @@ export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
       {(assignment.offers_applied?.length || assignment.provenance_flags?.length) ? (
         <div className="flex flex-wrap gap-2 px-5 pb-4">
           {assignment.offers_applied?.map((offer, i) => (
-            <TrustChip key={`offer-${i}`} variant="verified" label={`${idWords(offer.offer_id)}: -₹${(offer.discount_minor / 100).toFixed(0)}`} />
+            <TrustChip key={`offer-${i}`} variant="verified" label={`${idWords(offer.offer_id)}: -${formatMoney(offer.discount_minor)}`} />
           ))}
           {assignment.provenance_flags?.map((flag, i) => {
             const fact = unverifiedFact(flag);

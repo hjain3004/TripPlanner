@@ -20,6 +20,8 @@ import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
 import type { WizardData } from "@/lib/wizard/types";
 import { basicsErrors, type BasicsErrors } from "@/lib/wizard/validate";
+import { arriveAt } from "@/lib/ui/arrive";
+import { singleFlight } from "@/lib/ui/double-press";
 import { cn } from "@/lib/utils";
 
 interface QuickFormProps {
@@ -81,7 +83,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
   const [errors, setErrors] = useState<BasicsErrors>({});
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  useEffect(() => { if (moved.current) headingRef.current?.focus(); }, [step]);
+  useEffect(() => { if (moved.current) arriveAt(headingRef.current); }, [step]);
 
   // Signed in, the plan is made as a trip of the visitor's own, which is what makes it saveable.
   const owned = status === "signed-in";
@@ -90,6 +92,9 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
   const [aroundMissing, setAroundMissing] = useState(false);
   // An attempt that stopped halfway is carried on, unless the answers have changed since.
   const attempt = useRef<{ answers: string; sessionId: string } | null>(null);
+
+  // Two quick presses are one: the button is only greyed out after the page has drawn again.
+  const [starting] = useState(singleFlight);
 
   const submit = useMutation({
     mutationFn: async (): Promise<string> => {
@@ -109,6 +114,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
       return `/plan?job=${encodeURIComponent(job_id)}`;
     },
     onSuccess: onStarted,
+    onError: () => starting.release(),
   });
   const failure = submit.isError ? failureFrom(submit.error) : null;
   const make = () => {
@@ -117,7 +123,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
       document.getElementById("around-nothing")?.focus();
       return;
     }
-    submit.mutate();
+    if (starting.take()) submit.mutate();
   };
 
   const update = (patch: Partial<WizardData>) => {

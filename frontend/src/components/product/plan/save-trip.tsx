@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiFailure } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
+import { pressedTwice } from "@/lib/ui/double-press";
 import type { PlanSource } from "@/lib/plan/use-plan-job";
 import { saveProblem } from "@/lib/trips/save-problem";
 import type { SavePlan } from "@/lib/trips/use-save-plan";
@@ -28,6 +29,7 @@ export function SaveTrip({ source, plan, automaticName, busy }: {
 }) {
   const [asking, setAsking] = useState(false);
   const [name, setName] = useState("");
+  const openedAt = useRef<number | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLAnchorElement>(null);
 
@@ -40,7 +42,7 @@ export function SaveTrip({ source, plan, automaticName, busy }: {
       {state.phase === "unknown" ? <Unknown failure={state.failure} sessionId={source.id} onRetry={state.retry} /> : null}
       {state.phase === "unsaved" ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button ref={saveRef} variant="cover" size="lg" disabled={busy} onClick={() => { plan.reset(); setAsking(true); }}>Save trip</Button>
+          <Button ref={saveRef} variant="cover" size="lg" disabled={busy} onClick={(event) => { openedAt.current = event.timeStamp; plan.reset(); setAsking(true); }}>Save trip</Button>
           <p className="max-w-[44ch] text-[15px] text-on-deep-muted">Keeps this plan in your trips just as you see it now.</p>
         </div>
       ) : null}
@@ -58,7 +60,7 @@ export function SaveTrip({ source, plan, automaticName, busy }: {
       {failure && !asking ? <div className="mt-4 max-w-[56ch]"><Problem failure={failure} sessionId={source.id} /></div> : null}
 
       <Dialog open={asking} onOpenChange={(next) => { if (!pending) setAsking(next); }}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md" onCloseAutoFocus={(event) => { event.preventDefault(); (openRef.current ?? saveRef.current)?.focus(); }}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md" onPointerDownOutside={(event) => { if (pressedTwice(openedAt.current, event.detail.originalEvent.timeStamp)) event.preventDefault(); }} onCloseAutoFocus={(event) => { event.preventDefault(); (openRef.current ?? saveRef.current)?.focus(); }}>
           <DialogTitle className="text-[20px] font-semibold text-text">Save this trip</DialogTitle>
           <DialogDescription className="text-[15px] text-text">The plan is saved as you see it now, including any changes you made to it.</DialogDescription>
           <form onSubmit={(event) => { event.preventDefault(); plan.save(name, () => setAsking(false)); }}>

@@ -12,7 +12,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCardIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { CardChip, CardFace } from "@/components/product/card-face";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -301,6 +301,7 @@ export function WalletPanel() {
                       <PencilIcon aria-hidden="true" />Edit
                     </Button>
                     <Button
+                      id={`wallet-remove-${entry.id}`}
                       data-testid={`wallet-remove-${entry.id}`}
                       variant="ghost"
                       aria-label={`Remove ${entry.nickname}`}
@@ -314,38 +315,15 @@ export function WalletPanel() {
                   </div>
 
                   {confirmingId === entry.id && (
-                    <div
-                      data-testid="wallet-remove-confirm"
-                      role="alertdialog"
-                      aria-label={`Remove ${entry.nickname}?`}
-                      className="mt-3 rounded-lg bg-accent-2 p-5"
-                    >
-                      <p className="text-[16px] text-text">
-                        Remove {entry.nickname}? Planning will stop using this card.
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-3">
-                        <Button
-                          data-testid="wallet-remove-confirm-yes"
-                          variant="destructive"
-                          disabled={removeCard.isPending}
-                          onClick={() =>
-                            removeCard.mutate({
-                              entryId: entry.id,
-                              clientEventId: newClientEventId(),
-                            })
-                          }
-                        >
-                          {removeCard.isPending ? "Removing…" : "Remove card"}
-                        </Button>
-                        <Button
-                          data-testid="wallet-remove-confirm-no"
-                          variant="outline"
-                          onClick={() => setConfirmingId(null)}
-                        >
-                          Keep it
-                        </Button>
-                      </div>
-                    </div>
+                    <RemoveQuestion
+                      nickname={entry.nickname}
+                      pending={removeCard.isPending}
+                      onKeep={() => {
+                        setConfirmingId(null);
+                        document.getElementById(`wallet-remove-${entry.id}`)?.focus();
+                      }}
+                      onRemove={() => removeCard.mutate({ entryId: entry.id, clientEventId: newClientEventId() })}
+                    />
                   )}
 
                   {editingId === entry.id && (
@@ -546,9 +524,10 @@ function AddCardForm({
           }}
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="wallet-card-product">Card</Label>
+            <Label id="wallet-card-product-label" htmlFor="wallet-card-product">Card</Label>
             <Picker
               id="wallet-card-product"
+              aria-labelledby="wallet-card-product-label wallet-card-product"
               data-testid="wallet-card-product"
               aria-invalid={missingCard || undefined}
               aria-describedby={missingCard ? "wallet-card-missing" : undefined}
@@ -641,6 +620,40 @@ function PointsFields({ testId, cardId, cardLabel, currency, amount, onCurrency,
         onChange={(event) => onAmount(digitsOf(event.target.value, 9))}
         placeholder="How many points"
       />
+    </div>
+  );
+}
+
+/** Asks before a card goes. It takes the keyboard when it opens, and Escape keeps the card. */
+function RemoveQuestion({ nickname, pending, onKeep, onRemove }: {
+  nickname: string;
+  pending: boolean;
+  onKeep: () => void;
+  onRemove: () => void;
+}) {
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const textId = useId();
+  useEffect(() => { keepRef.current?.focus(); }, []);
+  return (
+    <div
+      data-testid="wallet-remove-confirm"
+      role="alertdialog"
+      aria-label={`Remove ${nickname}?`}
+      aria-describedby={textId}
+      className="mt-3 rounded-lg bg-accent-2 p-5"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || pending) return;
+        event.stopPropagation();
+        onKeep();
+      }}
+    >
+      <p id={textId} className="text-[16px] text-text">Remove {nickname}? Planning will stop using this card.</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button data-testid="wallet-remove-confirm-yes" variant="destructive" disabled={pending} onClick={onRemove}>
+          {pending ? "Removing…" : "Remove card"}
+        </Button>
+        <Button ref={keepRef} data-testid="wallet-remove-confirm-no" variant="outline" onClick={onKeep}>Keep it</Button>
+      </div>
     </div>
   );
 }
