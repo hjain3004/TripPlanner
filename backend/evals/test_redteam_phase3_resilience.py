@@ -12,7 +12,6 @@ from typing import Any
 import pytest
 
 from agents.models import PlaceSearchRequest
-from agents.retrieval import default_catalog_root
 from evals.test_gondola_circuit_breaker import (
     _adapter,
     _always_fails,
@@ -20,7 +19,6 @@ from evals.test_gondola_circuit_breaker import (
     _hotel_request,
 )
 from evals.test_recurring_welcome_publication import Rig, capture, offer_json, page
-from gateway.catalog.activate import active_catalog_path
 from gateway.travel.adapters.gondola.budget import GondolaBudgetExhaustedError, GondolaCallBudget
 from gateway.travel.errors import TravelGatewayError
 from ingestion.award_profile_publication import CATALOG_FILE, init_award_profile_catalog
@@ -134,14 +132,13 @@ def test_an_unreadable_call_ledger_is_reported_as_spent(tmp_path: Path) -> None:
         budget.calls_used("plan-1")
 
 
+@pytest.mark.requires_regional_catalogs
 def test_a_second_place_search_does_not_read_the_whole_catalog_again(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import agents.search as search
     from api.main import get_kb
 
-    if active_catalog_path(default_catalog_root(), catalog_id="sg-core") is None:
-        pytest.skip("the Singapore place list is not installed")
     converted: list[str] = []
     real = search._map_candidate_to_poi_and_evidence
 
