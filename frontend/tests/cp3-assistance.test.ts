@@ -19,6 +19,12 @@ describe("CP3 candidate and assistance boundaries", () => {
     const rhythm = { pace: "relaxed", day_start: "late", evening_style: "quiet", downtime_minutes: null, transit_tolerance_minutes: null, day_trip_appetite: "no_preference" } as AnswerRequest["payload"];
     expect(payloadForValue("daily_rhythm", "packed", rhythm)).toEqual({ ...rhythm, pace: "packed" });
   });
+  it("keeps the selected room count when a stay answer is reopened", () => {
+    const stayQuestion = { ...question, id: "stay_preferences" };
+    const stay = { lodging_styles: [], neighborhood_priorities: [], room_count: 2, room_needs: [], location_price_tradeoff: "price" } as AnswerRequest["payload"];
+    const value = valueFromPayload(stayQuestion, stay!);
+    expect(payloadForValue("stay_preferences", value, stay)).toEqual(stay);
+  });
   it("reserves the second call until every core decision has been answered, including delegated answers", () => {
     const answered = Object.fromEntries(["trip_essentials", "purpose_and_party", "budget_and_objective", "flight_preferences", "stay_preferences", "daily_rhythm", "experiences_and_food", "hard_constraints"].map((id) => [id, { delegated: true }]));
     expect(interpretationLimit(0, {})).toBeUndefined();

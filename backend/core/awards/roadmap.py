@@ -20,12 +20,11 @@ from core.awards.contracts import (
 from core.awards.distance_charts import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
-    REFERENCE_AIRPORTS,
     REFERENCE_PARTNER_CHARTS,
-    great_circle_distance_miles,
     lookup_partner_award_band,
 )
 from core.awards.global_charts import (
+    GLOBAL_AIRPORTS,
     GLOBAL_PARTNER_CHARTS,
     global_great_circle_distance_miles,
 )
@@ -252,7 +251,7 @@ def build_award_booking_roadmap(
     held_target = balances.get(resolved_program, 0)
     held_src = balances.get(src_prog, 0) if src_prog != resolved_program else 0
     # Miles already in the program count first; only the rest has to be transferred.
-    miles_to_add = resolved_miles - held_target if held_target < resolved_miles else resolved_miles
+    miles_to_add = max(0, resolved_miles - held_target)
     src_needed = _min_source_for_miles(
         miles_to_add,
         ratio_from=transfer_ratio_from,
@@ -263,7 +262,14 @@ def build_award_booking_roadmap(
 
     # Opportunity cost of using existing points: points * micro_major_per_point // 10_000
     opp_cost_minor = (src_needed * source_baseline_value_micro) // BASIS_POINTS
-    transfer_effective_outlay = resolved_yq + opp_cost_minor
+    target_points_used = min(held_target, resolved_miles)
+    target_opp_cost_minor = (target_points_used * source_baseline_value_micro) // BASIS_POINTS
+    if target_points_used:
+        risks.append(
+            "Existing target miles are valued at the supplied source-points baseline; "
+            "their actual value may differ."
+        )
+    transfer_effective_outlay = resolved_yq + opp_cost_minor + target_opp_cost_minor
     home_ccy_country = user_home_country.strip().upper()
     active_profiles = get_award_reality_profiles()
 
@@ -330,8 +336,9 @@ def build_award_booking_roadmap(
     warnings.update(buy_eval.provenance_warnings)
 
     # Check hybrid top-up when held_src > 0 covers part of miles, buy_points covers deficit
+    transferable_src = held_src // transfer_increment * transfer_increment
     held_dest_from_src = (
-        held_src * transfer_ratio_to * (BASIS_POINTS + transfer_bonus_bp)
+        transferable_src * transfer_ratio_to * (BASIS_POINTS + transfer_bonus_bp)
         // transfer_ratio_from
         // BASIS_POINTS
         if edge_supported and not booking_program_blocked
@@ -341,6 +348,7 @@ def build_award_booking_roadmap(
     if (
         not booking_program_blocked
         and edge_supported
+        and transferable_src > 0
         and 0 < held_target + held_dest_from_src < resolved_miles
     ):
         deficit = resolved_miles - (held_target + held_dest_from_src)
@@ -357,49 +365,27 @@ def build_award_booking_roadmap(
             hybrid_eval = he
             warnings.update(he.provenance_warnings)
 
-    # Select best funding mode
-    points_out_of_reach = booking_program_blocked
-    if booking_program_blocked:
-        funding_mode: Literal[
-            "TRANSFER_EXISTING", "BUY_POINTS", "CASH", "HYBRID_TOP_UP"
-        ] = "CASH"
-        effective_outlay = cash_fare_minor
-        reported_src = 0
-    elif transfer_possible and (
-        not buy_eval.feasible or transfer_effective_outlay <= buy_eval.total_cash_outlay_minor
-    ) and transfer_effective_outlay < cash_fare_minor:
-        funding_mode = "TRANSFER_EXISTING"
-        effective_outlay = (
-            resolved_yq if held_target >= resolved_miles else transfer_effective_outlay
+    # Compare every feasible path using the value of all points consumed.
+    candidates: list[tuple[int, int, Literal[
+        "TRANSFER_EXISTING", "BUY_POINTS", "CASH", "HYBRID_TOP_UP"
+    ], int]] = [(cash_fare_minor, 0, "CASH", 0)]
+    if transfer_possible:
+        candidates.append((transfer_effective_outlay, 1, "TRANSFER_EXISTING", src_needed))
+    if not booking_program_blocked and buy_eval.feasible:
+        candidates.append((
+            buy_eval.total_cash_outlay_minor + target_opp_cost_minor, 3, "BUY_POINTS", 0
+        ))
+    if hybrid_eval is not None:
+        hybrid_outlay = (
+            hybrid_eval.total_cash_outlay_minor + target_opp_cost_minor
+            + (transferable_src * source_baseline_value_micro) // BASIS_POINTS
         )
-        reported_src = 0 if held_target >= resolved_miles else src_needed
-    elif hybrid_eval is not None and (
-        not buy_eval.feasible
-        or hybrid_eval.total_cash_outlay_minor < buy_eval.total_cash_outlay_minor
-    ) and (
-        hybrid_eval.total_cash_outlay_minor
-        + (held_src * source_baseline_value_micro) // BASIS_POINTS
-        < cash_fare_minor
-    ):
-        funding_mode = "HYBRID_TOP_UP"
-        effective_outlay = hybrid_eval.total_cash_outlay_minor
-        reported_src = held_src
-    elif buy_eval.feasible and buy_eval.total_cash_outlay_minor < cash_fare_minor:
-        funding_mode = "BUY_POINTS"
-        effective_outlay = buy_eval.total_cash_outlay_minor
-        reported_src = 0
-    elif cash_fare_minor <= transfer_effective_outlay and (
-        not buy_eval.feasible or cash_fare_minor <= buy_eval.total_cash_outlay_minor
-    ):
-        funding_mode = "CASH"
-        effective_outlay = cash_fare_minor
-        reported_src = 0
-    else:
-        # Points would be worth more than cash here, but they cannot be moved or are not held.
-        funding_mode = "CASH"
-        effective_outlay = cash_fare_minor
-        reported_src = 0
-        points_out_of_reach = True
+        candidates.append((hybrid_outlay, 2, "HYBRID_TOP_UP", transferable_src))
+    effective_outlay, _, funding_mode, reported_src = min(candidates)
+    points_out_of_reach = booking_program_blocked or (
+        funding_mode == "CASH" and not transfer_possible and not buy_eval.feasible
+        and hybrid_eval is None
+    )
 
     net_savings = cash_fare_minor - effective_outlay
 
@@ -613,6 +599,7 @@ def reverse_engineer_award_claim(
     claimed_cash_total_minor: int | None = None,
     currency: str = "USD",
     booking_date: date | None = None,
+    booking_program_id: str | None = None,
     program_statuses: Mapping[str, str] | None = None,
     passenger_ages: Sequence[int] | None = None,
     charts: Sequence[PartnerAwardChart] | None = None,
@@ -624,15 +611,18 @@ def reverse_engineer_award_claim(
     orig = origin.strip().upper()
     dest = destination.strip().upper()
     carrier = operating_carrier_iata.strip().upper()
-    if orig not in REFERENCE_AIRPORTS or dest not in REFERENCE_AIRPORTS:
+    if orig not in GLOBAL_AIRPORTS or dest not in GLOBAL_AIRPORTS:
         raise ValueError(f"Unknown route airports: {origin!r}->{destination!r}")
     norm_ccy = currency.strip().upper()
     fx = fx_rates or {}
 
-    route_dist = great_circle_distance_miles(orig, dest)
+    route_dist = global_great_circle_distance_miles(orig, dest)
     candidate_charts = (
-        list(charts) if charts is not None else list(REFERENCE_PARTNER_CHARTS.values())
+        list(charts) if charts is not None else list(GLOBAL_PARTNER_CHARTS.values())
     )
+    if booking_program_id is not None:
+        wanted = booking_program_id.strip().lower()
+        candidate_charts = [chart for chart in candidate_charts if chart.program_id == wanted]
 
     matches: list[MatchedAwardMechanism] = []
     hidden_catches: list[str] = []
@@ -645,6 +635,20 @@ def reverse_engineer_award_claim(
         band = lookup_partner_award_band(chart, route_dist, cabin)
         if band is None:
             continue
+        trap = check_deprecated_or_blocked_path(
+            booking_program_id=chart.program_id, operating_carrier=carrier, cabin=cabin,
+            booking_date=booking_date, program_statuses=program_statuses,
+            passenger_ages=passenger_ages,
+        )
+        if trap.blocked:
+            if trap.block_reason:
+                hidden_catches.append(trap.block_reason)
+            continue
+        hidden_catches.extend(w for w in trap.warnings if w not in hidden_catches)
+        hidden_catches.extend(
+            f"CLARIFICATION_NEEDED: {item}" for item in trap.clarifications_needed
+            if f"CLARIFICATION_NEEDED: {item}" not in hidden_catches
+        )
 
         chart_yq = _convert_minor(chart.typical_yq_minor, chart.yq_currency, norm_ccy, fx)
         warns: list[str] = []
@@ -738,6 +742,11 @@ def reverse_engineer_award_claim(
 
     # Check YQ arbitrage & cross-check insights across matched charts for this carrier
     if matches:
+        hidden_catches.append(
+            "The operating airline does not identify the booking program. "
+            "These matches name programs with different award prices; verify the program "
+            "and live availability before transferring points."
+        )
         top = matches[0]
         carrier_charts = [
             c

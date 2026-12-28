@@ -14,8 +14,10 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -382,6 +384,14 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+_account_engine_lock = threading.RLock()
+
+
+@lru_cache(maxsize=128)
+def _cached_accounts_engine(db_path: Path) -> Engine:
+    return create_accounts_engine(db_path)
+
+
 class AccountStore:
     """Typed read/write access to user-owned data."""
 
@@ -390,7 +400,8 @@ class AccountStore:
 
     @classmethod
     def open(cls, db_path: Path = ACCOUNTS_DB_PATH) -> AccountStore:
-        return cls(create_accounts_engine(db_path))
+        with _account_engine_lock:
+            return cls(_cached_accounts_engine(Path(db_path).resolve()))
 
     # -- users -------------------------------------------------------------- #
 

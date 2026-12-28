@@ -6296,6 +6296,24 @@ export type ReverseEngineerRequest = {
     fx_rates?: {
         [key: string]: number;
     };
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+    /**
+     * Booking Program Id
+     */
+    booking_program_id?: string | null;
+    /**
+     * Program Statuses
+     */
+    program_statuses?: {
+        [key: string]: string;
+    };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
 };
 
 /**

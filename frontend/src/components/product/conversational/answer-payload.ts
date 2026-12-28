@@ -15,7 +15,7 @@ export function primaryAnswerField(questionId: string): string {
 }
 
 export function valueFromPayload(question: QuestionOut, payload: Payload): AnswerValue {
-  if (["trip_essentials", "purpose_party", "hard_constraints"].includes(question.control.type)) return payload as AnswerValue;
+  if (question.id === "stay_preferences" || ["trip_essentials", "purpose_party", "hard_constraints"].includes(question.control.type)) return payload as AnswerValue;
   const fields = payload as unknown as Record<string, unknown>;
   const value = fields[primaryAnswerField(question.id)];
   return typeof value === "string" ? value : null;

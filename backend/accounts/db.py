@@ -201,7 +201,10 @@ def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH) -> Engine:
     def _overwrite_deleted_rows(connection: Any, _record: Any) -> None:
         # Without this a deleted account stays readable in the free pages of the file.
         connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("PRAGMA busy_timeout = 5000")
 
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA journal_mode = WAL")
     AccountsBase.metadata.create_all(engine)
     _migrate_existing_accounts_schema(engine)
     return engine

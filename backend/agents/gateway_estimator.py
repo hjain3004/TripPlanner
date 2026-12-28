@@ -38,6 +38,7 @@ from agents.estimator import (
     poi_lines,
     preferred_cabin,
     price_in_home,
+    sample_hotel_group_warning,
 )
 from agents.models import DraftItinerary, EstimatorResult
 from core.db import KnowledgeBase
@@ -220,6 +221,8 @@ def estimate_costed_trip_via_gateway(
         )
     )
     hotel_winner, hotel_assumptions = _select_hotel_winner(hotel_quotes, itinerary, kb, city)
+    if hotel_winner is not None:
+        hotel_assumptions.extend(sample_hotel_group_warning(spec))
 
     lines: list[SpendLineItem] = []
 
@@ -553,6 +556,16 @@ def estimate_confirmed_inventory(
             )
         )
 
+    sample_group_notes = (
+        sample_hotel_group_warning(spec)
+        if hotel is not None and hotel.evidence.provider_id.startswith("sample_")
+        else []
+    )
+    if snapshot.hotel_request.travelers.infants:
+        sample_group_notes.append(
+            "Infant fares and hotel capacity are not confirmed; verify them with the "
+            "airline and hotel because the estimate may change."
+        )
     only_sample = (
         flight is not None
         and hotel is not None
@@ -633,6 +646,7 @@ def estimate_confirmed_inventory(
             assumptions=[
                 *flight_assumptions,
                 *hotel_assumptions,
+                *sample_group_notes,
                 *poi_assumptions,
                 *per_diem_assumptions,
             ],
@@ -685,7 +699,7 @@ def estimate_confirmed_inventory(
                 trip_start_date=spec.start_date,
                 lines=admitted_lines,
             ),
-            assumptions=[*poi_assumptions, *per_diem_assumptions],
+            assumptions=[*sample_group_notes, *poi_assumptions, *per_diem_assumptions],
         )
     selected_flight_summary = (
         _summary_quote("flight", flight, selected=True, scope=flight_scope)
@@ -744,6 +758,7 @@ def estimate_confirmed_inventory(
             limitations=[
                 "Award guidance remains seed-backed reference only; verify "
                 "availability before transfer.",
+                *sample_group_notes,
                 *[
                     item.message
                     for item in diagnostics
@@ -1133,6 +1148,7 @@ def estimate_costed_trip_with_live_gateway(
     if hotel_winner is not None:
         is_sample_h = hotel_winner.evidence.provider_id.startswith("sample_")
         if is_sample_h:
+            hotel_assumptions.extend(sample_hotel_group_warning(spec))
             nights = spec.nights
             per_night = hotel_winner.total_minor // nights
             hotel_amount_converted = (

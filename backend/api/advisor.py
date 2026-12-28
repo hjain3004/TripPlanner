@@ -32,7 +32,7 @@ from api.runtime_config import is_production
 from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
-    REFERENCE_PARTNER_CHARTS,
+    GLOBAL_PARTNER_CHARTS,
     AwardBookingRoadmap,
     AwardClaimExplanation,
     DealFinderRequest,
@@ -452,7 +452,7 @@ def post_award_roadmap(
             issuer_region=payload.issuer_region,
             known_edges=known_edges,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
-            charts=REFERENCE_PARTNER_CHARTS,
+            charts=GLOBAL_PARTNER_CHARTS,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -494,6 +494,10 @@ class ReverseEngineerRequest(BaseModel):
     claimed_cash_total_minor: int | None = Field(default=None, ge=0)
     currency: str = "USD"
     fx_rates: dict[str, int] = Field(default_factory=dict)
+    booking_date: date | None = None
+    booking_program_id: str | None = Field(default=None, min_length=1, max_length=128)
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
 
     @model_validator(mode="after")
     def _validate_claim_present(self) -> ReverseEngineerRequest:
@@ -535,6 +539,10 @@ def post_reverse_engineer(
             claimed_miles=payload.claimed_miles,
             claimed_cash_total_minor=payload.claimed_cash_total_minor,
             currency=payload.currency,
+            booking_date=payload.booking_date,
+            booking_program_id=payload.booking_program_id,
+            program_statuses=payload.program_statuses,
+            passenger_ages=payload.passenger_ages,
             buy_offers=DEFAULT_BUY_POINTS_OFFERS,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             fx_rates=fx_merged,

@@ -17,6 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.exc import OperationalError
 
 import accounts.db as accounts_db
 from accounts.models import User
@@ -238,6 +239,15 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization", CSRF_HEADER],
     expose_headers=["Retry-After"],
 )
+
+
+@app.exception_handler(OperationalError)
+async def _database_unavailable(_request: Request, _exc: OperationalError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"code": "DATABASE_UNAVAILABLE", "message": "Storage is temporarily unavailable."},
+        headers={"Retry-After": "1"},
+    )
 
 
 @app.exception_handler(RequestValidationError)

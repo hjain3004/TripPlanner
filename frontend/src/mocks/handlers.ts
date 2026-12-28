@@ -25,6 +25,7 @@ import type {
   AdvisorDealsResponse,
   AwardRoadmapResponse,
   HotelArbitrageResponse,
+  ReverseEngineerRequest,
   ReverseEngineerResponse,
   WalletAuditResponse,
   WelcomeStatusApiErrorBody,
@@ -1887,7 +1888,11 @@ export const handlers = [
     return HttpResponse.json(res, { status: 200 });
   }),
 
-  http.post("*/advisor/reverse-engineer", async () => {
+  http.post("*/advisor/reverse-engineer", async ({ request }) => {
+    const input = await request.json() as ReverseEngineerRequest;
+    if (input.passenger_ages != null && !Array.isArray(input.passenger_ages)) {
+      return HttpResponse.json({ detail: "Invalid passenger ages" }, { status: 422 });
+    }
     const res: ReverseEngineerResponse = {
       card_bank_active: false,
       explanation: {

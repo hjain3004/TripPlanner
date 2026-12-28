@@ -1201,6 +1201,10 @@ def _deterministic_parse_intent(
             origin=origin,
             destination=dest,
             operating_carrier=carrier or "QR",
+            booking_program_id=(
+                "qatar-avios" if "qatar avios" in lower or "qatar privilege club" in lower
+                else None
+            ),
             cabin=cabin,
             claimed_miles=miles,
             claimed_cash_total_minor=cash_minor,
@@ -1537,6 +1541,7 @@ def execute_concierge_intent(
             claimed_cash_total_minor=intent.claimed_cash_total_minor,
             currency=intent.currency or home_currency,
             booking_date=ref_today,
+            booking_program_id=intent.booking_program_id,
             program_statuses=effective_statuses,
             passenger_ages=effective_ages,
             buy_offers=DEFAULT_BUY_POINTS_OFFERS,

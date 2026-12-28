@@ -477,6 +477,7 @@ def _advance_session_snapshot(
 
 
 def _loaded(store: AccountStore, user: User, session_id: str) -> LoadedWorkspace:
+    _session(store, user, session_id)
     loaded = load_workspace(store, user_id=user.id, session_id=session_id)
     if loaded is None:
         raise _error("WORKSPACE_NOT_INITIALIZED", "Initialize the post-plan workspace first.", 409)

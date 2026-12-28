@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Stepper } from "@/components/ui/stepper";
+import { payloadForValue } from "./answer-payload";
 import { type AnswerValue, type InterviewQuestion } from "./conversational-types";
 import { QuestionProgress } from "./question-progress";
 import { TypedAnswerControl } from "./typed-answer-control";
@@ -70,13 +72,23 @@ export function InterviewPanel({
       <div className="mt-8 space-y-8">
         <TypedAnswerControl
           control={question.control}
-          value={value}
-          onChange={onChange}
+          value={question.id === "stay_preferences" && value && typeof value === "object" && !Array.isArray(value) ? String(value.location_price_tradeoff ?? "") : value}
+          onChange={question.id === "stay_preferences" ? (next) => {
+            const prior = value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
+            onChange(payloadForValue("stay_preferences", next, prior as Parameters<typeof payloadForValue>[2]) as AnswerValue);
+          } : onChange}
           disabled={isSubmitting || controlsDisabled}
           label={question.title}
           describedBy={question.description ? descriptionId : undefined}
         />
 
+        {question.id === "stay_preferences" ? <div className="space-y-2">
+          <Stepper id="stay-room-count" label="Rooms" min={1} max={10} value={value && typeof value === "object" && !Array.isArray(value) && typeof value.room_count === "number" ? value.room_count : 1} disabled={isSubmitting || controlsDisabled} onChange={(roomCount) => {
+            const base = value && typeof value === "object" && !Array.isArray(value) ? value : payloadForValue("stay_preferences", value);
+            onChange({ ...base, room_count: roomCount ?? 1 } as AnswerValue);
+          }} />
+          <p className="text-sm text-text-muted">Sample hotel prices cover one room. Availability and capacity need checking; extra rooms may cost more.</p>
+        </div> : null}
         {assistance}
       </div>
 
