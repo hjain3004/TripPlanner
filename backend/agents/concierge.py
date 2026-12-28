@@ -28,7 +28,7 @@ from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_AIRPORTS,
-    REFERENCE_PARTNER_CHARTS,
+    GLOBAL_PARTNER_CHARTS,
     AwardPriceMissingError,
     DealFinderRequest,
     DealFinderResult,
@@ -223,6 +223,7 @@ class ResolvedTransferBonus:
     source_description: str | None
     provenance_warning: str | None
     ratio_note: str | None = None
+    min_transfer: int = 0
 
 
 def _published_note(edge: TransferEdge) -> str | None:
@@ -285,6 +286,7 @@ def resolve_active_transfer_bonus(
             ratio_from=edge.ratio_from,
             ratio_to=edge.ratio_to,
             increment=edge.increment,
+            min_transfer=edge.min_transfer,
             source_description=f"{edge.from_id}->{edge.to_id} ({best_bonus.id})",
             provenance_warning=warn,
             ratio_note=_published_note(edge),
@@ -299,6 +301,7 @@ def resolve_active_transfer_bonus(
         ratio_from=best_edge.ratio_from,
         ratio_to=best_edge.ratio_to,
         increment=best_edge.increment,
+        min_transfer=best_edge.min_transfer,
         source_description=None,
         provenance_warning=None,
         ratio_note=_published_note(best_edge),
@@ -1651,6 +1654,7 @@ def execute_concierge_intent(
             source_program_id=intent.source_program_id,
             transfer_bonus_bp=effective_bonus_bp,
             transfer_increment=active_bonus.increment,
+            min_transfer=active_bonus.min_transfer,
             transfer_ratio_from=active_bonus.ratio_from,
             transfer_ratio_to=active_bonus.ratio_to,
             buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
@@ -1661,7 +1665,7 @@ def execute_concierge_intent(
             passenger_ages=effective_ages,
             known_edges=known_edges,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
-            charts=REFERENCE_PARTNER_CHARTS,
+            charts=GLOBAL_PARTNER_CHARTS,
         )
     except AwardPriceMissingError:
         return {

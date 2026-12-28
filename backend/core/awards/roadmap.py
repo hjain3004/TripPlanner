@@ -44,12 +44,13 @@ def _min_source_for_miles(
     ratio_to: int,
     bonus_bp: int,
     increment: int,
+    min_transfer: int = 0,
 ) -> int:
     if required_miles <= 0:
         return 0
     num = required_miles * ratio_from * BASIS_POINTS
     den = ratio_to * (BASIS_POINTS + bonus_bp)
-    raw = (num + den - 1) // den
+    raw = max((num + den - 1) // den, min_transfer)
     rem = raw % increment
     src = raw if rem == 0 else raw + (increment - rem)
     while src * ratio_to * (BASIS_POINTS + bonus_bp) // ratio_from // BASIS_POINTS < required_miles:
@@ -162,6 +163,7 @@ def build_award_booking_roadmap(
     source_program_id: str | None = None,
     transfer_bonus_bp: int = 0,
     transfer_increment: int = 1_000,
+    min_transfer: int = 0,
     transfer_ratio_from: int = 1,
     transfer_ratio_to: int = 1,
     source_baseline_value_micro: int = 10_000,
@@ -228,6 +230,11 @@ def build_award_booking_roadmap(
             if taxes_yq_minor is not None
             else _convert_minor(resolved_yq_raw, yq_ccy, norm_ccy, fx)
         )
+        if not named:
+            risks.append(
+                f"This is a chart price only. TripWise has not checked that {resolved_carrier} "
+                f"flies {resolved_origin} to {resolved_dest}; confirm the route first."
+            )
         if origin.strip().upper() in ("USA", "US_EAST", "US"):
             risks.append(
                 f"Gateway positioning required: cheapest Saver starts at East Coast hub "
@@ -258,6 +265,7 @@ def build_award_booking_roadmap(
         ratio_to=transfer_ratio_to,
         bonus_bp=transfer_bonus_bp,
         increment=transfer_increment,
+        min_transfer=min_transfer,
     )
 
     # Opportunity cost of using existing points: points * micro_major_per_point // 10_000
@@ -337,6 +345,8 @@ def build_award_booking_roadmap(
 
     # Check hybrid top-up when held_src > 0 covers part of miles, buy_points covers deficit
     transferable_src = held_src // transfer_increment * transfer_increment
+    if transferable_src < min_transfer:
+        transferable_src = 0
     held_dest_from_src = (
         transferable_src * transfer_ratio_to * (BASIS_POINTS + transfer_bonus_bp)
         // transfer_ratio_from
@@ -628,6 +638,7 @@ def reverse_engineer_award_claim(
     hidden_catches: list[str] = []
     all_warnings: set[str] = set()
     yq_note: str | None = None
+    other_prices: list[str] = []
 
     for chart in sorted(candidate_charts, key=lambda c: c.program_id):
         if carrier not in [c.strip().upper() for c in chart.operating_carriers]:
@@ -694,6 +705,9 @@ def reverse_engineer_award_claim(
                         f"{chart.program_id} enforces a {rules.min_account_age_days}-day "
                         "minimum account age lock across award redemptions."
                     )
+
+            else:
+                other_prices.append(f"{chart.program_name} lists {band.miles_one_way:,}")
 
         # 2. Check cash-total claim match via buy-points / 1:1 bridge promos
         if claimed_cash_total_minor is not None:
@@ -788,6 +802,11 @@ def reverse_engineer_award_claim(
                     )
 
         best_expl = top.summary
+        if claimed_miles is not None and other_prices:
+            best_expl += (
+                f" Other programs price this route differently in {cabin}: "
+                f"{'; '.join(other_prices)} miles."
+            )
         top_trap = check_deprecated_or_blocked_path(
             booking_program_id=top.program_id,
             operating_carrier=carrier,

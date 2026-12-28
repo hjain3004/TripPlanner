@@ -440,6 +440,7 @@ def post_award_roadmap(
             source_program_id=payload.source_program_id,
             transfer_bonus_bp=eff_bonus_bp,
             transfer_increment=payload.transfer_increment or kb_bonus.increment,
+            min_transfer=kb_bonus.min_transfer,
             transfer_ratio_from=payload.transfer_ratio_from or kb_bonus.ratio_from,
             transfer_ratio_to=payload.transfer_ratio_to or kb_bonus.ratio_to,
             source_baseline_value_micro=payload.source_baseline_value_micro,

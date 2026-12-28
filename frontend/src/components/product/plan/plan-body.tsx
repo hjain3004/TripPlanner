@@ -6,6 +6,7 @@ import { AssumptionsFooter } from "@/components/product/assumptions-footer";
 import { BookingChecklist } from "@/components/product/booking-checklist";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
+import { PriceWarnings } from "@/components/product/plan/price-warnings";
 import { PlanNav } from "@/components/product/plan/plan-nav";
 import { PaymentStrategyCard } from "@/components/product/payment-strategy-card";
 import { TransferPlanPanel } from "@/components/product/transfer-plan-panel";
@@ -50,6 +51,8 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
       <PlanNav sections={sections} />
 
       {report.summary ? <p className="max-w-[60ch] text-[20px] leading-[1.55] tracking-[-0.01em] text-text">{report.summary.replace(/\d{4}-\d{2}-\d{2}/g, (day) => formatDay(day, true))}</p> : null}
+
+      <PriceWarnings assumptions={report.assumptions ?? []} />
 
       {notices}
 
