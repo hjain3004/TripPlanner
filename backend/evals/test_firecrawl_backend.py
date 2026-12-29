@@ -259,6 +259,18 @@ def test_challenge_login_and_pdf_are_refused_without_claiming_success(
         assert result.raw_artifact is None
 
 
+def test_a_full_page_with_an_enquiry_form_widget_is_not_a_challenge() -> None:
+    terms = "<p>Earn 5 reward points on every 100 spent on this card.</p>" * 200
+    form = '<form><div class="g-recaptcha"></div></form>'
+    page = f"<html><title>Gold Card</title><body>{terms}{form}</body></html>"
+    assert FirecrawlBackend._target_rejection(page) is None
+    wall = f"<html><title>Just a moment...</title><body>{terms}{form}</body></html>"
+    assert FirecrawlBackend._target_rejection(wall) is FetchFailureKind.CAPTCHA_DETECTED
+    script = "<script>" + "x" * 50_000 + "</script>"
+    short = f"<html><title>Check</title><body>{script}{form}Prove it</body></html>"
+    assert FirecrawlBackend._target_rejection(short) is FetchFailureKind.CAPTCHA_DETECTED
+
+
 def test_ordinary_issuer_page_mentioning_login_is_not_refused(tmp_path: Path) -> None:
     page = (
         "<html><head><title>Example Card</title></head><body>"

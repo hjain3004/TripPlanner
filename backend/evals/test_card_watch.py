@@ -267,6 +267,16 @@ def test_robots_refusal_stops_the_site_before_any_request(bench: Bench) -> None:
     assert result["credits"] == 0 and result["failed"]
 
 
+def test_a_ban_on_the_fetching_service_also_stops_the_site(bench: Bench) -> None:
+    bench.robots = f"{ALLOW}\nUser-agent: FirecrawlAgent\nDisallow: /\n"
+    assert bench.run()["credits"] == 0
+
+
+def test_a_heavy_page_is_still_saved(bench: Bench) -> None:
+    bench.page("gold", "Earn 5 points per 100 spent.<!--" + "x" * 3_000_000 + "-->")
+    assert bench.run()["failed"] == []
+
+
 def test_a_manual_only_bank_is_never_contacted(bench: Bench) -> None:
     path = bench.root / "policies.yaml"
     path.write_text(path.read_text().replace("manual_only: false", "manual_only: true"))

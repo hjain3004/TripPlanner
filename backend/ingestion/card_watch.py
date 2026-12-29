@@ -15,7 +15,6 @@ import asyncio
 import json
 import re
 import time
-import urllib.request
 import uuid
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -43,6 +42,8 @@ from ingestion.reading_pack import private_output
 from ingestion.storage import FinancialIngestionStore
 
 LISTING_CREDITS = 1
+FETCHING_SERVICE = "FirecrawlAgent"  # the name Firecrawl asks sites to use for it
+MAX_PAGE_BYTES = 8_000_000
 MAX_TIPPED_PAGES = 10  # one chatty newsletter must not use up the credits
 SHARED_LINE_PAGES = 3  # a line that changed on this many pages is a menu or an advert
 SEEDS_DIR = Path(__file__).resolve().parents[1] / "core" / "seeds"
@@ -108,15 +109,6 @@ def changed_terms(before: str, after: str) -> tuple[list[str], list[str]]:
     return list(dict.fromkeys(line for line in old if gone[line])), list(
         dict.fromkeys(line for line in new if added[line])
     )
-
-
-def _fetch_robots(domain: str) -> str:
-    request = urllib.request.Request(  # noqa: S310 - fixed https address of an approved domain
-        f"https://{domain}/robots.txt",
-        headers={"User-Agent": "Mozilla/5.0 (compatible; Tripwise-FinancialIngestion/1.0)"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
-        return str(response.read(1_000_000).decode("utf-8", errors="replace"))
 
 
 def _slug(url: str) -> str:
@@ -320,7 +312,10 @@ class _Watch:
         except (OSError, ValueError) as error:
             self.run.failed.append(f"{site.bank}: robots.txt unreadable ({type(error).__name__})")
             return None
-        if not robots.allowed(site.map_url):
+        if not (
+            robots.allowed(site.map_url)
+            and robots.allowed(site.map_url, user_agent=FETCHING_SERVICE)
+        ):
             self.run.failed.append(f"{site.bank}: robots.txt does not allow automatic reading")
             return None
         self.store.put_source_policy(policy)
@@ -339,6 +334,7 @@ class _Watch:
             hosted_extraction_enabled=False,
             forced_freshness=True,
             timeout_seconds=90,
+            max_bytes=MAX_PAGE_BYTES,
             run_id=f"card-watch-{self.stamp}",
             now=self.now,
         )
@@ -444,7 +440,7 @@ def run_watch(
     source: PageSource,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     sleep: Callable[[float], None] = time.sleep,
-    fetch_robots: Callable[[str], str] = _fetch_robots,
+    fetch_robots: Callable[[str], str],
 ) -> dict[str, Any]:
     try:
         private_output(str(config.data_dir / "card-watch" / "latest.md"))

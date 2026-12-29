@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import fcntl
 import json
+import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -24,6 +25,21 @@ from ingestion.contracts import FetchFailureKind
 from ingestion.firecrawl_transport import FirecrawlScrapeRequest, FirecrawlTransportError
 
 BUSY_EXIT_CODE = 75
+
+
+def fetch_robots(domain: str) -> str:
+    """A site's robots.txt through the system's curl, which knows this Mac's certificates."""
+    done = subprocess.run(  # noqa: S603 - fixed program and options, no shell
+        ["/usr/bin/curl", "-sSfL", "--proto", "=https", "--proto-redir", "=https"]
+        + ["--max-time", "30", "--max-filesize", "1000000"]
+        + ["-A", "Mozilla/5.0 (compatible; Tripwise-FinancialIngestion/1.0)"]
+        + [f"https://{domain}/robots.txt"],
+        capture_output=True,
+        check=False,
+    )
+    if done.returncode != 0:
+        raise OSError(f"curl exit {done.returncode}")
+    return done.stdout.decode("utf-8", errors="replace")
 
 
 class FirecrawlCli:
@@ -122,7 +138,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             except BlockingIOError:
                 print("busy: another run is still going", file=sys.stderr)
                 return BUSY_EXIT_CODE
-            summary = run_watch(config, source=FirecrawlCli(executable=config.firecrawl_cli))
+            summary = run_watch(
+                config,
+                source=FirecrawlCli(executable=config.firecrawl_cli),
+                fetch_robots=fetch_robots,
+            )
     except ValueError as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
