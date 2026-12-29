@@ -18,6 +18,7 @@ from ingestion.newsletter_leads import lead_id_for_proposal
 
 KEEP_DAYS = 14
 SILENT_DAYS = 3
+_DETAIL_PAGES = {"fees-and-charges"}  # a card's own sub-page, named after the card above it
 _GENERIC = {"credit", "card", "cards", "bank", "with", "and", "the", "benefits"}
 
 
@@ -35,6 +36,12 @@ class Tip:
 
 def _words(text: str) -> frozenset[str]:
     return frozenset(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def card_of(url: str) -> str:
+    """The card an address is about: its last part, or the part above a fees page."""
+    parts = url.rstrip("/").split("/")
+    return parts[-2 if parts[-1] in _DETAIL_PAGES else -1].removesuffix(".html")
 
 
 def read_tips(folder: Path, *, today: date) -> tuple[list[Tip], list[str]]:
@@ -77,7 +84,7 @@ def pages_named(tip: Tip, urls: Iterable[str], *, bank_names: Iterable[str]) -> 
     generic = _GENERIC | banks | {f"{word}bank" for word in banks}
     named = []
     for url in urls:
-        telling = _words(url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")) - generic
+        telling = _words(card_of(url)) - generic
         if telling and telling <= tip.words:
             named.append(url)
     return named

@@ -338,6 +338,31 @@ def test_a_tip_can_only_choose_pages_already_on_the_banks_list(bench: Bench) -> 
     assert all(call[1].startswith(BASE) for call in bench.calls("scrape"))
 
 
+def test_a_cards_separate_fee_page_is_kept_under_the_cards_name(bench: Bench) -> None:
+    bench.pages("gold", "gold/fees-and-charges", "silver/fees-and-charges", "old/fees-and-charges")
+    bench.page("fees-and-charges", "Renewal fee 3000.")
+    site = {
+        **bench.config().sites[0].model_dump(),
+        "names": ["Example"],
+        "card_url_pattern": r"/cards/[^/]+(/fees-and-charges)?$",
+        "skip": ["compare-cards", "old"],
+    }
+    assert bench.run(sites=[site])["failed"] == []
+    pages = bench.root / "data" / "card-watch" / "pages" / "example-bank"
+    assert sorted(path.name for path in pages.iterdir()) == [
+        "gold-fees-and-charges.html",
+        "gold.html",
+        "silver-fees-and-charges.html",
+    ]
+    bench.now = START + timedelta(days=2)
+    bench.tip("2026-12-31", "Example Gold card will earn less from January.")
+    bench.run(newsletter_leads=bench.root / "leads", sites=[site])
+    assert [call[1] for call in bench.calls("scrape")][3:] == [
+        f"{BASE}/gold",
+        f"{BASE}/gold/fees-and-charges",
+    ]
+
+
 def test_old_or_unreadable_tips_do_not_stop_the_run(bench: Bench) -> None:
     bench.run()
     bench.now = START + timedelta(days=2)

@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ingestion.acquisition import DurableAcquisitionService
 from ingestion.acquisition_control import AcquisitionControlLimits, DurableAcquisitionControl
 from ingestion.artifacts import ContentAddressedStore, write_private_file
-from ingestion.card_watch_tips import Tip, pages_named, read_tips
+from ingestion.card_watch_tips import Tip, card_of, pages_named, read_tips
 from ingestion.config_loaders import load_source_policies, load_watchlist
 from ingestion.contracts import PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.firecrawl_transport import (
@@ -112,7 +112,8 @@ def changed_terms(before: str, after: str) -> tuple[list[str], list[str]]:
 
 
 def _slug(url: str) -> str:
-    return url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
+    card, last = card_of(url), url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
+    return card if card == last else f"{card}-{last}"
 
 
 def _folder(bank: str) -> str:
@@ -220,7 +221,7 @@ class _Watch:
                 for url in (link.split("?")[0].split("#")[0].rstrip("/") for link in links)
                 if url.startswith(f"https://{policy.domain}/")
                 and wanted.search(url)
-                and _slug(url) not in site.skip
+                and card_of(url) not in site.skip
             }
         )
         if not cards:
@@ -242,7 +243,7 @@ class _Watch:
                 "target_id": f"card-watch-{bank}-{_slug(url)}",
                 "url": url,
                 "kind": PageKind.CARD_PAGE.value,
-                "target": [site.card_ids.get(_slug(url), _slug(url))],
+                "target": [site.card_ids.get(card_of(url), card_of(url))],
                 "source_policy_id": policy.policy_id,
                 "check_frequency_days": site.check_frequency_days,
                 "backend": "firecrawl",
