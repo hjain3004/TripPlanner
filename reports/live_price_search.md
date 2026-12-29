@@ -106,3 +106,15 @@ Terms: Trivago's public page offers this service free and without a key, and sta
 Trivago's tool notes say a city search should use its search by distance, which returns more hotels. TripWise uses the search by name. That is worth changing before live prices are switched on.
 
 The raw answers are private and not in the repository.
+
+## Update, 29 December 2026: one live trip through the real app
+
+The owner approved one live trip with at most four searches. Two were sent, one to each site, with no retry. A signed-in test account answered the interview for two adults, Delhi to Singapore and back, 17 to 21 March 2027, and the app planned the trip in 18 seconds. The live switches existed only inside that one test process, which could look up no other outside address. The planner used fixed rules, not a paid model.
+
+- **Prices shown:** return flights ₹64,327 for both travellers, and four nights at a 3-star hotel for ₹27,207. Both carry the warning to check extras before paying, and the flight also warns about separate tickets.
+- **Compared with the sites' answers:** every flight price and all 75 hotel offers equal the raw answers, and every hotel offer was for two adults in one room.
+- **Compared with sample prices:** the same trip on samples shows ₹82,000 for flights and ₹64,000 for the hotel. The whole trip is ₹1,51,700 with found prices and ₹2,06,166 with samples.
+- **After switching off:** the trip reopened with the same prices and no new search, a new trip used sample prices, and no live site was enabled. The prices become old estimates after 15 minutes.
+- **Daily count:** both searches are in the app's shared count.
+
+Not checked: opening the booking links, the price at checkout, and how this trip looks on the page. Live prices are off. Both sites' terms still need reading in a browser before they are left on. The raw answers are private and not in the repository.
