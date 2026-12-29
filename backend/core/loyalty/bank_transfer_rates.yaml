@@ -1,5 +1,1742 @@
 # Points-transfer rates read from the banks' own pages. Written by ``ingestion.auto_transfers``.
 # Two AI readings agreed on each rate; no person checked it. A card's rates here
 # replace all of its older rates in ``reference_catalog.yaml``.
-programs: []
-transfer_edges: []
+programs:
+- id: axis-horizon
+  kind: card_currency
+  name: Axis Bank Horizon points
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: &id003 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: axis-rewards
+  kind: card_currency
+  name: Axis Bank Rewards points
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: &id004 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: kotak-air
+  kind: card_currency
+  name: Kotak Mahindra Bank Kotak Air points
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: &id005 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
+      time; the app uses a cautious guess.'
+- id: rbl-world-safari-plus
+  kind: card_currency
+  name: RBL Bank World Safari Plus points
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: &id006 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+transfer_edges:
+- id: bank-axis-atlas-accor-all
+  from_id: axis-atlas
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-accor-all-2027-01-01
+  from_id: axis-atlas
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: &id001 2027-01-01
+- id: bank-axis-atlas-aeroplan
+  from_id: axis-atlas
+  to_id: aeroplan
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-aeroplan-2027-01-01
+  from_id: axis-atlas
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-ba-avios
+  from_id: axis-atlas
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-ba-avios-2027-01-01
+  from_id: axis-atlas
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-cathay-asia-miles
+  from_id: axis-atlas
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-cathay-asia-miles-2027-01-01
+  from_id: axis-atlas
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-flying-blue
+  from_id: axis-atlas
+  to_id: flying-blue
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-flying-blue-2027-01-01
+  from_id: axis-atlas
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-hilton-honors
+  from_id: axis-atlas
+  to_id: hilton-honors
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-hilton-honors-2027-01-01
+  from_id: axis-atlas
+  to_id: hilton-honors
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: &id002 2027-01-01
+- id: bank-axis-atlas-ihg-one-rewards
+  from_id: axis-atlas
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-ihg-one-rewards-2027-01-01
+  from_id: axis-atlas
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id002
+- id: bank-axis-atlas-jal-mileage-bank
+  from_id: axis-atlas
+  to_id: jal-mileage-bank
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-jal-mileage-bank-2027-01-01
+  from_id: axis-atlas
+  to_id: jal-mileage-bank
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-krisflyer
+  from_id: axis-atlas
+  to_id: krisflyer
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-krisflyer-2027-01-01
+  from_id: axis-atlas
+  to_id: krisflyer
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-maharaja-club
+  from_id: axis-atlas
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-maharaja-club-2027-01-01
+  from_id: axis-atlas
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-qantas-ff
+  from_id: axis-atlas
+  to_id: qantas-ff
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-qantas-ff-2027-01-01
+  from_id: axis-atlas
+  to_id: qantas-ff
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-qatar-avios
+  from_id: axis-atlas
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-qatar-avios-2027-01-01
+  from_id: axis-atlas
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-radisson-rewards
+  from_id: axis-atlas
+  to_id: radisson-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-radisson-rewards-2027-01-01
+  from_id: axis-atlas
+  to_id: radisson-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id002
+- id: bank-axis-atlas-turkish-miles-and-smiles
+  from_id: axis-atlas
+  to_id: turkish-miles-and-smiles
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-turkish-miles-and-smiles-2027-01-01
+  from_id: axis-atlas
+  to_id: turkish-miles-and-smiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-united-mileageplus
+  from_id: axis-atlas
+  to_id: united-mileageplus
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-united-mileageplus-2027-01-01
+  from_id: axis-atlas
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-atlas-wyndham-rewards
+  from_id: axis-atlas
+  to_id: wyndham-rewards
+  ratio_from: 1
+  ratio_to: 2
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+  last_day: 2026-12-31
+- id: bank-axis-atlas-wyndham-rewards-2027-01-01
+  from_id: axis-atlas
+  to_id: wyndham-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/terms-and-conditions-for-revision-of-axis-atlas-credit-card.pdf?sfvrsn=e2a954bf_2
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess. Partner group from https://traveledge.axis.bank.in/travel/common/termsandcondition.'
+  first_day: *id001
+- id: bank-axis-horizon-accor-all
+  from_id: axis-horizon
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-aeroplan
+  from_id: axis-horizon
+  to_id: aeroplan
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-ba-avios
+  from_id: axis-horizon
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-cathay-asia-miles
+  from_id: axis-horizon
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-flying-blue
+  from_id: axis-horizon
+  to_id: flying-blue
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-hilton-honors
+  from_id: axis-horizon
+  to_id: hilton-honors
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-ihg-one-rewards
+  from_id: axis-horizon
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-jal-mileage-bank
+  from_id: axis-horizon
+  to_id: jal-mileage-bank
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-krisflyer
+  from_id: axis-horizon
+  to_id: krisflyer
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-maharaja-club
+  from_id: axis-horizon
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-qantas-ff
+  from_id: axis-horizon
+  to_id: qantas-ff
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-qatar-avios
+  from_id: axis-horizon
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-radisson-rewards
+  from_id: axis-horizon
+  to_id: radisson-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-turkish-miles-and-smiles
+  from_id: axis-horizon
+  to_id: turkish-miles-and-smiles
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-united-mileageplus
+  from_id: axis-horizon
+  to_id: united-mileageplus
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-horizon-wyndham-rewards
+  from_id: axis-horizon
+  to_id: wyndham-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: *id003
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-accor-all
+  from_id: axis-magnus
+  to_id: accor-all
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-aeroplan
+  from_id: axis-magnus
+  to_id: aeroplan
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-ba-avios
+  from_id: axis-magnus
+  to_id: ba-avios
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-cathay-asia-miles
+  from_id: axis-magnus
+  to_id: cathay-asia-miles
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-flying-blue
+  from_id: axis-magnus
+  to_id: flying-blue
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-hilton-honors
+  from_id: axis-magnus
+  to_id: hilton-honors
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-ihg-one-rewards
+  from_id: axis-magnus
+  to_id: ihg-one-rewards
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-jal-mileage-bank
+  from_id: axis-magnus
+  to_id: jal-mileage-bank
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-krisflyer
+  from_id: axis-magnus
+  to_id: krisflyer
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 500
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-maharaja-club
+  from_id: axis-magnus
+  to_id: maharaja-club
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-qantas-ff
+  from_id: axis-magnus
+  to_id: qantas-ff
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-qatar-avios
+  from_id: axis-magnus
+  to_id: qatar-avios
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-radisson-rewards
+  from_id: axis-magnus
+  to_id: radisson-rewards
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-turkish-miles-and-smiles
+  from_id: axis-magnus
+  to_id: turkish-miles-and-smiles
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-united-mileageplus
+  from_id: axis-magnus
+  to_id: united-mileageplus
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-magnus-wyndham-rewards
+  from_id: axis-magnus
+  to_id: wyndham-rewards
+  ratio_from: 5
+  ratio_to: 2
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-accor-all
+  from_id: axis-rewards
+  to_id: accor-all
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-aeroplan
+  from_id: axis-rewards
+  to_id: aeroplan
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-ba-avios
+  from_id: axis-rewards
+  to_id: ba-avios
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-cathay-asia-miles
+  from_id: axis-rewards
+  to_id: cathay-asia-miles
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-flying-blue
+  from_id: axis-rewards
+  to_id: flying-blue
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-hilton-honors
+  from_id: axis-rewards
+  to_id: hilton-honors
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-ihg-one-rewards
+  from_id: axis-rewards
+  to_id: ihg-one-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-jal-mileage-bank
+  from_id: axis-rewards
+  to_id: jal-mileage-bank
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-krisflyer
+  from_id: axis-rewards
+  to_id: krisflyer
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-maharaja-club
+  from_id: axis-rewards
+  to_id: maharaja-club
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-qantas-ff
+  from_id: axis-rewards
+  to_id: qantas-ff
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-qatar-avios
+  from_id: axis-rewards
+  to_id: qatar-avios
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-radisson-rewards
+  from_id: axis-rewards
+  to_id: radisson-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-turkish-miles-and-smiles
+  from_id: axis-rewards
+  to_id: turkish-miles-and-smiles
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-united-mileageplus
+  from_id: axis-rewards
+  to_id: united-mileageplus
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-rewards-wyndham-rewards
+  from_id: axis-rewards
+  to_id: wyndham-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: *id004
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-kotak-air-ba-avios
+  from_id: kotak-air
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
+      time; the app uses a cautious guess.'
+- id: bank-kotak-air-cathay-asia-miles
+  from_id: kotak-air
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
+      time; the app uses a cautious guess.'
+- id: bank-kotak-air-maharaja-club
+  from_id: kotak-air
+  to_id: maharaja-club
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: *id005
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
+      time; the app uses a cautious guess.'
+- id: bank-rbl-world-safari-plus-club-itc
+  from_id: rbl-world-safari-plus
+  to_id: club-itc
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-world-safari-plus-maharaja-club
+  from_id: rbl-world-safari-plus
+  to_id: maharaja-club
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-world-safari-plus-qatar-avios
+  from_id: rbl-world-safari-plus
+  to_id: qatar-avios
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-world-safari-plus-radisson-rewards
+  from_id: rbl-world-safari-plus
+  to_id: radisson-rewards
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: *id006
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'

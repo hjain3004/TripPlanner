@@ -460,8 +460,10 @@ def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
     )
     assert atlas["rate_last_day"] == "2026-12-31"
     assert all(mark["needs_verification"] for r in (infinia, atlas) for mark in r["provenance"])
-    # No stored rate means an empty list, never a guess.
-    assert rows["united"]["point_routes"] == [] and rows["aeroplan"]["point_routes"] == []
+    # Axis's own list has these two for Atlas. No rate is stored for Infinia, so it is not named.
+    for program, needed in (("united", 20_500), ("aeroplan", 16_500)):
+        (route,) = rows[program]["point_routes"]
+        assert (route["source_id"], route["points_needed"]) == ("axis-atlas", needed)
     # Reopened after the rate ended, the old rate is gone and the other one stays.
     later = refresh_inventory_freshness(
         TravelInventorySummary.model_validate(report["travel_inventory"]),

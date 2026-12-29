@@ -1421,3 +1421,9 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 
 - Question: which printed forms count as a yearly fee of nothing, a cashback rate or a point's worth? Decision: also "lifetime-free", "Zero annual fee", "no Joining/ Membership/ Annual fee", "1%* cashback", "cashback of 0.75%", "25p/point" and "1 Travel Credit = Rs. 0.50". A fee is nothing only when the yearly fee itself is named; "Zero joining fee" is still refused, and so is anything "up to". File: `backend/ingestion/parsing.py`.
 - Question: when does a reader learn that a value cannot be read? Decision: in the `check` step, so it can be copied again. Before, the answer passed and the card was left out later. Files: `backend/ingestion/card_batch.py`, `backend/ingestion/auto_facts.py`.
+
+## 2026-12-29 — First 35 cards and Axis, Kotak and RBL transfer rates added from two readings
+
+- Question: which facts went in? Decision: only those that two AIs from different makers read the same way on the bank's own page. No person checked them, and each one says so. A card with no agreed fee, foreign fee, earning rate or point value stays out. Files: `backend/core/seeds/*.yaml`, `backend/core/loyalty/bank_transfer_rates.yaml`.
+- Question: Axis's own list differs from the older hand-typed Atlas rates. Which one counts? Decision: the bank's list, as already decided for any card that has one. Accor now needs 2 points for 1, Marriott is not offered, and the rates from 1 January 2027 are known. The tests for "an old rate ends and nothing follows" now leave the bank's list out, and new tests cover the list itself. File: `backend/evals/test_atlas_transfer_rate_end.py`.
+- Question: how does a traveler find a card in a long list? Decision: the planner groups cards by bank, and shows a search box above 12 cards. File: `frontend/src/lib/plan/card-groups.ts`.
