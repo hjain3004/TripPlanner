@@ -41,8 +41,13 @@ from agents.estimator import (
 )
 from agents.hotel_loyalty import hotel_loyalty_note
 from agents.models import DraftItinerary, EstimatorResult
+from core.awards.seat_reach import seat_point_routes
 from core.db import KnowledgeBase
 from core.itinerary.compose import haversine_km
+from core.loyalty.catalog_loader import (
+    kb_with_current_transfer_rates,
+    load_loyalty_overlay_kb,
+)
 from core.models import (
     AwardChartEntry,
     AwardTarget,
@@ -79,6 +84,8 @@ from gateway.travel.live_orchestrator import (
 )
 from gateway.travel.price_scope import flight_price_scope, hotel_price_scope, party_size
 from gateway.travel.product import (
+    MAX_AWARD_SIGHTINGS,
+    AwardSeatSighting,
     GatewayDiagnostic,
     InventoryQuoteSummary,
     QuotePriceScope,
@@ -490,6 +497,42 @@ def _summary_quote(
     )
 
 
+def _with_point_routes(
+    rows: list[AwardSeatSighting], spec: TripSpec, kb: KnowledgeBase, on_date: date
+) -> list[AwardSeatSighting]:
+    """Say which of the traveler's own points can reach each seat, by the rates we hold.
+
+    Seats the points already cover come first, then seats with a known rate, then the rest.
+    Only then is the list cut, so a seat within reach is not pushed out by cheaper ones.
+    """
+    wallet = spec.wallet
+    if not rows or not (wallet.card_ids or wallet.points_balances):
+        return rows[:MAX_AWARD_SIGHTINGS]
+    rates = kb_with_current_transfer_rates(load_loyalty_overlay_kb(kb), on_date)
+    names = {program.id: program.name for program in rates.programs()}
+    matched = [
+        row.model_copy(
+            update={
+                "point_routes": seat_point_routes(
+                    row.program_id,
+                    row.points_total,
+                    card_ids=wallet.card_ids,
+                    balances=wallet.points_balances,
+                    edges=rates.transfer_edges(),
+                    names=names,
+                )
+            }
+        )
+        for row in rows
+    ]
+
+    def reach(row: AwardSeatSighting) -> int:
+        routes = row.point_routes or []
+        return 0 if any(route.enough for route in routes) else 1 if routes else 2
+
+    return sorted(matched, key=reach)[:MAX_AWARD_SIGHTINGS]
+
+
 def estimate_confirmed_inventory(
     spec: TripSpec,
     itinerary: DraftItinerary,
@@ -777,8 +820,13 @@ def estimate_confirmed_inventory(
             flight_observations=snapshot.flight_observations,
             rental_discoveries=snapshot.rental_discoveries,
             # Display only: cached award seats never reach the costed trip or the transfer advice.
-            award_sightings=award_sightings(
-                snapshot.awards, {program.id: program.name for program in kb.programs()}
+            award_sightings=_with_point_routes(
+                award_sightings(
+                    snapshot.awards, {program.id: program.name for program in kb.programs()}
+                ),
+                spec,
+                kb,
+                booking_date,
             ),
             diagnostics=diagnostics,
             limitations=[

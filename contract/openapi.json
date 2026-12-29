@@ -7209,6 +7209,20 @@
             ],
             "title": "Long Layover Minutes"
           },
+          "point_routes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SeatPointRoute"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Routes"
+          },
           "last_seen_at": {
             "type": "string",
             "format": "date-time",
@@ -17595,6 +17609,91 @@
         ],
         "title": "SavedTripErrorResponse",
         "description": "A typed saved-trip failure as it goes over the wire (FastAPI wraps it in ``detail``)."
+      },
+      "SeatPointRoute": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "points_needed": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Points Needed"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough"
+          },
+          "already_there": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Already There",
+            "default": 0
+          },
+          "via_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via Name"
+          },
+          "rate_last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Last Day"
+          },
+          "provenance": {
+            "items": {
+              "$ref": "#/components/schemas/Provenance"
+            },
+            "type": "array",
+            "title": "Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_name",
+          "points_needed"
+        ],
+        "title": "SeatPointRoute",
+        "description": "One balance or card whose points could pay for a seat. All amounts are whole points."
       },
       "SectionFreshness": {
         "properties": {

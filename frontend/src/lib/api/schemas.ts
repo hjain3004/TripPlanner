@@ -114,6 +114,20 @@ const flightObservationSchema = z.object({
 });
 
 // Award seats seen earlier: reference only, so a "live" or verified row is refused.
+const pointRouteSchema = z.object({
+  source_id: z.string(), source_name: z.string(),
+  points_needed: z.number().int().positive(),
+  balance: z.number().int().nonnegative().optional().nullable(),
+  enough: z.boolean().optional().nullable(),
+  already_there: z.number().int().nonnegative().optional(),
+  via_name: z.string().optional().nullable(),
+  rate_last_day: z.string().optional().nullable(),
+  provenance: z.array(z.object({
+    source_url: z.string().optional().nullable(), source_type: z.string(), last_verified: z.string(),
+    verified_by: z.string(), needs_verification: z.boolean(), confidence: z.number(), notes: z.string().optional().nullable(),
+  })).optional(),
+});
+
 const awardSightingSchema = z.object({
   sighting_id: z.string(), provider_id: z.string(),
   program_id: z.string(), program_name: z.string(),
@@ -131,6 +145,7 @@ const awardSightingSchema = z.object({
   total_minutes: z.number().int().positive().optional().nullable(),
   long_layover_airport: z.string().optional().nullable(),
   long_layover_minutes: z.number().int().positive().optional().nullable(),
+  point_routes: z.array(pointRouteSchema).optional().nullable(),
   last_seen_at: z.string(), retrieved_at: z.string(),
   status: z.enum(["cached", "stale"]),
   needs_verification: z.literal(true),

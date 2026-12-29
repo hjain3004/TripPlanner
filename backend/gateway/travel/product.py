@@ -13,6 +13,7 @@ from typing import Annotated, Literal, cast
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from core.awards.seat_reach import SeatPointRoute
 from gateway.travel.contracts import (
     AwardQuote,
     Cabin,
@@ -153,6 +154,9 @@ class AwardSeatSighting(BaseModel):
     # Only when a wait between flights is longer than three hours.
     long_layover_airport: str | None = Field(default=None, exclude_if=lambda v: v is None)
     long_layover_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
+    # The traveler's own points that can get here by a stored rate. Empty means no rate is known;
+    # left out means the traveler has no cards or points to look at.
+    point_routes: list[SeatPointRoute] | None = Field(default=None, exclude_if=lambda v: v is None)
     last_seen_at: AwareDatetime
     retrieved_at: AwareDatetime
     status: Literal["cached", "stale"]
@@ -161,11 +165,12 @@ class AwardSeatSighting(BaseModel):
     attribution: str | None = None
 
 
-# The source runs these words together; every other program id reads fine capitalized.
+# The source's words for these read badly; every other program id reads fine capitalized.
 _JOINED_PROGRAM_IDS = {
     "flyingblue": "Flying Blue",
     "virginatlantic": "Virgin Atlantic",
     "lifemiles": "LifeMiles",
+    "singapore": "KrisFlyer",
 }
 MAX_AWARD_SIGHTINGS = 6
 
@@ -213,7 +218,7 @@ def award_order(quote: AwardQuote) -> tuple[int, int, int, str, str]:
 def award_sightings(
     quotes: list[AwardQuote], program_names: Mapping[str, str]
 ) -> list[AwardSeatSighting]:
-    """The cheapest few, in points, as display-only rows."""
+    """Every seat as a display-only row, best first. ``MAX_AWARD_SIGHTINGS`` are shown."""
     rows: list[AwardSeatSighting] = []
     for quote in sorted(quotes, key=award_order):
         if quote.miles_total <= 0:
@@ -257,7 +262,7 @@ def award_sightings(
                 attribution=evidence.attribution,
             )
         )
-    return rows[:MAX_AWARD_SIGHTINGS]
+    return rows
 
 
 class TravelInventorySummary(BaseModel):
@@ -296,8 +301,16 @@ def refresh_inventory_freshness(
         )
         return quote.model_copy(update={"status": status})
 
+    def without_ended_rates(row: AwardSeatSighting) -> AwardSeatSighting:
+        if row.point_routes is None:
+            return row
+        today = instant.date()
+        kept = [r for r in row.point_routes if r.rate_last_day is None or today <= r.rate_last_day]
+        return row.model_copy(update={"point_routes": kept})
+
     return inventory.model_copy(
         update={
+            "award_sightings": [without_ended_rates(row) for row in inventory.award_sightings],
             "flight": age(inventory.flight),
             "hotel": age(inventory.hotel),
             "alternatives": [age(quote) for quote in inventory.alternatives],

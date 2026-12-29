@@ -1214,6 +1214,10 @@ export type AwardSeatSighting = {
      */
     long_layover_minutes?: number | null;
     /**
+     * Point Routes
+     */
+    point_routes?: Array<SeatPointRoute> | null;
+    /**
      * Last Seen At
      */
     last_seen_at: string;
@@ -6832,6 +6836,50 @@ export type SavedTripCreatedOut = {
  */
 export type SavedTripErrorResponse = {
     detail: ApiErrorBody;
+};
+
+/**
+ * SeatPointRoute
+ *
+ * One balance or card whose points could pay for a seat. All amounts are whole points.
+ */
+export type SeatPointRoute = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Source Name
+     */
+    source_name: string;
+    /**
+     * Points Needed
+     */
+    points_needed: number;
+    /**
+     * Balance
+     */
+    balance?: number | null;
+    /**
+     * Enough
+     */
+    enough?: boolean | null;
+    /**
+     * Already There
+     */
+    already_there?: number;
+    /**
+     * Via Name
+     */
+    via_name?: string | null;
+    /**
+     * Rate Last Day
+     */
+    rate_last_day?: string | null;
+    /**
+     * Provenance
+     */
+    provenance?: Array<Provenance>;
 };
 
 /**

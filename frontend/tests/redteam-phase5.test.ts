@@ -70,6 +70,25 @@ describe("an award seat", () => {
     expect(text).toContain("Wed 20 Jan, 11:00 to Thu 21 Jan, 01:20 (airport local times)");
     expect(text).toContain("11 h 50 min in all");
   });
+  const route = { ...AWARD_SEAT_SIGHTING_FIXTURE.point_routes![0]!, source_name: "Card Points", points_needed: 18000 };
+  it("says whether the traveler's points are enough, and that the rate is unchecked", () => {
+    const enough = seat({ point_routes: [{ ...route, balance: 20000, enough: true }] });
+    expect(enough).toContain("You have enough: it would take 18,000 Card Points, and you have 20,000.");
+    expect(enough).toContain("Transfer rate not checked");
+    expect(seat({ point_routes: [{ ...route, balance: 10000, enough: false }] })).toContain("Not enough yet: it would take 18,000 Card Points, and you have 10,000.");
+    const more = seat({ point_routes: [{ ...route, balance: null, enough: null, already_there: 4000, via_name: "Hub Miles", rate_last_day: "2026-12-31" }] });
+    expect(more).toContain("Add your balance to see if you have enough.");
+    expect(more).toContain("That counts the 4,000 you already have in Sample Airline Program.");
+    expect(more).toContain("go through Hub Miles first");
+    expect(more).toContain("This rate ends after Thu 31 Dec 2026.");
+    expect(seat({ point_routes: [{ ...route, provenance: [], balance: 30000, enough: true }] })).toContain("You have enough Sample Airline Program points: 18,000 of your 30,000.");
+  });
+  it("admits an unknown rate, and stays quiet without a wallet", () => {
+    const unknown = seat({ point_routes: [] });
+    expect(unknown).toContain("have a transfer rate from your points to Sample Airline Program.");
+    expect(unknown).not.toContain("Transfer rate not checked");
+    expect(seat({ point_routes: undefined })).not.toContain("Your points");
+  });
   it("says nothing about flights it was not told", () => {
     const text = seat({ flight_numbers: null, departs_local: null, arrives_local: null, total_minutes: null });
     expect(text).not.toContain("airport local times");

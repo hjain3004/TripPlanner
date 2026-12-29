@@ -79,6 +79,7 @@ def _plan(
     *,
     flags: tuple[str, ...] = ("TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS, AWARD_FLAG),
     now: datetime = NOW,
+    balances: dict[str, int] | None = None,
 ) -> tuple[TestClient, dict[str, Any], dict[str, Any]]:
     """Interview, confirm and finish one real job with saved-answer transports."""
     import api.confirmed_planning as planning_api
@@ -139,7 +140,7 @@ def _plan(
         json={
             "card_id": "hdfc-infinia",
             "nickname": "Main",
-            "points_balances": {"voyager-prime": 900_000},
+            "points_balances": balances or {"voyager-prime": 900_000},
         },
     )
     assert added.status_code == 201, added.text
@@ -434,3 +435,48 @@ def test_flight_details_the_source_left_out_or_garbled_stay_out(
     assert row["program_name"] == "LifeMiles"
     assert row["departs_local"] == "2026-12-27T09:00"
     assert not {"flight_numbers", "arrives_local", "total_minutes"} & set(row)
+
+
+def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from gateway.travel.product import TravelInventorySummary, refresh_inventory_freshness
+
+    held = {"hdfc-infinia": 36_000, "axis-atlas": 10_000}
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport(ROWS), balances=held)
+    rows = {row["program_id"]: row for row in report["travel_inventory"]["award_sightings"]}
+    # The source calls KrisFlyer "singapore". The Atlas rate is 1 to 2 and has a last day.
+    assert rows["singapore"]["program_name"] == "KrisFlyer"
+    infinia, atlas = rows["singapore"]["point_routes"]
+    assert (infinia["source_id"], infinia["points_needed"], infinia["enough"]) == (
+        "hdfc-infinia",
+        36_000,
+        True,
+    )
+    assert (atlas["source_id"], atlas["points_needed"], atlas["enough"]) == (
+        "axis-atlas",
+        18_000,
+        False,
+    )
+    assert atlas["rate_last_day"] == "2026-12-31"
+    assert all(mark["needs_verification"] for r in (infinia, atlas) for mark in r["provenance"])
+    # No stored rate means an empty list, never a guess.
+    assert rows["united"]["point_routes"] == [] and rows["aeroplan"]["point_routes"] == []
+    # Reopened after the rate ended, the old rate is gone and the other one stays.
+    later = refresh_inventory_freshness(
+        TravelInventorySummary.model_validate(report["travel_inventory"]),
+        now=datetime(2027, 1, 1, 12, tzinfo=UTC),
+    )
+    (kept,) = [row for row in later.award_sightings if row.program_id == "singapore"]
+    assert [route.source_id for route in kept.point_routes or []] == ["hdfc-infinia"]
+
+
+def test_a_seat_the_traveler_can_reach_is_not_pushed_out_by_cheaper_ones(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cheap = [_row(f"cheap{n}", "lifemiles", 20_000 + n, stops=0) for n in range(8)]
+    rows = [*cheap, _row("reach", "singapore", 50_000, stops=0)]
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport(rows), balances={"hdfc-infinia": 60_000})
+    shown = report["travel_inventory"]["award_sightings"]
+    assert len(shown) == 6
+    assert [row["points_total"] for row in shown[:3]] == [50_000, 20_000, 20_001]

@@ -66,6 +66,10 @@ export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
   departs_local: "2026-12-27T11:00",
   arrives_local: "2026-12-27T22:20",
   total_minutes: 530,
+  point_routes: [{
+    source_id: "sample_card", source_name: "Sample Card Points", points_needed: 66000, balance: 100000, enough: true, already_there: 0,
+    provenance: [{ source_url: null, source_type: "manual_curation", last_verified: "2026-11-01", verified_by: "UNVERIFIED", needs_verification: true, confidence: 0.5 }],
+  }],
   last_seen_at: "2026-11-30T22:00:00Z",
   retrieved_at: "2026-12-01T00:00:00Z",
   status: "cached",
