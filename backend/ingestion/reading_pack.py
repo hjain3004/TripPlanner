@@ -67,6 +67,10 @@ You are reading one bank document. Fill in draft_format for only the cards liste
    card's own id.
 11. The fee for paying abroad in rupees ("dynamic currency conversion", DCC) is not the foreign
    currency mark-up. Use it only when the document gives one fee for both.
+12. When spending abroad earns less than the ordinary rate, or nothing, always add a reward_rules
+   row for it: id "<card id>-abroad", every category in the list below, channels ["pos_abroad"].
+   For nothing, earn.points has raw_value "No Air Miles" or "will not be given", as printed, and
+   earn.per_amount_minor is quoted from the ordinary rate.
 
 How to fill it in:
 - Add one entry to `inserts` for each row, and one entry to `records` for each quoted value.
@@ -84,11 +88,12 @@ cards (id: the id given):
   row: issuer, name, country ("IN"), network (visa, mastercard, amex, rupay or diners),
   fee_currency, base_earn: {"currency": "INR"}, forex_markup_tax_bp: 1800.
   Leave network out when the page does not name one, or offers more than one.
-reward_rules (id: the card id, a dash, a short name), for a higher rate on some spending:
+reward_rules (id: the card id, a dash, a short name), for a different rate on some spending:
   records: earn.points, earn.per_amount_minor, cap.max_points
   row: card_id, description (your own words), earn: {"currency": "INR"},
   categories (flights, hotels, dining, grocery, transit, attractions, shopping, forex_general, ota,
-  insurance, car_rental, other), channels when limited (direct_airline, direct_hotel, bank_portal),
+  insurance, car_rental, other), channels when limited (direct_airline, direct_hotel, bank_portal,
+  pos_abroad),
   cap: {"period": "statement_cycle" or "calendar_month" or "day"} when there is a limit in points
 point_valuations (id: the card id, a dash, a short name, "-val"), what one point is worth:
   records: value_micro_major_per_point ("INR 0.50", "25 paise" or "4 points = INR 1", as printed)

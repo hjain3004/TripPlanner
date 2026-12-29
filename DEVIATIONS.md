@@ -1427,3 +1427,18 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: which facts went in? Decision: only those that two AIs from different makers read the same way on the bank's own page. No person checked them, and each one says so. A card with no agreed fee, foreign fee, earning rate or point value stays out. Files: `backend/core/seeds/*.yaml`, `backend/core/loyalty/bank_transfer_rates.yaml`.
 - Question: Axis's own list differs from the older hand-typed Atlas rates. Which one counts? Decision: the bank's list, as already decided for any card that has one. Accor now needs 2 points for 1, Marriott is not offered, and the rates from 1 January 2027 are known. The tests for "an old rate ends and nothing follows" now leave the bank's list out, and new tests cover the list itself. File: `backend/evals/test_atlas_transfer_rate_end.py`.
 - Question: how does a traveler find a card in a long list? Decision: the planner groups cards by bank, and shows a search box above 12 cards. File: `frontend/src/lib/plan/card-groups.ts`.
+
+## 2026-12-29 — Cards that earn less abroad
+
+- **Doc:** spec 05 (financial facts), spec 06 §2.
+- **Question:** some banks pay fewer points, or none, on spending abroad. The checker refused such a
+  rate because the page stated no limit, so the card would earn its ordinary rate on a trip.
+- **Decision:** a rate below the ordinary one needs no stated limit, because it can only lower what
+  the app promises. A new card waits when either reader saw a lower rate abroad and that rate is not
+  going in with it. The existing check that an earn rate must be above zero is unchanged, so cards
+  that earn nothing abroad stay out. Six more cards were added under the owner's standing rule.
+- **Rationale:** the app plans trips abroad; a missing card is better than one that looks too good.
+- **Open:** IDFC Gaj and IDFC Ashva are already in the app with their ordinary rate only. Their lower
+  rate abroad goes in once a second reader confirms it.
+- **Files:** `backend/ingestion/{auto_facts,parsing,reading_pack}.py`, `backend/core/seeds/`,
+  `backend/evals/test_auto_facts.py`.

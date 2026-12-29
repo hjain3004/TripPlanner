@@ -17,6 +17,7 @@ import pytest
 import yaml
 
 from core.db import SEEDS_DIR
+from core.models import SpendCategory
 from ingestion.auto_facts import AUTO_ID, AutoFactsError, Job, add_facts, undo
 from ingestion.contracts import PageKind, SourcePolicyRecord
 from ingestion.reading_pack import CardDraft, pack_capture
@@ -29,6 +30,8 @@ PAGE = """<html><head><title>Example Gold</title></head><body><h1>Example Gold C
 <p>Earn 2 points for every INR 100 spent on everything else.</p>
 <p>Earn 5 points for every INR 100 spent on airline websites, limited to 9,000 points a month.</p>
 <p>Earn 7 points for every INR 100 spent on hotel websites.</p>
+<p>Payments abroad earn 1 point for every INR 100.</p>
+<p>No reward points are earned on international spends.</p>
 <p>Each point is worth INR 0.50 on our travel site.</p>
 <p>Each point is worth up to INR 0.90 as a voucher.</p>
 </body></html>"""
@@ -241,6 +244,51 @@ def test_a_rate_with_no_stated_limit_on_a_card_page_is_left_out(bench: Bench) ->
     result = bench.add(*drafts)
     assert result.added == BOTH
     assert any("no limit" in line for line in result.left_out)
+
+
+ABROAD = "Payments abroad earn 1 point for every INR 100."
+NOTHING = "No reward points are earned on international spends."
+EVERYTHING = [category.value for category in SpendCategory]
+
+
+def abroad(points: str, quote: str) -> tuple[Any, Any]:
+    records, insert = rule(f"{CARD}-abroad", quote, points, "dining", None)
+    records[1]["quote"] = quote if "INR 100" in quote else BASE
+    insert["row"] |= {"categories": EVERYTHING, "channels": ["pos_abroad"]}
+    return records, insert
+
+
+def test_a_lower_rate_abroad_needs_no_stated_limit(bench: Bench) -> None:
+    records, insert = abroad("1", ABROAD)
+    drafts = [
+        bench.draft(who, ALL_RECORDS + records, [*ALL_INSERTS, insert]) for who in ("one", "two")
+    ]
+    result = bench.add(*drafts)
+    assert f"reward_rules/{CARD}-abroad" in result.added
+    row = bench.rows("reward_rules.yaml")[f"{CARD}-abroad"]
+    assert row["earn"]["points"] == 1 and row["channels"] == ["pos_abroad"]
+    assert row["description"] == "1 points per INR 100 on all spending paid abroad"
+
+
+def test_a_card_that_earns_nothing_abroad_stays_out(bench: Bench) -> None:
+    before = bench.bytes()
+    records, insert = abroad("No reward points", NOTHING)
+    drafts = [
+        bench.draft(who, ALL_RECORDS + records, [*ALL_INSERTS, insert]) for who in ("one", "two")
+    ]
+    result = bench.add(*drafts)
+    assert result.added == [] and bench.bytes() == before
+    assert any("earns less abroad" in line for line in result.left_out)
+
+
+def test_a_card_waits_when_only_one_reader_saw_the_lower_rate_abroad(bench: Bench) -> None:
+    before = bench.bytes()
+    records, insert = abroad("1", ABROAD)
+    careful = bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert])
+    for drafts in ((careful, bench.draft("two")), (bench.draft("two"), careful)):
+        result = bench.add(*drafts)
+        assert result.added == [] and bench.bytes() == before
+        assert any("earns less abroad" in line for line in result.left_out)
 
 
 def test_a_value_the_page_only_promises_up_to_is_left_out(bench: Bench) -> None:

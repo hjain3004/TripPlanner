@@ -995,3 +995,147 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-nomo-voucher-val
+  card_id: au-nomo
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/nomo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: bobcard-icsi-diamond-cashback-val
+  card_id: bobcard-icsi-diamond
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/icsi-diamond
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-black-flights-val
+  card_id: hdfc-diners-club-black
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-black-hotels-val
+  card_id: hdfc-diners-club-black
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-hog-diners-club-flights-val
+  card_id: hdfc-hog-diners-club
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/hog-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-hog-diners-club-hotels-val
+  card_id: hdfc-hog-diners-club
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/hog-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-indianoil-voucher-val
+  card_id: rbl-indianoil
+  path: voucher
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/tnc-indianoil-rbl-bank-credit-card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-rewards-cashback-val
+  card_id: sc-rewards
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/rewards-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-rewards-voucher-val
+  card_id: sc-rewards
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/rewards-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'

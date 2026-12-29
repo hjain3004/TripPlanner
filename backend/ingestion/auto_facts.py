@@ -36,6 +36,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from core.db import seed_database
+from core.models import SpendCategory
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.insert_validation import draft_provenance, type_guide
@@ -316,7 +317,15 @@ def _best_case(record: ExtractionRecord) -> bool:
     )
 
 
-def _unfit(key: Key, first: _Read, second: _Read, paths: Iterable[str], job: Job) -> str | None:
+def _unfit(
+    key: Key,
+    first: _Read,
+    second: _Read,
+    paths: Iterable[str],
+    job: Job,
+    *,
+    slower: bool = False,
+) -> str | None:
     """Why this row may not go in although both readers gave the same facts."""
     table, flat = key[0], first.flat
     for path in paths:
@@ -330,9 +339,12 @@ def _unfit(key: Key, first: _Read, second: _Read, paths: Iterable[str], job: Job
             return f"{path} has no quote from both readers"
         if _best_case(first.records[path]) or _best_case(second.records[path]):
             return f'the bank only says "up to" for {path}'
+    if table == "reward_rules" and first.row["earn"]["points"] == 0:
+        return "a rate of nothing cannot be stored"
     if (
         table == "reward_rules"
         and first.row.get("cap") is None
+        and not slower  # a rate below the ordinary one can only lower what the app promises
         and job.document_class is not PageKind.TNC_PDF
     ):
         return "the card page states no limit; the terms must be read"
@@ -357,6 +369,28 @@ def _unfit_offer(first: _Read, second: _Read, job: Job) -> str | None:
     ):
         return "the card page states no limit; the terms must be read"
     return None
+
+
+def _slower(
+    key: Key, read: _Read, rows: Mapping[Key, _Read], current: Mapping[Key, dict[str, Any]]
+) -> bool:
+    """Does this rate pay less than the card's ordinary rate?"""
+    if key[0] != "reward_rules":
+        return False
+    card = ("cards", str(read.row["card_id"]))
+    held = rows[card].row if card in rows else current.get(card)
+    if held is None:
+        return False
+    rate, base = read.row["earn"], held["base_earn"]
+    if rate["currency"] != base["currency"]:
+        return False
+    return bool(
+        rate["points"] * base["per_amount_minor"] < base["points"] * rate["per_amount_minor"]
+    )
+
+
+def _abroad(row: Mapping[str, Any]) -> bool:
+    return "pos_abroad" in (row.get("channels") or ()) or "forex_general" in row["categories"]
 
 
 def _disagreement(first: Mapping[str, Any], second: Mapping[str, Any]) -> list[str]:
@@ -401,7 +435,10 @@ def _describe(row: Mapping[str, Any]) -> str:
     major, minor = divmod(earn["per_amount_minor"], 100)
     amount = f"{major:,}" + (f".{minor:02d}" if minor else "")
     text = f"{earn['points']} points per {earn['currency']} {amount} on "
-    text += ", ".join(name.replace("_", " ") for name in row["categories"])
+    if set(row["categories"]) == set(SpendCategory):
+        text += "all spending"
+    else:
+        text += ", ".join(name.replace("_", " ") for name in row["categories"])
     if row.get("channels"):
         text += " paid " + " or ".join(_CHANNEL_WORDS[name] for name in row["channels"])
     if cap:
@@ -576,10 +613,32 @@ def _agree(
     ]
     plans = []
     for key, one, two in pairs:
-        plan = _plan(job, key, one, two, current.get(key), now, out)
+        slower = _slower(key, one, first, current)
+        plan = _plan(job, key, one, two, current.get(key), now, out, slower=slower)
         if plan is not None:
             plans.append(plan)
+    # Without its lower rate abroad a new card would look better on a trip than it is.
+    agreed = {str(plan.row["card_id"]) for plan in plans if _is_slow_abroad(plan, first, current)}
+    waiting = {
+        str(read.row["card_id"])
+        for rows in reads
+        for key, read in rows.items()
+        if _slower(key, read, rows, current) and _abroad(read.row)
+    } - agreed
+    for card_id in sorted(waiting):
+        if ("cards", card_id) in current:
+            continue
+        out.left_out.append(f"cards/{card_id}: it earns less abroad, and that rate is not in")
+        plans = [plan for plan in plans if card_id not in (plan.key[1], plan.row.get("card_id"))]
     return plans
+
+
+def _is_slow_abroad(
+    plan: _Plan, rows: Mapping[Key, _Read], current: Mapping[Key, dict[str, Any]]
+) -> bool:
+    if plan.key[0] != "reward_rules" or not _abroad(plan.row):
+        return False
+    return _slower(plan.key, _Read(plan.row, {}, None, {}), rows, current)
 
 
 def _plan(
@@ -590,6 +649,8 @@ def _plan(
     held: dict[str, Any] | None,
     now: datetime,
     out: Result,
+    *,
+    slower: bool = False,
 ) -> _Plan | None:
     name = "/".join(key)
     differing = _disagreement(_facts(one.flat), _facts(two.flat))
@@ -624,7 +685,7 @@ def _plan(
         for path in one.borrowed:
             _put(typed, path, one.flat[path])
     read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed)
-    reason = _unfit(key, read, two, read.flat, job)
+    reason = _unfit(key, read, two, read.flat, job, slower=slower)
     if reason is None and key[0] == "offers" and row["valid_to"] < now.date().isoformat():
         reason = "it has ended"
     if reason is not None:

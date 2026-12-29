@@ -44,6 +44,7 @@ def test_cashback_is_read_with_a_footnote_mark_or_with_the_rate_last() -> None:
 def test_a_points_worth_is_read_as_banks_print_it() -> None:
     assert parse_rate_micro("25p/point") == parse_rate_micro("25 paise per reward point") == 250_000
     assert parse_rate_micro("1 Travel Credit = Rs. 0.50") == 500_000
+    assert parse_rate_micro("1 Reward Point = 1 Rupee") == 1_000_000
     assert parse_rate_micro("4 Travel Credits = Re. 1") == 250_000
     with pytest.raises(UnresolvedValueError):
         parse_rate_micro("up to 25p/point")

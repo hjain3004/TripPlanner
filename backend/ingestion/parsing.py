@@ -102,6 +102,12 @@ _NOTHING = re.compile(
     r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
     re.IGNORECASE,
 )
+# How banks print that some spending earns no points at all.
+_NO_POINTS = re.compile(
+    r"no (?:[a-z]+ ){0,2}(?:points?|miles?|coins?|cash\s?-?back)"
+    r"|(?:will |are |is |do |does )?not (?:be )?(?:given|earned|earn|accrued|awarded|eligible)",
+    re.IGNORECASE,
+)
 _CASHBACK = re.compile(
     r"(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?:[a-z]+\s+){0,2}cash\s?-?back"
     r"|cash\s?-?back of (\d+(?:\.\d+)?)\s*%",
@@ -110,7 +116,7 @@ _CASHBACK = re.compile(
 _WORTH = re.compile(
     r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
     r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
-    rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?)",
+    rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?= rupees?$))(?: rupees?)?",
     re.IGNORECASE,
 )
 _PAISE = re.compile(
@@ -176,6 +182,8 @@ def parse_points(raw: Any) -> int:
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return _bounded_integer(raw, label="points")
     text = _text(raw).lower()
+    if _NO_POINTS.fullmatch(text):
+        return 0
     text = re.sub(r"\s*(?:points?|pts?)\s*$", "", text)
     if times := re.fullmatch(r"(\d{1,2})\s?x", text, re.IGNORECASE):
         text = times[1]  # "3X": three times one point; ``auto_facts`` checks what 1X is
