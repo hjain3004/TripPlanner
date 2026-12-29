@@ -129,8 +129,8 @@ def test_a_good_draft_becomes_an_extraction_file() -> None:
     [
         ({"text_sha256": "0" * 64}, "different document"),
         (
-            {"inserts": [{"table": "offers", "id": "example-gold-offer", "row": {}}]},
-            "offers",
+            {"inserts": [{"table": "award_chart", "id": "example-gold-award", "row": {}}]},
+            "award_chart",
         ),
         ({"inserts": [{"table": "cards", "id": "other-card", "row": {}}]}, "other-card"),
         (
@@ -354,3 +354,12 @@ def test_bank_text_is_never_written_inside_a_git_checkout(
     assert main(pack_command(env, cli_files(env), out)) == 2
     assert "git checkout" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_table_cells_stay_apart() -> None:
+    from ingestion.canonical import canonicalize_html
+
+    page = (
+        b"<table><tr><th>Partner</th><th>Rate</th></tr><tr><td>Aero</td><td>1:2</td></tr></table>"
+    )
+    assert canonicalize_html(page, max_chars=1_000) == "Partner Rate\nAero 1:2"

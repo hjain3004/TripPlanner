@@ -412,11 +412,11 @@ def test_a_condition_only_one_reader_saw_is_still_shown(bench: Bench) -> None:
     assert "conditions" in shown and "weekdays" not in shown
 
 
-def test_a_fee_in_a_web_table_whose_cells_run_together_is_read(bench: Bench) -> None:
+def test_a_fee_in_a_web_table_is_read(bench: Bench) -> None:
     table = "<table><tr><td>Annual Fee</td><td>3000</td></tr></table>"
     bench.capture.write_text(PAGE.replace("<p>Annual fee: INR 3,000 plus taxes.</p>", table))
     records = copy.deepcopy(ALL_RECORDS)
-    records[0] |= {"raw_value": "3000", "quote": "Annual Fee3000"}
+    records[0] |= {"raw_value": "3000", "quote": "Annual Fee 3000"}
     result = bench.add(bench.draft("one", records), bench.draft("two", records))
     assert result.added == BOTH, result.left_out
 
@@ -650,3 +650,76 @@ def test_a_card_is_held_back_when_a_notice_gives_a_different_rate(bench: Bench) 
     result = add_facts(jobs, seeds_dir=bench.seeds, data_dir=bench.root / "data", now=lambda: NOW)
     assert result.added == [] and bench.bytes() == before
     assert any("says something different" in text for text in result.left_out)
+
+
+# Offers: the same rules as cards, plus an end date quoted from the page.
+OFFER = f"{CARD}-stayeasy"
+DEAL = "10% instant discount on StayEasy hotels, maximum INR 2,000, till 31 March 2027."
+
+
+def offer(quote: str = DEAL, **over: str | None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    values: dict[str, str | None] = {
+        "merchant": "StayEasy",
+        "discount_bp": "10%",
+        "max_discount_minor": "INR 2,000",
+        "valid_to": "31 March 2027",
+        **over,
+    }
+    records = [
+        rec(path, raw, quote, "offers", OFFER) for path, raw in values.items() if raw is not None
+    ]
+    row = {
+        "card_id": CARD,
+        "kind": "instant_discount",
+        "channels": ["ota_generic"],
+        "categories": ["hotels"],
+    }
+    return records, {"table": "offers", "id": OFFER, "row": row}
+
+
+def with_offer(
+    bench: Bench, line: str, one: tuple[Any, Any], two: tuple[Any, Any] | None = None
+) -> Any:
+    bench.capture.write_text(PAGE.replace("</body>", f"<p>{line}</p></body>"), encoding="utf-8")
+    drafts = [
+        bench.draft(who, ALL_RECORDS + records, [*ALL_INSERTS, insert])
+        for who, (records, insert) in (("gemini-4", one), ("claude-opus", two or one))
+    ]
+    return bench.add(*drafts)
+
+
+def test_an_offer_with_a_quoted_end_date_goes_in_labelled_as_unchecked(bench: Bench) -> None:
+    result = with_offer(bench, DEAL, offer())
+    assert f"offers/{OFFER}" in result.added, result.left_out
+    row = bench.rows("offers.yaml")[OFFER]
+    assert (row["merchant"], row["discount_bp"]) == ("StayEasy", 1000)
+    assert (row["max_discount_minor"], row["valid_to"]) == (200_000, date(2027, 3, 31))
+    assert (row["card_ids"], row["stacking_class"]) == ([CARD], "bank_offer")
+    assert row["title"] == "10% off at StayEasy, at most INR 2,000"
+    assert row["provenance"]["verified_by"] == "UNVERIFIED"
+    assert "Not checked by a person" in row["provenance"]["notes"]
+
+
+@pytest.mark.parametrize(
+    ("line", "over", "why"),
+    [
+        (DEAL.replace(", till 31 March 2027", ""), {"valid_to": None}, "valid_to"),
+        (DEAL.replace("31 March 2027", "1 June 2026"), {"valid_to": "1 June 2026"}, "ended"),
+        (DEAL.replace(", maximum INR 2,000", ""), {"max_discount_minor": None}, "limit"),
+        (DEAL.replace("10%", "Up to 10%"), {}, "up to"),
+    ],
+)
+def test_an_offer_without_a_clear_end_limit_or_rate_stays_out(
+    bench: Bench, line: str, over: dict[str, str | None], why: str
+) -> None:
+    result = with_offer(bench, line, offer(line, **over))
+    assert OFFER not in bench.rows("offers.yaml")
+    assert any(why in text for text in result.left_out), result.left_out
+    assert f"cards/{CARD}" in result.added  # one bad offer does not hold back the card
+
+
+def test_an_offer_the_readers_date_differently_stays_out(bench: Bench) -> None:
+    line = DEAL.replace("till 31 March 2027", "from 1 March 2027 till 31 March 2027")
+    result = with_offer(bench, line, offer(line), offer(line, valid_to="1 March 2027"))
+    assert OFFER not in bench.rows("offers.yaml")
+    assert any("disagree on valid_to" in text for text in result.left_out)

@@ -37,7 +37,7 @@ from ingestion.staging import (
     _pdf_page_segments,
 )
 
-ALLOWED_TABLES = ("cards", "reward_rules", "point_valuations")
+ALLOWED_TABLES = ("cards", "reward_rules", "point_valuations", "offers")
 MAX_SUMMARY = 1500
 _GARBLED_SHARE = 0.5
 _REPEATED_SHARE = 0.9
@@ -94,6 +94,16 @@ point_valuations (id: the card id, a dash, a short name, "-val"), what one point
   records: value_micro_major_per_point ("INR 0.50", "25 paise" or "4 points = INR 1", as printed)
   row: card_id, currency, path (portal_flights, portal_hotels, voucher, cashback),
   conditions (your own words, including any limit on that use)
+offers (id: the card id, a dash, a short name), a discount for paying with this card at one named
+airline, hotel group, shop or booking site:
+  records: merchant (the name as printed), discount_bp ("10%") or discount_flat_minor ("INR 500"),
+  max_discount_minor (the most it takes off), min_txn_minor (the smallest payment), promo_code,
+  valid_to (the last day, as printed; required)
+  row: card_id, kind (instant_discount, or cashback_later when it is paid back afterwards),
+  channels (direct_airline, direct_hotel, direct_car_rental, ota_generic for a booking site,
+  bank_portal, pos_domestic, pos_abroad), categories (as for reward_rules)
+  Put it in left_out when it has no last day, is only "up to" a percentage, needs EMI, or works
+  only for new customers or on some days of the week.
 """
 
 

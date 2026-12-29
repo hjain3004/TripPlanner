@@ -17,12 +17,18 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal, TypeVar
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ingestion.auto_facts import Job, draft_problems, maker_of
+from ingestion.auto_transfers import (
+    TRANSFER_INSTRUCTIONS,
+    TransferDraft,
+    TransferJob,
+    read_transfers,
+)
 from ingestion.contracts import PageKind, SourcePolicyRecord
 from ingestion.reading_pack import CardDraft, PackPage, ReadingPack, ReadingPackError, pack_capture
 
@@ -78,6 +84,7 @@ class Entry(BaseModel):
     captured_at: datetime
     issuer: str
     cards: dict[str, str]
+    about: Literal["cards", "transfers"] = "cards"
 
 
 @dataclass
@@ -204,6 +211,8 @@ def prepare_shared(
     ``source.cards`` holds one name, ``<bank>-all``; the bank's cards that the document names are
     added, so that a reader can also give a fee that is different for one card.
     """
+    if source.about == "transfers":
+        return _prepare_transfers(source, home=home, policies=policies)
     subject = next(iter(source.cards))
     pack = _pack(source, home, policies)
     pages = [page for page in pack.pages if _SHARED.search(page.text)]
@@ -229,6 +238,20 @@ def prepare_shared(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(_framed(entry, _pack(entry, home, policies), [shown]) + "\n", "utf-8")
     return entry
+
+
+def _prepare_transfers(
+    source: Entry, *, home: Path, policies: Mapping[str, SourcePolicyRecord]
+) -> Entry:
+    """Write a whole transfer document, with the form its answer takes."""
+    pack = _pack(source, home, policies)
+    shown = [f"--- PAGE {p.number or 1} ---\n{trimmed(p.text, ())}" for p in pack.pages]
+    form = json.dumps(TransferDraft.model_json_schema(by_alias=True))
+    target = home / "read" / f"{source.doc_id}.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    body = f"{TRANSFER_INSTRUCTIONS}\ndraft_format: {form}\n\n{_framed(source, pack, shown)}\n"
+    target.write_text(body, "utf-8")
+    return source
 
 
 def _keep_copy(source: Path, target: Path, *, answered: bool) -> None:
@@ -347,7 +370,7 @@ def next_files(entries: Sequence[Entry], *, home: Path, maker: str, count: int) 
     def rank(entry: Entry) -> tuple[int, str]:
         others = answers(home, entry.doc_id)
         text = (home / "read" / f"{entry.doc_id}.txt").read_text("utf-8")
-        if any(card.endswith("-all") for card in entry.cards):
+        if entry.about == "transfers" or any(card.endswith("-all") for card in entry.cards):
             return 0, entry.doc_id
         return (1 if others else 2 if _WORTH.search(text) else 3), entry.doc_id
 
@@ -370,44 +393,88 @@ def check_answers(
         if path is None:
             continue
         try:
-            draft = CardDraft.model_validate(json.loads(path.read_text("utf-8")))
+            given = json.loads(path.read_text("utf-8"))
             pack = _pack(entry, home, policies)
+            if entry.about == "transfers":
+                problems = read_transfers(TransferDraft.model_validate(given), pack)[1]
+            else:
+                problems = draft_problems(CardDraft.model_validate(given), pack)[1]
         except (ValidationError, ValueError) as error:
-            found[entry.doc_id] = [str(error)]
-            continue
-        found[entry.doc_id] = draft_problems(draft, pack)[1]
+            problems = [str(error)]
+        found[entry.doc_id] = problems
     return found
+
+
+_Draft = TypeVar("_Draft", CardDraft, TransferDraft)
+
+
+def _two_answers(
+    entry: Entry, form: type[_Draft], *, home: Path, notes: list[str]
+) -> tuple[_Draft, _Draft] | None:
+    """The answers of two different makers for one document, when there are two."""
+    drafts: dict[str, _Draft] = {}
+    for path in answers(home, entry.doc_id).values():
+        try:
+            draft = form.model_validate(json.loads(path.read_text("utf-8")))
+        except (ValidationError, json.JSONDecodeError) as error:
+            notes.append(f"{path.name}: not a valid answer ({str(error).splitlines()[0]})")
+            continue
+        drafts.setdefault(maker_of(draft), draft)
+    if len(drafts) < 2:
+        return None
+    first, second = (drafts[name] for name in sorted(drafts)[:2])
+    return first, second
 
 
 def ready_jobs(
     entries: Sequence[Entry], *, home: Path, policies: Mapping[str, SourcePolicyRecord]
 ) -> tuple[list[Job], list[str]]:
-    """Every document that two makers have answered, and what is still missing or unreadable."""
+    """Every card document that two makers have answered, and what is unreadable."""
     jobs: list[Job] = []
     notes: list[str] = []
     for entry in entries:
-        drafts: dict[str, CardDraft] = {}
-        for path in sorted((home / "drafts").glob(f"{entry.doc_id}.*.json")):
-            try:
-                draft = CardDraft.model_validate(json.loads(path.read_text("utf-8")))
-            except (ValidationError, json.JSONDecodeError) as error:
-                notes.append(f"{path.name}: not a valid answer ({str(error).splitlines()[0]})")
-                continue
-            drafts.setdefault(maker_of(draft), draft)
-        if len(drafts) < 2:
+        if entry.about != "cards":
             continue
-        first, second = (drafts[name] for name in sorted(drafts)[:2])
-        jobs.append(
-            Job(
-                capture=home / entry.capture,
-                url=entry.url,
-                policy=policies[entry.policy_id],
-                document_class=entry.document_class,
-                captured_at=entry.captured_at,
-                cards=entry.cards,
-                first=first,
-                second=second,
-                issuer=entry.issuer,
+        pair = _two_answers(entry, CardDraft, home=home, notes=notes)
+        if pair is not None:
+            jobs.append(
+                Job(
+                    capture=home / entry.capture,
+                    url=entry.url,
+                    policy=policies[entry.policy_id],
+                    document_class=entry.document_class,
+                    captured_at=entry.captured_at,
+                    cards=entry.cards,
+                    first=pair[0],
+                    second=pair[1],
+                    issuer=entry.issuer,
+                )
             )
-        )
+    return jobs, notes
+
+
+def ready_transfers(
+    entries: Sequence[Entry], *, home: Path, policies: Mapping[str, SourcePolicyRecord]
+) -> tuple[list[TransferJob], list[str]]:
+    """Every transfer document that two makers have answered, and what is unreadable."""
+    jobs: list[TransferJob] = []
+    notes: list[str] = []
+    for entry in entries:
+        if entry.about != "transfers":
+            continue
+        pair = _two_answers(entry, TransferDraft, home=home, notes=notes)
+        if pair is not None:
+            jobs.append(
+                TransferJob(
+                    capture=home / entry.capture,
+                    url=entry.url,
+                    policy=policies[entry.policy_id],
+                    document_class=entry.document_class,
+                    captured_at=entry.captured_at,
+                    cards=entry.cards,
+                    issuer=entry.issuer,
+                    first=pair[0],
+                    second=pair[1],
+                )
+            )
     return jobs, notes

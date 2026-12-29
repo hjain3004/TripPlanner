@@ -7,6 +7,7 @@ stand-in function. No network and no model. "Example Bank" and its pages are mad
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from ingestion.card_batch import (
     prepare,
     prepare_shared,
     ready_jobs,
+    ready_transfers,
 )
 from ingestion.card_documents import Document, Download, choose, collect
 from ingestion.contracts import PageKind, SourcePolicyRecord
@@ -320,3 +322,43 @@ def test_a_wrong_quote_is_reported_to_the_reader(tmp_path: Path, pages: list[Pag
     path.write_text(path.read_text("utf-8").replace("Earn 2 points", "Earn 22 points"), "utf-8")
     checked = check_answers(entries, home=tmp_path / "home", policies=POLICIES, maker="gemini")
     assert checked["example-gold"]
+
+
+TRANSFERS = """<h1>Example Gold: points transfer</h1><table><tr><th>Partner</th><th>Rate</th></tr>
+<tr><td>Flying Blue</td><td>2:1</td></tr></table>"""
+
+
+def _transfer_entry(root: Path) -> Entry:
+    source = _entry(root, TRANSFERS)
+    named = {"example-gold": "Example Gold"}
+    return source.model_copy(
+        update={"doc_id": "example-transfers", "about": "transfers", "cards": named}
+    )
+
+
+def test_a_transfer_page_is_read_and_paired_in_its_own_form(tmp_path: Path) -> None:
+    entry = _transfer_entry(tmp_path)
+    tmp_path /= "home"
+    entry = prepare_shared(entry, [], home=tmp_path, policies=POLICIES)
+    shown = (tmp_path / "read" / "example-transfers.txt").read_text("utf-8")
+    assert "Flying Blue 2:1" in shown and "tripwise.transfer-draft/v1" in shown
+    sha = re.search(r"text_sha256: (\w+)", shown)
+    assert sha is not None
+    line = {"partner": "Flying Blue", "ratios": {"example-gold": "2:1"}, "quote": "Flying Blue 2:1"}
+    (tmp_path / "drafts").mkdir(exist_ok=True)
+    for maker, rate in (("gemini", line), ("codex", line), ("bad", {**line, "quote": "9:1"})):
+        answer = {
+            "schema": "tripwise.transfer-draft/v1",
+            "drafted_by": f"assistant:{maker}-1",
+            "text_sha256": sha[1],
+            "rates": [rate],
+        }
+        path = tmp_path / "drafts" / f"example-transfers.{maker}.json"
+        path.write_text(json.dumps(answer), "utf-8")
+    good = check_answers([entry], home=tmp_path, policies=POLICIES, maker="gemini")
+    bad = check_answers([entry], home=tmp_path, policies=POLICIES, maker="bad")
+    assert good == {"example-transfers": []} and bad["example-transfers"]
+    (tmp_path / "drafts" / "example-transfers.bad.json").unlink()
+    assert ready_jobs([entry], home=tmp_path, policies=POLICIES) == ([], [])
+    jobs, notes = ready_transfers([entry], home=tmp_path, policies=POLICIES)
+    assert [job.cards for job in jobs] == [{"example-gold": "Example Gold"}] and not notes

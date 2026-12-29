@@ -30,7 +30,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Protocol
 
 import yaml
 from pydantic import BaseModel, ValidationError
@@ -51,7 +51,7 @@ AUTO_ID: Final = "auto-two-readings"
 AUTO_NAME: Final = "Automatic: two AI readings agreed, no person checked"
 CONFIDENCE: Final = 0.5
 CONDITIONS: Final = "The bank sets conditions for this value; see its page."
-_TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations")
+_TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations", "offers")
 _DATES: Final = ("valid_from", "valid_to")
 # GST on the bank's markup is national law, so no card page needs to state it.
 _KNOWN_NUMBERS: Final = {("cards", "forex_markup_tax_bp"): 1800}
@@ -59,7 +59,7 @@ _OPTIONAL: Final = ("lounge_intl_visits_per_year", "network")
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
 # Words a reader chooses. They are never compared, and never copied into the app.
-_WORDING: Final = ("id", "name", "description", "conditions")
+_WORDING: Final = ("id", "name", "description", "conditions", "title")
 
 Key = tuple[str, str]
 
@@ -118,7 +118,12 @@ class _Plan:
         return "/".join(self.key)
 
 
-def maker_of(draft: CardDraft) -> str:
+class _Signed(Protocol):
+    @property
+    def drafted_by(self) -> str: ...
+
+
+def maker_of(draft: _Signed) -> str:
     return re.split(r"[-._]", draft.drafted_by.split(":", 1)[1], maxsplit=1)[0].casefold()
 
 
@@ -194,6 +199,26 @@ def _elsewhere(
     return agreed
 
 
+def _owner(row: Mapping[str, Any]) -> str:
+    """The card a fact is about; an offer added here is always for one card."""
+    return str(row.get("card_id") or (row.get("card_ids") or [""])[0])
+
+
+def _offer_insert(insert: InsertRow) -> InsertRow:
+    """What a reader may choose for an offer, with the rest set by code.
+
+    A bank offer never adds up with another one, so a wrong guess can only make a plan dearer.
+    """
+    chosen = {name: insert.row[name] for name in ("kind", "channels", "categories")}
+    fixed = {
+        "title": "Offer",
+        "card_ids": [insert.row["card_id"]],
+        "currency": "INR",
+        "stacking_class": "bank_offer",
+    }
+    return insert.model_copy(update={"row": chosen | fixed})
+
+
 def _read(
     extraction: CuratorExtraction,
     job: Job,
@@ -210,6 +235,12 @@ def _read(
     for key, found in records.items():
         table, row_id = key
         insert = inserts.get(key)
+        if table == "offers" and insert is not None:
+            missing = {"kind", "channels", "categories"} - insert.row.keys()
+            if missing:
+                problems.append(f"{table}/{row_id}: {', '.join(sorted(missing))} is missing")
+                continue
+            insert = _offer_insert(insert)
         base = insert.row if insert is not None else current.get(key)
         if base is None:
             if table != "cards":  # a card fact without its card is handled by ``_elsewhere``
@@ -269,8 +300,8 @@ def _is_number(path: str, value: Any) -> bool:
 
 def _best_case(record: ExtractionRecord) -> bool:
     """True when the bank says "up to" this number, so it is not what a customer will get."""
-    if record.field_path.startswith("cap."):
-        return False
+    if record.field_path.startswith("cap.") or record.field_path == "max_discount_minor":
+        return False  # "up to INR 500" is the limit itself
     number = re.search(r"\d[\d,.]*", str(record.raw_value))
     if number is None:
         return False
@@ -302,6 +333,26 @@ def _unfit(key: Key, first: _Read, second: _Read, paths: Iterable[str], job: Job
     if (
         table == "reward_rules"
         and first.row.get("cap") is None
+        and job.document_class is not PageKind.TNC_PDF
+    ):
+        return "the card page states no limit; the terms must be read"
+    if table == "offers":
+        return _unfit_offer(first, second, job)
+    return None
+
+
+def _unfit_offer(first: _Read, second: _Read, job: Job) -> str | None:
+    row = first.row
+    for path in ("merchant", "promo_code"):
+        if row.get(path) and not (path in first.records and path in second.records):
+            return f"{path} has no quote from both readers"
+    if row["kind"] not in ("instant_discount", "cashback_later"):
+        return "only a discount or money back can be added"
+    if (row.get("discount_bp") is None) == (row.get("discount_flat_minor") is None):
+        return "it needs either a percentage or an amount"
+    if (
+        row.get("discount_bp") is not None
+        and row.get("max_discount_minor") is None
         and job.document_class is not PageKind.TNC_PDF
     ):
         return "the card page states no limit; the terms must be read"
@@ -358,6 +409,24 @@ def _describe(row: Mapping[str, Any]) -> str:
     return text
 
 
+def _rupees(minor: int) -> str:
+    major, rest = divmod(minor, 100)
+    return f"INR {major:,}" + (f".{rest:02d}" if rest else "")
+
+
+def _offer_title(row: Mapping[str, Any]) -> str:
+    """An offer in words, built from the stored numbers so that it can never differ from them."""
+    if row.get("discount_bp") is not None:
+        whole, rest = divmod(row["discount_bp"], 100)
+        size = f"{whole}" + (f".{rest:02d}".rstrip("0") if rest else "") + "%"
+    else:
+        size = _rupees(row["discount_flat_minor"])
+    text = f"{size} {'back' if row['kind'] == 'cashback_later' else 'off'} at {row['merchant']}"
+    if row.get("max_discount_minor") is not None:
+        text += f", at most {_rupees(row['max_discount_minor'])}"
+    return text
+
+
 def _label(
     job: Job, now: datetime, typed_in: Sequence[str], borrowed: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
@@ -388,6 +457,8 @@ def _finish(job: Job, key: Key, read: _Read, now: datetime) -> dict[str, Any]:
         row["name"] = job.cards[key[1]]
     if table == "reward_rules":
         row["description"] = _describe(row)
+    if table == "offers":
+        row["title"] = _offer_title(row)
     if table == "point_valuations" and row.get("conditions"):
         row["conditions"] = CONDITIONS
     typed_in = [
@@ -554,11 +625,13 @@ def _plan(
             _put(typed, path, one.flat[path])
     read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed)
     reason = _unfit(key, read, two, read.flat, job)
+    if reason is None and key[0] == "offers" and row["valid_to"] < now.date().isoformat():
+        reason = "it has ended"
     if reason is not None:
         out.left_out.append(f"{name}: {reason}")
         return None
     final = _finish(job, key, read, now)
-    wording = {k: final[k] for k in ("name", "description", "conditions") if final.get(k)}
+    wording = {k: final[k] for k in ("name", "description", "conditions", "title") if final.get(k)}
     for path in wording:
         records.pop(path, None)
     insert = insert.model_copy(update={"row": {**typed, **wording}})
@@ -615,6 +688,8 @@ def _plan_update(
         _put(row, path, one.flat[path])
     if key[0] == "reward_rules":
         row["description"] = _describe(row)
+    if key[0] == "offers":
+        row["title"] = _offer_title(row)
     row["provenance"] = _label(job, now, [])
     row["provenance"]["notes"] += f" Changed: {', '.join(changed)}. The rest is older."
     quoted = tuple(two.records[path] for path in changed)
@@ -755,6 +830,16 @@ def _with_worths(
     return final
 
 
+def _same_offer(one: Mapping[str, Any], two: Mapping[str, Any]) -> bool:
+    """Could both be the same discount, so that a plan would show it twice?"""
+    return bool(
+        one["merchant"].casefold() == two["merchant"].casefold()
+        and (two["card_ids"] is None or set(one["card_ids"]) & set(two["card_ids"]))
+        and set(one["categories"]) & set(two["categories"])
+        and set(one["channels"]) & set(two["channels"])
+    )
+
+
 def _without_clashes(
     plans: Sequence[_Plan], current: Mapping[Key, dict[str, Any]], out: Result
 ) -> list[_Plan]:
@@ -784,6 +869,8 @@ def _without_clashes(
             clash = next(
                 (key[1] for key, r in others.items() if (r["card_id"], r["path"]) == same), None
             )
+        elif table == "offers" and plan.insert is not None:
+            clash = next((key[1] for key, r in others.items() if _same_offer(row, r)), None)
         if clash is not None:
             out.left_out.append(f"{plan.name}: it overlaps {clash}")
             continue
@@ -809,7 +896,7 @@ def _usable(
                 out.left_out.append(f"{plan.name}: no agreed value for its points")
                 continue
             cards.add(row_id)
-        elif table != "cards" and plan.row["card_id"] not in cards:
+        elif table != "cards" and _owner(plan.row) not in cards:
             out.left_out.append(f"{plan.name}: its card is not in the app")
             continue
         kept.append(plan)

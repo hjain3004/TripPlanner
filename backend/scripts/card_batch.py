@@ -6,8 +6,8 @@
     python -m scripts.card_batch add     --policies POLICIES.yaml --home DIR
 
 ``prepare`` writes ``read/<card>.txt`` and ``list.json``; each reader saves its answers in
-``drafts/``. ``shared.yaml`` may list documents that speak for all of a bank's cards. Nothing is
-fetched and no model is called.
+``drafts/``. ``shared.yaml`` may list documents that speak for all of a bank's cards, or that give
+points-transfer rates (``about: transfers``). Nothing is fetched and no model is called.
 """
 
 from __future__ import annotations
@@ -23,7 +23,9 @@ from pathlib import Path
 import yaml
 
 from core.db import SEEDS_DIR
+from core.loyalty.catalog_loader import BANK_RATES_PATH, load_loyalty_reference_catalog
 from ingestion.auto_facts import AutoFactsError, add_facts
+from ingestion.auto_transfers import add_transfers
 from ingestion.card_batch import (
     Entry,
     Page,
@@ -33,6 +35,7 @@ from ingestion.card_batch import (
     prepare,
     prepare_shared,
     ready_jobs,
+    ready_transfers,
 )
 from ingestion.card_watch import WatchConfig, bank_folder, saved_pages
 from ingestion.config_loaders import read_structured
@@ -49,6 +52,34 @@ def _entries(home: Path) -> list[Entry]:
     return [
         Entry.model_validate(row) for row in json.loads((home / "list.json").read_text("utf-8"))
     ]
+
+
+def _add(home: Path, policies: dict[str, SourcePolicyRecord]) -> None:
+    """Add cards first, so that a new card's transfer rates can follow in the same run."""
+
+    def now() -> datetime:
+        return datetime.now(UTC)
+
+    entries = _entries(home)
+    jobs, notes = ready_jobs(entries, home=home, policies=policies)
+    cards = add_facts(jobs, seeds_dir=SEEDS_DIR, data_dir=home / "data", now=now)
+    in_app = {row["id"] for row in yaml.safe_load((SEEDS_DIR / "cards.yaml").read_text("utf-8"))}
+    known = {row.id for row in load_loyalty_reference_catalog().programs}
+    moves, unread = ready_transfers(entries, home=home, policies=policies)
+    rates = add_transfers(
+        moves,
+        rates_path=BANK_RATES_PATH,
+        data_dir=home / "data",
+        sources=in_app | known,
+        now=now,
+    )
+    for line in notes + unread + cards.left_out + rates.left_out:
+        print(f"Left out {line}")
+    for name in cards.added + rates.added:
+        print(f"Added    {name}")
+    for done in (cards, rates):
+        if done.apply_id:
+            print(f"Undo with: scripts.card_facts undo --apply-id {done.apply_id}")
 
 
 def _prepare(config: WatchConfig, home: Path, policies: dict[str, SourcePolicyRecord]) -> Prepared:
@@ -92,7 +123,12 @@ def _prepare(config: WatchConfig, home: Path, policies: dict[str, SourcePolicyRe
     shared = home / "shared.yaml"
     for row in yaml.safe_load(shared.read_text("utf-8")) if shared.exists() else []:
         source = Entry.model_validate(row)
-        every.entries.append(prepare_shared(source, every.entries, home=home, policies=policies))
+        try:
+            entry = prepare_shared(source, every.entries, home=home, policies=policies)
+        except (ReadingPackError, ValueError) as error:  # one bad document keeps the rest
+            every.skipped.append(f"{source.doc_id}: {error}")
+            continue
+        every.entries.append(entry)
     rows = [entry.model_dump(mode="json") for entry in every.entries]
     (home / "list.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False), "utf-8")
     return every
@@ -137,16 +173,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             good = sum(not problems for problems in checked.values())
             print(f"{good} of {len(checked)} answers pass")
         else:
-            jobs, notes = ready_jobs(_entries(home), home=home, policies=_policies(args.policies))
-            result = add_facts(
-                jobs, seeds_dir=SEEDS_DIR, data_dir=home / "data", now=lambda: datetime.now(UTC)
-            )
-            for line in notes + result.left_out:
-                print(f"Left out {line}")
-            for name in result.added:
-                print(f"Added    {name}")
-            if result.apply_id:
-                print(f"Undo with: scripts.card_facts undo --apply-id {result.apply_id}")
+            _add(home, _policies(args.policies))
     except (AutoFactsError, ReadingPackError, ValueError, KeyError, OSError) as error:
         print(f"Nothing was changed: {error}", file=sys.stderr)
         return 1

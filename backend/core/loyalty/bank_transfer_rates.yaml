@@ -1,0 +1,5 @@
+# Points-transfer rates read from the banks' own pages. Written by ``ingestion.auto_transfers``.
+# Two AI readings agreed on each rate; no person checked it. A card's rates here
+# replace all of its older rates in ``reference_catalog.yaml``.
+programs: []
+transfer_edges: []
