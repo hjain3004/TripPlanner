@@ -45,6 +45,7 @@ LISTING_CREDITS = 1
 FETCHING_SERVICE = "FirecrawlAgent"  # the name Firecrawl asks sites to use for it
 MAX_PAGE_BYTES = 8_000_000
 MAX_TIPPED_PAGES = 10  # one chatty newsletter must not use up the credits
+TIP_REST_DAYS = 3  # the digest rereads recent posts, so the same news comes back for days
 SHARED_LINE_PAGES = 3  # a line that changed on this many pages is a menu or an advert
 SEEDS_DIR = Path(__file__).resolve().parents[1] / "core" / "seeds"
 
@@ -188,6 +189,13 @@ class _Watch:
     def _save_state(self) -> None:
         self.state_file.write_text(json.dumps(self.state, indent=2, sort_keys=True))
 
+    def _resting(self, key: str) -> bool:
+        """Whether a tip already had this page or list fetched in the last few days."""
+        last = self.state.setdefault("tip_checks", {}).get(key)
+        return last is not None and self.now() - datetime.fromisoformat(last) < timedelta(
+            days=TIP_REST_DAYS
+        )
+
     def _list_cards(
         self, site: WatchSite, policy: SourcePolicyRecord, tips: Sequence[Tip]
     ) -> list[str]:
@@ -195,7 +203,9 @@ class _Watch:
         record = self.state["sites"].setdefault(site.bank, {"listed_at": None, "cards": []})
         known: list[str] = record["cards"]
         listed_at = record["listed_at"]
-        unknown_card = any(not pages_named(tip, known, bank_names=site.names) for tip in tips)
+        unknown_card = not self._resting(site.bank) and any(
+            not pages_named(tip, known, bank_names=site.names) for tip in tips
+        )
         if (
             listed_at is not None
             and not unknown_card
@@ -231,6 +241,8 @@ class _Watch:
             self.run.new_cards += [url for url in cards if url not in known]
             self.run.missing_cards += [url for url in known if url not in cards]
         record.update(listed_at=self.now().isoformat(), cards=cards)
+        if unknown_card:
+            self.state["tip_checks"][site.bank] = self.now().isoformat()
         self._save_state()
         return cards
 
@@ -344,6 +356,7 @@ class _Watch:
         id_for = {target.canonical_url: target.target_id for target in targets}
         named = {tip: pages_named(tip, id_for, bank_names=site.names) for tip in tips}
         tipped = list(dict.fromkeys(id_for[url] for urls in named.values() for url in urls))
+        tipped = [key for key in tipped if not self._resting(by_id[key].canonical_url)]
         due = list(dict.fromkeys([*tipped[:MAX_TIPPED_PAGES], *due]))
         return _Queue(site, policy, service, by_id, due, named, self.now())
 
@@ -376,6 +389,7 @@ class _Watch:
     def _note_tips(self, named: dict[Tip, list[str]]) -> None:
         """Say what each tip led to; one whose page could not be read is tried again next time."""
         changed = {url for url, _, _ in self.run.changed}
+        resting = {url for urls in named.values() for url in urls if self._resting(url)}
         for tip, urls in named.items():
             if any(problem.startswith(url) for url in urls for problem in self.run.failed):
                 self.run.tips.append((tip, "the bank's page could not be read; will try again"))
@@ -386,10 +400,14 @@ class _Watch:
                 outcome = "the bank's page changed"
             elif set(urls) & set(self.run.first_saved):
                 outcome = "the bank's page was saved for the first time"
+            elif resting.issuperset(urls):
+                outcome = "the bank's page was checked for another tip in the last few days"
             else:
                 outcome = "no change on the bank's page yet"
             self.run.tips.append((tip, outcome))
             self.state["tips_followed"].append(tip.tip_id)
+            for url in set(urls) - resting:
+                self.state["tip_checks"][url] = self.now().isoformat()
         self._save_state()
 
     def pass_on_other_tips(self) -> None:

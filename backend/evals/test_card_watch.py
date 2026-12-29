@@ -306,6 +306,31 @@ def test_a_tip_is_followed_once(bench: Bench) -> None:
     assert bench.run_with_tips()["credits"] == 0
 
 
+def test_the_same_news_told_again_does_not_cost_another_check(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=1)
+    bench.tip("2026-12-30", "Example Gold card will earn less from January.")
+    assert bench.run_with_tips()["credits"] == 1
+    bench.now = START + timedelta(days=2)
+    bench.tip("2026-12-31", "From January the Example Gold card earns less.")
+    assert bench.run_with_tips()["credits"] == 0
+    assert "checked for another tip in the last few days" in bench.report()
+    bench.now = START + timedelta(days=5)
+    bench.tip("2027-01-03", "Example Gold card loses its lounge visits.")
+    assert bench.run_with_tips()["credits"] == 1
+
+
+def test_general_news_about_a_bank_does_not_ask_for_its_list_every_day(bench: Bench) -> None:
+    bench.run()
+    spent = []
+    for day in (1, 2, 5):
+        bench.now = START + timedelta(days=day)
+        when = f"{bench.now:%Y-%m-%d}"
+        bench.tip(when, f"Example Bank has portal news, part {day}.")
+        spent.append(bench.run_with_tips()["credits"])
+    assert spent == [1, 0, 1]
+
+
 def test_a_tip_naming_no_known_card_asks_for_a_fresh_listing(bench: Bench) -> None:
     bench.run()
     bench.now = START + timedelta(days=2)
