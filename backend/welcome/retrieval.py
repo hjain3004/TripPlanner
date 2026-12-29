@@ -24,6 +24,7 @@ from functools import cmp_to_key
 from typing import Literal
 
 from core.db import KnowledgeBase
+from core.home_currency import in_home_currency
 from core.models import (
     Card,
     Channel,
@@ -884,6 +885,7 @@ def retrieve_top_candidates(
         a.line.id: a.benefit_minor for a in stored_result.assignments
     }
 
+    kb, _ = in_home_currency(kb, costed_trip.home_currency, all_held_ids)
     unheld_cards = [c for c in kb.cards() if c.id not in all_held_ids]
     total_catalog_cards = len(unheld_cards)
 

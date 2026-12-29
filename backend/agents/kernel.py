@@ -4,6 +4,7 @@ from datetime import date
 
 from agents.models import EstimatorResult, KernelResult, TripSpec
 from core.db import KnowledgeBase
+from core.home_currency import in_home_currency
 from core.models import AwardTarget, RecommendationKind
 from core.optimizer import optimize
 from core.transfer.pathfinder import find_transfer_plans
@@ -46,12 +47,17 @@ def run_kernel(
     *,
     booking_date: date,
 ) -> KernelResult:
+    kb, notes = in_home_currency(kb, estimate.costed_trip.home_currency, spec.wallet.card_ids)
     optimizer_result = optimize(
         estimate.costed_trip,
         spec.wallet,
         kb,
         spec.optimization,
     )
+    if notes:
+        optimizer_result = optimizer_result.model_copy(
+            update={"assumptions": [*optimizer_result.assumptions, *notes]}
+        )
     baseline = _baseline_valuations(spec)
     cash_price = _flight_cash_price_minor(estimate)
     if not spec.wallet.points_balances or not baseline or cash_price <= 0:

@@ -79,6 +79,7 @@ def test_exposes_only_display_safe_fields() -> None:
         "card_id",
         "display_name",
         "issuer",
+        "country",
         "is_eligible",
     }
 
@@ -94,7 +95,6 @@ def test_no_reward_arithmetic_or_private_internals_leak() -> None:
         "provenance",
         "lounge_intl_visits_per_year",
         "network",
-        "country",
     }
     for product in list_card_products(kb):
         dumped = product.model_dump()

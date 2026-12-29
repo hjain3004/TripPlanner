@@ -7832,6 +7832,15 @@
             "type": "string",
             "title": "Issuer"
           },
+          "country": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "AE",
+              "US"
+            ],
+            "title": "Country"
+          },
           "is_eligible": {
             "type": "boolean",
             "title": "Is Eligible"
@@ -7843,6 +7852,7 @@
           "card_id",
           "display_name",
           "issuer",
+          "country",
           "is_eligible"
         ],
         "title": "CardProductOut",

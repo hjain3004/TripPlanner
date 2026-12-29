@@ -71,6 +71,11 @@ You are reading one bank document. Fill in draft_format for only the cards liste
    row for it: id "<card id>-abroad", every category in the list below, channels ["pos_abroad"].
    For nothing, earn.points has raw_value "No Air Miles" or "will not be given", as printed, and
    earn.per_amount_minor is quoted from the ordinary rate.
+13. A file that says "country: US" or "country: AE" is about a card of that country. Copy amounts as
+   printed: "$95", "AED 1,050", "1 cent", "No foreign transaction fees" (forex_markup_bp). For
+   "2 points per dollar", earn.per_amount_minor has raw_value "dollar"; for "per $1" it is "$1".
+   Use the ordinary yearly fee, not a first year offer. Use only a point value printed for that
+   card. Code fills in the country, the currencies and the tax.
 
 How to fill it in:
 - Add one entry to `inserts` for each row, and one entry to `records` for each quoted value.
@@ -85,7 +90,8 @@ cards (id: the id given):
   (foreign currency mark-up; "Nil" and "0%" are values, copy them), base_earn.points and
   base_earn.per_amount_minor ("5" and "INR 150" for 5 points per INR 150, the ordinary rate),
   lounge_intl_visits_per_year
-  row: issuer, name, country ("IN"), network (visa, mastercard, amex, rupay or diners),
+  row: issuer, name, country ("IN", "AE" or "US"), network (visa, mastercard, amex,
+  rupay or diners),
   fee_currency, base_earn: {"currency": "INR"}, forex_markup_tax_bp: 1800.
   Leave network out when the page does not name one, or offers more than one.
 reward_rules (id: the card id, a dash, a short name), for a different rate on some spending:

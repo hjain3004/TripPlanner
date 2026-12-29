@@ -30,6 +30,7 @@ from ingestion.auto_transfers import (
     read_transfers,
 )
 from ingestion.contracts import PageKind, SourcePolicyRecord
+from ingestion.countries import Country
 from ingestion.reading_pack import CardDraft, PackPage, ReadingPack, ReadingPackError, pack_capture
 
 MENU_SHARE: Final = 0.5  # a line on this share of a bank's pages is part of its menus
@@ -41,23 +42,39 @@ _NOT_PERSONAL: Final = re.compile(
     r"|gift|fleet|kisan|debit|company|enterprise|\bbiz\b|professional|tariff|charges"
 )
 _RATE = re.compile(
-    r"(?i)(?:points?|miles?|coins?|cash\s?back)\b.{0,90}?(?:₹|rs\.?|inr|%)\s*\d"
+    r"(?i)(?:points?|miles?|coins?|cash\s?back)\b.{0,90}?(?:₹|rs\.?|inr|\$|usd|aed|%)\s*\d"
     r"|\d+(?:\.\d+)?\s*%\s*(?:\w+\s){0,3}cash\s?back|\d+\s*(?:\w+\s){0,3}(?:points?|miles?|coins?)\b"
 )
 _FACT_LINE = re.compile(
-    r"(?i)(?:\d|\bnil\b|\bzero\b|free).*(?:%|₹|rs\b|inr|point|mile|coin|cash|fee|nil|free|zero)"
-    r"|(?:%|₹|\brs\b|\binr\b|point|mile|coin|cash|\bfee).*(?:\d|\bnil\b|\bzero\b|free)"
+    r"(?i)(?:\d|\bnil\b|\bzero\b|free)"
+    r".*(?:%|₹|rs\b|inr|\$|usd|aed|¢|point|mile|coin|cash|fee|nil|free|zero)"
+    r"|(?:%|₹|\brs\b|\binr\b|\$|\busd\b|\baed\b|point|mile|coin|cash|\bfee)"
+    r".*(?:\d|\bnil\b|\bzero\b|free)"
 )
 _WORTH = re.compile(
     r"(?i)(?:points?|miles?|coins?|\brp)\s*(?:=|is equal|equals|is worth|worth).{0,20}\d"
-    r"|\d(?:\.\d+)?\s*%\s*(?:\w+\s+){0,3}cash\s?-?back|\d\s*paise"
+    r"|\d(?:\.\d+)?\s*%\s*(?:\w+\s+){0,3}cash\s?-?back|\d\s*(?:paise|cents?\b|¢|fils)"
 )
 _SHARED = re.compile(
-    r"(?is)(?:foreign currency|cross.?currency|overseas|forex|mark.?up).{0,400}?\d\s*%"
+    r"(?is)(?:foreign (?:currency|transaction)|cross.?currency|overseas|forex|mark.?up)"
+    r".{0,400}?\d\s*%"
     r"|(?:points?|miles?|coins?)\s*(?:=|equals?|is worth).{0,20}\d|\d\s*paise\s+per"
     r"|reward points?\s+accrual"
 )
-_SHORT = {"standard-chartered-india": "sc", "sbi-card": "sbi", "hdfc-bank": "hdfc"}
+_SHORT = {
+    "standard-chartered-india": "sc",
+    "sbi-card": "sbi",
+    "hdfc-bank": "hdfc",
+    # One word each, because "<bank>-all" stands for every card of a bank.
+    "american-express": "amex",
+    "bank-of-america": "bofa",
+    "capital-one": "capitalone",
+    "wells-fargo": "wellsfargo",
+    "us-bank": "usbank",
+    "emirates-nbd": "emiratesnbd",
+    "dubai-islamic-bank": "dib",
+    "hsbc-uae": "hsbcae",
+}
 _COMMON = {"platinum", "titanium", "signature", "world", "gold", "black", "infinite", "indian"}
 _FILLER = {"bank", "credit", "card", "cards", "the", "small", "finance", "mahindra"}
 
@@ -85,6 +102,7 @@ class Entry(BaseModel):
     issuer: str
     cards: dict[str, str]
     about: Literal["cards", "transfers"] = "cards"
+    country: Country = "IN"
 
 
 @dataclass
@@ -197,6 +215,7 @@ def _framed(entry: Entry, pack: ReadingPack, shown: Sequence[str]) -> str:
             f"text_sha256: {pack.text_sha256}",
             f"kind: {entry.document_class.value}",
             f"cards: {json.dumps(entry.cards, ensure_ascii=False)}",
+            *([] if entry.country == "IN" else [f"country: {entry.country}"]),
             *shown,
             f"===== END {entry.doc_id} =====",
         ]
@@ -280,6 +299,7 @@ def prepare(
     document_policy: Mapping[str, str],
     known: Mapping[str, str],
     in_app: Collection[str],
+    country: Country = "IN",
 ) -> Prepared:
     """Write ``read/<card>.txt`` for each personal card of one bank that states how it earns."""
     out = Prepared()
@@ -311,6 +331,7 @@ def prepare(
             captured_at=datetime.fromtimestamp(page.path.stat().st_mtime, UTC),
             issuer=issuer,
             cards={card_id: name},
+            country=country,
         )
         try:
             pack = _pack(entry, home, policies)
@@ -344,6 +365,7 @@ def prepare(
                 captured_at=datetime.fromisoformat(item["fetched_at"]),
                 issuer=issuer,
                 cards=entry.cards,
+                country=country,
             )
             try:
                 sections.append(section(terms, _pack(terms, home, policies), ()))
@@ -450,6 +472,7 @@ def ready_jobs(
                     first=pair[0],
                     second=pair[1],
                     issuer=entry.issuer,
+                    country=entry.country,
                 )
             )
     return jobs, notes

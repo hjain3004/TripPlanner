@@ -1,0 +1,307 @@
+"""Made-up US and UAE cards, from the bank's page to a plan.
+
+Execution mode: real reading checks, seed files (a scratch copy), database and optimizer.
+No model, no network. "Example Bank" and its pages are made up.
+"""
+
+from __future__ import annotations
+
+import shutil
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from core.db import SEEDS_DIR, load_kb, seed_database
+from core.home_currency import in_home_currency
+from core.models import Channel, CostedTrip, SpendCategory, SpendLineItem, UserWallet
+from core.optimizer import optimize
+from evals.test_cp4_recompute import _spec, seed_report
+from ingestion.auto_facts import Job, add_facts
+from ingestion.contracts import PageKind, SourcePolicyRecord
+from ingestion.countries import Country
+from ingestion.reading_pack import CardDraft, pack_capture
+from ingestion.validation import _sanity_findings
+
+NOW = datetime(2026, 12, 29, 12, 0, tzinfo=UTC)
+URL = "https://www.example-bank.test/cards/one"
+
+US_POINTS = {
+    "fee": ("$95", "The annual fee is $95."),
+    "abroad": ("No foreign transaction fees", "No foreign transaction fees."),
+    "points": ("1", "Earn 1 point per dollar on all other purchases."),
+    "amount": ("dollar", "Earn 1 point per dollar on all other purchases."),
+    "worth": ("1 cent", "Each point is worth 1 cent when you book travel with us."),
+}
+UAE_POINTS = {
+    "fee": ("AED 1,050", "Annual fee: AED 1,050 including VAT."),
+    "abroad": ("2.99%", "Foreign currency transactions carry a fee of 2.99%."),
+    "points": ("2", "Earn 2 points for every AED 1 spent."),
+    "amount": ("AED 1", "Earn 2 points for every AED 1 spent."),
+    "worth": ("1 fils", "Each point is worth 1 fils on our travel site."),
+}
+US_CASH = {
+    "fee": ("$0", "The annual fee is $0."),
+    "abroad": ("3%", "The foreign transaction fee is 3% of each purchase."),
+    "points": ("1.5% cash back", "Earn 1.5% cash back on every purchase."),
+    "amount": ("1.5% cash back", "Earn 1.5% cash back on every purchase."),
+}
+
+
+class Bank:
+    def __init__(self, root: Path) -> None:
+        self.root, self.seeds = root, root / "seeds"
+        shutil.copytree(SEEDS_DIR, self.seeds)
+        self.policy = SourcePolicyRecord.model_validate(
+            {
+                "policy_id": "example-cards",
+                "name": "Example",
+                "owner": "Example Bank",
+                "domain": "www.example-bank.test",
+                "source_url": URL,
+                "terms_url": "https://www.example-bank.test/terms",
+                "terms_read_on": "2026-12-01",
+                "automated_access_permitted": True,
+                "manual_only": False,
+                "allowed_page_classes": ["card_page"],
+                "minimum_delay_seconds": 30,
+                "reviewed_on": "2026-12-01",
+                "reviewed_by": "alice",
+            }
+        )
+
+    def add(
+        self, card_id: str, country: Country, says: dict[str, tuple[str, str]], more: Any = None
+    ) -> Any:
+        """Two readers answer the page. Neither is trusted for the country or the currency."""
+        extra_text, extra_records, extra_inserts = more or ("", [], [])
+        capture = self.root / f"{card_id}.html"
+        lines = "".join(f"<p>{quote}</p>" for quote in dict.fromkeys(q for _, q in says.values()))
+        capture.write_text(
+            f"<html><body><h1>Example One Card</h1>{lines}{extra_text}</body></html>", "utf-8"
+        )
+        cards = {card_id: "Example One"}
+        pack = pack_capture(
+            capture, policy=self.policy, document_class=PageKind.CARD_PAGE, cards=cards
+        )
+
+        def record(path: str, key: str, table: str = "cards", row: str = card_id) -> Any:
+            raw, quote = says[key]
+            return dict(table=table, id=row, field_path=path, raw_value=raw, quote=quote)
+
+        records = [
+            record("annual_fee_minor", "fee"),
+            record("forex_markup_bp", "abroad"),
+            record("base_earn.points", "points"),
+            record("base_earn.per_amount_minor", "amount"),
+        ]
+        inserts: list[Any] = [
+            {
+                "table": "cards",
+                "id": card_id,
+                "row": {
+                    "issuer": "Example Bank",
+                    "name": "Example One",
+                    "country": "IN",
+                    "fee_currency": "INR",
+                    "base_earn": {"currency": "INR"},
+                    "forex_markup_tax_bp": 1800,
+                },
+            }
+        ]
+        if "worth" in says:
+            worth = f"{card_id}-travel"
+            records.append(
+                record("value_micro_major_per_point", "worth", "point_valuations", worth)
+            )
+            row = {"card_id": card_id, "currency": "INR", "path": "portal_flights"}
+            inserts.append({"table": "point_valuations", "id": worth, "row": row})
+
+        def draft(who: str) -> CardDraft:
+            return CardDraft.model_validate(
+                {
+                    "schema": "tripwise.card-draft/v1",
+                    "drafted_by": f"assistant:{who}",
+                    "text_sha256": pack.text_sha256,
+                    "records": records + extra_records,
+                    "inserts": inserts + extra_inserts,
+                }
+            )
+
+        job = Job(
+            capture=capture,
+            url=URL,
+            policy=self.policy,
+            document_class=PageKind.CARD_PAGE,
+            captured_at=NOW,
+            cards=cards,
+            first=draft("one"),
+            second=draft("two"),
+            issuer="Example Bank",
+            country=country,
+        )
+        return add_facts([job], seeds_dir=self.seeds, data_dir=self.root / "data", now=lambda: NOW)
+
+    def row(self, name: str, row_id: str) -> dict[str, Any]:
+        rows = yaml.safe_load((self.seeds / name).read_text("utf-8"))
+        return next(row for row in rows if row["id"] == row_id)
+
+    def spend(self, card_id: str, amount_minor: int, currency: str) -> Any:
+        """The plan's own steps: seed the database, convert, optimize one payment."""
+        database = self.root / "kb.db"
+        seed_database(self.seeds, database)
+        kb, notes = in_home_currency(load_kb(database), currency, [card_id])
+        line = SpendLineItem(
+            id="dinner",
+            label="Dinner",
+            category=SpendCategory.DINING,
+            amount_minor=amount_minor,
+            currency=currency,
+            available_channels=[Channel.POS_DOMESTIC],
+        )
+        trip = CostedTrip(
+            id="trip",
+            origin="DEL",
+            destination="SIN",
+            home_currency=currency,
+            booking_date=date(2026, 8, 1),
+            trip_start_date=date(2026, 9, 1),
+            lines=[line],
+        )
+        return optimize(trip, UserWallet(card_ids=[card_id]), kb).assignments[0], notes
+
+
+@pytest.fixture
+def bank(tmp_path: Path) -> Bank:
+    return Bank(tmp_path)
+
+
+def test_a_us_card_is_stored_in_dollars_whatever_the_readers_wrote(bank: Bank) -> None:
+    assert "cards/us-one" in bank.add("us-one", "US", US_POINTS).added
+    row = bank.row("cards.yaml", "us-one")
+    assert (row["country"], row["fee_currency"], row["annual_fee_minor"]) == ("US", "USD", 9_500)
+    assert (row["forex_markup_bp"], row["forex_markup_tax_bp"]) == (0, 0)
+    assert row["base_earn"] == {"points": 1, "per_amount_minor": 100, "currency": "USD"}
+    worth = bank.row("point_valuations.yaml", "us-one-travel")
+    assert (worth["value_micro_major_per_point"], worth["currency"]) == (10_000, "USD")
+
+
+def test_a_us_card_earns_the_same_in_a_dollar_trip_and_a_rupee_trip(bank: Bank) -> None:
+    bank.add("us-one", "US", US_POINTS)
+    dollars, notes = bank.spend("us-one", 100_000, "USD")
+    assert (dollars.points_earned, dollars.points_value_minor, notes) == (1_000, 1_000, [])
+    rate = next(
+        row
+        for row in yaml.safe_load((SEEDS_DIR / "fx_rates.yaml").read_text("utf-8"))
+        if (row["base"], row["quote"]) == ("USD", "INR")
+    )["rate_micro"]
+    rupees, notes = bank.spend("us-one", 100_000 * rate // 1_000_000, "INR")
+    assert rupees.points_earned == 1_000
+    assert "earns in USD" in notes[0]
+
+
+def test_a_uae_card_is_stored_in_dirhams_and_works_in_a_dirham_trip(bank: Bank) -> None:
+    assert "cards/uae-one" in bank.add("uae-one", "AE", UAE_POINTS).added
+    row = bank.row("cards.yaml", "uae-one")
+    assert (row["country"], row["fee_currency"], row["annual_fee_minor"]) == ("AE", "AED", 105_000)
+    assert (row["forex_markup_bp"], row["forex_markup_tax_bp"]) == (299, 500)
+    paid, notes = bank.spend("uae-one", 50_000, "AED")
+    assert (paid.points_earned, paid.points_value_minor, notes) == (1_000, 1_000, [])
+
+
+def test_a_uae_card_is_left_out_of_a_rupee_trip_and_named(bank: Bank) -> None:
+    bank.add("uae-one", "AE", UAE_POINTS)
+    paid, notes = bank.spend("uae-one", 50_000, "INR")
+    assert paid.card_id == "cash_only"
+    assert "Example Bank Example One is not used" in notes[0]
+
+
+def test_us_cash_back_is_stored_as_points_of_one_dollar(bank: Bank) -> None:
+    bank.add("us-cash", "US", US_CASH)
+    worth = bank.row("point_valuations.yaml", "us-cash-cashback-val")
+    assert (worth["value_micro_major_per_point"], worth["currency"]) == (1_000_000, "USD")
+    assert "one dollar" in worth["conditions"]
+    paid, _ = bank.spend("us-cash", 1_000_000, "USD")
+    assert paid.points_value_minor == 15_000  # USD 150 on USD 10,000
+
+
+def test_a_higher_us_rate_printed_as_3x_is_read_with_its_dollar_limit(bank: Bank) -> None:
+    quote = "Earn 3X points on dining, on up to $5,000 a month; other purchases earn 1X."
+    limit = "Dining bonus points are limited to 15,000 points a month."
+    rule = "us-one-dining"
+
+    def record(path: str, raw: str, said: str) -> Any:
+        return dict(table="reward_rules", id=rule, field_path=path, raw_value=raw, quote=said)
+
+    more = (
+        f"<p>{quote}</p><p>{limit}</p>",
+        [
+            record("earn.points", "3X", quote),
+            record("earn.per_amount_minor", "dollar", US_POINTS["amount"][1]),
+            record("cap.max_points", "15,000", limit),
+        ],
+        [
+            {
+                "table": "reward_rules",
+                "id": rule,
+                "row": {
+                    "card_id": "us-one",
+                    "description": "Dining",
+                    "earn": {"currency": "INR"},
+                    "categories": ["dining"],
+                    "cap": {"period": "calendar_month"},
+                },
+            }
+        ],
+    )
+    result = bank.add("us-one", "US", US_POINTS, more)
+    assert result.left_out == []
+    paid, _ = bank.spend("us-one", 100_000, "USD")
+    assert paid.points_earned == 3_000
+
+
+@pytest.mark.parametrize(
+    ("country", "says"),
+    [
+        ("US", US_POINTS | {"fee": ("Rs. 500", "The annual fee is Rs. 500.")}),
+        ("IN", US_POINTS),
+        ("AE", US_POINTS),
+    ],
+)
+def test_a_page_in_another_currency_is_never_stored_as_this_countrys(
+    bank: Bank, country: Country, says: dict[str, tuple[str, str]]
+) -> None:
+    result = bank.add("odd-one", country, says)
+    assert result.added == []
+    assert any("not this card's currency" in line for line in result.left_out)
+
+
+@pytest.mark.parametrize(
+    ("currency", "points", "allowed"),
+    [("INR", 35, True), ("INR", 300, False), ("USD", 300, True), ("USD", 3_600, False)],
+)
+def test_the_limit_on_a_misread_rate_fits_the_currency(
+    currency: str, points: int, allowed: bool
+) -> None:
+    row = {"earn": {"points": points, "per_amount_minor": 10_000, "currency": currency}}
+    found = {finding.code for finding in _sanity_findings("reward_rules", row, today=NOW)}
+    assert ("implausible_rate" not in found) is allowed
+
+
+def test_a_whole_rupee_plan_uses_the_us_card_and_says_which_card_it_left_out(bank: Bank) -> None:
+    bank.add("us-one", "US", US_POINTS)
+    bank.add("uae-one", "AE", UAE_POINTS)
+    database = bank.root / "plan.db"
+    seed_database(bank.seeds, database)
+    kb = load_kb(database)
+    held = ["uae-one", "us-one"]
+    report = seed_report(kb, _spec(UserWallet(card_ids=held)))
+    result = report.optimizer_result
+    assert {a.card_id for a in result.assignments} == {"us-one"}
+    # One cent a dollar: the rewards are never worth more than 1% of what was spent.
+    assert 0 < result.rewards_value_minor * 100 <= result.gross_minor
+    assert all("needs_verification" in str(a.provenance_flags) for a in result.assignments)
+    notes = [note for note in report.assumptions if "Example Bank Example One" in note]
+    assert ["is not used" in notes[0], "earns in USD" in notes[1]] == [True, True]

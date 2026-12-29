@@ -586,10 +586,10 @@ type MswWalletEntry = {
 };
 
 const MSW_CARD_PRODUCTS = [
-  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", is_eligible: true },
-  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", is_eligible: true },
-  { card_id: "icici-emeralde", display_name: "Emeralde Private Metal", issuer: "ICICI Bank", is_eligible: true },
-  { card_id: "sbi-cashback", display_name: "Cashback", issuer: "SBI Card", is_eligible: true },
+  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
+  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", country: "IN", is_eligible: true },
+  { card_id: "icici-emeralde", display_name: "Emeralde Private Metal", issuer: "ICICI Bank", country: "IN", is_eligible: true },
+  { card_id: "sbi-cashback", display_name: "Cashback", issuer: "SBI Card", country: "IN", is_eligible: true },
 ];
 
 let mswWallet: MswWalletEntry[] = [];
@@ -1001,8 +1001,8 @@ const PLAN_OPTIONS: PlanOptionsOut = {
     { code: "PAR", name: "Paris", country_code: "FR", airports: ["CDG", "ORY"], available: false, prices_available: false },
   ],
   cards: [
-    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", is_eligible: true },
-    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", is_eligible: true },
+    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
+    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", country: "IN", is_eligible: true },
   ],
   points_programs: [
     { program_id: "voyager-prime", display_name: "Voyager Prime", needs_verification: true },

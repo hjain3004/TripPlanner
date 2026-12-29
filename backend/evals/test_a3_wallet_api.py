@@ -293,7 +293,7 @@ def test_card_products_listing_is_available_to_a_signed_in_user(
     products = response.json()
     assert products, "the seeded KB must expose card products"
     assert [p["card_id"] for p in products] == sorted(p["card_id"] for p in products)
-    assert set(products[0]) == {"card_id", "display_name", "issuer", "is_eligible"}
+    assert set(products[0]) == {"card_id", "display_name", "issuer", "country", "is_eligible"}
 
 
 def test_happy_path_round_trip(tmp_path: Path) -> None:

@@ -39,6 +39,7 @@ from core.db import seed_database
 from core.models import SpendCategory
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
+from ingestion.countries import MONEY, Country, in_country, other_money
 from ingestion.insert_validation import draft_provenance, type_guide
 from ingestion.parsing import cashback_rate, parse_field_value
 from ingestion.reading_pack import CardDraft, ReadingPack, check_draft, pack_capture, private_output
@@ -54,8 +55,7 @@ CONFIDENCE: Final = 0.5
 CONDITIONS: Final = "The bank sets conditions for this value; see its page."
 _TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations", "offers")
 _DATES: Final = ("valid_from", "valid_to")
-# GST on the bank's markup is national law, so no card page needs to state it.
-_KNOWN_NUMBERS: Final = {("cards", "forex_markup_tax_bp"): 1800}
+_SET_BY_CODE: Final = ("cards", "forex_markup_tax_bp")  # national law; see ``countries``
 _OPTIONAL: Final = ("lounge_intl_visits_per_year", "network")
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
@@ -82,6 +82,7 @@ class Job:
     first: CardDraft
     second: CardDraft
     issuer: str | None = None  # the bank's name as the app writes it
+    country: Country = "IN"
 
 
 @dataclass
@@ -214,7 +215,6 @@ def _offer_insert(insert: InsertRow) -> InsertRow:
     fixed = {
         "title": "Offer",
         "card_ids": [insert.row["card_id"]],
-        "currency": "INR",
         "stacking_class": "bank_offer",
     }
     return insert.model_copy(update={"row": chosen | fixed})
@@ -242,6 +242,8 @@ def _read(
                 problems.append(f"{table}/{row_id}: {', '.join(sorted(missing))} is missing")
                 continue
             insert = _offer_insert(insert)
+        if insert is not None:
+            insert = insert.model_copy(update={"row": in_country(table, insert.row, job.country)})
         base = insert.row if insert is not None else current.get(key)
         if base is None:
             if table != "cards":  # a card fact without its card is handled by ``_elsewhere``
@@ -259,6 +261,9 @@ def _read(
         try:
             for path, record in found.items():
                 value = _parse(table, record)
+                wrong = other_money(record.raw_value, job.country)
+                if wrong is not None:
+                    raise ValueError(f"{path} is in {wrong}, not this card's currency")
                 other = elsewhere.get((row_id, path)) if table == "cards" else None
                 if other is not None and other.value not in (None, value):
                     raise ValueError(f"{other.url} says something different about {path}")
@@ -308,7 +313,7 @@ def _best_case(record: ExtractionRecord) -> bool:
         return False
     return bool(
         re.search(
-            r"\b(?:up\s*to|as (?:much|high|many) as)\s*(?:INR|Rs\.?|₹)?\s*"
+            r"\b(?:up\s*to|as (?:much|high|many) as)\s*(?:INR|Rs\.?|₹|\$|USD|AED)?\s*"
             + re.escape(number.group())
             + r"(?!\d)",
             record.quote,
@@ -330,8 +335,7 @@ def _unfit(
     table, flat = key[0], first.flat
     for path in paths:
         value = flat.get(path)
-        known = _KNOWN_NUMBERS.get((table, path))
-        if value is None or not _is_number(path, value) or (known is not None and value == known):
+        if value is None or not _is_number(path, value) or (table, path) == _SET_BY_CODE:
             continue
         if path in first.borrowed and path in second.borrowed:
             continue
@@ -446,9 +450,9 @@ def _describe(row: Mapping[str, Any]) -> str:
     return text
 
 
-def _rupees(minor: int) -> str:
+def _money(minor: int, currency: str) -> str:
     major, rest = divmod(minor, 100)
-    return f"INR {major:,}" + (f".{rest:02d}" if rest else "")
+    return f"{currency} {major:,}" + (f".{rest:02d}" if rest else "")
 
 
 def _offer_title(row: Mapping[str, Any]) -> str:
@@ -457,10 +461,10 @@ def _offer_title(row: Mapping[str, Any]) -> str:
         whole, rest = divmod(row["discount_bp"], 100)
         size = f"{whole}" + (f".{rest:02d}".rstrip("0") if rest else "") + "%"
     else:
-        size = _rupees(row["discount_flat_minor"])
+        size = _money(row["discount_flat_minor"], row["currency"])
     text = f"{size} {'back' if row['kind'] == 'cashback_later' else 'off'} at {row['merchant']}"
     if row.get("max_discount_minor") is not None:
-        text += f", at most {_rupees(row['max_discount_minor'])}"
+        text += f", at most {_money(row['max_discount_minor'], row['currency'])}"
     return text
 
 
@@ -759,7 +763,10 @@ def _plan_update(
 
 _ONE_TIMES = re.compile(
     r"(?<!\d)1\s*X\s*(?:=|:|-|is|means)?\s*(?:1\s+)?(?:\w+\s+)?(?:points?|miles?|coins?)\s+"
-    r"(?:is given\s+)?(?:per|for every|for each|on every)\b",
+    r"(?:is given\s+)?(?:per|for every|for each|on every)\b"
+    # Banks in the US print "3X points" and explain it as "1 point per $1".
+    r"|(?<![\d.])1\s+(?:\w+\s+)?(?:point|mile)s?\s+(?:per|for every|for each)\s+"
+    r"(?:(?:US)?\$1(?![\d.,]*\d)|dollar\b)",
     re.IGNORECASE,
 )
 
@@ -836,7 +843,7 @@ def _with_worths(
 ) -> list[_Plan]:
     """Give each new card the worth of its points when its own page did not state one.
 
-    Cashback is worth its amount in rupees. A worth the bank states for all its cards is used
+    Cashback is worth its amount in money. A worth the bank states for all its cards is used
     only when both readers' quote of the card's rate names that kind of point.
     """
     general = [p for p in plans if str(p.row.get("card_id", "")).endswith(_ALL)]
@@ -853,9 +860,11 @@ def _with_worths(
         table, card_id = plan.key[0], plan.row.get("card_id")
         if table == "reward_rules" and plan.insert is not None:
             limit = [r for r in plan.records if r.field_path == "cap.max_points"]
-            in_rupees = any(re.match(r"(?i)\s*(?:₹|rs|inr)", str(r.raw_value)) for r in limit)
+            in_money = any(
+                re.search(MONEY[plan.job.country].marks, str(r.raw_value).casefold()) for r in limit
+            )
             if _is_cash(plan.records) != (card_id in cash) or (
-                limit and in_rupees != _is_cash(plan.records)
+                limit and in_money != _is_cash(plan.records)
             ):
                 out.left_out.append(f"{plan.name}: points and cashback are mixed")
                 continue
@@ -869,14 +878,15 @@ def _with_worths(
         if card_id in valued:
             continue
         if card_id in cash:
+            money = MONEY[card.job.country]
             row = {
                 "id": f"{card_id}-cashback-val",
                 "card_id": card_id,
                 "path": "cashback",
                 "value_micro_major_per_point": 1_000_000,
-                "currency": "INR",
+                "currency": money.currency,
                 "min_points": None,
-                "conditions": "Cashback is stored as points of one rupee each.",
+                "conditions": f"Cashback is stored as points of one {money.unit} each.",
                 "provenance": _label(card.job, now, []),
             }
             source = replace(

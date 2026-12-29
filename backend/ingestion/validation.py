@@ -202,6 +202,9 @@ def _sanity_findings(
         earn = row.get("earn", {})
         points = earn.get("points", 0) if isinstance(earn, dict) else 0
         per_amount = earn.get("per_amount_minor", 0) if isinstance(earn, dict) else 0
+        # Banks print rates per INR 100 or so, but per single dollar or dirham.
+        large_unit = isinstance(earn, dict) and earn.get("currency") in ("USD", "AED")
+        most_per = 100 if large_unit else 10_000
         if points <= 0 or per_amount <= 0:
             findings.append(
                 ValidationFinding(
@@ -211,12 +214,15 @@ def _sanity_findings(
                     field_path="earn",
                 )
             )
-        elif points * 100_000 < per_amount or points * 10_000 > per_amount * 35:
+        elif points * 100_000 < per_amount or points * most_per > per_amount * 35:
             findings.append(
                 ValidationFinding(
                     code="implausible_rate",
                     severity="blocking",
-                    message="earn rate must be between 0.1 and 35 points per 100 currency units",
+                    message=(
+                        "earn rate must be at least 0.1 points per 100 currency units and at "
+                        f"most 35 points per {most_per // 100}"
+                    ),
                     field_path="earn",
                 )
             )

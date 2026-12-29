@@ -154,8 +154,8 @@ function CardChoices({ cards, chosen, onToggle }: { cards: PlanOptionsOut["cards
           </p>
         </div>
       ) : null}
-      {groups.map(({ bank, cards: held }) => (
-        <div key={bank} role="group" aria-label={bank}>
+      {groups.map(({ key, bank, cards: held }) => (
+        <div key={key} role="group" aria-label={bank}>
           <p aria-hidden="true" className="mb-2 text-[15px] font-semibold text-text">{bank}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {held.map((card) => (

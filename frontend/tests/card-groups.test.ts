@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { groupCards } from "@/lib/plan/card-groups";
 import { cardLabel } from "@/lib/plan/card-names";
 
-const card = (card_id: string, issuer: string, display_name: string) => ({ card_id, issuer, display_name, is_eligible: true });
+const card = (card_id: string, issuer: string, display_name: string, country: "IN" | "AE" | "US" = "IN") => ({ card_id, issuer, display_name, country, is_eligible: true });
 const CARDS = [
   card("sc-ultimate", "Standard Chartered India", "Ultimate"),
   card("idfc-wow", "IDFC FIRST Bank", "WOW"),
@@ -20,6 +20,12 @@ describe("choosing cards from a long list", () => {
   it("finds a card by its bank and name together, and says nothing matched otherwise", () => {
     expect(groupCards(CARDS, " idfc cla").flatMap((group) => group.cards.map((one) => one.card_id))).toEqual(["idfc-classic"]);
     expect(groupCards(CARDS, "platinum")).toEqual([]);
+  });
+
+  it("names the country only when there is more than one, India first, and keeps a shared bank apart", () => {
+    const mixed = [card("us-one", "Example Bank", "One", "US"), card("in-one", "Example Bank", "One"), card("uae-one", "Example Bank", "One", "AE")];
+    expect(groupCards(mixed).map((group) => group.bank)).toEqual(["Example Bank, India", "Example Bank, UAE", "Example Bank, United States"]);
+    expect(groupCards(mixed, "united one").flatMap((group) => group.cards.map((one) => one.card_id))).toEqual(["us-one"]);
   });
 });
 

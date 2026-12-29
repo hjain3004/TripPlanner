@@ -1442,3 +1442,26 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
   rate abroad goes in once a second reader confirms it.
 - **Files:** `backend/ingestion/{auto_facts,parsing,reading_pack}.py`, `backend/core/seeds/`,
   `backend/evals/test_auto_facts.py`.
+
+## 2026-12-29 — Cards from the US and the UAE
+
+- **Question (spec 01 §2, spec 02 §3):** the card model allows IN, AE and US, but the optimizer reads
+  a card's rate as if it were in the trip's currency. A USD card in an INR trip would have earned
+  about 86 times too many points.
+- **Decision:** `core/home_currency.py` restates a card's rates and point values in the trip's
+  currency before the optimizer runs; the frozen arithmetic is unchanged. Every rounding lowers the
+  reward, and the converted facts carry the exchange rate's trust label. A card is left out, with a
+  note in the plan, when there is no exchange rate, when its facts mix currencies, or when it charges
+  a fee on foreign payments: the optimizer charges that fee only on spending abroad, so it would miss
+  it on payments in the traveler's own currency.
+- **Reading bank pages:** the bank's entry sets the country, and code (not a reader) sets the
+  currency and the tax on the foreign fee: 18% IN, 5% AE, 0% US. An amount printed in another
+  country's currency keeps the fact out. The upper limit on a misread rate stays 35 points per INR 100
+  and is 35 points per 1 for USD and AED, because those banks print rates per single dollar or dirham.
+- **Contract:** `CardProductOut` gains `country`, so the planner can list cards by country. The test
+  that kept `country` private predates cards from more than one country; rates and fees stay private.
+- **Limits:** no real US or UAE card is in the app. There is no AED exchange rate, and trips can
+  start only in India.
+- **Files:** `core/home_currency.py`, `core/db.py`, `agents/kernel.py`, `api/opt_v2.py`,
+  `welcome/retrieval.py`, `ingestion/{countries,auto_facts,parsing,validation,card_batch,card_watch,reading_pack}.py`,
+  `accounts/cards.py`, `frontend/src/lib/plan/card-groups.ts`.

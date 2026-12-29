@@ -93,11 +93,14 @@ def _scaled(value: Decimal, scale: int) -> int:
     return int(result)
 
 
-_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|AED|SGD)"
+_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|SGD)"
+_UNIT = r"(?:rupee|dollar|dirham)s?"
+_HUNDREDTH = r"(?:paise|paisa|p|cents?|¢|fils)"
 # How banks print "no charge". "Waived" is not here: it always has a condition.
 _NOTHING = re.compile(
     rf"{_CURRENCY}?\s*(?:nil|zero|free|life\s?-?time[\s-]free(?: (?:credit )?card)?"
     r"|no (?:annual |joining )?fees?"
+    r"|(?:no|zero|\$0) foreign (?:currency )?(?:transaction|conversion|exchange) fees?"
     # Several fees named together count only when the yearly one comes last.
     r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
     re.IGNORECASE,
@@ -116,11 +119,12 @@ _CASHBACK = re.compile(
 _WORTH = re.compile(
     r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
     r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
-    rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?(?= rupees?$))(?: rupees?)?",
+    rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*{_HUNDREDTH}"
+    rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
     re.IGNORECASE,
 )
 _PAISE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(?:paise|paisa|p)(?:\s*(?:/|per)\s*(?:reward )?point)?", re.IGNORECASE
+    rf"(\d+(?:\.\d+)?)\s*{_HUNDREDTH}(?:\s*(?:/|per)\s*(?:reward )?(?:point|mile))?", re.IGNORECASE
 )
 _NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
@@ -151,7 +155,10 @@ def parse_money_minor(raw: Any) -> int:
     if _means_nothing(raw):
         return 0
     text = _text(raw)
-    text = re.sub(r"^(?:₹|Rs\.?|INR|USD|AED|SGD)\s*", "", text, flags=re.I)
+    if re.fullmatch(r"(?:(?:1|one|each|every|per) )?(?:dollar|dirham)", text, re.IGNORECASE):
+        return 100  # "2 points per dollar"
+    text = re.sub(rf"^{_CURRENCY}\s*", "", text, flags=re.I)
+    text = re.sub(r"(?<=\d)\s*(?:AED|USD|dollars?|dirhams?)$", "", text, flags=re.I)
     if not text:
         raise UnresolvedValueError("money amount is empty")
     return _scaled(_decimal(text), 100)
@@ -282,7 +289,7 @@ def parse_rate_micro(raw: Any) -> int:
         return _bounded_integer(raw, label="rate")
     text = _text(raw)
     if cashback_rate(raw) is not None:
-        return 1_000_000  # cashback is paid in rupees
+        return 1_000_000  # cashback is paid in money: one point is one unit of it
     if worth := _WORTH.fullmatch(text):
         points = parse_points(worth[1])
         if points == 0:
@@ -290,8 +297,7 @@ def parse_rate_micro(raw: Any) -> int:
         return parse_rate_micro(worth[2]) // points  # never rounded up
     if paise := _PAISE.fullmatch(text):
         return _scaled(_decimal(paise[1]), 10_000)
-    text = re.sub(r"^(?:₹|Rs\.?|INR|USD|AED|SGD)\s*", "", text, flags=re.I)
-    text = re.sub(r"^Re\.?\s*", "", text, flags=re.I)
+    text = re.sub(rf"^{_CURRENCY}\s*", "", text, flags=re.I)
     return _scaled(_decimal(text), 1_000_000)
 
 

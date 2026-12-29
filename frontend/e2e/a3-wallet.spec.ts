@@ -27,8 +27,8 @@ type Entry = {
 };
 
 const CARD_PRODUCTS = [
-  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", is_eligible: true },
-  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", is_eligible: true },
+  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
+  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", country: "IN", is_eligible: true },
 ];
 
 function projectionOf(entries: Entry[]) {

@@ -26,6 +26,7 @@ from core.explain.audit import (
     explain_milestone_infeasibility,
     explain_transfer_infeasibility,
 )
+from core.home_currency import in_home_currency
 from core.models import (
     AwardTarget,
     Channel,
@@ -234,6 +235,7 @@ def post_optimize_v2(
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
 ) -> OptimizeV2Response:
     """Run OPT-3 exact milestone + Gamma-robust solver (or frozen allocator when inactive)."""
+    kb, notes = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
     try:
         point_values = _build_point_floors(
             kb, payload.valuation_floors_micro, payload.floor_provenance
@@ -253,6 +255,7 @@ def post_optimize_v2(
         raise unprocessable(exc) from exc
 
     if isinstance(raw, OptimizerResult):
+        raw = raw.model_copy(update={"assumptions": [*raw.assumptions, *notes]})
         total_benefit = (
             raw.discounts_minor
             + raw.rewards_value_minor
@@ -354,6 +357,7 @@ def post_explain_audit(
     """Compute plan allocation alongside always-on explanations and XAIOR audit certificate."""
     try:
         resolved_prefs = payload.prefs or OptimizationPrefs()
+        kb, _ = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
         alloc = allocate(kb, payload.trip, payload.wallet, resolved_prefs)
         result = build_result(kb, payload.trip, payload.wallet, alloc, resolved_prefs)
         bundle = build_plan_explain_and_audit(
@@ -438,6 +442,7 @@ def post_diagnose_infeasibility(
                 max_transfers=payload.max_transfers,
                 group_caps=payload.group_caps,
             )
+        kb, _ = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
         return explain_milestone_infeasibility(
             trip=payload.trip,
             wallet=payload.wallet,

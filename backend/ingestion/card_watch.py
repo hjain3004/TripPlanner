@@ -32,6 +32,7 @@ from ingestion.artifacts import ContentAddressedStore, write_private_file
 from ingestion.card_watch_tips import Tip, card_of, pages_named, read_tips
 from ingestion.config_loaders import load_source_policies, load_watchlist
 from ingestion.contracts import PageKind, SourcePolicyRecord, WatchTarget
+from ingestion.countries import Country
 from ingestion.firecrawl_transport import (
     HTML_SCRAPE_CREDITS,
     FirecrawlTransport,
@@ -64,6 +65,7 @@ class WatchSite(BaseModel):
     map_url: str
     card_url_pattern: str
     source_policy_id: str
+    country: Country = "IN"
     names: tuple[str, ...] = ()  # how newsletters write the bank's name
     skip: tuple[str, ...] = ()  # last part of an address that is not a card
     card_ids: dict[str, str] = Field(default_factory=dict)  # last part -> id already in the app

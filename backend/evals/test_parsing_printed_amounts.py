@@ -48,3 +48,22 @@ def test_a_points_worth_is_read_as_banks_print_it() -> None:
     assert parse_rate_micro("4 Travel Credits = Re. 1") == 250_000
     with pytest.raises(UnresolvedValueError):
         parse_rate_micro("up to 25p/point")
+
+
+def test_dollars_and_dirhams_are_read_as_banks_print_them() -> None:
+    for raw, minor in {
+        "$95": 9_500,
+        "US$1": 100,
+        "AED 1,050": 105_000,
+        "Dhs. 1,050": 105_000,
+        "1,050 dirhams": 105_000,
+        "dollar": 100,
+        "every dollar": 100,
+        "$0": 0,
+    }.items():
+        assert parse_field_value("annual_fee_minor", raw, expected=1) == minor, raw
+    assert parse_field_value("forex_markup_bp", "No foreign transaction fees", expected=1) == 0
+    assert parse_rate_micro("1 cent") == parse_rate_micro("100 points = $1") == 10_000
+    assert parse_rate_micro("1 point = 1.25 cents") == parse_rate_micro("1.25¢ per point") == 12_500
+    assert parse_rate_micro("1 fils") == 10_000
+    assert cashback_rate("1.5% cash back") is not None

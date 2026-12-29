@@ -1575,6 +1575,10 @@ export type CardProductOut = {
      */
     issuer: string;
     /**
+     * Country
+     */
+    country: 'IN' | 'AE' | 'US';
+    /**
      * Is Eligible
      */
     is_eligible: boolean;

@@ -114,6 +114,7 @@ def _prepare(config: WatchConfig, home: Path, policies: dict[str, SourcePolicyRe
                     document_policy=of_site,
                     known=site.card_ids,
                     in_app=in_app,
+                    country=site.country,
                 )
             )
         for one in waiting:
