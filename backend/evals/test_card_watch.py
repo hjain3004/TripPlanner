@@ -154,10 +154,37 @@ def test_first_run_saves_every_card_page_and_waits_between_requests(bench: Bench
     result = bench.run()
     assert sorted(result["first_saved"]) == [f"{BASE}/gold", f"{BASE}/silver"]
     assert [call[1] for call in bench.calls("scrape")] == [f"{BASE}/gold", f"{BASE}/silver"]
-    assert bench.slept == [31.0]
+    assert len(bench.slept) == 1 and 25 < bench.slept[0] <= 31
     assert result["failed"] == []
     assert result["credits"] == 3  # one listing and two pages
     assert "Example Bank" in (bench.root / "data" / "card-watch" / "latest.md").read_text()
+
+
+def test_banks_take_turns_so_one_banks_pause_is_not_wasted(bench: Bench) -> None:
+    policies = bench.root / "policies.yaml"
+    other = policies.read_text().replace("example-cards", "other-cards")
+    policies.write_text(
+        policies.read_text() + other.replace("www.example-bank.test", "www.other-bank.test")
+    )
+    links = json.loads((bench.root / "map.json").read_text())["data"]["links"]
+    links += [{"url": f"https://www.other-bank.test/cards/{s}.html"} for s in ("blue", "green")]
+    (bench.root / "map.json").write_text(json.dumps({"data": {"links": links}}))
+    for slug in ("blue.html", "green.html"):
+        bench.page(slug, "Earn 1 point per 100 spent.")
+    first = bench.config().sites[0].model_dump()
+    second = {
+        **first,
+        "bank": "Other Bank",
+        "map_url": "https://www.other-bank.test",
+        "source_policy_id": "other-cards",
+    }
+    result = bench.run(sites=[first, second])
+    assert result["failed"] == []
+    hosts = [call[1].split("/")[2] for call in bench.calls("scrape")]
+    assert hosts == ["www.example-bank.test", "www.other-bank.test"] * 2
+    assert sum(bench.slept) <= 31  # one shared pause, not one for each bank
+    pages = bench.root / "data" / "card-watch" / "pages" / "other-bank"
+    assert sorted(path.name for path in pages.iterdir()) == ["blue.html", "green.html"]
 
 
 def test_nothing_is_fetched_again_until_a_page_is_due(bench: Bench) -> None:

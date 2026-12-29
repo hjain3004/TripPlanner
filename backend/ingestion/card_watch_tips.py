@@ -77,7 +77,7 @@ def pages_named(tip: Tip, urls: Iterable[str], *, bank_names: Iterable[str]) -> 
     generic = _GENERIC | banks | {f"{word}bank" for word in banks}
     named = []
     for url in urls:
-        telling = _words(url.rstrip("/").rsplit("/", 1)[-1]) - generic
+        telling = _words(url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")) - generic
         if telling and telling <= tip.words:
             named.append(url)
     return named

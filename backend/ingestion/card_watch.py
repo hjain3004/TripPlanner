@@ -120,11 +120,24 @@ def _fetch_robots(domain: str) -> str:
 
 
 def _slug(url: str) -> str:
-    return url.rstrip("/").rsplit("/", 1)[-1]
+    return url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
 
 
 def _folder(bank: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", bank.lower()).strip("-")
+
+
+@dataclass
+class _Queue:
+    """One bank's pages for this run, and the moment its next page may be asked for."""
+
+    site: WatchSite
+    policy: SourcePolicyRecord
+    service: DurableAcquisitionService
+    targets: dict[str, WatchTarget]
+    waiting: list[str]
+    tips: dict[Tip, list[str]]
+    next_at: datetime
 
 
 class _Watch:
@@ -298,18 +311,18 @@ class _Watch:
             else:
                 self.run.unchanged += 1
 
-    def site(self, site: WatchSite, policy: SourcePolicyRecord | None) -> None:
+    def prepare(self, site: WatchSite, policy: SourcePolicyRecord | None) -> _Queue | None:
         if policy is None or policy.manual_only or not policy.automated_access_permitted:
             self.run.failed.append(f"{site.bank}: no approved record for automatic reading")
-            return
+            return None
         try:
             robots = RobotsRules.parse(self.fetch_robots(policy.domain))
         except (OSError, ValueError) as error:
             self.run.failed.append(f"{site.bank}: robots.txt unreadable ({type(error).__name__})")
-            return
+            return None
         if not robots.allowed(site.map_url):
             self.run.failed.append(f"{site.bank}: robots.txt does not allow automatic reading")
-            return
+            return None
         self.store.put_source_policy(policy)
         tips = [tip for tip in self.tips if any(tip.names(name) for name in site.names)]
         cards = self._list_cards(site, policy, tips)
@@ -335,21 +348,33 @@ class _Watch:
         named = {tip: pages_named(tip, id_for, bank_names=site.names) for tip in tips}
         tipped = list(dict.fromkeys(id_for[url] for urls in named.values() for url in urls))
         due = list(dict.fromkeys([*tipped[:MAX_TIPPED_PAGES], *due]))
-        for index, target_id in enumerate(due):
+        return _Queue(site, policy, service, by_id, due, named, self.now())
+
+    def run_queues(self, queues: Sequence[_Queue]) -> None:
+        """Banks take turns, so each gets its own full pause without holding up the others."""
+        while active := [queue for queue in queues if queue.waiting]:
             if not self._affordable():
-                left = len(due) - index
-                self.run.failed.append(f"{site.bank}: credit limit reached, {left} pages left")
+                for queue in active:
+                    left = len(queue.waiting)
+                    self.run.failed.append(
+                        f"{queue.site.bank}: credit limit reached, {left} pages left"
+                    )
                 break
-            if index:
-                self.sleep(float(policy.minimum_delay_seconds) + 1.0)
+            queue = min(active, key=lambda item: item.next_at)
+            wait = (queue.next_at - self.now()).total_seconds()
+            if wait > 0:
+                self.sleep(wait)
+            target = queue.targets[queue.waiting.pop(0)]
             try:
-                self._check(service, by_id[target_id])
+                self._check(queue.service, target)
             except Exception as error:  # noqa: BLE001 - one page must not stop the others
                 self.run.failed.append(
-                    f"{by_id[target_id].canonical_url}: {type(error).__name__}: {str(error)[:200]}"
+                    f"{target.canonical_url}: {type(error).__name__}: {str(error)[:200]}"
                 )
-        self._keep_files(site, targets)
-        self._note_tips(named)
+            queue.next_at = self.now() + timedelta(seconds=queue.policy.minimum_delay_seconds + 1)
+        for queue in queues:
+            self._keep_files(queue.site, list(queue.targets.values()))
+            self._note_tips(queue.tips)
 
     def _note_tips(self, named: dict[Tip, list[str]]) -> None:
         """Say what each tip led to; one whose page could not be read is tried again next time."""
@@ -427,8 +452,8 @@ def run_watch(
         raise ValueError(f"bank text must stay outside Git: {error}") from error
     policies = {item.policy_id: item for item in load_source_policies(config.policies)}
     watch = _Watch(config, source=source, now=now, sleep=sleep, fetch_robots=fetch_robots)
-    for site in config.sites:
-        watch.site(site, policies.get(site.source_policy_id))
+    prepared = [watch.prepare(site, policies.get(site.source_policy_id)) for site in config.sites]
+    watch.run_queues([queue for queue in prepared if queue is not None])
     if watch.tips:
         watch.pass_on_other_tips()
     text, run = watch.report(), watch.run
