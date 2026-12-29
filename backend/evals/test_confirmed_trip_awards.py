@@ -388,3 +388,49 @@ def test_a_long_wait_between_flights_is_shown_on_that_award_only(
         "singapore": ("BOM", 320),
         "united": (None, None),
     }
+
+
+def _tied(ref: str, **over: Any) -> dict[str, Any]:
+    return _row(ref, "aeroplan", 40000, **over)
+
+
+def test_among_equal_points_the_easier_flight_comes_first_and_is_named(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    long_ones = [
+        _tied(f"long{n}", flights=f"AI1{n}, SQ2{n}", duration_minutes=1200 + n) for n in range(8)
+    ]
+    nonstop = _tied(
+        "nonstop",
+        stops=0,
+        flights="AI2115",
+        departs_at="2026-12-27 03:40",
+        arrives_at="2026-12-27 12:10",
+        duration_minutes=360,
+    )
+    quick = _tied("quick", flights="AI2355, SQ709", duration_minutes=515)
+    unknown = _tied("unknown", stops=None)
+    transport = _Transport([*long_ones, unknown, quick, nonstop])
+    transport.details = "not json"
+    _, _, report = _plan(monkeypatch, tmp_path, transport)
+
+    rows = report["travel_inventory"]["award_sightings"]
+    assert [row.get("total_minutes") for row in rows] == [360, 515, 1200, 1201, 1202, 1203]
+    assert rows[0]["flight_numbers"] == "AI2115"
+    assert rows[0]["departs_local"] == "2026-12-27T03:40"
+    assert rows[0]["arrives_local"] == "2026-12-27T12:10"
+    # The one question about waits goes to the easiest connection, not a random one.
+    assert transport.calls[1]["flight_ref"] == "quick"
+
+
+def test_flight_details_the_source_left_out_or_garbled_stay_out(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    garbled = _row(
+        "garbled", "lifemiles", 29000, stops=0, arrives_at="soon", duration_minutes="long"
+    )
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport([garbled]))
+    (row,) = report["travel_inventory"]["award_sightings"]
+    assert row["program_name"] == "LifeMiles"
+    assert row["departs_local"] == "2026-12-27T09:00"
+    assert not {"flight_numbers", "arrives_local", "total_minutes"} & set(row)

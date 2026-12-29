@@ -1403,3 +1403,9 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: how is a refusal recognised? Decision: from the status number of the site's reply. The installed MCP client reports every failed request with the same words, so refusals and server faults were both read as an unreadable answer. File: `backend/gateway/travel/mcp_readonly.py`.
 - Question: where is the count kept? Decision: in the existing ledger file, now always beside the backend or in `TRIPWISE_DATA_DIR`, not in the folder the app was started from. The manual search script uses the same file. Files: `backend/gateway/travel/live_orchestrator.py`, `backend/gateway/travel/scripts/smoke_free_mcps.py`.
 - Gondola and OpenBnB keep their own separate limits. No live search was sent for this change.
+
+## 2026-12-29 — Which award seats are shown, after one live test
+
+- Question: when several award seats cost the same points, which six are shown? Decision: fewest stops first, then the shortest journey; a flight with unknown stops or length comes last. Before, ties were broken by a random code, and the only nonstop flight was left out. The one question about waits now goes to the easiest of the cheapest connections. File: `backend/gateway/travel/product.py`.
+- Question: how does a traveler tell the seats apart? Decision: each one names its flights, its local times and the whole journey time, when the source gave them. A detail that is missing or unreadable is left out, and the seat is still shown. Files: `backend/gateway/travel/adapters/seats_aero/normalize.py`, `frontend/src/components/product/travel-inventory.tsx`.
+- The page's own check of a finished plan was removing the hotel points note and the long wait, because it did not list them. It now lists them, and a test compares the whole prices section before and after the check. File: `frontend/src/lib/api/schemas.ts`.

@@ -26,6 +26,7 @@ from gateway.travel.product import (
     QuotePriceScope,
     RentalDiscovery,
     TravelInventorySnapshot,
+    award_order,
     award_stops,
 )
 from gateway.travel.protocol import Domain, TravelProviderAdapter
@@ -463,7 +464,7 @@ class TravelInventoryService:
         connecting = [quote for quote in awards if (award_stops(quote) or 0) > 0]
         if not connecting or not isinstance(adapter, SeatsAeroAdapter):
             return awards
-        cheapest = min(connecting, key=lambda q: (q.miles_total, q.program_id, q.id))
+        cheapest = min(connecting, key=award_order)
         try:
             async with asyncio.timeout_at(deadline):
                 layovers = await adapter.get_layovers(cheapest)

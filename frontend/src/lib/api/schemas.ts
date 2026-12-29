@@ -43,6 +43,16 @@ const priceScopeSchema = z.object({
   rooms: z.number().int().positive().optional().nullable(),
 });
 
+// The hotel chain's own points program. Nobody has checked it, so a verified one is refused.
+const hotelLoyaltySchema = z.object({
+  program_id: z.string(), program_name: z.string(), matched_brand: z.string(),
+  direct_points: z.number().int().nonnegative().optional().nullable(),
+  message: z.string(),
+  source_url: z.string().url().startsWith("https://").optional().nullable(),
+  last_verified: z.string(), confidence: z.number(),
+  needs_verification: z.literal(true).optional(),
+});
+
 const inventoryQuoteSchema = z.object({
   domain: z.enum(["flight", "hotel"]),
   quote_id: z.string(),
@@ -70,6 +80,7 @@ const inventoryQuoteSchema = z.object({
   selected: z.boolean(),
   alternative: z.boolean(),
   limitations: z.array(z.string()),
+  hotel_loyalty: hotelLoyaltySchema.optional().nullable(),
 }).superRefine((quote, ctx) => {
   if (quote.provider_id.startsWith("sample_") && quote.status === "live") {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Sample evidence cannot claim live status" });
@@ -114,6 +125,12 @@ const awardSightingSchema = z.object({
   fees_minor: z.number().int().nonnegative().optional().nullable(),
   fees_currency: z.string().length(3).optional().nullable(),
   stops: z.number().int().nonnegative().optional().nullable(),
+  flight_numbers: z.string().optional().nullable(),
+  departs_local: z.string().optional().nullable(),
+  arrives_local: z.string().optional().nullable(),
+  total_minutes: z.number().int().positive().optional().nullable(),
+  long_layover_airport: z.string().optional().nullable(),
+  long_layover_minutes: z.number().int().positive().optional().nullable(),
   last_seen_at: z.string(), retrieved_at: z.string(),
   status: z.enum(["cached", "stale"]),
   needs_verification: z.literal(true),

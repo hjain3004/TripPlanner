@@ -1190,6 +1190,22 @@ export type AwardSeatSighting = {
      */
     stops?: number | null;
     /**
+     * Flight Numbers
+     */
+    flight_numbers?: string | null;
+    /**
+     * Departs Local
+     */
+    departs_local?: string | null;
+    /**
+     * Arrives Local
+     */
+    arrives_local?: string | null;
+    /**
+     * Total Minutes
+     */
+    total_minutes?: number | null;
+    /**
      * Long Layover Airport
      */
     long_layover_airport?: string | null;

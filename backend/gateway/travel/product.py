@@ -6,6 +6,7 @@ summary is additive to the Kernel report and contains no SDK payloads.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal, cast
@@ -144,6 +145,11 @@ class AwardSeatSighting(BaseModel):
     fees_minor: int | None = Field(default=None, ge=0)
     fees_currency: str | None = None
     stops: int | None = Field(default=None, ge=0)
+    # As the source gave them. Both times are local to their own airport.
+    flight_numbers: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    departs_local: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    arrives_local: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    total_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
     # Only when a wait between flights is longer than three hours.
     long_layover_airport: str | None = Field(default=None, exclude_if=lambda v: v is None)
     long_layover_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
@@ -156,7 +162,11 @@ class AwardSeatSighting(BaseModel):
 
 
 # The source runs these words together; every other program id reads fine capitalized.
-_JOINED_PROGRAM_IDS = {"flyingblue": "Flying Blue", "virginatlantic": "Virgin Atlantic"}
+_JOINED_PROGRAM_IDS = {
+    "flyingblue": "Flying Blue",
+    "virginatlantic": "Virgin Atlantic",
+    "lifemiles": "LifeMiles",
+}
 MAX_AWARD_SIGHTINGS = 6
 
 
@@ -171,12 +181,33 @@ def _long_layover(quote: AwardQuote) -> tuple[str | None, int | None]:
     return None, None
 
 
-def award_stops(quote: AwardQuote) -> int | None:
+def _award_note(quote: AwardQuote, label: str) -> str | None:
+    prefix = f"{label}:"
     for note in quote.evidence.notes:
-        value = note.removeprefix("stops:")
-        if value != note and value.isdigit():
-            return int(value)
+        if note.startswith(prefix):
+            return note.removeprefix(prefix) or None
     return None
+
+
+def _award_number(quote: AwardQuote, label: str) -> int | None:
+    value = _award_note(quote, label)
+    return int(value) if value is not None and value.isdigit() else None
+
+
+def award_stops(quote: AwardQuote) -> int | None:
+    return _award_number(quote, "stops")
+
+
+def award_order(quote: AwardQuote) -> tuple[int, int, int, str, str]:
+    """Fewest points first; then fewest stops and the shortest journey, unknown ones last."""
+    stops, minutes = award_stops(quote), _award_number(quote, "total_minutes")
+    return (
+        quote.miles_total,
+        sys.maxsize if stops is None else stops,
+        sys.maxsize if minutes is None else minutes,
+        quote.program_id,
+        quote.id,
+    )
 
 
 def award_sightings(
@@ -184,7 +215,7 @@ def award_sightings(
 ) -> list[AwardSeatSighting]:
     """The cheapest few, in points, as display-only rows."""
     rows: list[AwardSeatSighting] = []
-    for quote in sorted(quotes, key=lambda q: (q.miles_total, q.program_id, q.id)):
+    for quote in sorted(quotes, key=award_order):
         if quote.miles_total <= 0:
             continue
         evidence = quote.evidence
@@ -212,6 +243,10 @@ def award_sightings(
                 fees_minor=quote.fees_minor if fees_known else None,
                 fees_currency=quote.fees_currency if fees_known else None,
                 stops=award_stops(quote),
+                flight_numbers=_award_note(quote, "flights"),
+                departs_local=_award_note(quote, "departs_local"),
+                arrives_local=_award_note(quote, "arrives_local"),
+                total_minutes=_award_number(quote, "total_minutes"),
                 long_layover_airport=layover_airport,
                 long_layover_minutes=layover_minutes,
                 last_seen_at=evidence.retrieved_at

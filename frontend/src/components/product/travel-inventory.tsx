@@ -68,6 +68,15 @@ function seatsSeen(row: AwardSeatSighting): string {
   return `${row.seats_seen} ${row.seats_seen === 1 ? "seat" : "seats"} seen`;
 }
 
+/** Which flights these are. Only what the source gave, so nothing when it gave nothing. */
+function AwardFlights({ row }: { row: AwardSeatSighting }) {
+  const times = row.departs_local && row.arrives_local
+    ? `${formatAirportTime(row.departs_local)} to ${formatAirportTime(row.arrives_local)} (airport local times)`
+    : null;
+  const line = [row.flight_numbers, times, row.total_minutes ? `${waitWords(row.total_minutes)} in all` : null].filter(Boolean).join(" · ");
+  return line ? <p className="text-[14px] text-text">{line}</p> : null;
+}
+
 function AwardSeats({ rows }: { rows: AwardSeatSighting[] }) {
   const first = rows[0];
   if (!first) return null;
@@ -92,6 +101,7 @@ function AwardSeats({ rows }: { rows: AwardSeatSighting[] }) {
               {row.fees_minor != null && row.fees_currency ? <> + <MoneyText minor={row.fees_minor} currency={row.fees_currency} /> in taxes</> : ", taxes not given"}
             </p>
             <p className="text-[14px] text-text-muted">{[CABINS[row.cabin], row.stops == null ? null : row.stops === 0 ? "Nonstop" : `${row.stops} ${row.stops === 1 ? "stop" : "stops"}`, seatsSeen(row)].filter(Boolean).join(" · ")}</p>
+            <AwardFlights row={row} />
             {row.long_layover_airport && row.long_layover_minutes ? <p className="text-[14px] font-medium text-text">Long wait in {row.long_layover_airport}: {waitWords(row.long_layover_minutes)}.</p> : null}
             <p className="text-[14px] text-text-muted">Last seen <time dateTime={row.last_seen_at}>{formatMoment(row.last_seen_at)}</time>{row.attribution ? ` by ${row.attribution}` : ""}.</p>
             {row.source_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={row.source_url} target="_blank" rel="noopener noreferrer" aria-label={`See the ${row.program_name} sighting (opens in a new tab)`}>See this sighting</a>}

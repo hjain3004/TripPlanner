@@ -299,6 +299,12 @@ def normalize_seats_aero_awards(
             flights_str = sanitize_untrusted_text(str(row["flights"]))
             if flights_str:
                 notes.append(f"flights:{flights_str}")
+        for label, value in (("departs", departs_at), ("arrives", row.get("arrives_at"))):
+            if (local := _optional_local_time(value)) is not None:
+                notes.append(f"{label}_local:{local}")
+        duration = row.get("duration_minutes")
+        if isinstance(duration, int) and not isinstance(duration, bool) and duration > 0:
+            notes.append(f"total_minutes:{duration}")
         if sanitized_carriers:
             expanded = [
                 f"{c}={sanitize_untrusted_text(carrier_names[c])}"
@@ -354,6 +360,17 @@ def normalize_seats_aero_awards(
         )
 
     return quotes
+
+
+def _optional_local_time(value: Any) -> str | None:
+    """An airport's own clock to the minute, or nothing. Never worth refusing a seat over."""
+    try:
+        moment = datetime.fromisoformat(value.strip()) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    if moment is None or len(value.strip()) <= 10:
+        return None
+    return moment.replace(tzinfo=None).isoformat(timespec="minutes")
 
 
 def _local_time(value: Any) -> datetime:

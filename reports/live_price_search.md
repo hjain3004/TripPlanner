@@ -118,3 +118,15 @@ The owner approved one live trip with at most four searches. Two were sent, one 
 - **Daily count:** both searches are in the app's shared count.
 
 Not checked: opening the booking links, the price at checkout, and how this trip looks on the page. Live prices are off. Both sites' terms still need reading in a browser before they are left on. The raw answers are private and not in the repository.
+
+## Update, 29 December 2026: one live trip with award seats
+
+The owner approved one live trip with at most two Seats.aero searches. Two requests were sent: one seat search and one question about the wait on the cheapest connecting seat. There was no retry. The trip was for one adult, Delhi to Singapore, on 20 January 2027 in economy. Kiwi and Trivago stayed off, so the cash prices in this plan were samples.
+
+- **Seats found:** 25 of the 46 the site had. The cheapest was 29,040 LifeMiles points plus USD 24.16 with one stop. The only nonstop was 40,000 Aeroplan points plus CAD 71.50.
+- **Compared with the site's answer:** points, taxes, stops and seats equal the raw answer for all six seats shown.
+- **Age:** the LifeMiles seats had been seen about three hours earlier. The Aeroplan seats had been seen almost ten days earlier, so they are more likely to be gone. The page gives the time each one was last seen.
+- **After switching off:** the trip reopened with the same seats and no new search, a new trip made no award search, and no live site was enabled.
+- **Two faults found and fixed with the saved answer, without another search:** the only nonstop was left out because ties were broken at random, and seats could not be told apart because their flights were not named.
+
+Not checked: whether any of these seats can still be booked, the return flight, and the other 21 seats. The app does not yet say whether the traveler's own card points can reach these programs. The raw answers are private and not in the repository.

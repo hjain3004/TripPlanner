@@ -6,6 +6,7 @@ import { BookingChecklist, toggled } from "../src/components/product/booking-che
 import { BudgetRows } from "../src/components/product/budget-rows";
 import { TravelInventory } from "../src/components/product/travel-inventory";
 import { pointsOnlyOn, statementDayFrom } from "../src/components/product/wallet/wallet-policy";
+import { parsePlanJobStatus } from "../src/lib/api/schemas";
 import type { ChecklistOut, InventoryQuoteSummary, SavedTripCreatedOut } from "../src/lib/api";
 import { AWARD_SEAT_SIGHTING_FIXTURE, HOTEL_LOYALTY_NOTE_FIXTURE, createHappyReport, handlers, resetMswTrips } from "../src/mocks/handlers";
 
@@ -58,6 +59,34 @@ describe("an award with a long wait between flights", () => {
     expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 320 })).toContain("Long wait in BOM: 5 h 20 min");
     expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 240 })).toContain("Long wait in BOM: 4 h.");
     expect(seat({})).not.toContain("Long wait");
+  });
+});
+
+describe("an award seat", () => {
+  const seat = (over: object) => wordsOf(createElement(TravelInventory, { inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
+  it("names its flights, their local times and the whole journey", () => {
+    const text = seat({ flight_numbers: "XX324, XX401", departs_local: "2027-01-20T11:00", arrives_local: "2027-01-21T01:20", total_minutes: 710 });
+    expect(text).toContain("XX324, XX401");
+    expect(text).toContain("Wed 20 Jan, 11:00 to Thu 21 Jan, 01:20 (airport local times)");
+    expect(text).toContain("11 h 50 min in all");
+  });
+  it("says nothing about flights it was not told", () => {
+    const text = seat({ flight_numbers: null, departs_local: null, arrives_local: null, total_minutes: null });
+    expect(text).not.toContain("airport local times");
+    expect(text).not.toContain("in all");
+  });
+});
+
+describe("the prices section of a finished plan", () => {
+  it("reaches the page with nothing taken out", () => {
+    const report = createHappyReport();
+    const inventory = {
+      ...report.travel_inventory,
+      hotel: { ...report.travel_inventory?.flight, domain: "hotel", property_name: "Sample Grand Hotel", hotel_loyalty: HOTEL_LOYALTY_NOTE_FIXTURE },
+      award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, long_layover_airport: "BOM", long_layover_minutes: 320 }],
+    };
+    const parsed = parsePlanJobStatus({ job_id: "j", status: "complete", report: { ...report, travel_inventory: inventory } });
+    expect(parsed.report?.travel_inventory).toEqual(inventory);
   });
 });
 
