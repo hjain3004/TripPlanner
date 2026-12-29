@@ -59,8 +59,15 @@ def absent_row_hash(table: str, row_id: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def draft_provenance(*, source_url: str, today: date, curator_id: str) -> dict[str, Any]:
+def draft_provenance(
+    *, source_url: str, today: date, curator_id: str, drafted_by: str | None = None
+) -> dict[str, Any]:
     """The only provenance an inserted row can start with: an unverified, unconfident draft."""
+    origin = (
+        f"AI-drafted extraction ({drafted_by}) submitted by {curator_id}"
+        if drafted_by
+        else f"curator-authored extraction by {curator_id}"
+    )
     return {
         "source_url": source_url,
         "source_type": "crawl_draft",
@@ -68,7 +75,7 @@ def draft_provenance(*, source_url: str, today: date, curator_id: str) -> dict[s
         "verified_by": "UNVERIFIED",
         "needs_verification": True,
         "confidence": 0.0,
-        "notes": f"draft insert from a curator-authored extraction by {curator_id}; unverified",
+        "notes": f"draft insert from {'an' if drafted_by else 'a'} {origin}; unverified",
     }
 
 

@@ -210,6 +210,8 @@ class CuratorExtraction(BaseModel):
 
     schema_version: Literal["tripwise.curator-extraction/v1"] = Field(alias="schema")
     curator_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,31}$")
+    # Set when an AI chose the values and quotes; ``curator_id`` is then who submitted them.
+    drafted_by: str | None = Field(default=None, pattern=r"^[a-z]+:[A-Za-z0-9._-]{1,60}$")
     change_summary: str | None = Field(default=None, min_length=1, max_length=1500)
     records: tuple[ExtractionRecord, ...] = Field(min_length=1, max_length=500)
     inserts: tuple[InsertRow, ...] = Field(default=(), max_length=50)
@@ -245,7 +247,7 @@ class StagedProposal(BaseModel):
 
 class StageOutcome(BaseModel):
     status: Literal["staged", "refused"]
-    extraction: Literal["curator-authored"] = "curator-authored"
+    extraction: Literal["curator-authored", "ai-drafted"] = "curator-authored"
     llm_calls: int = 0
     network_calls: int = 0
     curator_id: str | None = None
@@ -705,6 +707,7 @@ def stage_capture(
     limits = limits or StageLimits()
     base = StageOutcome(
         status="refused",
+        extraction="ai-drafted" if extraction.drafted_by else "curator-authored",
         curator_id=extraction.curator_id,
         policy_id=policy.policy_id,
         target_id=target.target_id,
@@ -1026,10 +1029,16 @@ def stage_capture(
             source_url=target.canonical_url,
             today=snapshot.captured_at.date(),
             curator_id=extraction.curator_id,
+            drafted_by=extraction.drafted_by,
         )
         current[key] = template
     summary_suffix = extraction.change_summary or "fields quoted from a manual capture"
-    summary = f"Curator-authored by {extraction.curator_id}: {summary_suffix}"
+    author = (
+        f"AI-drafted by {extraction.drafted_by}, submitted by {extraction.curator_id}"
+        if extraction.drafted_by
+        else f"Curator-authored by {extraction.curator_id}"
+    )
+    summary = f"{author}: {summary_suffix}"
     grouped: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
     problems: list[StageRefusal] = []
     segments: PageSegments | None = None

@@ -74,6 +74,16 @@ from ingestion.readiness import (
     load_findings,
     render_readiness_markdown,
 )
+from ingestion.reading_pack import (
+    CardDraft,
+    ReadingPack,
+    ReadingPackError,
+    check_draft,
+    pack_capture,
+    pack_json,
+    pack_text,
+    private_output,
+)
 from ingestion.review import ReviewService
 from ingestion.review_app import ReviewAppConfig, SessionRegistry, create_review_app
 from ingestion.review_queue import build_review_queue, render_queue_markdown
@@ -819,6 +829,55 @@ def _aware_timestamp(text: str) -> datetime:
     return parsed
 
 
+def run_reading_pack(args: argparse.Namespace) -> int:
+    """Write what an AI needs to read one saved document. Nothing is sent or stored."""
+    out = private_output(args.out)
+    cards = dict(item.split("=", 1) for item in args.card if "=" in item)
+    if len(cards) != len(args.card):
+        raise ReadingPackError("--card must be ID=PRINTED NAME, each id once")
+    policy = _select(
+        load_source_policies(Path(args.source_policy)),
+        args.policy_id,
+        "policy_id",
+        args.source_policy,
+    )
+    pack = pack_capture(
+        Path(args.capture),
+        policy=policy,
+        document_class=PageKind(args.document_class),
+        cards=cards,
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(pack_json(pack), encoding="utf-8")
+    readable = out.with_suffix(".txt")
+    readable.write_text(pack_text(pack), encoding="utf-8")
+    print(f"wrote {out} and {readable}")
+    return 0
+
+
+def run_check_draft(args: argparse.Namespace) -> int:
+    """Turn an AI's draft into the extraction file stage-capture reads, or say what is wrong."""
+    out = private_output(args.out)
+    raw_pack = json.loads(Path(args.pack).read_text(encoding="utf-8"))
+    raw_pack.pop("draft_format", None)
+    pack = ReadingPack.model_validate(raw_pack)
+    draft = CardDraft.model_validate_json(Path(args.draft).read_text(encoding="utf-8"))
+    result = check_draft(draft, pack=pack, curator_id=args.curator_id)
+    for warning in result.warnings:
+        print(f"check: {warning}", file=sys.stderr)
+    if result.extraction is None:
+        for problem in result.problems:
+            print(f"refused: {problem}", file=sys.stderr)
+        return 2
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        result.extraction.model_dump_json(by_alias=True, exclude_none=True, indent=2),
+        encoding="utf-8",
+    )
+    print(f"wrote {out}")
+    return 0
+
+
 def run_stage_capture(
     args: argparse.Namespace,
     *,
@@ -1460,6 +1519,18 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
         help="when the document was actually captured (ISO-8601 with a UTC offset); "
         "default: now, which is only true for a document saved just now",
     )
+    pack_cmd = sub.add_parser("reading-pack", help="text and instructions for an AI to read a card")
+    pack_cmd.add_argument("--capture", required=True)
+    pack_cmd.add_argument("--source-policy", required=True)
+    pack_cmd.add_argument("--policy-id", default=None)
+    pack_cmd.add_argument("--document-class", required=True, choices=("card_page", "tnc_pdf"))
+    pack_cmd.add_argument("--card", action="append", required=True, metavar="ID=PRINTED NAME")
+    pack_cmd.add_argument("--out", required=True)
+    draft_cmd = sub.add_parser("check-draft", help="check an AI's card draft against its pack")
+    draft_cmd.add_argument("--pack", required=True)
+    draft_cmd.add_argument("--draft", required=True)
+    draft_cmd.add_argument("--curator-id", required=True)
+    draft_cmd.add_argument("--out", required=True)
     lead = sub.add_parser("add-lead")
     lead.add_argument("--data-dir", default=None)
     lead.add_argument("--seeds-dir", default=None)
@@ -1615,6 +1686,16 @@ def main(argv: Sequence[str] | None = None, *, env: Mapping[str, str] | None = N
             return check_config(args, today=now())
         except ConfigValidationError as error:
             return _config_refusal(error)
+    if args.command in {"reading-pack", "check-draft"}:
+        try:
+            return (
+                run_reading_pack(args) if args.command == "reading-pack" else run_check_draft(args)
+            )
+        except ConfigValidationError as error:
+            return _config_refusal(error)
+        except (OSError, ValueError) as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
     repo_root = Path(__file__).resolve().parents[2]
     if args.command == "readiness":
         return run_readiness(args, environment=environment, repo_root=repo_root, now=now)
