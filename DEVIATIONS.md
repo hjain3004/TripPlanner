@@ -1351,3 +1351,9 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: how is AI reading judged? Decision: on cards whose values a person already checked, as right, blank, wrong or extra. File: `backend/evals/card_reading_score.py`.
 - Question: what if a drafted higher rate has no limit? Decision: the reviewer is told to look for one in the card's terms, because one page can state a rate and leave its limit to another document. File: `backend/ingestion/reading_pack.py`.
 - Question: how are lounge visits read? Decision: as a whole number, or "unlimited" however it is capitalized. Before, a count on a new card stayed text. File: `backend/ingestion/parsing.py`.
+
+## 2026-12-29 — Bank card pages are collected on a schedule
+
+- Question: how does a scheduled run reach Firecrawl without a stored key? Decision: it starts the owner's own signed-in `firecrawl` program. Only an operator script may start programs, so `ingestion/` receives the connection. The app never does this at request time. Files: `backend/scripts/card_watch.py`, `backend/ingestion/card_watch.py`.
+- Question: which banks may be collected? Decision: only a bank with an owner-approved source record that allows it, and only while its robots.txt does too. Hard credit limits apply, with the record's pause between requests. File: `backend/ingestion/card_watch.py`.
+- Question: what does a run change? Decision: saved copies and a report of new cards, missing cards and changed numbers. It never drafts, proposes or approves a fact. A line that changes on three or more pages is listed once as a menu or advert. File: `backend/ingestion/card_watch.py`.

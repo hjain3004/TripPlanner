@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS schedule for scripts/card_watch.py. Replace /path/to and /Users/you, then:
+       cp <this file> ~/Library/LaunchAgents/com.tripwise.card-watch.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.tripwise.card-watch.plist
+     Switch it off:  launchctl bootout gui/$(id -u)/com.tripwise.card-watch
+     It uses the operator's signed-in firecrawl program, so no key belongs in this file. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.tripwise.card-watch</string>
+  <key>WorkingDirectory</key><string>/path/to/TripPlanner/backend</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/path/to/TripPlanner/backend/.venv/bin/python</string>
+    <string>-m</string><string>scripts.card_watch</string>
+    <string>--config</string>
+    <string>/Users/you/tripwise-ingestion-data/card-watch/config.yaml</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- The firecrawl program needs node on the path. -->
+    <key>PATH</key><string>/path/to/node/bin:/usr/bin:/bin</string>
+    <key>PYTHONDONTWRITEBYTECODE</key><string>1</string>
+  </dict>
+  <!-- Daily. Only pages that are due are fetched, and a second start while one runs exits 75. -->
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/Users/you/tripwise-ingestion-data/card-watch/run.log</string>
+  <key>StandardErrorPath</key><string>/Users/you/tripwise-ingestion-data/card-watch/run.log</string>
+</dict>
+</plist>
