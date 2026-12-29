@@ -237,6 +237,11 @@ def parse_field_value(field_path: str, raw: Any, *, expected: Any) -> Any:
         return parse_points(raw)
     if leaf in {"valid_from", "valid_to", "as_of"} or getattr(expected, "__class__", None) is date:
         return parse_date_value(raw)
+    if leaf == "lounge_intl_visits_per_year":
+        # A count or one word, so the type of the value it replaces cannot decide.
+        if _text(raw).casefold() == "unlimited":
+            return "unlimited"
+        expected = 0
     if isinstance(expected, bool):
         if isinstance(raw, bool):
             return raw

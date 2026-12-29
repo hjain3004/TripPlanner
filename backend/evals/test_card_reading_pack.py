@@ -192,6 +192,23 @@ def test_the_reviewer_is_told_when_the_page_does_not_name_the_card() -> None:
     assert result.warnings[0] in (result.extraction.change_summary or "")
 
 
+def test_the_reviewer_is_told_when_a_higher_rate_has_no_limit() -> None:
+    """One page can state a rate and leave its monthly limit to the terms document."""
+    pack = make_pack()
+    row = {"table": "reward_rules", "id": "example-gold-travel", "row": {"card_id": "example-gold"}}
+    where = {"table": "reward_rules", "id": "example-gold-travel"}
+    rate = record("earn.points", "4", "Earn 4 points for every INR 150 spent.", **where)
+    limit = record("cap.max_points", "4", "Earn 4 points for every INR 150 spent.", **where)
+    unlimited = check_draft(draft(pack, records=[rate], inserts=[row]), pack=pack, curator_id="al")
+    limited = check_draft(
+        draft(pack, records=[rate, limit], inserts=[row]), pack=pack, curator_id="al"
+    )
+    assert unlimited.warnings == (
+        "reward_rules example-gold-travel: no limit is given; look for one in the card's terms",
+    )
+    assert limited.warnings == ()
+
+
 def test_the_reviewer_is_told_what_was_left_out() -> None:
     pack = make_pack()
     skipped = {"card_id": "example-gold", "what": "Up to 9 points abroad", "quote": PAGES[5]}
