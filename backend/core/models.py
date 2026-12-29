@@ -95,7 +95,8 @@ class EarnRate(BaseModel):
 class Card(BaseModel):
     id: str  # slug, e.g. "hdfc-infinia"
     issuer: str
-    network: Literal["visa", "mastercard", "amex", "rupay", "diners"]
+    # None when the bank does not say; an offer for one network then never applies.
+    network: Literal["visa", "mastercard", "amex", "rupay", "diners"] | None
     country: Literal["IN", "AE", "US"]
     name: str
     annual_fee_minor: int

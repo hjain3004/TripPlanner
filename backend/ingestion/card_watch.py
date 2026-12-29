@@ -42,6 +42,7 @@ from ingestion.reading_pack import private_output
 from ingestion.storage import FinancialIngestionStore
 
 LISTING_CREDITS = 1
+LISTING_RETRY_SECONDS = 60
 FETCHING_SERVICE = "FirecrawlAgent"  # the name Firecrawl asks sites to use for it
 MAX_PAGE_BYTES = 8_000_000
 MAX_TIPPED_PAGES = 10  # one chatty newsletter must not use up the credits
@@ -117,8 +118,24 @@ def _slug(url: str) -> str:
     return card if card == last else f"{card}-{last}"
 
 
-def _folder(bank: str) -> str:
+def bank_folder(bank: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", bank.lower()).strip("-")
+
+
+def saved_pages(config: WatchConfig) -> dict[str, dict[str, tuple[str, str]]]:
+    """Every saved card page as ``{bank folder: {file name: (address, HTML)}}``."""
+    home, found = config.data_dir / "card-watch", {}
+    state = home / "state.json"
+    sites = json.loads(state.read_text("utf-8"))["sites"] if state.exists() else {}
+    for site in config.sites:
+        folder = bank_folder(site.bank)
+        pages = {}
+        for url in sites.get(site.bank, {}).get("cards", []):
+            path = home / "pages" / folder / f"{_slug(url)}.html"
+            if path.exists():
+                pages[path.stem] = (url, path.read_text("utf-8", errors="replace"))
+        found[folder] = pages
+    return found
 
 
 @dataclass
@@ -221,9 +238,13 @@ class _Watch:
         self._save_state()
         try:
             links = asyncio.run(self.transport.list_links(site.map_url))
-        except FirecrawlTransportError as error:
-            self.run.failed.append(f"{site.bank}: listing failed ({error})")
-            return known
+        except FirecrawlTransportError:
+            self.sleep(LISTING_RETRY_SECONDS)  # usually a passing fault; try once more
+            try:
+                links = asyncio.run(self.transport.list_links(site.map_url))
+            except FirecrawlTransportError as error:
+                self.run.failed.append(f"{site.bank}: listing failed ({error})")
+                return known
         wanted = re.compile(site.card_url_pattern)
         cards = sorted(
             {
@@ -249,7 +270,7 @@ class _Watch:
     def _targets(
         self, site: WatchSite, policy: SourcePolicyRecord, cards: Sequence[str]
     ) -> list[WatchTarget]:
-        bank = _folder(site.bank)
+        bank = bank_folder(site.bank)
         entries = [
             {
                 "target_id": f"card-watch-{bank}-{_slug(url)}",
@@ -272,7 +293,7 @@ class _Watch:
 
     def _keep_files(self, site: WatchSite, targets: Sequence[WatchTarget]) -> None:
         """The latest copy of each page as ``pages/<bank>/<card>.html``, ready for drafting."""
-        folder = self.home / "pages" / _folder(site.bank)
+        folder = self.home / "pages" / bank_folder(site.bank)
         folder.mkdir(parents=True, exist_ok=True)
         for target in targets:
             snapshot = self.store.latest_snapshot(target.target_id)

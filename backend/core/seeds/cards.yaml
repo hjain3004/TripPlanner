@@ -94,3 +94,27 @@
     notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer, network.'
+- id: idfc-ashva
+  issuer: IDFC FIRST Bank
+  network: null
+  country: IN
+  name: Ashva
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'

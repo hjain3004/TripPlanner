@@ -13,7 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.card_watch import WatchConfig, changed_terms, run_watch
+from ingestion.card_watch import (
+    LISTING_RETRY_SECONDS,
+    WatchConfig,
+    changed_terms,
+    run_watch,
+)
+from ingestion.firecrawl_transport import FirecrawlTransportError
 from ingestion.storage import FinancialIngestionStore
 from scripts.card_watch import FirecrawlCli
 
@@ -437,3 +443,20 @@ def test_config_refuses_a_data_folder_inside_a_git_checkout(tmp_path: Path) -> N
             sleep=lambda _s: None,
             fetch_robots=lambda _d: ALLOW,
         )
+
+
+def test_a_listing_that_fails_once_is_tried_again_after_a_pause(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = FirecrawlCli.list_links
+    tries: list[str] = []
+
+    async def flaky(self: FirecrawlCli, url: str, *, timeout_seconds: float = 120) -> object:
+        tries.append(url)
+        if len(tries) == 1:
+            raise FirecrawlTransportError("page failed", diagnostic="page failed")
+        return await real(self, url, timeout_seconds=timeout_seconds)
+
+    monkeypatch.setattr(FirecrawlCli, "list_links", flaky)
+    assert not bench.run()["failed"] and len(tries) == 2
+    assert LISTING_RETRY_SECONDS in bench.slept

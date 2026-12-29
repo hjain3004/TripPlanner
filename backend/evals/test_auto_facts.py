@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import shutil
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -418,3 +419,196 @@ def test_a_fee_in_a_web_table_whose_cells_run_together_is_read(bench: Bench) -> 
     records[0] |= {"raw_value": "3000", "quote": "Annual Fee3000"}
     result = bench.add(bench.draft("one", records), bench.draft("two", records))
     assert result.added == BOTH, result.left_out
+
+
+CASH_PAGE = """<html><body><h1>Example Gold Credit Card</h1>
+<p>Annual fee: Nil</p>
+<p>Foreign currency mark-up is 3.5% on every payment abroad.</p>
+<p>Get 1.5% cashback on all other spends.</p>
+<p>Get 5% cashback on hotel bookings, up to ₹500 a month.</p>
+</body></html>"""
+
+
+def _cash_draft() -> tuple[list[Any], list[Any]]:
+    base, fast = "Get 1.5% cashback on all other spends.", "Get 5% cashback on hotel bookings"
+    fast += ", up to ₹500 a month."
+    records = [
+        rec("annual_fee_minor", "Nil", "Annual fee: Nil"),
+        CARD_RECORDS[1],
+        rec("base_earn.points", "1.5% cashback", base),
+        rec("base_earn.per_amount_minor", "1.5% cashback", base),
+    ]
+    more, insert = rule(f"{CARD}-hotels", fast, "5% cashback", "hotels", "₹500")
+    more[1]["raw_value"] = "5% cashback"
+    return records + more, [CARD_INSERT, insert]
+
+
+def test_a_cashback_card_is_stored_as_rupee_points_worked_out_by_code(bench: Bench) -> None:
+    bench.capture.write_text(CASH_PAGE, encoding="utf-8")
+    records, inserts = _cash_draft()
+    result = bench.add(
+        bench.draft("gemini-4", records, inserts), bench.draft("claude-opus", records, inserts)
+    )
+    assert result.left_out == []
+    card = bench.rows("cards.yaml")[CARD]
+    assert card["annual_fee_minor"] == 0
+    assert card["base_earn"] == {"points": 3, "per_amount_minor": 20_000, "currency": "INR"}
+    fast = bench.rows("reward_rules.yaml")[f"{CARD}-hotels"]
+    assert (fast["earn"]["points"], fast["earn"]["per_amount_minor"]) == (5, 10_000)
+    assert fast["cap"]["max_points"] == 500
+    worth = bench.rows("point_valuations.yaml")[f"{CARD}-cashback-val"]
+    assert (worth["path"], worth["value_micro_major_per_point"]) == ("cashback", 1_000_000)
+
+
+def test_cashback_and_points_are_never_mixed_on_one_card(bench: Bench) -> None:
+    bench.capture.write_text(PAGE.replace("</body>", "<p>5% cashback on hotels.</p></body>"))
+    more, insert = rule(f"{CARD}-hotels", "5% cashback on hotels.", "5% cashback", "hotels", None)
+    more[1]["raw_value"] = "5% cashback"
+    drafts = [
+        bench.draft(who, [*ALL_RECORDS, *more], [*ALL_INSERTS, insert])
+        for who in ("gemini-4", "claude-opus")
+    ]
+    result = bench.add(*drafts)
+    assert result.added == BOTH
+    assert any("limit" in line or "mixed" in line for line in result.left_out)
+
+
+TERMS = """<html><body><h1>Example Bank general terms</h1>
+<p>Foreign currency mark-up on all credit cards: 3.5%.</p>
+<p>1 point = INR 0.25 on our travel site.</p></body></html>"""
+EVERY = "example-all"
+
+
+def _with_terms(
+    bench: Bench, *, kind: str = "point", second_fee: str = "3.5%", exception: Sequence[str] = ()
+) -> Any:
+    """The card's page has no foreign currency fee and no worth; the bank's terms state both."""
+    records = [r for r in CARD_RECORDS if r["field_path"] != "forex_markup_bp"]
+    page = [bench.draft(who, records, [CARD_INSERT]) for who in ("gemini-4", "claude-opus")]
+    terms = bench.root / "terms.html"
+    named = {EVERY: kind, CARD: "Example Gold"}
+    terms.write_text(
+        TERMS.replace("3.5%.", f"3.5%. Prepaid cards: {second_fee}x. {EXCEPTION}"), "utf-8"
+    )
+    pack = pack_capture(terms, policy=bench.policy, document_class=PageKind.CARD_PAGE, cards=named)
+    worth = f"{EVERY}-travel-val"
+
+    def read(who: str, fee: str) -> CardDraft:
+        return CardDraft.model_validate(
+            {
+                "schema": "tripwise.card-draft/v1",
+                "drafted_by": f"assistant:{who}",
+                "text_sha256": pack.text_sha256,
+                "records": [
+                    *([rec("forex_markup_bp", "1%", EXCEPTION)] if who in exception else []),
+                    rec(
+                        "forex_markup_bp",
+                        fee,
+                        TERMS_FEE if fee == "3.5%" else "Prepaid cards: 2%",
+                        row=EVERY,
+                    ),
+                    rec(
+                        "value_micro_major_per_point",
+                        "1 point = INR 0.25",
+                        "1 point = INR 0.25 on our travel site.",
+                        "point_valuations",
+                        worth,
+                    ),
+                ],
+                "inserts": [
+                    {
+                        "table": "point_valuations",
+                        "id": worth,
+                        "row": {"card_id": EVERY, "currency": "INR", "path": "portal_flights"},
+                    }
+                ],
+            }
+        )
+
+    base: dict[str, Any] = {
+        "policy": bench.policy,
+        "document_class": PageKind.CARD_PAGE,
+        "captured_at": NOW,
+    }
+    jobs = [
+        Job(
+            bench.capture, URL, cards={CARD: "Example Gold"}, first=page[0], second=page[1], **base
+        ),
+        Job(
+            terms,
+            f"{URL}/terms",
+            cards=named,
+            first=read("gemini-4", "3.5%"),
+            second=read("claude-opus", second_fee),
+            **base,
+        ),
+    ]
+    return add_facts(jobs, seeds_dir=bench.seeds, data_dir=bench.root / "data", now=lambda: NOW)
+
+
+EXCEPTION = "Example Gold: 1%"
+TERMS_FEE = "Foreign currency mark-up on all credit cards: 3.5%"
+
+
+def test_the_banks_general_terms_fill_what_the_card_page_leaves_out(bench: Bench) -> None:
+    result = _with_terms(bench)
+    assert result.added == [f"cards/{CARD}", f"point_valuations/{CARD}-travel-val"]
+    card = bench.rows("cards.yaml")[CARD]
+    assert card["forex_markup_bp"] == 350
+    assert f"forex_markup_bp from {URL}/terms" in card["provenance"]["notes"]
+    worth = bench.rows("point_valuations.yaml")[f"{CARD}-travel-val"]
+    assert (worth["card_id"], worth["value_micro_major_per_point"]) == (CARD, 250_000)
+    assert worth["provenance"]["source_url"] == f"{URL}/terms"
+
+
+def test_a_general_worth_is_not_used_for_another_kind_of_point(bench: Bench) -> None:
+    before = bench.bytes()
+    result = _with_terms(bench, kind="Example Bank")
+    assert result.added == [] and bench.bytes() == before
+    assert any("no agreed value for its points" in line for line in result.left_out)
+
+
+def test_readers_who_disagree_on_the_general_terms_fill_nothing(bench: Bench) -> None:
+    result = _with_terms(bench, second_fee="2%")
+    assert result.added == []
+
+
+def test_a_network_the_readers_disagree_on_is_left_blank(bench: Bench) -> None:
+    other = {**CARD_INSERT, "row": {**CARD_ROW, "network": "rupay"}}
+    result = bench.add(
+        bench.draft("gemini-4"), bench.draft("claude-opus", inserts=[other, WORTH_INSERT])
+    )
+    assert result.added == BOTH
+    assert bench.rows("cards.yaml")[CARD]["network"] is None
+
+
+def test_a_named_exception_wins_over_the_fee_for_all_cards(bench: Bench) -> None:
+    _with_terms(bench, exception=("gemini-4", "claude-opus"))
+    assert bench.rows("cards.yaml")[CARD]["forex_markup_bp"] == 100
+
+
+def test_an_exception_only_one_reader_saw_stops_the_general_fee(bench: Bench) -> None:
+    before = bench.bytes()
+    result = _with_terms(bench, exception=("gemini-4",))
+    assert result.added == [] and bench.bytes() == before
+
+
+@pytest.mark.parametrize("typed", ["3X", "3"])
+@pytest.mark.parametrize(
+    ("unit", "ok"), [("1X = 1 Point per INR 200 spent.", True), ("Spend INR 200 or more.", False)]
+)
+def test_a_3x_rate_counts_only_when_the_bank_says_what_1x_is(
+    bench: Bench, unit: str, ok: bool, typed: str
+) -> None:
+    bench.capture.write_text(PAGE.replace("</body>", f"<p>Earn 3X on all spends.</p><p>{unit}</p>"))
+    records = [
+        *CARD_RECORDS[:2],
+        rec("base_earn.points", typed, "Earn 3X on all spends."),
+        rec("base_earn.per_amount_minor", "INR 200", unit),
+        WORTH_RECORD,
+    ]
+    result = bench.add(bench.draft("gemini-4", records), bench.draft("claude-opus", records))
+    assert result.added == (BOTH if ok else [])
+    if ok:
+        earn = bench.rows("cards.yaml")[CARD]["base_earn"]
+        assert (earn["points"], earn["per_amount_minor"]) == (3, 20_000)

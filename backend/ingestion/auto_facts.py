@@ -10,6 +10,10 @@ A fact goes in only when all of these hold. Anything else is left out, with the 
 * Both readers give the same value, with the same limits and conditions.
 * The app does not hold a newer value, or one that a person checked.
 
+Some facts are not on a card's own page. A bank's general terms can supply the foreign currency
+fee, or the worth of a point: the reader writes them under ``<bank>-all``, and the same two-reader
+rule applies to that document. A worth is only used for cards whose page names that kind of point.
+
 Undo puts the seed files back exactly as they were.
 """
 
@@ -35,8 +39,8 @@ from core.db import seed_database
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.insert_validation import draft_provenance, type_guide
-from ingestion.parsing import parse_field_value
-from ingestion.reading_pack import CardDraft, check_draft, pack_capture, private_output
+from ingestion.parsing import cashback_rate, parse_field_value
+from ingestion.reading_pack import CardDraft, ReadingPack, check_draft, pack_capture, private_output
 from ingestion.review import ReviewService
 from ingestion.review_rows import SUPPORTED_TABLES, SeedRowSource, flatten_row
 from ingestion.review_types import DecisionRequest
@@ -51,7 +55,9 @@ _TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations")
 _DATES: Final = ("valid_from", "valid_to")
 # GST on the bank's markup is national law, so no card page needs to state it.
 _KNOWN_NUMBERS: Final = {("cards", "forex_markup_tax_bp"): 1800}
-_OPTIONAL: Final = ("lounge_intl_visits_per_year",)
+_OPTIONAL: Final = ("lounge_intl_visits_per_year", "network")
+_TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
+_ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
 # Words a reader chooses. They are never compared, and never copied into the app.
 _WORDING: Final = ("id", "name", "description", "conditions")
 
@@ -74,6 +80,7 @@ class Job:
     cards: Mapping[str, str]
     first: CardDraft
     second: CardDraft
+    issuer: str | None = None  # the bank's name as the app writes it
 
 
 @dataclass
@@ -90,6 +97,7 @@ class _Read:
     row: dict[str, Any]
     records: dict[str, ExtractionRecord]
     insert: InsertRow | None
+    borrowed: Mapping[str, str] = field(default_factory=dict)  # path -> the other document
 
     @property
     def flat(self) -> dict[str, Any]:
@@ -110,7 +118,7 @@ class _Plan:
         return "/".join(self.key)
 
 
-def _maker(draft: CardDraft) -> str:
+def maker_of(draft: CardDraft) -> str:
     return re.split(r"[-._]", draft.drafted_by.split(":", 1)[1], maxsplit=1)[0].casefold()
 
 
@@ -129,8 +137,68 @@ def _parse(table: str, record: ExtractionRecord) -> Any:
     return parse_field_value(record.field_path, record.raw_value, expected=guide)
 
 
+@dataclass(frozen=True)
+class _Elsewhere:
+    """A card fact that both readers found in a document other than the card's page.
+
+    ``value`` is None when that document leaves it in doubt, so nothing more general is used.
+    """
+
+    value: Any
+    url: str
+
+
+def _lookup(elsewhere: Mapping[Key, _Elsewhere], card_id: str) -> dict[str, _Elsewhere]:
+    """What other documents say about this card; a line about this very card wins."""
+    found: dict[str, _Elsewhere] = {}
+    for own in (False, True):
+        for (subject, path), fact in elsewhere.items():
+            if subject == card_id if own else _covers(subject, card_id):
+                found[path] = fact
+    return {path: fact for path, fact in found.items() if fact.value is not None}
+
+
+def _covers(subject: str, card_id: str) -> bool:
+    return subject.endswith(_ALL) and card_id.startswith(subject.removesuffix("all"))
+
+
+def _elsewhere(
+    job: Job,
+    extractions: Sequence[CuratorExtraction],
+    current: Mapping[Key, dict[str, Any]],
+    out: Result,
+) -> dict[Key, _Elsewhere]:
+    """Card facts given without the card itself, when both readers gave the same value."""
+    reads: list[dict[Key, tuple[Any, ExtractionRecord]]] = []
+    for extraction in extractions:
+        whole = {row.id for row in extraction.inserts if row.table == "cards"}
+        found: dict[Key, tuple[Any, ExtractionRecord]] = {}
+        for record in extraction.records:
+            if record.table != "cards" or record.id in whole or ("cards", record.id) in current:
+                continue
+            try:
+                found[record.id, record.field_path] = (_parse("cards", record), record)
+            except ValueError as error:
+                out.left_out.append(f"cards/{record.id} {record.field_path}: {_short(error)}")
+        reads.append(found)
+    first, second = reads
+    agreed: dict[Key, _Elsewhere] = {}
+    for key in sorted(first.keys() | second.keys()):
+        if key not in first or key not in second or first[key][0] != second[key][0]:
+            out.left_out.append(f"cards/{key[0]} {key[1]}: the readers disagree")
+            agreed[key] = _Elsewhere(None, job.url)
+        elif _best_case(first[key][1]) or _best_case(second[key][1]):
+            agreed[key] = _Elsewhere(None, job.url)
+        else:
+            agreed[key] = _Elsewhere(first[key][0], job.url)
+    return agreed
+
+
 def _read(
-    extraction: CuratorExtraction, job: Job, current: Mapping[Key, dict[str, Any]]
+    extraction: CuratorExtraction,
+    job: Job,
+    current: Mapping[Key, dict[str, Any]],
+    elsewhere: Mapping[Key, _Elsewhere],
 ) -> tuple[dict[Key, _Read], list[str]]:
     """Every row one reader gave, with its quoted numbers read by the shared parser."""
     inserts = {(row.table, row.id): row for row in extraction.inserts}
@@ -144,9 +212,18 @@ def _read(
         insert = inserts.get(key)
         base = insert.row if insert is not None else current.get(key)
         if base is None:
-            problems.append(f"{table}/{row_id}: this card is not in the app")
+            if table != "cards":  # a card fact without its card is handled by ``_elsewhere``
+                problems.append(f"{table}/{row_id}: this card is not in the app")
             continue
         row = copy.deepcopy(dict(base))
+        borrowed: dict[str, str] = {}
+        if table == "cards" and insert is not None:
+            row.setdefault("network", None)
+            row["issuer"] = job.issuer or row.get("issuer")
+            for path, fact in _lookup(elsewhere, row_id).items():
+                if path not in found:
+                    _put(row, path, fact.value)
+                    borrowed[path] = fact.url
         try:
             for path, record in found.items():
                 _put(row, path, _parse(table, record))
@@ -158,7 +235,7 @@ def _read(
         except (ValidationError, ValueError) as error:
             problems.append(f"{table}/{row_id}: {_short(error)}")
             continue
-        rows[key] = _Read(typed.model_dump(mode="json"), found, insert)
+        rows[key] = _Read(typed.model_dump(mode="json"), found, insert, borrowed)
     return rows, problems
 
 
@@ -211,6 +288,8 @@ def _unfit(key: Key, first: _Read, second: _Read, paths: Iterable[str], job: Job
         value = flat.get(path)
         known = _KNOWN_NUMBERS.get((table, path))
         if value is None or not _is_number(path, value) or (known is not None and value == known):
+            continue
+        if path in first.borrowed and path in second.borrowed:
             continue
         if path not in first.records or path not in second.records:
             return f"{path} has no quote from both readers"
@@ -275,11 +354,16 @@ def _describe(row: Mapping[str, Any]) -> str:
     return text
 
 
-def _label(job: Job, now: datetime, typed_in: Sequence[str]) -> dict[str, Any]:
+def _label(
+    job: Job, now: datetime, typed_in: Sequence[str], borrowed: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     note = (
         f"Added automatically on {now.date().isoformat()}: two separate AI readings of the "
         "bank's own page agreed. Not checked by a person."
     )
+    if borrowed:
+        where = "; ".join(f"{path} from {url}" for path, url in sorted(borrowed.items()))
+        note += f" Also read in the bank's other terms: {where}."
     if typed_in:
         note += f" Not quoted from the page: {', '.join(typed_in)}."
     return {
@@ -307,10 +391,11 @@ def _finish(job: Job, key: Key, read: _Read, now: datetime) -> dict[str, Any]:
         for path, value in read.flat.items()
         if value is not None
         and path not in read.records
+        and path not in read.borrowed
         and path not in (*_WORDING, "card_id")
         and not path.startswith("provenance.")
     ]
-    row["provenance"] = _label(job, now, sorted(typed_in) if read.insert else [])
+    row["provenance"] = _label(job, now, sorted(typed_in) if read.insert else [], read.borrowed)
     return row
 
 
@@ -355,29 +440,51 @@ def _match(first: dict[Key, _Read], second: dict[Key, _Read]) -> list[tuple[Key,
     return pairs
 
 
-def _agree(
-    job: Job, current: Mapping[Key, dict[str, Any]], now: datetime, out: Result
-) -> list[_Plan]:
+def draft_problems(
+    draft: CardDraft, pack: ReadingPack
+) -> tuple[CuratorExtraction | None, list[str]]:
+    """What is wrong with one reader's answer before it is compared with anything."""
+    check = check_draft(draft, pack=pack, curator_id=AUTO_ID)
+    if check.extraction is None:
+        return None, list(check.problems)
+    problems = _unknown_multiple(check.extraction)
+    return (None if problems else check.extraction), problems
+
+
+def _checked(job: Job, out: Result) -> list[CuratorExtraction]:
+    """Both readers' answers when every quote is on the page, otherwise nothing."""
     where = job.capture.name
-    if _maker(job.first) == _maker(job.second):
-        out.left_out.append(f"{where}: needs two different readers, not {_maker(job.first)} twice")
+    if maker_of(job.first) == maker_of(job.second):
+        out.left_out.append(
+            f"{where}: needs two different readers, not {maker_of(job.first)} twice"
+        )
         return []
     pack = pack_capture(
         job.capture, policy=job.policy, document_class=job.document_class, cards=job.cards
     )
-    reads: list[dict[Key, _Read]] = []
-    refused = False
+    answers: list[CuratorExtraction] = []
     for draft in (job.first, job.second):
-        check = check_draft(draft, pack=pack, curator_id=AUTO_ID)
-        if check.extraction is None:
-            refused = True
-            out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in check.problems]
-            continue
-        rows, problems = _read(check.extraction, job, current)
+        extraction, problems = draft_problems(draft, pack)
+        if extraction is not None:
+            answers.append(extraction)
+        out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
+    return answers if len(answers) == 2 else []
+
+
+def _agree(
+    job: Job,
+    answers: Sequence[CuratorExtraction],
+    current: Mapping[Key, dict[str, Any]],
+    elsewhere: Mapping[Key, _Elsewhere],
+    now: datetime,
+    out: Result,
+) -> list[_Plan]:
+    where = job.capture.name
+    reads: list[dict[Key, _Read]] = []
+    for draft, answer in zip((job.first, job.second), answers, strict=True):
+        rows, problems = _read(answer, job, current, elsewhere)
         out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
         reads.append(rows)
-    if refused:
-        return []
     first, second = reads
     pairs = _match(first, second)
     paired = {key for key, _, _ in pairs}
@@ -429,14 +536,19 @@ def _plan(
         reason = "the readers disagree" if path in optional else None
         if reason is None and row.get(path) is not None:
             reason = _unfit(key, one, two, [path], job)
-            if reason is None and (path not in one.records or path not in two.records):
+            quoted = path in one.records and path in two.records
+            if reason is None and not quoted and path not in _TYPED:
                 reason = "it has no quote from both readers"
         if reason is not None:
             out.left_out.append(f"{name} {path}: {reason}")
             row[path] = None
             records.pop(path, None)
             typed.pop(path, None)
-    read = _Read(row, records, insert.model_copy(update={"row": typed}))
+    if key[0] == "cards":
+        typed |= {"network": row["network"], "issuer": row["issuer"]}
+        for path in one.borrowed:
+            _put(typed, path, one.flat[path])
+    read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed)
     reason = _unfit(key, read, two, read.flat, job)
     if reason is not None:
         out.left_out.append(f"{name}: {reason}")
@@ -503,6 +615,140 @@ def _plan_update(
     row["provenance"]["notes"] += f" Changed: {', '.join(changed)}. The rest is older."
     quoted = tuple(two.records[path] for path in changed)
     return _Plan(job, key, row, tuple(changed.values()), None, quoted)
+
+
+_ONE_TIMES = re.compile(
+    r"(?<!\d)1\s*X\s*(?:=|:|-|is|means)?\s*(?:1\s+)?(?:\w+\s+)?(?:points?|miles?|coins?)\s+"
+    r"(?:is given\s+)?(?:per|for every|for each|on every)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_multiple(raw: str, quote: str) -> bool:
+    """ "3X", or a "3" typed for a rate that the bank prints only as "3X"."""
+    number = re.match(r"\d+", raw)
+    if number is None:
+        return False
+    printed = re.search(rf"(?<!\d){number.group()}\s?X\b", quote, re.IGNORECASE)
+    alone = re.search(rf"(?<![\d.,]){number.group()}(?![\d.,]*\d)(?!\s?[xX]\b)", quote)
+    return raw[-1] in "xX" or (printed is not None and alone is None)
+
+
+def _unknown_multiple(extraction: CuratorExtraction) -> list[str]:
+    """Rates written "3X" whose amount is not quoted from the line that says what 1X is."""
+    amounts = {
+        (r.table, r.id, r.field_path.rsplit(".", 1)[0]): " ".join(r.quote.split())
+        for r in extraction.records
+        if r.field_path.endswith("earn.per_amount_minor")
+    }
+    return [
+        f"{r.table}/{r.id}: quote the amount from the line that says what 1X is"
+        for r in extraction.records
+        if r.field_path.endswith("earn.points")
+        and _is_multiple(str(r.raw_value).strip(), r.quote)
+        and not _ONE_TIMES.search(amounts.get((r.table, r.id, r.field_path.rsplit(".", 1)[0]), ""))
+    ]
+
+
+def _is_cash(records: Iterable[ExtractionRecord]) -> bool:
+    return any(
+        record.field_path.endswith("earn.points") and cashback_rate(record.raw_value) is not None
+        for record in records
+    )
+
+
+def _quotes(records: Iterable[ExtractionRecord], path: str) -> str:
+    return " ".join(
+        " ".join(record.quote.split()).casefold() for record in records if record.field_path == path
+    )
+
+
+def _moved(plan: _Plan, row_id: str, row: dict[str, Any]) -> _Plan:
+    """The same agreed evidence, written as the worth of one card's points."""
+
+    def retag(records: Iterable[ExtractionRecord]) -> tuple[ExtractionRecord, ...]:
+        update = {
+            "table": "point_valuations",
+            "id": row_id,
+            "field_path": "value_micro_major_per_point",
+        }
+        return tuple(record.model_copy(update=update) for record in records)
+
+    typed = {key: row[key] for key in ("card_id", "currency", "path", "conditions") if row.get(key)}
+    insert = InsertRow(table="point_valuations", id=row_id, row=typed)
+    records, second = retag(plan.records), retag(plan.quoted_by_second)
+    return _Plan(plan.job, ("point_valuations", row_id), row, records, insert, second)
+
+
+def _with_worths(
+    plans: Sequence[_Plan], current: Mapping[Key, dict[str, Any]], now: datetime, out: Result
+) -> list[_Plan]:
+    """Give each new card the worth of its points when its own page did not state one.
+
+    Cashback is worth its amount in rupees. A worth the bank states for all its cards is used
+    only when both readers' quote of the card's rate names that kind of point.
+    """
+    general = [p for p in plans if str(p.row.get("card_id", "")).endswith(_ALL)]
+    kept = [plan for plan in plans if plan not in general]
+    cards = [plan for plan in kept if plan.key[0] == "cards" and plan.insert is not None]
+    cash = {plan.key[1] for plan in cards if _is_cash(plan.records)}
+    cash |= {
+        row["card_id"]
+        for (table, _), row in current.items()
+        if table == "point_valuations" and row["path"] == "cashback"
+    }
+    final: list[_Plan] = []
+    for plan in kept:
+        table, card_id = plan.key[0], plan.row.get("card_id")
+        if table == "reward_rules" and plan.insert is not None:
+            limit = [r for r in plan.records if r.field_path == "cap.max_points"]
+            in_rupees = any(re.match(r"(?i)\s*(?:₹|rs|inr)", str(r.raw_value)) for r in limit)
+            if _is_cash(plan.records) != (card_id in cash) or (
+                limit and in_rupees != _is_cash(plan.records)
+            ):
+                out.left_out.append(f"{plan.name}: points and cashback are mixed")
+                continue
+        if table == "point_valuations" and card_id in cash and plan.row["path"] != "cashback":
+            out.left_out.append(f"{plan.name}: this card pays cashback, not points")
+            continue
+        final.append(plan)
+    valued = {plan.row["card_id"] for plan in final if plan.key[0] == "point_valuations"}
+    for card in cards:
+        card_id = card.key[1]
+        if card_id in valued:
+            continue
+        if card_id in cash:
+            row = {
+                "id": f"{card_id}-cashback-val",
+                "card_id": card_id,
+                "path": "cashback",
+                "value_micro_major_per_point": 1_000_000,
+                "currency": "INR",
+                "min_points": None,
+                "conditions": "Cashback is stored as points of one rupee each.",
+                "provenance": _label(card.job, now, []),
+            }
+            source = replace(
+                card,
+                records=tuple(r for r in card.records if r.field_path == "base_earn.points"),
+                quoted_by_second=tuple(
+                    r for r in card.quoted_by_second if r.field_path == "base_earn.points"
+                ),
+            )
+            final.append(_moved(source, str(row["id"]), row))
+            continue
+        for plan in general:
+            subject = str(plan.row["card_id"])
+            kind = " ".join(plan.job.cards[subject].split()).casefold()
+            if not _covers(subject, card_id) or not all(
+                kind in _quotes(side, "base_earn.points")
+                for side in (card.records, card.quoted_by_second)
+            ):
+                continue
+            row_id = card_id + plan.key[1].removeprefix(subject)
+            row = {**copy.deepcopy(plan.row), "id": row_id, "card_id": card_id}
+            final.append(_moved(plan, row_id, row))
+    return final
 
 
 def _without_clashes(
@@ -707,7 +953,20 @@ def add_facts(
     rows = SeedRowSource(seeds_dir)
     current = {(table, row["id"]): row for table in _TABLE_ORDER for row in rows.table_rows(table)}
     started = {name: (seeds_dir / name).read_bytes() for name, _ in SUPPORTED_TABLES.values()}
-    plans = [plan for job in jobs for plan in _agree(job, current, now(), out)]
+    answers = [(job, found) for job in jobs if (found := _checked(job, out))]
+    elsewhere: dict[Key, _Elsewhere] = {}
+    for job, found in answers:
+        for key, fact in _elsewhere(job, found, current, out).items():
+            if key in elsewhere and elsewhere[key].value != fact.value:
+                out.left_out.append(f"cards/{key[0]} {key[1]}: two documents say different things")
+                fact = _Elsewhere(None, fact.url)
+            elsewhere[key] = fact
+    plans = [
+        plan
+        for job, found in answers
+        for plan in _agree(job, found, current, elsewhere, now(), out)
+    ]
+    plans = _with_worths(plans, current, now(), out)
     plans = _without_clashes(plans, current, out)
 
     store = FinancialIngestionStore(
