@@ -101,7 +101,9 @@ def run_coro_sync(coro: Coroutine[Any, Any, _T]) -> _T:
 def _default_budget_db(db_path: Path | str | None) -> Path | str:
     if db_path is not None:
         return db_path
-    return state_path("mcp_gateway_budget.sqlite", Path("mcp_gateway_budget.sqlite"))
+    # A fixed place, so starting the app from another folder does not start a fresh count.
+    name = "mcp_gateway_budget.sqlite"
+    return state_path(name, Path(__file__).resolve().parents[2] / name)
 
 
 def _build_default_kiwi(

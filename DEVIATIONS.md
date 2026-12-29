@@ -1395,3 +1395,11 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: what if the bank does not print the smallest transfer or how long it takes? Decision: the values already in the app for that pair, otherwise one step of the ratio and two weeks. The note says that these are guesses. Yearly limits are not applied. File: `backend/ingestion/auto_transfers.py`.
 - Question: what about a likely misprint? Decision: a rate more than twice as good as every other partner of the same card is left out. File: `backend/ingestion/auto_transfers.py`.
 - Question: table cells ran together when a web page was read as text, so "1:2" beside "5:4" became "1:25:4". Decision: a space now separates cells. No other character changes. Answers already written from such text are read again, not edited. File: `backend/ingestion/canonical.py`.
+
+## 2026-12-29 — Limits on live price searches (live prices stay off)
+
+- Question: how many live searches may the app send? Decision: 20 in any 24 hours, over every site and every trip together, on top of the existing limit of two per site for one plan. A second try counts. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: what happens when a site refuses (HTTP 401, 403 or 429, a redirect, or "too many requests" inside an answer)? Decision: that site is left alone for 24 hours for every trip, and the plan uses labelled sample prices. Timeouts and unreadable answers are not refusals. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: how is a refusal recognised? Decision: from the status number of the site's reply. The installed MCP client reports every failed request with the same words, so refusals and server faults were both read as an unreadable answer. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: where is the count kept? Decision: in the existing ledger file, now always beside the backend or in `TRIPWISE_DATA_DIR`, not in the folder the app was started from. The manual search script uses the same file. Files: `backend/gateway/travel/live_orchestrator.py`, `backend/gateway/travel/scripts/smoke_free_mcps.py`.
+- Gondola and OpenBnB keep their own separate limits. No live search was sent for this change.

@@ -553,8 +553,9 @@ def test_budget_circuit_breaker_retry_and_secret_redaction(tmp_path: Path) -> No
             self.attempts += 1
             raise TravelGatewayError(self.code, "secret=sk_live_abc123")  # type: ignore[arg-type]
 
-    # 429 rate_limited: ZERO retries, trips circuit breaker after 3 failures.
-    rl_transport = _RateLimitedThenTransient("rate_limited")
+    # An unreadable answer: ZERO retries, trips circuit breaker after 3 failures.
+    # (A refusal already stops at the first one; see test_live_search_limits.py.)
+    rl_transport = _RateLimitedThenTransient("invalid_response")
     breaker = McpCircuitBreaker(failure_threshold=3)
     budget = McpCallBudget(tmp_path / "budget.sqlite", provider_id="kiwi", calls_per_plan=5)
     adapter = KiwiAdapter(
@@ -576,7 +577,7 @@ def test_budget_circuit_breaker_retry_and_secret_redaction(tmp_path: Path) -> No
     for expected_failures in (1, 2, 3):
         with pytest.raises(TravelGatewayError) as e:
             asyncio.run(adapter.search_flights(req))
-        assert e.value.code == "rate_limited"
+        assert e.value.code == "invalid_response"
         assert "sk_live" not in str(e.value)
         assert rl_transport.attempts == expected_failures
     assert breaker.is_open is True

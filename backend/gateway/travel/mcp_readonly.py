@@ -14,6 +14,7 @@ import json
 import re
 import sqlite3
 import threading
+import time
 import unicodedata
 from collections.abc import Awaitable, Callable, Mapping
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -32,10 +33,19 @@ CONNECT_TIMEOUT_S = 10.0
 HTTP_OPERATION_TIMEOUT_S = 40.0
 TOTAL_TIMEOUT_S = 45.0
 CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
+# Counted over every site together, in any 24 hours, however many trips are planned.
+DAILY_CALL_LIMIT = 20
+_DAY_S = 24 * 60 * 60
+# How long a site that turned a search away is left alone.
+REFUSAL_PAUSE_S = _DAY_S
+REFUSAL_ERROR_CODES: frozenset[ErrorCode] = frozenset(
+    {"rate_limited", "permission_denied", "authentication_failed"}
+)
 RETRYABLE_ERROR_CODES: frozenset[ErrorCode] = frozenset({"provider_unavailable", "timeout"})
 
 REDACTED = "[redacted: provider text contained a suspected prompt-injection marker]"
 _NUMERIC_TOKEN_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+_TOO_MANY_RE = re.compile(r"rate.?limit|too many requests", re.IGNORECASE)
 _HTTP_STATUS_RE = re.compile(r"\b([45]\d{2})\b")
 
 _CURRENCY_EXPONENTS: dict[str, int] = {
@@ -151,7 +161,11 @@ def parse_decimal_to_minor(value: int | Decimal | str, currency: str) -> int:
 
 
 class McpCallBudget:
-    """Persistent atomic SQLite per-plan call ledger shared across keyless MCP providers."""
+    """Persistent atomic SQLite call ledger shared across keyless MCP providers.
+
+    One file holds three limits, so they survive a restart and cover every trip: calls per plan
+    for each site, calls per day over all sites, and a pause for a site that refused.
+    """
 
     def __init__(
         self,
@@ -160,7 +174,9 @@ class McpCallBudget:
         provider_id: str,
         calls_per_plan: int = 2,
         busy_timeout_s: float = 5.0,
+        now: Callable[[], float] = time.time,
     ) -> None:
+        self._now = now
         self._lock = threading.Lock()
         self._provider_id = provider_id
         self._calls_per_plan = calls_per_plan
@@ -192,16 +208,39 @@ class McpCallBudget:
                         "calls_used INTEGER NOT NULL DEFAULT 0, "
                         "PRIMARY KEY (provider_id, plan_id))"
                     )
+                    conn.execute(
+                        "CREATE TABLE IF NOT EXISTS mcp_provider_calls ("
+                        "provider_id TEXT NOT NULL, sent_at REAL NOT NULL)"
+                    )
+                    conn.execute(
+                        "CREATE TABLE IF NOT EXISTS mcp_provider_pauses ("
+                        "provider_id TEXT PRIMARY KEY, paused_until REAL NOT NULL)"
+                    )
             finally:
                 self._close(conn)
 
     def reserve_call(self, plan_id: str) -> bool:
+        """Count one search before it is sent, or answer False and count nothing."""
         with self._lock:
             conn = self._conn()
             try:
                 try:
                     with conn:
                         conn.execute("BEGIN IMMEDIATE")
+                        now = self._now()
+                        paused = conn.execute(
+                            "SELECT 1 FROM mcp_provider_pauses "
+                            "WHERE provider_id = ? AND paused_until > ?",
+                            (self._provider_id, now),
+                        ).fetchone()
+                        if paused:
+                            return False
+                        conn.execute(
+                            "DELETE FROM mcp_provider_calls WHERE sent_at <= ?", (now - _DAY_S,)
+                        )
+                        today = conn.execute("SELECT COUNT(*) FROM mcp_provider_calls").fetchone()
+                        if int(today[0]) >= DAILY_CALL_LIMIT:
+                            return False
                         cur = conn.execute(
                             "SELECT calls_used FROM mcp_provider_call_counts "
                             "WHERE provider_id = ? AND plan_id = ?",
@@ -218,12 +257,35 @@ class McpCallBudget:
                             "DO UPDATE SET calls_used = calls_used + 1",
                             (self._provider_id, plan_id),
                         )
+                        conn.execute(
+                            "INSERT INTO mcp_provider_calls (provider_id, sent_at) VALUES (?, ?)",
+                            (self._provider_id, now),
+                        )
                         return True
                 except sqlite3.OperationalError as exc:
                     raise TravelGatewayError(
                         "provider_unavailable",
                         f"{self._provider_id} call ledger contention for {plan_id!r}: {exc}",
                     ) from exc
+            finally:
+                self._close(conn)
+
+    def pause_after_refusal(self) -> None:
+        """Leave this site alone for a day, for every trip."""
+        with self._lock:
+            conn = self._conn()
+            try:
+                with conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO mcp_provider_pauses (provider_id, paused_until) "
+                        "VALUES (?, ?)",
+                        (self._provider_id, self._now() + REFUSAL_PAUSE_S),
+                    )
+            except sqlite3.OperationalError as exc:
+                raise TravelGatewayError(
+                    "provider_unavailable",
+                    f"{self._provider_id} refused, and the pause could not be saved: {exc}",
+                ) from exc
             finally:
                 self._close(conn)
 
@@ -288,7 +350,7 @@ def extract_call_tool_text_blocks(
                 summary = text.strip()[:MAX_ERROR_SUMMARY_CHARS]
                 break
         raise TravelGatewayError(
-            "invalid_response",
+            "rate_limited" if _TOO_MANY_RE.search(summary) else "invalid_response",
             f"{provider_id}.{tool_name} returned isError=true: {summary}",
         )
 
@@ -487,9 +549,18 @@ class KeylessMcpTransport:
         from mcp import ClientSession
         from mcp.client.streamable_http import streamable_http_client
 
+        # The MCP client reports every failed request with the same words, so a refusal can only be
+        # told from any other failure by the status number of the reply itself.
+        failed: list[int] = []
+
+        async def note_failure(response: httpx2.Response) -> None:
+            if response.request.method == "POST" and response.status_code >= 400:
+                failed.append(response.status_code)
+
         http_client = httpx2.AsyncClient(
             timeout=httpx2.Timeout(HTTP_OPERATION_TIMEOUT_S, connect=CONNECT_TIMEOUT_S),
             follow_redirects=False,
+            event_hooks={"response": [note_failure]},
         )
         try:
             async with asyncio.timeout(self._total_timeout_s):
@@ -508,7 +579,10 @@ class KeylessMcpTransport:
         except (asyncio.CancelledError, KeyboardInterrupt, SystemExit):
             raise
         except BaseException as exc:
-            raise self._map_exception(exc, tool_name) from exc
+            error = self._map_exception(exc, tool_name)
+            if failed:
+                error = self._map_http_status_code(failed[-1], tool_name)
+            raise error from exc
         finally:
             await http_client.aclose()
 
@@ -587,7 +661,8 @@ async def call_with_guard_and_retry(
         )
     if not budget.reserve_call(plan_id):
         raise TravelGatewayError(
-            "budget_exhausted", f"{provider_id} per-plan call budget exhausted"
+            "budget_exhausted",
+            f"{provider_id} is paused after a refusal or has no searches left (plan or day)",
         )
     try:
         try:
@@ -600,8 +675,10 @@ async def call_with_guard_and_retry(
                     "budget_exhausted", f"{provider_id} has no call budget left for a retry"
                 ) from exc
             res = await action()
-    except Exception:
+    except Exception as exc:
         circuit_breaker.record_failure()
+        if isinstance(exc, TravelGatewayError) and exc.code in REFUSAL_ERROR_CODES:
+            budget.pause_after_refusal()
         raise
     circuit_breaker.record_success()
     return res

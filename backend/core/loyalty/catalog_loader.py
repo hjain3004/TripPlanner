@@ -175,8 +175,9 @@ def kb_with_current_transfer_rates(kb: KnowledgeBase, on_date: date) -> Knowledg
     """Return ``kb`` with only the transfer rates that apply on ``on_date``.
 
     Once a card's rates were read from the bank's own list, that list replaces every older rate
-    for the card, so a partner the bank has dropped is dropped here too. An ended rate is matched on the rate itself, so the same old rate is dropped
-    whichever source it came from and a newer rate for the same pair is kept.
+    for the card, so a partner the bank has dropped is dropped here too. An ended rate is matched
+    on the rate itself, so the same old rate is dropped whichever source it came from and a newer
+    rate for the same pair is kept.
     """
     known = {program.id for program in kb.programs()}
     from_bank = [
