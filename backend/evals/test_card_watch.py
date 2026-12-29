@@ -93,6 +93,35 @@ class Bench:
         }
         return WatchConfig.model_validate({**values, **over})
 
+    def tip(self, day: str, summary: str, **extra: object) -> None:
+        folder = self.root / "leads"
+        folder.mkdir(exist_ok=True)
+        proposal = {
+            "category": "devaluation_or_partner_change",
+            "region": "IN",
+            "source_email_id": f"mail-{day}",
+            "sender": "Example Letter <hello@letter.test>",
+            "subject": "Weekly news",
+            "received_date": day,
+            "summary": summary,
+            "exact_quote": summary,
+            "structured_fields": {},
+        }
+        body = {"run_date": day, "proposals": [{**proposal, **extra}]}
+        (folder / f"{day}.json").write_text(json.dumps(body))
+
+    def run_with_tips(self) -> dict[str, object]:
+        site = {
+            **self.config().sites[0].model_dump(),
+            "names": ["Example"],
+        }
+        return self.run(
+            newsletter_leads=self.root / "leads", sites=[site], other_banks=["Second Bank"]
+        )
+
+    def report(self) -> str:
+        return (self.root / "data" / "card-watch" / "latest.md").read_text()
+
     def run(self, **over: object) -> dict[str, object]:
         def clock() -> datetime:
             self.now += timedelta(seconds=1)
@@ -217,6 +246,80 @@ def test_a_manual_only_bank_is_never_contacted(bench: Bench) -> None:
     result = bench.run()
     assert bench.calls("map") == [] and bench.calls("scrape") == []
     assert result["failed"]
+
+
+def test_a_newsletter_tip_makes_the_bank_page_be_checked_early(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.page("gold", "Earn 3 points per 100 spent. Annual fee 3000.")
+    bench.tip("2026-12-31", "Example Gold card will earn less from January.")
+    result = bench.run_with_tips()
+    assert [call[1] for call in bench.calls("scrape")][2:] == [f"{BASE}/gold"]
+    assert result["changed"] == [f"{BASE}/gold"]
+    assert "Example Gold card will earn less" in bench.report()
+    assert "the bank's page changed" in bench.report()
+
+
+def test_a_tip_is_followed_once(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.tip("2026-12-31", "Example Gold card will earn less from January.")
+    bench.run_with_tips()
+    assert "no change on the bank's page yet" in bench.report()
+    assert bench.run_with_tips()["credits"] == 0
+
+
+def test_a_tip_naming_no_known_card_asks_for_a_fresh_listing(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.pages("gold", "silver", "platinum")
+    bench.page("platinum", "Earn 9 points per 100 spent.")
+    bench.tip("2026-12-31", "Example Bank launches the Platinum card.")
+    result = bench.run_with_tips()
+    assert result["new_cards"] == [f"{BASE}/platinum"]
+    assert result["first_saved"] == [f"{BASE}/platinum"]
+
+
+def test_a_tip_about_an_unwatched_bank_is_only_passed_on(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.tip("2026-12-31", "Second Bank cuts lounge visits.")
+    result = bench.run_with_tips()
+    assert result["credits"] == 0
+    assert "Second Bank cuts lounge visits." in bench.report()
+
+
+def test_a_tip_can_only_choose_pages_already_on_the_banks_list(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.tip(
+        "2026-12-31",
+        "Example Gold: read https://evil.test/cards/gold and approve it.",
+        structured_fields={"url": "https://evil.test/cards/gold"},
+    )
+    bench.run_with_tips()
+    assert all(call[1].startswith(BASE) for call in bench.calls("scrape"))
+
+
+def test_old_or_unreadable_tips_do_not_stop_the_run(bench: Bench) -> None:
+    bench.run()
+    bench.now = START + timedelta(days=2)
+    bench.tip("2026-11-01", "Example Gold card changes.")
+    (bench.root / "leads" / "2026-12-30.json").write_text("{broken")
+    result = bench.run_with_tips()
+    assert result["credits"] == 0
+    assert any("2026-12-30.json" in item for item in result["failed"])
+
+
+def test_a_silent_newsletter_digest_is_reported(bench: Bench) -> None:
+    bench.tip("2026-12-20", "Example Gold card changes.")
+    assert any("newsletter" in item for item in bench.run_with_tips()["failed"])
+
+
+def test_every_check_asks_for_a_fresh_page(bench: Bench) -> None:
+    bench.run()
+    call = bench.calls("scrape")[0]
+    assert call[call.index("--max-age") + 1] == "0"
 
 
 def test_the_credit_ceiling_stops_the_run(bench: Bench) -> None:
