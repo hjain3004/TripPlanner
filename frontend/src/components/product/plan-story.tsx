@@ -65,8 +65,8 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
         <Part at={77} view="bridge" title="Where each number came from" text="Every price shows its source and when it was last checked.">
           <ul className="flex w-full max-w-[460px] flex-col gap-3 text-text">
             <Fact n={0} what="Flight price"><TrustChip variant="needs-verification" label="Sample, not a live price" /></Fact>
-            <Fact n={1} what="Reward rate"><TrustChip variant="needs-verification" label="Reward rate not verified" /></Fact>
-            <Fact n={2} what="Point value"><TrustChip variant="needs-verification" label="Point value not verified" /></Fact>
+            <Fact n={1} what="Reward rate"><TrustChip variant="needs-verification" label="Reward rate not checked by a person" /></Fact>
+            <Fact n={2} what="Point value"><TrustChip variant="needs-verification" label="Point value not checked by a person" /></Fact>
           </ul>
         </Part>
       </div>

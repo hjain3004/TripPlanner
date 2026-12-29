@@ -143,10 +143,10 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
       {warnings.length > 0 && (
         <section>
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Not verified yet</h2>
+            <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Not checked by a person</h2>
             <TrustChip variant="warning" label="Needs verification" />
           </div>
-          <p className="mb-5 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">This plan uses card and program facts nobody has checked against the source yet. Check them yourself before you pay.</p>
+          <p className="mb-5 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">This plan uses card and program facts that no person has checked. Some were read from the bank&rsquo;s page by AI. Check them yourself before you pay.</p>
           <Fold summary="See which facts">
             <ul className="grid gap-x-10 sm:grid-cols-2">
               {warnings.map((w, i) => {

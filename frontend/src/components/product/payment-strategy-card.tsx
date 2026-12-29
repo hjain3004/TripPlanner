@@ -37,7 +37,7 @@ export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
           ))}
           {assignment.provenance_flags?.map((flag, i) => {
             const fact = unverifiedFact(flag);
-            return <TrustChip key={`flag-${i}`} variant="needs-verification" title={flag} label={fact ? `${fact.kind} not verified` : flag} />;
+            return <TrustChip key={`flag-${i}`} variant="needs-verification" title={flag} label={fact ? `${fact.kind} not checked by a person` : flag} />;
           })}
         </div>
       ) : null}

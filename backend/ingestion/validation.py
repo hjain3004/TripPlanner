@@ -125,7 +125,9 @@ def _quote_supports_value(
         candidates = re.findall(r"\b\d+\s*[:/]\s*\d+\b", quote)
     elif field_path.rsplit(".", 1)[-1].endswith("_minor"):
         candidates = re.findall(
-            r"(?:₹|Rs\.?|INR|USD|AED|SGD)\s*[+-]?\d[\d, ]*(?:\.\d+)?|\b[+-]?\d[\d, ]*(?:\.\d+)?\b",
+            # The second form also reads "Annual Fee3000": a web table's cells run together.
+            r"(?:₹|Rs\.?|INR|USD|AED|SGD)\s*[+-]?\d[\d, ]*(?:\.\d+)?"
+            r"|(?:\b|(?<=(?-i:[a-z])))[+-]?\d[\d, ]*(?:\.\d+)?\b",
             quote,
             flags=re.IGNORECASE,
         )
