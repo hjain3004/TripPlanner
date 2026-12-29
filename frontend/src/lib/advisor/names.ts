@@ -22,7 +22,7 @@ const PROGRAMS: Record<string, string> = {
 export const BANK_POINTS = new Set(["adcb-touchpoints", "amex-mr-in", "amex-mr-us", "axis-magnus", "bilt-rewards", "capital-one-miles", "chase-ur", "citi-typ", "emirates-nbd", "fab-rewards"]);
 
 export function programName(id: string): string {
-  return PROGRAMS[id] ?? id.replaceAll("-", " ").replace(/\b(?:hdfc|icici|sbi|idfc|rbl|hsbc)\b|\b\w/g, (part) => part.toUpperCase());
+  return PROGRAMS[id] ?? id.replaceAll("-", " ").replace(/\b(?:hdfc|icici|sbi|idfc|rbl|hsbc|bobcard|ace|irctc|lic|nri|wow)\b|\b\w/g, (part) => part.toUpperCase());
 }
 
 export function sourceName(id: string, options?: PlanOptionsOut): string {
