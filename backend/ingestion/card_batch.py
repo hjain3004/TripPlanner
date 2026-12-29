@@ -28,7 +28,7 @@ from ingestion.reading_pack import CardDraft, PackPage, ReadingPack, ReadingPack
 
 MENU_SHARE: Final = 0.5  # a line on this share of a bank's pages is part of its menus
 GAP: Final = "[...]"  # shown where lines were left out
-PDF_CHARS: Final = 45_000
+PDF_CHARS: Final = 20_000
 SHARED_BY: Final = 4  # a PDF linked from this many cards is about the bank, not one card
 _NOT_PERSONAL: Final = re.compile(
     r"business|corporate|commercial|purchase|\bs?m?sme\b|current-account|\bca\b|forex|prepaid"
@@ -48,7 +48,8 @@ _WORTH = re.compile(
 )
 _SHARED = re.compile(
     r"(?is)(?:foreign currency|cross.?currency|overseas|forex|mark.?up).{0,400}?\d\s*%"
-    r"|(?:points?|miles?|coins?)\s*(?:=|equals?|is worth).{0,20}\d"
+    r"|(?:points?|miles?|coins?)\s*(?:=|equals?|is worth).{0,20}\d|\d\s*paise\s+per"
+    r"|reward points?\s+accrual"
 )
 _SHORT = {"standard-chartered-india": "sc", "sbi-card": "sbi", "hdfc-bank": "hdfc"}
 _COMMON = {"platinum", "titanium", "signature", "world", "gold", "black", "infinite", "indian"}
@@ -106,13 +107,17 @@ def printed_name(card_id: str, text: str) -> str | None:
     return None
 
 
+def _lines(text: str) -> list[str]:
+    """Lines without padding; quotes are matched whatever the spacing between words."""
+    lines = (re.sub(r"[ \t\u00a0]{2,}", "  ", line.strip()) for line in text.splitlines())
+    return [line for line in lines if line]
+
+
 def menu_lines(texts: Collection[str]) -> set[str]:
     """Lines that repeat across a bank's pages, except any that could state a card fact."""
     if len(texts) < 4:
         return set()
-    count = Counter(
-        line for text in texts for line in {row.strip() for row in text.splitlines() if row.strip()}
-    )
+    count = Counter(line for text in texts for line in set(_lines(text)))
     return {
         line
         for line, pages in count.items()
@@ -122,8 +127,8 @@ def menu_lines(texts: Collection[str]) -> set[str]:
 
 def trimmed(text: str, menus: Collection[str]) -> str:
     """The page without its menus. Words are never changed; a gap shows where lines went."""
-    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
-    keep = [line.strip() not in menus for line in lines]
+    lines = _lines(text)
+    keep = [line not in menus for line in lines]
     for at, line in enumerate(lines):  # a value needs the label printed just above it
         if keep[at] and _FACT_LINE.search(line):
             for before in range(max(0, at - 2), at):
@@ -212,7 +217,11 @@ def prepare_shared(
             first = card_id.split("-")[1]
             if name is None and len(first) > 3 and first not in _COMMON:
                 name = printed_name(f"bank-{first}", text)  # "Insignia" for a longer name
-            if name is not None and card_id.startswith(subject.removesuffix("all")):
+            if (
+                name is not None
+                and card_id != subject
+                and card_id.startswith(subject.removesuffix("all"))
+            ):
                 named[card_id] = name
     entry = source.model_copy(update={"cards": named})
     shown = "\n".join(f"--- PAGE {p.number or 1} ---\n{trimmed(p.text, ())}" for p in pages)
@@ -251,6 +260,9 @@ def prepare(
 ) -> Prepared:
     """Write ``read/<card>.txt`` for each personal card of one bank that states how it earns."""
     out = Prepared()
+    linked_from: dict[str, set[str]] = {}  # one PDF is often published at several addresses
+    for item in documents.values():
+        linked_from.setdefault(item["sha256"], set()).update(item["cards"])
     found: list[tuple[str, Page, Entry, ReadingPack]] = []
     for page in pages:
         card_id = card_id_for(bank, page.slug, known)
@@ -295,7 +307,7 @@ def prepare(
             (url, host, item)
             for url, item in sorted(documents.items())
             if page.slug in item["cards"]
-            and len(item["cards"]) < SHARED_BY
+            and len(linked_from[item["sha256"]]) < SHARED_BY
             and item["bank"] == bank
             and (host := str(urlsplit(url).hostname)) in document_policy
         ]
@@ -335,7 +347,7 @@ def next_files(entries: Sequence[Entry], *, home: Path, maker: str, count: int) 
     def rank(entry: Entry) -> tuple[int, str]:
         others = answers(home, entry.doc_id)
         text = (home / "read" / f"{entry.doc_id}.txt").read_text("utf-8")
-        if entry.doc_id.endswith("-all"):
+        if any(card.endswith("-all") for card in entry.cards):
             return 0, entry.doc_id
         return (1 if others else 2 if _WORTH.search(text) else 3), entry.doc_id
 

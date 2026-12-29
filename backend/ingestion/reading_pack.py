@@ -63,7 +63,10 @@ You are reading one bank document. Fill in draft_format for only the cards liste
 10. `cards` may hold an id that ends in "-all": the document speaks for all of the bank's cards.
    Record only facts it states for all cards under that id (cards: forex_markup_bp;
    point_valuations: a point's worth), without adding a cards row. When it gives a card in
-   `cards` a different foreign currency fee, record that fee under the card's own id.
+   `cards` its own foreign currency fee, ordinary rate or point's worth, record that under the
+   card's own id.
+11. The fee for paying abroad in rupees ("dynamic currency conversion", DCC) is not the foreign
+   currency mark-up. Use it only when the document gives one fee for both.
 
 How to fill it in:
 - Add one entry to `inserts` for each row, and one entry to `records` for each quoted value.

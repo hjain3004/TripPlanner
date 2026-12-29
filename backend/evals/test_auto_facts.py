@@ -612,3 +612,41 @@ def test_a_3x_rate_counts_only_when_the_bank_says_what_1x_is(
     if ok:
         earn = bench.rows("cards.yaml")[CARD]["base_earn"]
         assert (earn["points"], earn["per_amount_minor"]) == (3, 20_000)
+
+
+def test_a_card_is_held_back_when_a_notice_gives_a_different_rate(bench: Bench) -> None:
+    before = bench.bytes()
+    notice = bench.root / "notice.html"
+    line = "Example Gold: 2 points for every INR 200"
+    notice.write_text(f"<html><body><h1>Revised rates</h1><p>{line}</p></body></html>", "utf-8")
+    named = {CARD: "Example Gold"}
+    pack = pack_capture(notice, policy=bench.policy, document_class=PageKind.CARD_PAGE, cards=named)
+
+    def read(who: str) -> CardDraft:
+        return CardDraft.model_validate(
+            {
+                "schema": "tripwise.card-draft/v1",
+                "drafted_by": f"assistant:{who}",
+                "text_sha256": pack.text_sha256,
+                "records": [
+                    rec("base_earn.points", "2", line),
+                    rec("base_earn.per_amount_minor", "INR 200", line),
+                ],
+            }
+        )
+
+    base: dict[str, Any] = {
+        "policy": bench.policy,
+        "document_class": PageKind.CARD_PAGE,
+        "captured_at": NOW,
+        "cards": named,
+    }
+    makers = ("gemini-4", "claude-opus")
+    page = [bench.draft(who) for who in makers]
+    jobs = [
+        Job(bench.capture, URL, first=page[0], second=page[1], **base),
+        Job(notice, f"{URL}/notice", first=read(makers[0]), second=read(makers[1]), **base),
+    ]
+    result = add_facts(jobs, seeds_dir=bench.seeds, data_dir=bench.root / "data", now=lambda: NOW)
+    assert result.added == [] and bench.bytes() == before
+    assert any("says something different" in text for text in result.left_out)

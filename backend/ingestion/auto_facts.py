@@ -226,7 +226,11 @@ def _read(
                     borrowed[path] = fact.url
         try:
             for path, record in found.items():
-                _put(row, path, _parse(table, record))
+                value = _parse(table, record)
+                other = elsewhere.get((row_id, path)) if table == "cards" else None
+                if other is not None and other.value not in (None, value):
+                    raise ValueError(f"{other.url} says something different about {path}")
+                _put(row, path, value)
             row["id"] = row_id
             row["provenance"] = draft_provenance(
                 source_url=job.url, today=job.captured_at.date(), curator_id=AUTO_ID
