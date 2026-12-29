@@ -1416,3 +1416,8 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: what if no rate is stored? Decision: say that no rate is known, never that the transfer is impossible. A card held without a balance gives the points needed and no verdict. One stop in another program is used only when there is no direct rate, and the stop is named.
 - Question: which rates count? Decision: the same list the card advisor uses, for the day of booking. All of it is unchecked, so the seat is marked "Transfer rate not checked". The last day of a rate is shown, and the rate drops off a reopened plan after that day. Bonuses and yearly limits are not applied.
 - Question: which six seats are shown? Decision: seats the points already cover, then seats with a known rate, then the rest, each in the earlier order. Without this, cheaper seats with no known rate could push out one within reach.
+
+## 2026-12-29 — Amounts printed in ordinary bank wording
+
+- Question: which printed forms count as a yearly fee of nothing, a cashback rate or a point's worth? Decision: also "lifetime-free", "Zero annual fee", "no Joining/ Membership/ Annual fee", "1%* cashback", "cashback of 0.75%", "25p/point" and "1 Travel Credit = Rs. 0.50". A fee is nothing only when the yearly fee itself is named; "Zero joining fee" is still refused, and so is anything "up to". File: `backend/ingestion/parsing.py`.
+- Question: when does a reader learn that a value cannot be read? Decision: in the `check` step, so it can be copied again. Before, the answer passed and the card was left out later. Files: `backend/ingestion/card_batch.py`, `backend/ingestion/auto_facts.py`.

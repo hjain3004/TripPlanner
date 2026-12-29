@@ -96,17 +96,26 @@ def _scaled(value: Decimal, scale: int) -> int:
 _CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|AED|SGD)"
 # How banks print "no charge". "Waived" is not here: it always has a condition.
 _NOTHING = re.compile(
-    rf"{_CURRENCY}?\s*(?:nil|zero|free|life\s?-?time free(?: card)?|no (?:annual |joining )?fees?)",
+    rf"{_CURRENCY}?\s*(?:nil|zero|free|life\s?-?time[\s-]free(?: (?:credit )?card)?"
+    r"|no (?:annual |joining )?fees?"
+    # Several fees named together count only when the yearly one comes last.
+    r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
     re.IGNORECASE,
 )
-_CASHBACK = re.compile(r"(\d+(?:\.\d+)?)\s*%\s*(?:[a-z]+\s+){0,2}cash\s?-?back", re.IGNORECASE)
+_CASHBACK = re.compile(
+    r"(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?:[a-z]+\s+){0,2}cash\s?-?back"
+    r"|cash\s?-?back of (\d+(?:\.\d+)?)\s*%",
+    re.IGNORECASE,
+)
 _WORTH = re.compile(
-    r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|rps?)\s*"
+    r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
     r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
     rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?)",
     re.IGNORECASE,
 )
-_PAISE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:paise|paisa|p)", re.IGNORECASE)
+_PAISE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(?:paise|paisa|p)(?:\s*(?:/|per)\s*(?:reward )?point)?", re.IGNORECASE
+)
 _NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
@@ -122,7 +131,7 @@ def cashback_rate(raw: Any) -> tuple[int, int] | None:
     match = None if isinstance(raw, int) or raw is None else _CASHBACK.fullmatch(_text(raw))
     if match is None:
         return None
-    bp = _scaled(Decimal(match[1]), 100)
+    bp = _scaled(Decimal(match[1] or match[2]), 100)
     if bp == 0:
         raise UnresolvedValueError("a cashback rate must be above zero")
     if bp % 100 == 0:

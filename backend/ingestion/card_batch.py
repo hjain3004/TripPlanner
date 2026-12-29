@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from ingestion.auto_facts import Job, draft_problems, maker_of
+from ingestion.auto_facts import Job, draft_problems, maker_of, unreadable_values
 from ingestion.auto_transfers import (
     TRANSFER_INSTRUCTIONS,
     TransferDraft,
@@ -398,7 +398,9 @@ def check_answers(
             if entry.about == "transfers":
                 problems = read_transfers(TransferDraft.model_validate(given), pack)[1]
             else:
-                problems = draft_problems(CardDraft.model_validate(given), pack)[1]
+                extraction, problems = draft_problems(CardDraft.model_validate(given), pack)
+                if extraction is not None:
+                    problems = unreadable_values(extraction)
         except (ValidationError, ValueError) as error:
             problems = [str(error)]
         found[entry.doc_id] = problems

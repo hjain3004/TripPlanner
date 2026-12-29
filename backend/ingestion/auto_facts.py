@@ -729,6 +729,17 @@ def _unknown_multiple(extraction: CuratorExtraction) -> list[str]:
     ]
 
 
+def unreadable_values(extraction: CuratorExtraction) -> list[str]:
+    """Values copied from the page that no number can be made of, for the reader to copy again."""
+    problems = []
+    for record in extraction.records:
+        try:
+            _parse(record.table, record)
+        except ValueError as error:
+            problems.append(f"{record.table}/{record.id}: {record.field_path}: {_short(error)}")
+    return problems
+
+
 def _is_cash(records: Iterable[ExtractionRecord]) -> bool:
     return any(
         record.field_path.endswith("earn.points") and cashback_rate(record.raw_value) is not None

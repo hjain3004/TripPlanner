@@ -324,6 +324,19 @@ def test_a_wrong_quote_is_reported_to_the_reader(tmp_path: Path, pages: list[Pag
     assert checked["example-gold"]
 
 
+def test_a_value_the_app_cannot_read_is_reported_while_the_reader_can_still_fix_it(
+    tmp_path: Path, pages: list[Page]
+) -> None:
+    entries = _prepare(tmp_path, pages).entries
+    _answer(tmp_path, "example-gold", "gemini-4", "gemini")
+    path = tmp_path / "home" / "drafts" / "example-gold.gemini.json"
+    path.write_text(path.read_text("utf-8").replace('"2"', '"2 points per"'), "utf-8")
+    checked = check_answers(entries, home=tmp_path / "home", policies=POLICIES, maker="gemini")
+    assert checked["example-gold"] == [
+        "cards/example-gold: base_earn.points: unsupported numeric notation: '2 points per'"
+    ]
+
+
 TRANSFERS = """<h1>Example Gold: points transfer</h1><table><tr><th>Partner</th><th>Rate</th></tr>
 <tr><td>Flying Blue</td><td>2:1</td></tr></table>"""
 
