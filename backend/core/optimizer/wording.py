@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from core.currency import minor_units_per_major
 from core.models import Card, Channel, RedemptionPath
 
 _WHERE = {
@@ -51,3 +52,14 @@ def group_indian(digits: str) -> str:
 def rupees(minor: int) -> str:
     """Whole rupees with the paise dropped, with Indian digit grouping."""
     return f"{'-' if minor < 0 else ''}₹{group_indian(str(abs(minor) // 100))}"
+
+
+def format_amount(minor: int, currency: str, *, drop_inr_paise: bool = False) -> str:
+    """Format minor units in the given currency for traveler-facing prose."""
+    if currency == "INR" and (drop_inr_paise or minor % 100 == 0):
+        return rupees(minor)
+    per_major = minor_units_per_major(currency)
+    whole, part = divmod(abs(minor), per_major)
+    decimals = f".{part:0{len(str(per_major)) - 1}d}" if per_major > 1 else ""
+    sign = "-" if minor < 0 else ""
+    return f"{sign}{currency} {whole:,}{decimals}"

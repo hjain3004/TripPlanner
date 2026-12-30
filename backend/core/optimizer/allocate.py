@@ -144,14 +144,14 @@ def compute_option(
     post = line.amount_minor - discount
 
     sorted_rules = matching_rules(kb, line, card, channel, on_date)
-    earn = earn_schedule(post, sorted_rules, card.base_earn, pool_balances)
+    earn = earn_schedule(post, sorted_rules, card.base_earn, pool_balances, currency=line.currency)
 
     val = kb.best_valuation(card_id)
     if val is None:
         value_micro, path = 0, RedemptionPath.CASHBACK
     else:
         value_micro, path = val
-    pv = points_value_minor(earn.total_points, value_micro)
+    pv = points_value_minor(earn.total_points, value_micro, line.currency)
 
     fee = (
         forex_fee_minor(post, card.forex_markup_bp, card.forex_markup_tax_bp)
