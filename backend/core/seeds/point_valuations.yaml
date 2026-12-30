@@ -1331,3 +1331,35 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-regalia-gold-flights-val
+  card_id: hdfc-regalia-gold
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-gold-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-regalia-gold-hotels-val
+  card_id: hdfc-regalia-gold
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-gold-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'

@@ -308,6 +308,9 @@ def _is_number(path: str, value: Any) -> bool:
     return leaf in _DATES or (isinstance(value, int) and not isinstance(value, bool))
 
 
+_MONEY_MARK: Final = re.compile(r"₹|\$|\b(?:INR|Rs|USD|AED)\b", re.I)
+
+
 def _best_case(record: ExtractionRecord) -> bool:
     """True when the bank says "up to" this number, so it is not what a customer will get."""
     if record.field_path.startswith("cap.") or record.field_path == "max_discount_minor":
@@ -315,11 +318,14 @@ def _best_case(record: ExtractionRecord) -> bool:
     number = re.search(r"\d[\d,.]*", str(record.raw_value))
     if number is None:
         return False
+    # "Flights ₹0.5, airmiles up to 0.5 airmiles": a limit in miles is not about an amount of money.
+    in_miles = r"(?!\s*air\s*miles?\b)" if _MONEY_MARK.search(str(record.raw_value)) else ""
     return bool(
         re.search(
             r"\b(?:up\s*to|as (?:much|high|many) as)\s*(?:INR|Rs\.?|₹|\$|USD|AED)?\s*"
             + re.escape(number.group())
-            + r"(?!\d)",
+            + r"(?!\d)"
+            + in_miles,
             record.quote,
             re.IGNORECASE,
         )

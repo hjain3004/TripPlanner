@@ -311,6 +311,30 @@ def test_a_value_the_page_only_promises_up_to_is_left_out(bench: Bench) -> None:
     assert any(f"{CARD}-shop" in line and "up to" in line for line in result.left_out)
 
 
+@pytest.mark.parametrize(
+    ("next_line", "goes_in"),
+    [
+        ("Airmiles conversion up to 0.5 airmiles", True),
+        ("Air miles conversion up to 0.5 air miles", True),
+        ("Products and vouchers up to 0.5", False),
+        ("Products and vouchers up to INR 0.5", False),
+    ],
+)
+def test_a_limit_in_airmiles_is_not_about_a_rupee_value(
+    bench: Bench, next_line: str, goes_in: bool
+) -> None:
+    """HDFC prints a point's rupee worth just above "up to 0.5 airmiles"."""
+    quote = f"Flights and hotel bookings INR 0.5 {next_line}"
+    bench.capture.write_text(PAGE.replace("</body>", f"<p>{quote}</p></body>"), encoding="utf-8")
+    key = f"{CARD}-flights"
+    worth = rec("value_micro_major_per_point", "INR 0.5", quote, "point_valuations", key)
+    row = {"card_id": CARD, "currency": "INR", "path": "portal_flights"}
+    records = [*CARD_RECORDS, worth]
+    inserts = [CARD_INSERT, {"table": "point_valuations", "id": key, "row": row}]
+    result = bench.add(bench.draft("one", records, inserts), bench.draft("two", records, inserts))
+    assert (f"point_valuations/{key}" in result.added) is goes_in, result.left_out
+
+
 def test_a_rates_words_come_from_its_stored_numbers_not_from_a_reader(bench: Bench) -> None:
     records, insert = rule(f"{CARD}-air", FAST, "5", "flights", "9,000")
     insert["row"]["description"] = "50 points on everything"
