@@ -685,3 +685,1317 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: au-altura-grocery-dept-utility
+  card_id: au-altura
+  description: 2 points per INR 100 on grocery, shopping, up to 50 points a statement cycle
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - grocery
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 50
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: au-ananta-insurance
+  card_id: au-ananta
+  description: 1 points per INR 100 on insurance
+  earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/ananta-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: au-ananta-shopping-dining-travel
+  card_id: au-ananta
+  description: 5 points per INR 100 on shopping, dining, flights, hotels, ota, car rental, up to 5,000
+    points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - shopping
+  - dining
+  - flights
+  - hotels
+  - ota
+  - car_rental
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 5000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/ananta-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: au-cs-dining-travel
+  card_id: au-cs
+  description: 8 points per INR 100 on dining, flights, hotels, ota, up to 5,000 points a statement cycle
+  earn:
+    points: 8
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  - flights
+  - hotels
+  - ota
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 5000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/au-cs-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: au-laksya-grocery-dept
+  card_id: au-laksya
+  description: 5 points per INR 100 on grocery, shopping, up to 1,000 points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - grocery
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/laksya-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: au-zenith-dining
+  card_id: au-zenith
+  description: 5 points per INR 100 on dining, up to 5,000 points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 5000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: axis-indianoil-premium-grocery
+  card_id: axis-indianoil-premium
+  description: 2 points per INR 150 on grocery, up to 33 points a calendar month
+  earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 33
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indianoil-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: axis-rewards-apparel-dept
+  card_id: axis-rewards
+  description: 20 points per INR 125 on shopping, up to 1,008 points a statement cycle
+  earn:
+    points: 20
+    per_amount_minor: 12500
+    currency: INR
+  categories:
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1008
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/credit-cards/terms-and-conditions-for-axis-bank-rewards-credit-card.pdf?sfvrsn=611bdbc3_9
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-easy-dept-stores
+  card_id: bobcard-easy
+  description: 5 points per INR 100 on shopping, up to 1,000 points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/easy
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-easy-movies
+  card_id: bobcard-easy
+  description: 5 points per INR 100 on attractions, up to 1,000 points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - attractions
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/easy
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-indian-army-yoddha-dept-movies
+  card_id: bobcard-indian-army-yoddha
+  description: 10 points per INR 100 on shopping, attractions, up to 1,000 points a calendar month
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - shopping
+  - attractions
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/indian-army-yoddha
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-indian-coast-guard-rakshamah-dept-movies
+  card_id: bobcard-indian-coast-guard-rakshamah
+  description: 10 points per INR 100 on shopping, attractions, up to 1,000 points a calendar month
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - shopping
+  - attractions
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/indian-coast-guard-rakshamah
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-premier-dining
+  card_id: bobcard-premier
+  description: 10 points per INR 100 on dining, up to 2,000 points a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 2000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/premier
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-premier-travel-intl
+  card_id: bobcard-premier
+  description: 10 points per INR 100 on flights, hotels, forex general, up to 2,000 points a statement
+    cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 2000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/premier
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-select-dining
+  card_id: bobcard-select
+  description: 5 points per INR 100 on dining, up to 1,000 points a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/select
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-ujjivan-sfb-elite-dining
+  card_id: bobcard-ujjivan-sfb-elite
+  description: 10 points per INR 100 on dining, up to 1,000 points a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/ujjivan-sfb-elite
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-ujjivan-sfb-elite-travel
+  card_id: bobcard-ujjivan-sfb-elite
+  description: 10 points per INR 100 on flights, hotels, up to 1,000 points a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/ujjivan-sfb-elite
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: bobcard-vikram-movies-dept
+  card_id: bobcard-vikram
+  description: 5 points per INR 100 on attractions, shopping, up to 1,000 points a calendar month
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - attractions
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/vikram
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: chase-freedom-unlimited-dining
+  card_id: chase-freedom-unlimited
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: chase-freedom-unlimited-portal
+  card_id: chase-freedom-unlimited
+  description: 5 points per USD 1 on flights, hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: enbd-visa-flexi-low
+  card_id: enbd-visa-flexi
+  description: 2 points per AED 500 on grocery, insurance
+  earn:
+    points: 2
+    per_amount_minor: 50000
+    currency: AED
+  categories:
+  - grocery
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/en/cards/credit-cards/visa-flexi-credit-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: fab-elite-low
+  card_id: fab-elite
+  description: 1 points per AED 2 on grocery, transit, car rental, insurance
+  earn:
+    points: 1
+    per_amount_minor: 200
+    currency: AED
+  categories:
+  - grocery
+  - transit
+  - car_rental
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankfab.com/-/media/fab-uds/personal/terms-and-conditions-consolidated/fab-reward-programmes/fab-rewards-terms-and-conditions-en.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: fab-gems-world-low
+  card_id: fab-gems-world
+  description: 1 points per AED 2 on grocery, insurance
+  earn:
+    points: 1
+    per_amount_minor: 200
+    currency: AED
+  categories:
+  - grocery
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/rewards/fab-rewards/program
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: hdfc-6e-rewards-indigo-grocery-dining-ent
+  card_id: hdfc-6e-rewards-indigo
+  description: 2 points per INR 100 on grocery, dining, attractions, up to 100 points a calendar month
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - grocery
+  - dining
+  - attractions
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 100
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/6e-rewards-indigo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: hsbc-ae-live-plus-dining
+  card_id: hsbc-ae-live-plus
+  description: 6 points per AED 1 on dining, up to 20,000 points a statement cycle
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 20000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.hsbc.ae/content/dam/hsbc/ae/docs/en/cards/kfs-credit-cards.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: hsbc-ae-live-plus-grocery
+  card_id: hsbc-ae-live-plus
+  description: 2 points per AED 1 on grocery, up to 20,000 points a statement cycle
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 20000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.hsbc.ae/content/dam/hsbc/ae/docs/en/cards/kfs-credit-cards.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: icici-1838-reserve-abroad
+  card_id: icici-1838-reserve
+  description: 2 points per INR 100 on all spending paid abroad
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/1838-reserve-icici-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: icici-hpcl-super-saver-essentials
+  card_id: icici-hpcl-super-saver
+  description: 20 points per INR 100 on grocery, shopping, up to 400 points a calendar month
+  earn:
+    points: 20
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - grocery
+  - shopping
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 400
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/hpcl-super-saver
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: idfc-diamond-reserve-abroad
+  card_id: idfc-diamond-reserve
+  description: No points on all spending paid abroad
+  earn:
+    points: 0
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/diamond-reserve-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: idfc-gaj-portal-flights
+  card_id: idfc-gaj
+  description: 25 points per INR 150 on flights paid on the bank's travel site, up to 15,000 points a
+    calendar month
+  earn:
+    points: 25
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 15000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/gaj
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: idfc-gaj-portal-hotels
+  card_id: idfc-gaj
+  description: 50 points per INR 150 on hotels paid on the bank's travel site, up to 15,000 points a calendar
+    month
+  earn:
+    points: 50
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 15000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/gaj
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: kotak-solitaire-abroad
+  card_id: kotak-solitaire
+  description: No points on all spending paid abroad
+  earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: kotak-solitaire-unbox-travel
+  card_id: kotak-solitaire
+  description: 10 points per INR 100 on flights, hotels paid on the bank's travel site, up to 100,000
+    points a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 100000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: rbl-icon-forex
+  card_id: rbl-icon
+  description: 20 points per INR 100 on forex general, up to 2,000 points a statement cycle
+  earn:
+    points: 20
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 2000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/icon-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-paisabazaar-duet-plus-travel-dining
+  card_id: rbl-paisabazaar-duet-plus
+  description: 1 points per INR 40 on flights, hotels, dining, up to 200 points a calendar month
+  earn:
+    points: 1
+    per_amount_minor: 4000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 200
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-paisabazaar-duet-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-platinum-maxima-accel
+  card_id: rbl-platinum-maxima
+  description: 10 points per INR 100 on dining, grocery, attractions, forex general, up to 1,000 points
+    a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  - grocery
+  - attractions
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-maxima-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-platinum-maxima-plus-accel
+  card_id: rbl-platinum-maxima-plus
+  description: 10 points per INR 100 on dining, attractions, grocery, forex general, up to 1,000 points
+    a statement cycle
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  - attractions
+  - grocery
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-maxima-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-shoprite-grocery
+  card_id: rbl-shoprite
+  description: 20 points per INR 100 on grocery, up to 1,000 points a statement cycle
+  earn:
+    points: 20
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 1000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/shoprite-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-world-plus-dining
+  card_id: rbl-world-plus
+  description: 20 points per INR 100 on dining, up to 2,000 points a calendar month
+  earn:
+    points: 20
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 2000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: rbl-world-safari-plus-portal-travel
+  card_id: rbl-world-safari-plus
+  description: 5 points per INR 100 on flights, hotels, transit paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - transit
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/tnc-world-safari-plus.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: sc-ultimate-lower
+  card_id: sc-ultimate
+  description: 3 points per INR 150 on grocery, insurance
+  earn:
+    points: 3
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - grocery
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/ultimate-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: wells-fargo-autograph-bonus
+  card_id: wells-fargo-autograph
+  description: 3 points per USD 1 on flights, hotels, dining, transit, car rental, ota
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - dining
+  - transit
+  - car_rental
+  - ota
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: wells-fargo-autograph-journey-airlines
+  card_id: wells-fargo-autograph-journey
+  description: 4 points per USD 1 on flights
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: wells-fargo-autograph-journey-hotels
+  card_id: wells-fargo-autograph-journey
+  description: 5 points per USD 1 on hotels
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: wells-fargo-autograph-journey-travel-dining
+  card_id: wells-fargo-autograph-journey
+  description: 3 points per USD 1 on dining, car rental, ota
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  - car_rental
+  - ota
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
