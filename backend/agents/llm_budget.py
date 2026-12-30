@@ -32,6 +32,13 @@ _MICRO = 1_000_000
 
 PRICING_URL = "https://platform.claude.com/docs/en/about-claude/pricing"
 
+NODE_MODEL_ENV_VARS: Mapping[str, str] = {
+    "intake": "TRIPWISE_ANTHROPIC_MODEL_INTAKE",
+    "planner": "TRIPWISE_ANTHROPIC_MODEL_PLANNER",
+    "critic": "TRIPWISE_ANTHROPIC_MODEL_CRITIC",
+    "explainer": "TRIPWISE_ANTHROPIC_MODEL_EXPLAINER",
+}
+
 
 @dataclass(frozen=True)
 class ModelPrice:
@@ -84,11 +91,33 @@ def _price(
     )
 
 
-# Read from the official pricing page on 2026-11-11. The owner's deployment-day check re-reads it
-# and flips needs_verification; until then these rows say so.
+# Read from the official pricing page (5.5 on 2026-11-11; 5.6 via docs search on 2026-12-29).
+# The owner's deployment-day check re-reads the page and flips needs_verification.
 PRICE_TABLE: Mapping[str, ModelPrice] = {
     "claude-opus-5-5": _price("claude-opus-5-5", 4_000_000, 20_000_000, 200_000),
+    "claude-opus-5-6": ModelPrice(
+        model="claude-opus-5-6",
+        input_micro_usd_per_mtok=4_000_000,
+        output_micro_usd_per_mtok=20_000_000,
+        cache_write_5m_micro_usd_per_mtok=5_000_000,
+        cache_read_micro_usd_per_mtok=200_000,
+        source_url=PRICING_URL,
+        last_verified=date(2026, 12, 29),
+        verified_by="docs-search:2026-12-29 (not owner-verified)",
+        needs_verification=True,
+    ),
     "claude-sonnet-5-5": _price("claude-sonnet-5-5", 2_000_000, 10_000_000, 100_000),
+    "claude-sonnet-5-6": ModelPrice(
+        model="claude-sonnet-5-6",
+        input_micro_usd_per_mtok=2_000_000,
+        output_micro_usd_per_mtok=10_000_000,
+        cache_write_5m_micro_usd_per_mtok=2_500_000,
+        cache_read_micro_usd_per_mtok=100_000,
+        source_url=PRICING_URL,
+        last_verified=date(2026, 12, 29),
+        verified_by="docs-search:2026-12-29 (not owner-verified)",
+        needs_verification=True,
+    ),
     "claude-haiku-5-5": _price(
         "claude-haiku-5-5",
         100_000,

@@ -194,13 +194,30 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
                     )
                 )
         model = source.get("TRIPWISE_ANTHROPIC_MODEL", "claude-sonnet-5-5").strip()
-        from agents.llm_budget import PRICE_TABLE
+        from agents.llm_budget import NODE_MODEL_ENV_VARS, PRICE_TABLE
 
         if model not in PRICE_TABLE:
             issues.append(
                 ConfigIssue(
                     "TRIPWISE_ANTHROPIC_MODEL",
-                    f"model {model!r} is not in the price table",
+                    "must be a model in the price table",
+                )
+            )
+        for var in NODE_MODEL_ENV_VARS.values():
+            override = source.get(var, "").strip()
+            if override and override not in PRICE_TABLE:
+                issues.append(
+                    ConfigIssue(
+                        var,
+                        "must be a model in the price table",
+                    )
+                )
+        fallback = source.get("TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL", "").strip()
+        if fallback and fallback not in PRICE_TABLE:
+            issues.append(
+                ConfigIssue(
+                    "TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL",
+                    "must be a model in the price table",
                 )
             )
 

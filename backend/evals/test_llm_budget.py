@@ -60,7 +60,9 @@ def test_reservation_is_the_worst_case_for_each_model() -> None:
     }
     assert got == {
         "claude-opus-5-5": 121_920,
+        "claude-opus-5-6": 121_920,
         "claude-sonnet-5-5": 60_960,
+        "claude-sonnet-5-6": 60_960,
         "claude-haiku-5-5": 3_048,
     }
 

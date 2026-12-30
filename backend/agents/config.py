@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
 
@@ -16,9 +17,9 @@ class LLMNodeConfig(BaseModel):
 
 
 class AnthropicNodeConfig(BaseModel):
-    max_tokens: int
-    effort: str = "medium"
-    thinking: str = "off"
+    max_tokens: int = Field(gt=0)
+    effort: Literal["low", "medium", "high"] = "medium"
+    thinking: Literal["off", "adaptive"] = "off"
 
 
 class EstimatorConfig(BaseModel):

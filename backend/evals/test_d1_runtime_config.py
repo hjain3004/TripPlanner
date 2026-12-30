@@ -183,3 +183,35 @@ class TestCommandLineCheck:
         assert result.returncode != 0
         assert "TRIPWISE_DATA_DIR" in result.stderr and "TRIPWISE_CORS_ORIGINS" in result.stderr
         assert secret not in result.stdout + result.stderr
+
+
+class TestAnthropicModelValidation:
+    def _base_env(self, tmp_path: Path) -> dict[str, str]:
+        return {
+            "TRIPWISE_LLM_PROVIDER": "anthropic",
+            "TRIPWISE_DATA_DIR": str(tmp_path),
+            "ANTHROPIC_API_KEY": "synthetic-key",
+            "TRIPWISE_ANTHROPIC_PREPAID_NO_OVERAGE_CONFIRMED": "1",
+            "TRIPWISE_LLM_CAP_PER_PLAN_MICRO_USD": "500000",
+            "TRIPWISE_LLM_CAP_PER_DAY_MICRO_USD": "5000000",
+            "TRIPWISE_LLM_CAP_PER_MONTH_MICRO_USD": "25000000",
+            "TRIPWISE_LLM_CAP_LIFETIME_MICRO_USD": "45000000",
+            "TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY": "5",
+        }
+
+    def test_rejects_unpriced_per_step_model_without_echoing_value(self, tmp_path: Path) -> None:
+        secret_model = "unpriced-secret-model-xyz"
+        env = self._base_env(tmp_path)
+        env["TRIPWISE_ANTHROPIC_MODEL_PLANNER"] = secret_model
+        issues = validate_runtime_config(env)
+        assert any(i.variable == "TRIPWISE_ANTHROPIC_MODEL_PLANNER" for i in issues)
+        assert all(secret_model not in i.problem for i in issues)
+
+    def test_accepts_5_6_models_as_per_step_overrides(self, tmp_path: Path) -> None:
+        env = self._base_env(tmp_path)
+        env["TRIPWISE_ANTHROPIC_MODEL"] = "claude-sonnet-5-5"
+        env["TRIPWISE_ANTHROPIC_MODEL_INTAKE"] = "claude-haiku-5-5"
+        env["TRIPWISE_ANTHROPIC_MODEL_PLANNER"] = "claude-opus-5-6"
+        env["TRIPWISE_ANTHROPIC_MODEL_CRITIC"] = "claude-sonnet-5-6"
+        env["TRIPWISE_ANTHROPIC_MODEL_EXPLAINER"] = "claude-haiku-5-5"
+        assert validate_runtime_config(env) == []

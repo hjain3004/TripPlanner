@@ -17,10 +17,12 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from agents.config import load_agent_config
 from agents.discovery.contracts import SearchIntent
 from agents.llm import LLMBudgetExceeded
 from agents.llm_budget import (
     FRAMING_TOKENS,
+    NODE_MODEL_ENV_VARS,
     LLMSpendLedger,
     SpendCaps,
     input_token_upper_bound,
@@ -54,6 +56,23 @@ def check_offline(env: Mapping[str, str] = os.environ) -> None:
     rate_info = f"rate={price.input_micro_usd_per_mtok} in, {price.output_micro_usd_per_mtok} out"
     ver_status = f"needs_verification={price.needs_verification}"
     print(f"  Price row for {model!r}: present ({rate_info}, {ver_status})")
+    for node_name, env_var in NODE_MODEL_ENV_VARS.items():
+        override = env.get(env_var, "").strip()
+        if override:
+            oprice = price_for(override)
+            print(
+                f"  Price row for {node_name} override {override!r}: present "
+                f"(rate={oprice.input_micro_usd_per_mtok} in, "
+                f"{oprice.output_micro_usd_per_mtok} out, "
+                f"needs_verification={oprice.needs_verification})"
+            )
+    cfg = load_agent_config()
+    if cfg.anthropic:
+        summary = ", ".join(
+            f"{k}(max_tokens={v.max_tokens}, effort={v.effort}, thinking={v.thinking})"
+            for k, v in sorted(cfg.anthropic.items())
+        )
+        print(f"  Per-step config loaded: {summary}")
 
     caps = SpendCaps.from_env(env)
     with tempfile.TemporaryDirectory() as tmp_dir:

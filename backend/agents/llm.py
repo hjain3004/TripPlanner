@@ -66,6 +66,10 @@ class LLMSchemaRejected(LLMCallError):
     """The provider rejected the wire schema (for example, too complex)."""
 
 
+class LLMSchemaEnforcementFailed(LLMCallError):
+    """Model returned stop_reason == schema_enforcement_failed (usage is still billed)."""
+
+
 class LLMNotConfigured(LLMCallError):
     """No model provider is configured; planning is unavailable."""
 
