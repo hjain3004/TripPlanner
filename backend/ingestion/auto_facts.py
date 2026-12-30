@@ -341,20 +341,73 @@ _A_LIMIT: Final = re.compile(
 )
 
 
+# "5% Cash Back on hotels:" or "How you can use your points:", at the start of a sentence.
+_SENTENCE: Final = re.compile(r"(?<=[.)])\s+(?=[A-Z0-9“\"])")
+_HEADING: Final = re.compile(r"(?!You\b)([A-Z0-9][^.:$]{0,100}(?:\.\d[^.:$]{0,100})?):")
+_ALL_RATES: Final = re.compile(r"\b(?:all|across|overall|altogether|together|any|both)\b", re.I)
+_SAYS_LITTLE: Final = frozenset(
+    "a an and at back bonu cash categorie category for from in of on or other point purchase rate "
+    "reward spend spent the to total with you your".split()
+)
+
+
+def _names(text: str, job: Job) -> set[str]:
+    """The words that tell one rate from another: "quarterly" and "quarter" are the same."""
+    words = {re.sub(r"(?:ly|s)$", "", word) for word in re.findall(r"[a-z]+", text.casefold())}
+    return words - _SAYS_LITTLE - set((job.issuer or "").casefold().split())
+
+
+def _limits(text: str) -> bool:
+    return _A_LIMIT.search(_NOT_A_LIMIT.sub(" ", text)) is not None
+
+
+def _parts_without_limit(line: str, job: Job) -> list[str]:
+    """The parts about one rate each, when every limit clearly belongs to another part.
+
+    A limit belongs to its part only when its own sentence names what that part is about, and
+    nothing about all rates or about the part that is to be kept.
+    """
+    parts: list[tuple[str, list[str]]] = [("", [])]
+    for sentence in _SENTENCE.split(line):
+        found = _HEADING.match(sentence)
+        if found is not None:
+            parts.append((found[1], []))
+        parts[-1][1].append(sentence)
+    limits = [
+        (_names(heading, job) if heading[:1].isdigit() else set[str](), sentence)
+        for heading, sentences in parts
+        for sentence in sentences
+        if _limits(sentence)
+    ]
+    kept = []
+    for heading, sentences in parts:
+        about = _names(heading, job)
+        if not heading[:1].isdigit() or not about:
+            continue
+        if all(
+            (theirs - about) & _names(sentence, job)
+            and not about & _names(sentence, job)
+            and not _ALL_RATES.search(sentence)
+            for theirs, sentence in limits
+        ):
+            kept.append(" ".join(sentences))
+    return kept
+
+
 def _terms_without_limit(job: Job, pack: ReadingPack) -> tuple[str, ...]:
-    """The page's own paragraphs of earning terms that name no limit of any kind."""
+    """The page's own earning terms, without the parts that a limit is or could be about."""
     if job.country != "US" or job.document_class is not PageKind.CARD_PAGE:
         return ()  # elsewhere the limit is often only in a separate document
     lines = (" ".join(line.split()) for page in pack.pages for line in page.text.splitlines())
-    return tuple(
-        line
-        for line in lines
-        if _EARNS_NOTHING.search(line) and not _A_LIMIT.search(_NOT_A_LIMIT.sub(" ", line))
-    )
+    found: list[str] = []
+    for line in lines:
+        if _EARNS_NOTHING.search(line):
+            found += _parts_without_limit(line, job) if _limits(line) else [line]
+    return tuple(found)
 
 
 def _rate_is_in(terms: Sequence[str], one: _Read, two: _Read) -> bool:
-    """Both readers took this rate from the same paragraph of earning terms."""
+    """Both readers took this rate from the same part of the earning terms."""
     quotes = [
         " ".join(read.records["earn.points"].quote.split())
         for read in (one, two)
@@ -532,7 +585,7 @@ def _label(
     }
 
 
-_NO_LIMIT_NOTE: Final = " The earning terms printed on the page give no limit."
+_NO_LIMIT_NOTE: Final = " The earning terms printed on the page give no limit for this rate."
 
 
 def _finish(

@@ -294,7 +294,7 @@ def test_a_us_rate_in_the_pages_own_earning_terms_needs_no_stated_limit(bank: Ba
     paid, _ = bank.spend("us-one", 100_000, "USD")
     assert paid.points_earned == 3_000
     note = bank.row("reward_rules.yaml", "us-one-dining")["provenance"]["notes"]
-    assert "earning terms printed on the page give no limit" in note
+    assert "earning terms printed on the page give no limit for this rate" in note
 
 
 @pytest.mark.parametrize(
@@ -317,6 +317,57 @@ def test_a_us_rate_stays_out_when_its_terms_are_missing_or_name_a_limit(
     assert "cards/us-one" in result.added
     assert "reward_rules/us-one-dining" not in result.added
     assert any("no limit" in line for line in result.left_out)
+
+
+SEASONAL = (
+    "5 points at seasonal shops: Seasonal shops give you 5 points for each $1 until $900 is spent "
+    "at seasonal shops each month. After $900 is spent at seasonal shops, you get 1 point."
+)
+
+
+def in_parts(*parts: str) -> str:
+    return f"<p>{' '.join((NOT_COUNTED, '1 point: Other payments give you 1 point.', *parts))}</p>"
+
+
+def test_a_limit_on_one_named_rate_does_not_keep_the_others_out(bank: Bank) -> None:
+    page = in_parts(f"3 points at restaurants: {THREE}", SEASONAL, "Using points: Book a trip.")
+    result = bank.add("us-one", "US", US_POINTS, three(page))
+    assert result.left_out == []
+    paid, _ = bank.spend("us-one", 100_000, "USD")
+    assert paid.points_earned == 3_000
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        # the limit is on this rate
+        (f"3 points at restaurants: {THREE} This is for the first $900.", SEASONAL),
+        # a limit that does not say which rate it is about, wherever it stands
+        (f"3 points at restaurants: {THREE}", SEASONAL, "After $900 is spent, you get 1 point."),
+        (f"3 points at restaurants: {THREE}", SEASONAL, "Bonus points are capped at 900."),
+        (f"3 points at restaurants: {THREE}", SEASONAL, "Using points: You get at most 900."),
+        ("Bonus points are capped at 900.", f"3 points at restaurants: {THREE}", SEASONAL),
+        # one limit for several rates
+        (
+            f"3 points at restaurants: {THREE}",
+            SEASONAL,
+            "Seasonal shops and all other rates are capped at 900 points.",
+        ),
+        (
+            f"3 points at restaurants: {THREE}",
+            SEASONAL,
+            "Seasonal shops and restaurants together are capped at 900 points.",
+        ),
+        # the rate has no heading of its own
+        (THREE, SEASONAL),
+    ],
+)
+def test_a_limit_that_could_be_about_this_rate_keeps_it_out(
+    bank: Bank, parts: tuple[str, ...]
+) -> None:
+    result = bank.add("us-one", "US", US_POINTS, three(in_parts(*parts)))
+    assert "cards/us-one" in result.added
+    assert "reward_rules/us-one-dining" not in result.added
 
 
 def test_an_indian_card_page_never_replaces_the_banks_separate_terms(bank: Bank) -> None:

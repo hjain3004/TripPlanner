@@ -1484,3 +1484,13 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
   stored. No US or UAE card was added.
 - **Files:** `ingestion/{auto_facts,parsing,countries,insert_validation,staging,validation,review,reading_pack}.py`,
   `evals/test_cards_us_uae.py`.
+
+## 2026-12-29 — A limit on one US rate no longer keeps the card's other rates out
+
+- **Question (spec 05):** Freedom Flex limits only its rotating 5% categories, but that one limit kept
+  its 5% on Chase Travel and 3% on dining out, so the card looked worse than it is.
+- **Decision:** when a US page's earning terms give each rate its own heading, a rate goes in although
+  another one is limited. Every sentence with a limit must name what the other rate is about, and
+  must not mention this rate or all rates. A limit that names nothing still keeps every rate out.
+  This replaces the "one limit anywhere" rule in the entry above.
+- **Files:** `ingestion/auto_facts.py`, `core/seeds/reward_rules.yaml`, `evals/test_cards_us_uae.py`.
