@@ -484,7 +484,9 @@ def test_shared_currency_breakeven_when_runner_is_same_card_other_channel() -> N
 
 
 def test_grouped_transfer_caps_ledger_matches_specific_edges() -> None:
-    kb = load_kb()
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
+    kb = with_legacy_transfer_seeds(load_kb())
     advice = find_transfer_plans(
         AwardTarget(
             origin="DEL",
@@ -724,8 +726,10 @@ def test_quickxplain_prefilter_large_constraint_set_is_subset_minimal() -> None:
 
 
 def test_xaior_audit_certificate_determinism_and_high_spend_int64_safety() -> None:
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
     kb = demo_kb()
-    transfer_kb = load_kb()
+    transfer_kb = with_legacy_transfer_seeds(load_kb())
     trip = demo_trip()
     wallet = demo_wallet()
     result = optimize(trip, wallet, kb)

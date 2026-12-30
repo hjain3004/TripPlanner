@@ -102,9 +102,11 @@ def test_the_exception_is_shown_when_asked_in_plain_words(
 
 
 def test_internal_notes_on_other_rows_are_not_shown(tmp_path: Path) -> None:
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
     db_path = tmp_path / "seed.sqlite"
     seed_database(db_path=db_path)
-    kb = load_kb(db_path)
+    kb = with_legacy_transfer_seeds(load_kb(db_path))
     demo_edges = [e for e in kb._transfer_edges if e.provenance.notes]
     assert demo_edges
     for edge in demo_edges:

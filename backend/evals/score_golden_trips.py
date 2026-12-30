@@ -1,13 +1,17 @@
-"""Score the rule-based planner on the 30 drafted golden trips (Step 2).
+"""Score the rule-based planner on the 30 drafted golden trips (Steps 2 & 2b).
 
 Runs completely offline with zero LLM calls and never modifies the planner.
 Enforces:
-- Only cities offered by ``destinations_with_places()`` may be scored.
-- Fails immediately if any city's catalog is missing.
-- Reports budget as ``not checked`` when flight/hotel prices are missing.
-- Counts stops with unknown opening hours.
-- Reports area count per day for information only (distance + travel time decide geography).
-- Lists every sample price, zero price, and unsourced/unverified fact used by each trip.
+- Loads real loyalty programs/edges (``core/loyalty/``) and dated Frankfurter FX rates
+  via ``load_seeded_kb`` — never fictional LionMiles/SkyOrchid/GrandStay/voyager-prime.
+- Applies verbatim-verified official place facts from ``backend/evals/place_facts.yaml``
+  at check time (never alters what the planner sees).
+- Only cities offered by ``destinations_with_places()`` may be scored; missing catalogs fail.
+- Any trip falling back to a sample price or an invented program FAILS with the reason.
+- Missing live flight/hotel prices produce ``PRICE NEEDED`` (separate from PASS and FAIL).
+- On vegetarian trips, a restaurant with ``vegetarian_mains: false`` BLOCKS;
+  ``unknown`` / ``refused`` stays a warning and is counted in the report.
+- Reports before/after against the Step 2 baseline for the 20 dev and 10 held_out trips.
 - Verifies that three deliberately bad plans fail the strict checks.
 
 Usage:
@@ -30,7 +34,9 @@ import yaml
 
 import agents.retrieval as retrieval_mod
 from agents.estimator import estimate_costed_trip
+from agents.kernel import run_kernel
 from agents.models import (
+    CriticIssue,
     DraftItinerary,
     EstimatorResult,
     ItineraryDay,
@@ -40,7 +46,7 @@ from agents.models import (
 )
 from agents.no_model import MAX_DAY_SPAN_KM, check_without_model, plan_without_model
 from agents.retrieval import default_catalog_root, destinations_with_places, retrieve_candidates
-from core.db import SEEDS_DIR, load_kb, seed_database
+from core.db import SEEDS_DIR, load_seeded_kb, seed_database
 from core.itinerary.compose import check_poi_hours, haversine_km
 from core.models import (
     POI,
@@ -57,7 +63,21 @@ from gateway.catalog.activate import active_catalog_path
 from gateway.catalog.regions import get_region
 
 GOLDEN_TRIPS_PATH = Path(__file__).with_name("golden_trips.yaml")
+PLACE_FACTS_PATH = Path(__file__).with_name("place_facts.yaml")
+INVENTED_PROGRAM_IDS = frozenset(
+    {"lionmiles", "skyorchid", "grandstay", "voyager-prime", "lion-award", "sky-award"}
+)
 _IATA_RE = re.compile(r"\(([A-Z]{3})\)")
+_FOOD_TAGS = frozenset({"restaurant", "cafe", "food", "bakery", "bar"})
+
+# Recorded Step 2 baseline (before Step 2b real facts, PR #89 @ 9fde33c).
+STEP2_BASELINE = {
+    "overall": (22, 30),
+    "dev": (16, 20),
+    "held_out": (6, 10),
+    "unknown_hours": (385, 402),
+    "budget_not_checked": (26, 30),
+}
 
 
 def _prov() -> Provenance:
@@ -69,6 +89,168 @@ def _prov() -> Provenance:
         needs_verification=False,
         confidence=1.0,
     )
+
+
+def _load_place_facts(path: Path = PLACE_FACTS_PATH) -> dict[str, dict[str, Any]]:
+    if not path.exists():
+        return {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return {row["poi_id"]: row for row in raw.get("places", [])}
+
+
+def _apply_place_facts_for_checks(
+    retrieval: RetrievalContext,
+    facts_by_id: dict[str, dict[str, Any]],
+) -> RetrievalContext:
+    """Return a copy of ``retrieval`` enriched with official facts for checking only."""
+    updated_pois: list[POI] = []
+    for poi in retrieval.pois:
+        fact = facts_by_id.get(poi.id)
+        if fact is None:
+            updated_pois.append(poi)
+            continue
+        updates: dict[str, Any] = {}
+        oh = fact.get("opening_hours") or {}
+        if oh.get("status") == "found" and isinstance(oh.get("regular_hours"), dict):
+            reg = {int(k): list(v) for k, v in oh["regular_hours"].items()}
+            updates["open_hours"] = TimezoneAwareHours(
+                timezone=poi.open_hours.timezone,
+                regular_hours=reg,
+                closed_dates=poi.open_hours.closed_dates,
+            )
+        tp = fact.get("ticket_price") or {}
+        if (
+            tp.get("status") == "found"
+            and tp.get("amount_minor") is not None
+            and tp.get("currency")
+        ):
+            updates["price_minor"] = int(tp["amount_minor"])
+            updates["currency"] = str(tp["currency"])
+        if updates:
+            updated_pois.append(poi.model_copy(update=updates))
+        else:
+            updated_pois.append(poi)
+    return retrieval.model_copy(update={"pois": updated_pois})
+
+
+def evaluate_honest_trip_guards(
+    *,
+    spec: TripSpec,
+    itinerary: DraftItinerary,
+    estimate: EstimatorResult,
+    retrieval: RetrievalContext,
+    kb_program_ids: set[str],
+    facts_by_id: dict[str, dict[str, Any]],
+    transfer_advice: Any = None,
+) -> tuple[list[CriticIssue], list[CriticIssue], dict[str, int]]:
+    """Run Step 2b Part C honest guards on a single trip.
+
+    Returns ``(blocking_issues, warning_issues, counts)``.
+    """
+    blocking: list[CriticIssue] = []
+    warnings: list[CriticIssue] = []
+    counts = {
+        "veg_confirmed_ok": 0,
+        "veg_confirmed_no": 0,
+        "veg_unknown": 0,
+        "closed_season_blocks": 0,
+        "catalog_issues": 0,
+    }
+
+    # 1. Invented programs must never appear in wallet, KB, or transfer advice.
+    used_invented: list[str] = []
+    used_invented.extend(sorted(set(spec.wallet.points_balances) & INVENTED_PROGRAM_IDS))
+    used_invented.extend(sorted(kb_program_ids & INVENTED_PROGRAM_IDS))
+    if transfer_advice is not None:
+        for plan in getattr(transfer_advice, "plans", ()):
+            pid = getattr(getattr(plan, "award", None), "program_id", None)
+            if pid in INVENTED_PROGRAM_IDS:
+                used_invented.append(pid)
+    if used_invented:
+        blocking.append(
+            CriticIssue(
+                severity="blocking",
+                kind="unsupported_claim",
+                message=f"invented_program: {', '.join(sorted(set(used_invented)))}",
+            )
+        )
+
+    # 2. Sample price fallbacks fail the trip explicitly.
+    sample_hits: list[str] = []
+    for line in estimate.costed_trip.lines:
+        if line.amount_minor > 0 and line.id.startswith(("flight:", "hotel:", "per_diem:")):
+            sample_hits.append(line.label)
+        elif line.amount_minor > 0 and line.id.startswith("poi:sg-"):
+            # Seeded SG POIs carry July 2026 sample prices unless replaced by official facts.
+            pid = line.id.removeprefix("poi:")
+            seeded_fact = facts_by_id.get(pid) or {}
+            if (seeded_fact.get("ticket_price") or {}).get("status") != "found":
+                sample_hits.append(f"sample POI price: {line.label}")
+    if sample_hits:
+        blocking.append(
+            CriticIssue(
+                severity="blocking",
+                kind="unsupported_claim",
+                message="sample_price_fallback: " + "; ".join(sample_hits),
+            )
+        )
+
+    # 3. Seasonal full-trip closures and vegetarian restaurant checks from official facts.
+    poi_by_id = {p.id: p for p in retrieval.pois}
+    is_veg = any(d.casefold() in {"vegetarian", "vegan"} for d in (spec.dietary or []))
+    for day in itinerary.days:
+        for item in day.items:
+            fact = facts_by_id.get(item.poi_id)
+            poi = poi_by_id.get(item.poi_id)
+            if fact is None:
+                continue
+            if fact.get("catalog_issue"):
+                counts["catalog_issues"] += 1
+            cd = fact.get("closed_dates_in_trips") or {}
+            if cd.get("blocks_all_trip_dates"):
+                counts["closed_season_blocks"] += 1
+                blocking.append(
+                    CriticIssue(
+                        severity="blocking",
+                        kind="hours",
+                        poi_id=item.poi_id,
+                        message=(
+                            f"{fact['name']} is closed on {day.date.isoformat()} "
+                            f"({cd.get('value')})."
+                        ),
+                    )
+                )
+            if is_veg and poi is not None and (set(poi.tags) & _FOOD_TAGS):
+                vm = fact.get("vegetarian_mains") or {}
+                val = vm.get("value")
+                if vm.get("status") == "found" and val is False:
+                    counts["veg_confirmed_no"] += 1
+                    blocking.append(
+                        CriticIssue(
+                            severity="blocking",
+                            kind="dietary",
+                            poi_id=item.poi_id,
+                            message=(
+                                f"{fact['name']} has no vegetarian main dish on its official menu."
+                            ),
+                        )
+                    )
+                elif vm.get("status") == "found" and val is True:
+                    counts["veg_confirmed_ok"] += 1
+                else:
+                    counts["veg_unknown"] += 1
+                    warnings.append(
+                        CriticIssue(
+                            severity="warning",
+                            kind="dietary",
+                            poi_id=item.poi_id,
+                            message=(
+                                f"{fact['name']}: vegetarian main dish status is unknown on "
+                                "official sources."
+                            ),
+                        )
+                    )
+    return blocking, warnings, counts
 
 
 def _bad_poi(
@@ -110,7 +292,7 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
         home_country="IN",
         origin_city="DEL",
         destination_city="SIN",
-        start_date=date(2027, 3, 15),  # Monday
+        start_date=date(2027, 3, 15),
         end_date=date(2027, 3, 18),
         travelers=2,
         budget_minor=100_000,
@@ -119,7 +301,7 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
         interests=["food", "culture"],
         pace="relaxed",
         dietary=[],
-        wallet=UserWallet(card_ids=["axis-horizon"], points={}),
+        wallet=UserWallet(card_ids=["axis-horizon"], points_balances={}),
     )
 
     def make_est(amount: int) -> EstimatorResult:
@@ -161,7 +343,6 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
 
     results: list[dict[str, Any]] = []
 
-    # 1. Closed day + over-pace
     p1 = [
         _bad_poi("b1", "Monday Closed Gallery", "area_a", ["museum"], closed_weekday=0),
         _bad_poi("b2", "Park 2", "area_a", ["park"]),
@@ -192,7 +373,6 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
         }
     )
 
-    # 2. Spread > 15 km (~21.1 km) + duplicate POI + outside-list ID
     p2 = [
         _bad_poi("a1", "Spot A", "area_a", ["food"], lat=1.2800, lon=103.8500),
         _bad_poi("b1", "Spot B", "area_b", ["museum"], lat=1.2800, lon=103.9500),
@@ -211,10 +391,7 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
             ),
             ItineraryDay(
                 date=date(2027, 3, 16),
-                items=[
-                    ItineraryItem(poi_id="a1"),
-                    ItineraryItem(poi_id="not-in-list"),
-                ],
+                items=[ItineraryItem(poi_id="a1"), ItineraryItem(poi_id="not-in-list")],
             ),
         ],
     )
@@ -227,7 +404,6 @@ def check_deliberately_bad_plans() -> list[dict[str, Any]]:
         }
     )
 
-    # 3. Vegetarian conflict + >15% over budget + missed available interest
     p3 = [
         _bad_poi("d1", "Big Steakhouse BBQ", "area_a", ["restaurant", "food"]),
         _bad_poi("m1", "City Museum", "area_a", ["museum", "culture"]),
@@ -289,11 +465,13 @@ def score_golden_trips(
     catalog_root: Path | None = None,
     booking_date: date = date(2027, 1, 15),
     trips_path: Path = GOLDEN_TRIPS_PATH,
+    facts_path: Path = PLACE_FACTS_PATH,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    data = yaml.safe_load(trips_path.read_text())
+    data = yaml.safe_load(trips_path.read_text(encoding="utf-8"))
+    facts_by_id = _load_place_facts(facts_path)
     cat_root = catalog_root or default_catalog_root()
     rows: list[dict[str, Any]] = []
-    cards_raw = yaml.safe_load((SEEDS_DIR / "cards.yaml").read_text())
+    cards_raw = yaml.safe_load((SEEDS_DIR / "cards.yaml").read_text(encoding="utf-8"))
     cards_by_id = {c["id"]: c for c in cards_raw}
 
     orig_default_root = retrieval_mod.default_catalog_root
@@ -302,7 +480,8 @@ def score_golden_trips(
         with tempfile.TemporaryDirectory() as tmp:
             db_path = Path(tmp) / "tripwise.sqlite"
             seed_database(SEEDS_DIR, db_path)
-            kb = load_kb(db_path)
+            kb = load_seeded_kb(db_path)
+            kb_program_ids = {p.id for p in kb.programs()}
             allowed = _allowed_iatas(kb)
 
             for entry in data["trips"]:
@@ -329,20 +508,41 @@ def score_golden_trips(
                     kb=kb,
                     booking_date=booking_date,
                 )
+                kernel = run_kernel(spec, estimate, kb, booking_date=booking_date)
+                checked_retrieval = _apply_place_facts_for_checks(retrieval, facts_by_id)
                 checks = check_without_model(
-                    spec, plan.itinerary, estimate, retrieval, strict=True
+                    spec, plan.itinerary, estimate, checked_retrieval, strict=True
                 )
-                poi_by_id = {p.id: p for p in retrieval.pois}
+                guard_block, guard_warn, guard_counts = evaluate_honest_trip_guards(
+                    spec=spec,
+                    itinerary=plan.itinerary,
+                    estimate=estimate,
+                    retrieval=checked_retrieval,
+                    kb_program_ids=kb_program_ids,
+                    facts_by_id=facts_by_id,
+                    transfer_advice=kernel.transfer_advice,
+                )
+
+                poi_by_id = {p.id: p for p in checked_retrieval.pois}
                 max_areas, max_span_km, unknown_hours = _day_metrics(plan.itinerary, poi_by_id)
-                blocking = [i.kind for i in checks.verdict.blocking_issues]
-                warnings = [i.kind for i in checks.verdict.issues if i.severity == "warning"]
+                planner_blocking = [i.kind for i in checks.verdict.blocking_issues]
+                all_blocking_issues = [*checks.verdict.blocking_issues, *guard_block]
+                blocking_kinds = [i.kind for i in all_blocking_issues]
+                blocking_messages = [i.message for i in guard_block]
+                warnings = [
+                    *[i.kind for i in checks.verdict.issues if i.severity == "warning"],
+                    *[i.kind for i in guard_warn],
+                ]
                 stops = sum(len(d.items) for d in plan.itinerary.days)
                 gross = sum(line.amount_minor for line in estimate.costed_trip.lines)
 
                 has_flight = estimate.flight is not None
                 has_hotel = estimate.hotel is not None
+                flight_hotel_needed = not (has_flight and has_hotel)
                 budget_checked = has_flight and has_hotel and gross > 0
-                if not budget_checked:
+                if flight_hotel_needed:
+                    budget_status = "price needed"
+                elif not budget_checked:
                     budget_status = "not checked"
                 elif any(
                     i.kind == "budget" and i.severity == "blocking"
@@ -353,6 +553,18 @@ def score_golden_trips(
                     budget_status = "warning (0-15% over)"
                 else:
                     budget_status = "pass"
+
+                # Distinct overall status per Step 2b Part C.2.
+                if all_blocking_issues:
+                    overall_status = "FAIL"
+                elif flight_hotel_needed:
+                    overall_status = "PRICE NEEDED"
+                else:
+                    overall_status = "PASS"
+
+                planner_passed = checks.verdict.passed and not any(
+                    i.kind in {"hours", "dietary"} for i in guard_block
+                )
 
                 sample_prices: list[str] = []
                 zero_prices: list[str] = []
@@ -400,9 +612,17 @@ def score_golden_trips(
                         "gross_inr": gross // 100,
                         "budget_inr": (spec.budget_minor or 0) // 100,
                         "budget_status": budget_status,
-                        "passed": checks.verdict.passed,
-                        "blocking_kinds": blocking,
+                        "overall_status": overall_status,
+                        "passed": overall_status == "PASS",
+                        "planner_passed": planner_passed,
+                        "planner_blocking": planner_blocking,
+                        "blocking_kinds": blocking_kinds,
+                        "guard_messages": blocking_messages,
                         "warning_kinds": warnings,
+                        "veg_unknown": guard_counts["veg_unknown"],
+                        "veg_confirmed_ok": guard_counts["veg_confirmed_ok"],
+                        "veg_confirmed_no": guard_counts["veg_confirmed_no"],
+                        "catalog_issues": guard_counts["catalog_issues"],
                         "sample_prices": sample_prices,
                         "zero_prices": zero_prices,
                         "unsourced_facts": unsourced_facts,
@@ -416,31 +636,58 @@ def score_golden_trips(
 
 def render_markdown(rows: list[dict[str, Any]], bad_plans: list[dict[str, Any]]) -> str:
     total = len(rows)
-    passed = sum(r["passed"] for r in rows)
     dev_rows = [r for r in rows if r["split"] == "dev"]
     held_rows = [r for r in rows if r["split"] == "held_out"]
+    planner_pass = sum(r["planner_passed"] for r in rows)
+    dev_planner = sum(r["planner_passed"] for r in dev_rows)
+    held_planner = sum(r["planner_passed"] for r in held_rows)
+    status_counts = Counter(r["overall_status"] for r in rows)
     block_counts: Counter[str] = Counter(k for r in rows for k in r["blocking_kinds"])
     warn_counts: Counter[str] = Counter(k for r in rows for k in r["warning_kinds"])
     total_stops = sum(r["stops"] for r in rows)
     total_unknown_hours = sum(r["unknown_hours"] for r in rows)
-    budget_not_checked = sum(r["budget_status"] == "not checked" for r in rows)
+    total_veg_unknown = sum(r["veg_unknown"] for r in rows)
+    total_veg_ok = sum(r["veg_confirmed_ok"] for r in rows)
+    total_veg_no = sum(r["veg_confirmed_no"] for r in rows)
+
+    b_ov = STEP2_BASELINE["overall"]
+    b_dev = STEP2_BASELINE["dev"]
+    b_ho = STEP2_BASELINE["held_out"]
+    b_uh = STEP2_BASELINE["unknown_hours"]
 
     lines = [
-        "# Rule-Based Planner Baseline — 30 Drafted Golden Trips",
+        "# Rule-Based Planner Baseline — 30 Drafted Golden Trips (Step 2b Honest Data)",
         "",
         "**Status:** trips are `draft, owner to review`. Zero LLM calls; "
         "rule-based planner unchanged.",
+        "**Data sources:** real loyalty programs/edges (`backend/core/loyalty/`), "
+        "Frankfurter v2 FX rates (`2026-12-30`, `UNVERIFIED`), and verbatim-verified "
+        "official place facts (`backend/evals/place_facts.yaml`, `2026-12-30`, `UNVERIFIED`).",
         f"**Geography rule:** max straight-line day span `{MAX_DAY_SPAN_KM:.1f} km` "
         "+ pace-based daily travel-time budget (`DAILY_TRAVEL_BUDGET_MIN`). "
         "Area count per day is reported for information only.",
         "",
-        "## Summary",
+        "## Before vs After (Step 2 → Step 2b)",
         "",
-        f"- **Overall pass (strict code checks, no blocking issues):** {passed}/{total}",
-        f"- **Dev split:** {sum(r['passed'] for r in dev_rows)}/{len(dev_rows)}",
-        f"- **Held-out split:** {sum(r['passed'] for r in held_rows)}/{len(held_rows)}",
-        f"- **Budget not checked (missing flight/hotel price):** {budget_not_checked}/{total}",
-        f"- **Stops with unknown opening hours:** {total_unknown_hours}/{total_stops}",
+        "| Metric | Before (Step 2, `9fde33c`) | After (Step 2b, real facts) |",
+        "|---|---:|---:|",
+        f"| Planner checks pass (overall) | {b_ov[0]}/{b_ov[1]} | {planner_pass}/{total} |",
+        f"| Planner checks pass (`dev`) | {b_dev[0]}/{b_dev[1]} | {dev_planner}/{len(dev_rows)} |",
+        f"| Planner checks pass (`held_out`) | {b_ho[0]}/{b_ho[1]} | "
+        f"{held_planner}/{len(held_rows)} |",
+        f"| Stops with unknown opening hours | {b_uh[0]}/{b_uh[1]} | "
+        f"{total_unknown_hours}/{total_stops} |",
+        "| End-to-end honest status: `PASS` | n/a | "
+        f"{status_counts['PASS']}/{total} |",
+        "| End-to-end honest status: `PRICE NEEDED` | n/a | "
+        f"{status_counts['PRICE NEEDED']}/{total} |",
+        "| End-to-end honest status: `FAIL` | n/a | "
+        f"{status_counts['FAIL']}/{total} |",
+        "",
+        "## Honest Check Summary",
+        "",
+        f"- **Vegetarian stops on veg trips:** {total_veg_ok} confirmed veg main(s), "
+        f"{total_veg_no} confirmed none (blocking), {total_veg_unknown} unknown (warning).",
         "- **Deliberately bad plans rejected:** "
         f"{sum(not b['passed'] for b in bad_plans)}/{len(bad_plans)}",
         "",
@@ -453,20 +700,29 @@ def render_markdown(rows: list[dict[str, Any]], bad_plans: list[dict[str, Any]])
         lines.append(f"| `{kind}` | {block_counts[kind]} | {warn_counts[kind]} |")
 
     lines.extend(
-        ["", "### By city", "", "| City | Pass / Total | Budget checked |", "|---|---:|---|"]
+        [
+            "",
+            "### By city",
+            "",
+            "| City | Planner pass | Overall `PASS` / `PRICE NEEDED` / `FAIL` | Budget status |",
+            "|---|---:|---|---|",
+        ]
     )
     for city in sorted({r["city"] for r in rows}):
         c_rows = [r for r in rows if r["city"] == city]
-        checked = sum(r["budget_status"] != "not checked" for r in c_rows)
+        cc = Counter(r["overall_status"] for r in c_rows)
+        b_states = ", ".join(sorted({r["budget_status"] for r in c_rows}))
         lines.append(
-            f"| {city} | {sum(r['passed'] for r in c_rows)}/{len(c_rows)} | "
-            f"{checked}/{len(c_rows)} |"
+            f"| {city} | {sum(r['planner_passed'] for r in c_rows)}/{len(c_rows)} | "
+            f"{cc['PASS']} / {cc['PRICE NEEDED']} / {cc['FAIL']} | {b_states} |"
         )
 
-    lines.extend(["", "### By profile", "", "| Profile | Pass / Total |", "|---|---:|"])
+    lines.extend(["", "### By profile", "", "| Profile | Planner pass |", "|---|---:|"])
     for prof in sorted({r["profile"] for r in rows}):
         p_rows = [r for r in rows if r["profile"] == prof]
-        lines.append(f"| {prof} | {sum(r['passed'] for r in p_rows)}/{len(p_rows)} |")
+        lines.append(
+            f"| {prof} | {sum(r['planner_passed'] for r in p_rows)}/{len(p_rows)} |"
+        )
 
     lines.extend(
         [
@@ -490,25 +746,25 @@ def render_markdown(rows: list[dict[str, Any]], bad_plans: list[dict[str, Any]])
             "## Per-trip results",
             "",
             "| ID | Split | City | Profile | Stops | Max span (km) | Areas (info) "
-            "| Unknown hrs | Budget | Result | Blocking |",
-            "|---|---|---|---|---:|---:|---:|---:|---|---|---|",
+            "| Unknown hrs | Budget | Planner | Honest status | Blocking |",
+            "|---|---|---|---|---:|---:|---:|---:|---|---|---|---|",
         ]
     )
     for r in rows:
         block = ", ".join(r["blocking_kinds"]) or "—"
-        result = "PASS" if r["passed"] else "FAIL"
+        planner_res = "PASS" if r["planner_passed"] else "FAIL"
         lines.append(
             f"| `{r['id']}` | {r['split']} | {r['city']} | {r['profile']} | {r['stops']} | "
             f"{r['max_span_km']:.2f} | {r['max_areas_info']} | {r['unknown_hours']}/{r['stops']} | "
-            f"{r['budget_status']} | {result} | {block} |"
+            f"{r['budget_status']} | {planner_res} | {r['overall_status']} | {block} |"
         )
 
     lines.extend(
         [
             "",
-            "## Sample prices, zero prices, and unsourced facts per trip",
+            "## Sample prices, zero prices, and honest guard failures per trip",
             "",
-            "| ID | Sample prices used | Zero-priced POIs | Unsourced / missing facts |",
+            "| ID | Sample prices used | Zero-priced POIs | Guard failures / unsourced facts |",
             "|---|---|---|---|",
         ]
     )
@@ -520,8 +776,8 @@ def render_markdown(rows: list[dict[str, Any]], bad_plans: list[dict[str, Any]])
             if r["zero_prices"]
             else "none"
         )
-        unsourced = "; ".join(r["unsourced_facts"]) or "none"
-        lines.append(f"| `{r['id']}` | {samples} | {zeros} | {unsourced} |")
+        details = "; ".join([*r["guard_messages"], *r["unsourced_facts"]]) or "none"
+        lines.append(f"| `{r['id']}` | {samples} | {zeros} | {details} |")
 
     lines.append("")
     return "\n".join(lines)
@@ -537,7 +793,7 @@ def main(argv: list[str] | None = None) -> int:
     md = render_markdown(rows, bad_plans)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(md)
+        args.output.write_text(md, encoding="utf-8")
         print(f"Wrote {args.output}")
     else:
         print(md)
