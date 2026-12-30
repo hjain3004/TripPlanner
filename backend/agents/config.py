@@ -20,6 +20,7 @@ class AnthropicNodeConfig(BaseModel):
     max_tokens: int = Field(gt=0)
     effort: Literal["low", "medium", "high"] = "medium"
     thinking: Literal["off", "adaptive"] = "off"
+    timeout_s: int = Field(default=30, gt=0)
 
 
 class EstimatorConfig(BaseModel):

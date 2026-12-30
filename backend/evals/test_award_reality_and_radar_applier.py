@@ -550,4 +550,4 @@ def test_planner_max_tokens_bumped_for_two_week_itineraries() -> None:
     cfg = load_agent_config()
     assert cfg.llm["planner"].max_tokens == 4096
     assert cfg.anthropic is not None
-    assert cfg.anthropic["planner"].max_tokens == 4096
+    assert cfg.anthropic["planner"].max_tokens == 8000

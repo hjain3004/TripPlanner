@@ -213,13 +213,21 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
                     )
                 )
         fallback = source.get("TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL", "").strip()
-        if fallback and fallback not in PRICE_TABLE:
-            issues.append(
-                ConfigIssue(
-                    "TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL",
-                    "must be a model in the price table",
+        if fallback:
+            if fallback.startswith("claude-haiku-"):
+                issues.append(
+                    ConfigIssue(
+                        "TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL",
+                        "Haiku models are not supported as a server-side refusal fallback",
+                    )
                 )
-            )
+            elif fallback not in PRICE_TABLE:
+                issues.append(
+                    ConfigIssue(
+                        "TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL",
+                        "must be a model in the price table",
+                    )
+                )
 
     if production:
         flagged = flagged_live_providers(source)
