@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timedelta
-from typing import Any, Literal, Protocol, cast
-from urllib.parse import urlsplit
+from datetime import date, datetime, timedelta
+from typing import Any, Protocol, cast
 
-from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS
+from gateway.travel.adapters.seats_aero.adapter import ANONYMOUS_MAX_ADVANCE_DAYS, SeatsAeroAdapter
 from gateway.travel.contracts import (
     AwardQuote,
     AwardSearchRequest,
@@ -20,32 +19,49 @@ from gateway.travel.contracts import (
     HotelSearchRequest,
 )
 from gateway.travel.freshness import compute_status
+from gateway.travel.price_scope import flight_price_scope, hotel_price_scope
 from gateway.travel.product import (
+    LONG_LAYOVER_NOTE,
     GatewayDiagnostic,
     QuotePriceScope,
     RentalDiscovery,
     TravelInventorySnapshot,
+    award_order,
     award_stops,
+    economy_fare_note,
 )
 from gateway.travel.protocol import Domain, TravelProviderAdapter
 from gateway.travel.registry import TravelProviderRegistry
+from gateway.untrusted import public_https_url
 
 AWARD_PROVIDER_ID = "seats_aero"
 # The cash prices are already in hand by now, so a slow award search is not worth a longer wait.
 AWARD_WAIT_S = 30.0
+# How far either side of the trip to look when no seat was seen on the day itself.
+AWARD_CALENDAR_DAYS = 7
+MAX_OTHER_AWARD_DAYS = 3
 
 
 class _RentalSearchAdapter(Protocol):
     async def search_rental_stays(self, request: HotelSearchRequest) -> Any: ...
 
 
-def _safe_link(value: str | None) -> str | None:
-    if value is None or any(ord(char) < 32 for char in value):
-        return None
-    parsed = urlsplit(value)
-    if parsed.scheme != "https" or parsed.username or parsed.password:
-        return None
-    return value
+def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bool:
+    """Whether the first leg or an unbroken chain of legs goes from origin to destination."""
+    at = request.origin
+    for segment in quote.segments:
+        if segment.origin != at:
+            return False
+        at = segment.destination
+        if at == request.destination:
+            return True
+    return False
+
+
+def _in_economy(quote: FlightQuote, *, instead_of: str) -> FlightQuote:
+    """The same price, saying that it is not for the cabin the traveler chose."""
+    notes = [economy_fare_note(instead_of), *quote.evidence.notes]
+    return quote.model_copy(update={"evidence": quote.evidence.model_copy(update={"notes": notes})})
 
 
 class TravelInventoryService:
@@ -115,6 +131,18 @@ class TravelInventoryService:
         for provider_id, adapter in self._eligible("flight") if "flight" in requested else []:
             try:
                 candidates = await adapter.search_flights(flight)
+                if (
+                    not candidates
+                    and provider_id.startswith("sample_")
+                    and flight.cabin != "economy"
+                ):
+                    # A budget without any flight looks cheaper than the trip is.
+                    candidates = [
+                        _in_economy(quote, instead_of=flight.cabin)
+                        for quote in await adapter.search_flights(
+                            flight.model_copy(update={"cabin": "economy"})
+                        )
+                    ]
             except Exception:
                 diagnostics.append(
                     GatewayDiagnostic(
@@ -148,10 +176,11 @@ class TravelInventoryService:
                         )
                     )
                     continue
-                segment = quote.segments[0]
-                if segment.origin != flight.origin or segment.destination != flight.destination:
+                if not _reaches_destination(quote, flight):
                     continue
-                if not provider_id.startswith("sample_") and segment.cabin != flight.cabin:
+                if not provider_id.startswith("sample_") and any(
+                    segment.cabin != flight.cabin for segment in quote.segments
+                ):
                     continue
                 if (
                     not provider_id.startswith("sample_")
@@ -162,28 +191,8 @@ class TravelInventoryService:
                 if quote.evidence.provider_id != provider_id:
                     continue
                 flights.append(quote)
-                flight_basis: Literal["sample_per_traveler_trip", "party_total"] = (
-                    "sample_per_traveler_trip"
-                    if provider_id.startswith("sample_")
-                    else "party_total"
-                )
-                scopes[quote.id] = QuotePriceScope(
-                    basis=flight_basis,
-                    scope_verified=(
-                        provider_id.startswith("sample_")
-                        or (
-                            provider_id == "kiwi"
-                            and flight.travelers.adults == 1
-                            and flight.travelers.children == 0
-                            and flight.travelers.infants == 0
-                            and flight.return_date is not None
-                            and quote.trip_type == "round_trip"
-                            and "kiwi_response_confirms_passenger_scope" in quote.evidence.notes
-                        )
-                    ),
-                    travelers=flight.travelers.adults
-                    + flight.travelers.children
-                    + flight.travelers.infants,
+                scopes[quote.id] = flight_price_scope(
+                    quote, needs_return=flight.return_date is not None
                 )
             if provider_id.startswith("sample_"):
                 break
@@ -270,37 +279,7 @@ class TravelInventoryService:
                 if hotel_quote.evidence.provider_id != provider_id:
                     continue
                 hotels.append(hotel_quote)
-                hotel_basis: Literal["sample_nightly_stay", "party_total"] = (
-                    "sample_nightly_stay" if provider_id.startswith("sample_") else "party_total"
-                )
-                hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                    basis=hotel_basis,
-                    scope_verified=(
-                        provider_id.startswith("sample_")
-                        or (
-                            provider_id == "trivago"
-                            and hotel.rooms == 1
-                            and hotel.travelers.adults == 1
-                            and hotel.travelers.children == 0
-                            and hotel.travelers.infants == 0
-                            and hotel_quote.evidence.completeness != "partial"
-                            and bool(hotel_quote.purchasable_channels)
-                        )
-                    ),
-                    rooms=hotel_quote.rooms,
-                )
-                if not provider_id.startswith("sample_") and (
-                    (provider_id != "trivago" and hotel_quote.evidence.completeness != "complete")
-                    or hotel_quote.evidence.completeness == "partial"
-                    or not hotel_quote.purchasable_channels
-                ):
-                    hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                        basis="unknown", scope_verified=False, rooms=hotel_quote.rooms
-                    )
-                if hotel.rooms > 1 and provider_id.startswith("sample_"):
-                    hotel_scopes[hotel_quote.id] = QuotePriceScope(
-                        basis="unknown", scope_verified=False, rooms=hotel_quote.rooms
-                    )
+                hotel_scopes[hotel_quote.id] = hotel_price_scope(hotel_quote)
             # Incomplete provider evidence is useful for display, but must not
             # prevent a cost-eligible sample fallback from being searched.
             if provider_id.startswith("sample_"):
@@ -321,7 +300,7 @@ class TravelInventoryService:
                                 reason=item.reason,
                                 advertised_nightly_minor=item.advertised_nightly_minor,
                                 currency=item.currency,
-                                source_url=_safe_link(item.url),
+                                source_url=public_https_url(item.url),
                                 check_in=rental.check_in,
                                 check_out=rental.check_out,
                                 travelers=rental.travelers,
@@ -343,7 +322,7 @@ class TravelInventoryService:
                         ):
                             continue
                         hotels.append(quote)
-                        hotel_scopes[quote.id] = QuotePriceScope(basis="unknown", rooms=quote.rooms)
+                        hotel_scopes[quote.id] = hotel_price_scope(quote)
                     if not outcome.incomplete and not outcome.quotes:
                         diagnostics.append(
                             GatewayDiagnostic(
@@ -359,7 +338,12 @@ class TravelInventoryService:
                             code="provider_unavailable",
                             domain="hotel",
                             provider_id="openbnb",
-                            message="Rental discovery was unavailable; eligible fallback remains.",
+                            message=(
+                                "Rental discovery cannot search two rooms; hotel options "
+                                "remain, but their two-room totals are not verified."
+                                if rental.rooms > 1
+                                else "Rental discovery was unavailable; eligible fallback remains."
+                            ),
                         )
                     )
                 break
@@ -380,7 +364,7 @@ class TravelInventoryService:
                 GatewayDiagnostic(
                     code="missing_price_scope",
                     domain="hotel",
-                    message="The sample fixture does not establish multi-room pricing.",
+                    message="Our sample hotel prices are for one room only.",
                 )
             )
         awards, award_diagnostics = (
@@ -430,8 +414,10 @@ class TravelInventoryService:
                 "Award seats were not checked: that search only covers trips leaving in the "
                 f"next {ANONYMOUS_MAX_ADVANCE_DAYS} days.",
             )
+        # One time limit for this search and the smaller one that may follow it.
+        deadline = asyncio.get_running_loop().time() + AWARD_WAIT_S
         try:
-            async with asyncio.timeout(AWARD_WAIT_S):
+            async with asyncio.timeout_at(deadline):
                 found = await adapter.search_awards(request)
         except Exception:
             return [], note(
@@ -453,11 +439,74 @@ class TravelInventoryService:
             and (not nonstop_only or award_stops(quote) == 0)
         ]
         if not awards:
-            return [], note(
-                "award_none_seen",
-                "No award seats were seen for this route, date and cabin.",
+            other_days = await self._other_award_days(
+                adapter, request, nonstop_only=nonstop_only, deadline=deadline
             )
-        return awards, []
+            message = "No award seats were seen for this route, date and cabin."
+            if other_days:
+                days = ", ".join(f"{day.day} {day:%B}" for day in other_days)
+                message += f" Some were seen on other days: {days}. Check before you change dates."
+            return [], note("award_none_seen", message)
+        return await self._with_long_layover(adapter, awards, deadline=deadline), []
+
+    @staticmethod
+    async def _other_award_days(
+        adapter: TravelProviderAdapter,
+        request: AwardSearchRequest,
+        *,
+        nonstop_only: bool,
+        deadline: float,
+    ) -> list[date]:
+        """The nearest days with seats, from one more search. Nothing at all if it fails."""
+        if not isinstance(adapter, SeatsAeroAdapter):
+            return []
+        reach = timedelta(days=AWARD_CALENDAR_DAYS)
+        try:
+            async with asyncio.timeout_at(deadline):
+                found = await adapter.search_award_calendar(
+                    request,
+                    first_date=request.depart_date - reach,
+                    last_date=request.depart_date + reach,
+                )
+        except Exception:
+            return []
+        days = {
+            quote.depart_date
+            for quote in found
+            if quote.miles_total > 0
+            and quote.depart_date != request.depart_date
+            and (not nonstop_only or award_stops(quote) == 0)
+        }
+        nearest = sorted(days, key=lambda day: (abs(day - request.depart_date), day))
+        return sorted(nearest[:MAX_OTHER_AWARD_DAYS])
+
+    @staticmethod
+    async def _with_long_layover(
+        adapter: TravelProviderAdapter, awards: list[AwardQuote], *, deadline: float
+    ) -> list[AwardQuote]:
+        """Ask once about the cheapest award that changes planes, and note a long wait."""
+        connecting = [quote for quote in awards if (award_stops(quote) or 0) > 0]
+        if not connecting or not isinstance(adapter, SeatsAeroAdapter):
+            return awards
+        cheapest = min(connecting, key=award_order)
+        try:
+            async with asyncio.timeout_at(deadline):
+                layovers = await adapter.get_layovers(cheapest)
+        except Exception:
+            return awards
+        longest = max(layovers, key=lambda wait: wait.minutes, default=None)
+        if longest is None or not longest.is_long:
+            return awards
+        evidence = cheapest.evidence.model_copy(
+            update={
+                "notes": [
+                    *cheapest.evidence.notes,
+                    f"{LONG_LAYOVER_NOTE}{longest.airport}:{longest.minutes}",
+                ]
+            }
+        )
+        noted = cheapest.model_copy(update={"evidence": evidence})
+        return [noted if quote is cheapest else quote for quote in awards]
 
     @staticmethod
     def _sample_stops_allowed(adapter: TravelProviderAdapter, quote: FlightQuote) -> bool:

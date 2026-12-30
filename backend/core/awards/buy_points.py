@@ -7,43 +7,10 @@ from collections.abc import Mapping, Sequence
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.awards.contracts import BuyPointsOffer
+from core.currency import minor_units_per_major
 
 BASIS_POINTS = 10_000
 FX_RATE_MICRO = 1_000_000
-
-_ZERO_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
-    {
-        "BIF",
-        "CLP",
-        "DJF",
-        "GNF",
-        "ISK",
-        "JPY",
-        "KMF",
-        "KRW",
-        "PYG",
-        "RWF",
-        "UGX",
-        "VND",
-        "VUV",
-        "XAF",
-        "XOF",
-        "XPF",
-    }
-)
-_THREE_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
-    {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
-)
-
-
-def minor_units_per_major(currency: str) -> int:
-    """Return minor units per major currency unit per ISO 4217 (1, 100, or 1000)."""
-    norm = currency.strip().upper()
-    if norm in _ZERO_DECIMAL_CURRENCIES:
-        return 1
-    if norm in _THREE_DECIMAL_CURRENCIES:
-        return 1000
-    return 100
 
 
 class BuyPointsEvaluation(BaseModel):

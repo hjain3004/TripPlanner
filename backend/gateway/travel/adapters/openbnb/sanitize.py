@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from gateway.untrusted import drop_unsafe_markup
+
 REDACTED = "[redacted: suspected prompt injection]"
 
 _DROP_CATEGORIES = frozenset({"Cc", "Cf", "Co", "Cs", "Cn"})
@@ -80,7 +82,8 @@ def sanitize_text(text: str | None, *, max_chars: int) -> str | None:
         return None
     if any(_is_injection(reading) for reading in _readings(text)):
         return REDACTED[:max_chars]
-    cleaned = _LINK.sub(" ", _MARKUP.sub("", _strip_invisible(text).strip()))
+    visible = drop_unsafe_markup(_strip_invisible(text).strip())
+    cleaned = _LINK.sub(" ", _MARKUP.sub("", visible))
     cleaned = _WHITESPACE.sub(" ", cleaned).strip()
     if not cleaned:
         return None

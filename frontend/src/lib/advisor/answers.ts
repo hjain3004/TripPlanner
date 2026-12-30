@@ -61,8 +61,8 @@ export type Reading =
 
 /**
  * What the visitor's question turned out to be about. The server always answers with something: a
- * question it cannot read comes back as a New York to London flight, and a hotel question without
- * prices comes back with made-up ones. Neither may be shown as this visitor's answer.
+ * question it cannot read comes back as a New York to London flight, which may not be shown as this
+ * visitor's answer. A hotel question opens the hotel form, which asks for the prices it needs.
  */
 export function readAnswer(question: string, response: AdvisorAskResponse, hasCards: boolean): Reading {
   const result = response.computed_result;

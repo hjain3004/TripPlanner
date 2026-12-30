@@ -1,3 +1,6 @@
+import { WIDE, type Place } from "../cabin/cabin-place";
+import type { Framing } from "../picture-film";
+
 /** Where the film is, in seconds, and how fast it runs: 1 is its own speed, below 0 is backwards. */
 export type Motion = { at: number; speed: number };
 
@@ -101,11 +104,33 @@ export function restAfter(from: number, target: number, stops: readonly number[]
 export const OPENING = 0.27;
 const SEEN = 1.44;
 
+/** What the plane window shows: `zoom` parts of the picture, moved up by `lift`; `seat` is 1 in the seat and 0 outside, `open` half the height of the opening. */
+export type Glass = { zoom: number; lift: number; seat: number; open: number };
+export const OUTSIDE: Glass = { zoom: 1, lift: 0, seat: 0, open: 1 };
+
 /**
  * From the seat the wall hides most of the screen, so more of the picture fits behind the glass: `zoom` parts of it, moved
- * up by `lift` to keep the sky in view. Both are gone before the opening is as large as the picture.
+ * up by `lift` to keep the sky in view. Both are gone before the opening is as large as the picture. A smaller plane window
+ * hides more, so it begins with more of the picture and gives it up faster.
  */
-export function throughGlass(closer: number): { zoom: number; lift: number } {
-  const zoom = Math.max(1, SEEN * Math.pow(closer, -0.6));
-  return { zoom, lift: (0.06 * (zoom - 1)) / (SEEN - 1) };
+export function throughGlass(closer: number, scale = 1): Glass {
+  const most = SEEN / scale, pace = scale === 1 ? 0.6 : 1.03 * Math.log(most) / -Math.log(2 * OPENING * scale);
+  const zoom = Math.max(1, most * Math.pow(closer, -pace)), seat = (zoom - 1) / (most - 1);
+  return { zoom, lift: 0.06 * seat, seat, open: OPENING * scale * closer };
+}
+
+/** Moves a stretch of the picture just so far that the opening, `half` to both sides of `middle`, shows no edge of it. */
+const covering = (from: number, length: number, middle: number, half: number) =>
+  Math.max(-length * Math.max(0, middle - half), Math.min(1 - length * Math.min(1, middle + half), from));
+
+/**
+ * The part of a picture of width over height `aspect` that fills a screen of `view`. From the seat the plane window shows the
+ * same of it wherever it stands on screen.
+ */
+export function partOf({ zoom, lift, seat, open }: Glass, aspect: number, view: number, place: Place): Framing {
+  const wide = view > aspect, width = zoom * (wide ? 1 : view / aspect), height = zoom * (wide ? aspect / view : 1);
+  const left = (1 - width) / 2, top = (1 - height) / 2 - lift;
+  if (place === WIDE) return { left, top, width, height };
+  const { x, y, scale } = place, across = (x - WIDE.x) * width * seat, down = (y - 0.5 - (WIDE.y - 0.5) * scale) * height * seat;
+  return { left: covering(left - across, width, x, (open * 0.7) / view), top: covering(top - down, height, y, open), width, height };
 }

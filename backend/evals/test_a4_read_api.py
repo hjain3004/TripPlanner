@@ -276,11 +276,12 @@ def test_a_missing_revision_is_a_typed_404(
     client, _store, _kit, _session, created = _saved(tmp_path, monkeypatch)
     trip_id = created["trip"]["id"]
 
-    for number in ("2", "0", "-1"):
-        response = client.get(f"/account/trips/{trip_id}/revisions/{number}")
-        assert response.status_code == 404
-        assert response.json()["detail"]["code"] == "REVISION_NOT_FOUND"
-    assert client.get(f"/account/trips/{trip_id}/revisions/abc").status_code == 422
+    response = client.get(f"/account/trips/{trip_id}/revisions/2")
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "REVISION_NOT_FOUND"
+    for impossible in ("0", "-1", "abc"):
+        refused = client.get(f"/account/trips/{trip_id}/revisions/{impossible}")
+        assert refused.status_code == 422
 
 
 def test_the_openapi_report_type_is_a_free_form_object() -> None:

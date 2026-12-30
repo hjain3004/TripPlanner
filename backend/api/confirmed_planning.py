@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 from accounts.store import AccountStore
-from agents.confirmed_trip import compile_confirmed_input
+from agents.confirmed_trip import compile_confirmed_input, hotel_area_center
 from agents.models import TripIntakeRequest
 from api.job_manager import job_manager
 from gateway.travel.adapters.sample import SampleAdapter
@@ -33,6 +34,7 @@ def build_travel_service(
     plan_id: str,
     now: Callable[[], datetime],
     country: str = "IN",
+    user_id: str | None = None,
     gondola_hotel_adapter: TravelProviderAdapter | None = None,
     gondola_adapter: TravelProviderAdapter | None = None,
     openbnb_adapter: TravelProviderAdapter | None = None,
@@ -67,12 +69,40 @@ def build_travel_service(
                 adapters["trivago"] = factories.trivago(plan_id, now, True, gateway_budget_db_path)
             else:
                 adapters["trivago"] = _build_default_trivago(
-                    plan_id, now, True, gateway_budget_db_path, market_country=country
+                    plan_id,
+                    now,
+                    True,
+                    gateway_budget_db_path,
+                    market_country=country,
+                    area_center=partial(hotel_area_center, kb),
                 )
         if registry.get_entry("seats_aero").enabled:
             award_builder = factories.seats_aero or _build_default_seats_aero
             adapters["seats_aero"] = award_builder(plan_id, now, True, gateway_budget_db_path)
     from gateway.travel.live_orchestrator import _openbnb_env_enabled
+
+    if gateway_live_enabled_from_env() and _openbnb_env_enabled() and openbnb_adapter is None:
+        from gateway.travel.adapters.openbnb.registry import build_openbnb_adapter, openbnb_allowed
+
+        if openbnb_allowed(user_id) and user_id is not None:
+            try:
+                from core.runtime_paths import data_dir
+                from gateway.travel.adapters.openbnb.budget import OpenBnBCallBudget
+                from gateway.travel.adapters.openbnb.hosted_oauth import OpenBnBTokenStore
+                from gateway.travel.adapters.openbnb.hosted_transport import HostedOpenBnBTransport
+
+                root = data_dir() or Path(__file__).resolve().parents[1]
+                tokens = OpenBnBTokenStore()
+                if tokens.load() is not None:
+                    transport = HostedOpenBnBTransport(tokens)
+                    budget = OpenBnBCallBudget(
+                        root / "openbnb-calls.sqlite", calls_per_plan=1, total_ceiling=100
+                    )
+                    openbnb_adapter = build_openbnb_adapter(
+                        transport=transport, budget=budget, plan_id=plan_id, now=now
+                    )
+            except Exception:  # noqa: BLE001 - optional provider must never prevent planning
+                openbnb_adapter = None
 
     if gateway_live_enabled_from_env() and _openbnb_env_enabled() and openbnb_adapter is not None:
         if openbnb_adapter.capabilities.provider_id != "openbnb":
@@ -85,8 +115,8 @@ def build_travel_service(
                 allowed_profiles={"student_noncommercial"},
                 domains={"hotel"},
                 countries="configured",
-                source_method="scraper_wrapper",
-                live_data=False,
+                source_method="community_mcp",
+                live_data=True,
                 monthly_cost_minor=0,
                 priority=800,
             )
@@ -141,6 +171,7 @@ def start_confirmed_job(session: PlanningSession, job_id: str) -> None:
         get_kb(),
         plan_id=plan_id,
         country=session.home.home_country,
+        user_id=session.user_id,
         now=lambda: datetime.now(UTC),
     )
     request = TripIntakeRequest(raw_request=confirmed.raw_request, wallet=session.wallet)

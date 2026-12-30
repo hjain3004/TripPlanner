@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from agents.llm import LLMClient
+from gateway.untrusted import looks_like_instructions, strip_invisible
 from planning.answers import QuestionId
 from planning.assistance import AnswerCandidate, AssistantReview
 from planning.contracts import PlanningSession
@@ -116,6 +117,9 @@ _FISCAL_CLAIM = re.compile(
 
 def _safe_prose(text: str) -> None:
     normalized = unicodedata.normalize("NFKC", text)
+    hidden = strip_invisible(normalized) != re.sub(r"[\t\n\r]", " ", normalized)
+    if hidden or looks_like_instructions(normalized):
+        raise InvalidInterviewResponse("assistant prose with hidden or steering text")
     if _UNSAFE.search(normalized) or _FISCAL_CLAIM.search(normalized) or len(text) > 1000:
         raise InvalidInterviewResponse("unsafe, fiscal or numeric assistant prose")
 

@@ -883,7 +883,7 @@ def test_property_independent_breakeven_is_exact(
     from core.explain.audit import _independent_breakeven
 
     reachable, direction, v_star = _independent_breakeven(
-        chosen_benefit, runner_points, runner_cash_net
+        chosen_benefit, runner_points, runner_cash_net, 10_000
     )
     assert reachable is True
     assert direction == "above"

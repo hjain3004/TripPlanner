@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TrustChip } from "./trust-chip";
-import type { PlaceSearchResult } from "@/lib/api";
+import { searchPlacesPlacesSearchPost, type PlaceSearchResult } from "@/lib/api";
+import { apiClient } from "@/lib/api/client-config";
 import { Search, MapPin } from "lucide-react";
 
 interface ActivityPickerDialogProps {
@@ -54,24 +55,20 @@ export function ActivityPickerDialog({
       setIsLoading(true);
       setSearchError(null);
       try {
-        const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-        const resp = await fetch(`${apiBase}/places/search`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        // Through the shared client, so the request carries the sign-in and its CSRF token.
+        const { data } = await searchPlacesPlacesSearchPost({
+          client: apiClient,
+          throwOnError: true,
+          body: {
             destination,
             query,
             category: selectedCategory === "all" ? null : selectedCategory,
             limit: 15,
-          }),
+          },
         });
-        if (!resp.ok) {
-          throw new Error(`Search failed (${resp.status}): ${resp.statusText}`);
-        }
-        const data = await resp.json();
-        setResults(data.results || []);
-      } catch (err: unknown) {
-        setSearchError(err instanceof Error ? err.message : "Failed to search places");
+        setResults(data.results);
+      } catch {
+        setSearchError("We couldn’t search places just now. Try again in a moment.");
       } finally {
         setIsLoading(false);
       }

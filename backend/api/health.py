@@ -44,9 +44,14 @@ def _check_data_dir() -> bool:
 def _readonly_count(path: Path, table: str) -> int:
     """Row count through a READ-ONLY connection: never creates a missing file, never
     migrates, never holds a write lock - so a probe cannot mask a deleted database."""
-    connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2.0)
+    wal_path = path.with_name(path.name + "-wal")
+    immutable = not wal_path.exists()
+    uri = f"file:{path}?mode=ro" + ("&immutable=1" if immutable else "")
+    connection = sqlite3.connect(uri, uri=True, timeout=2.0)
     try:
         row = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()  # noqa: S608 - constant
+        if immutable and wal_path.exists():
+            raise sqlite3.OperationalError("database changed during read-only readiness check")
         return int(row[0])
     finally:
         connection.close()

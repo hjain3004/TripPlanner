@@ -423,12 +423,14 @@ def find_transfer_plans(
             )
             effective_total_fees = total_fees + fixed_fee_minor
             value_per_point = redemption_value_micro(
-                cash_price_minor, effective_total_fees, source_required
+                cash_price_minor, effective_total_fees, source_required, target.home_currency
             )
             opp_valuation = (
                 eff_valuations[source_id] if pooling_active else baseline_valuations[source_id]
             )
-            opportunity_cost = opportunity_cost_minor(source_required, opp_valuation)
+            opportunity_cost = opportunity_cost_minor(
+                source_required, opp_valuation, target.home_currency
+            )
             effective_cost = effective_total_fees + opportunity_cost
             savings = cash_price_minor - effective_cost
             plan_id = f"{award.id}:{'+'.join(path_ids)}"

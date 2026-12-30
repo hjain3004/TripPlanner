@@ -37,7 +37,7 @@ from ingestion.contracts import (
 )
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.extraction_types import ExtractionResponse
-from ingestion.parsing import UnresolvedValueError, parse_field_value
+from ingestion.parsing import UnresolvedValueError, money_of, parse_field_value
 from ingestion.review_rows import CATALOG_TABLES, SUPPORTED_TABLES
 from ingestion.validation import (
     TARGET_MODELS,
@@ -59,8 +59,15 @@ def absent_row_hash(table: str, row_id: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def draft_provenance(*, source_url: str, today: date, curator_id: str) -> dict[str, Any]:
+def draft_provenance(
+    *, source_url: str, today: date, curator_id: str, drafted_by: str | None = None
+) -> dict[str, Any]:
     """The only provenance an inserted row can start with: an unverified, unconfident draft."""
+    origin = (
+        f"AI-drafted extraction ({drafted_by}) submitted by {curator_id}"
+        if drafted_by
+        else f"curator-authored extraction by {curator_id}"
+    )
     return {
         "source_url": source_url,
         "source_type": "crawl_draft",
@@ -68,7 +75,7 @@ def draft_provenance(*, source_url: str, today: date, curator_id: str) -> dict[s
         "verified_by": "UNVERIFIED",
         "needs_verification": True,
         "confidence": 0.0,
-        "notes": f"draft insert from a curator-authored extraction by {curator_id}; unverified",
+        "notes": f"draft insert from {'an' if drafted_by else 'a'} {origin}; unverified",
     }
 
 
@@ -125,6 +132,7 @@ def check_field_evidence(
     proposed_value: Any,
     snapshot: SnapshotBundle,
     artifacts: ContentAddressedStore,
+    currency: str = "INR",
 ) -> Any:
     """Verify one field's evidence and return its deterministic parse.
 
@@ -140,7 +148,7 @@ def check_field_evidence(
         except EvidenceVerificationError as error:
             raise ProposalValidationError(f"invalid evidence for {path}: {error}") from error
     try:
-        parsed = parse_field_value(path, raw_value, expected=expected)
+        parsed = parse_field_value(path, raw_value, expected=expected, currency=currency)
     except UnresolvedValueError as error:
         raise ProposalValidationError(f"unresolved value for {path}: {error}") from error
     if not any(
@@ -236,6 +244,7 @@ def validate_insert(
             proposed_value=flat[path],
             snapshot=snapshot,
             artifacts=artifacts,
+            currency=money_of(row, path),
         )
         fields.append(
             {

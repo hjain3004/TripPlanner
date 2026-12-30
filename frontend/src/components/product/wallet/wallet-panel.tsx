@@ -12,7 +12,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCardIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { CardChip, CardFace } from "@/components/product/card-face";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -35,7 +35,9 @@ import {
   last4FromInput,
   nicknameOr,
   newClientEventId,
+  pointsOnlyOn,
   shownAmount,
+  statementDayFrom,
 } from "@/components/product/wallet/wallet-policy";
 import { WelcomeOffer } from "@/components/product/wallet/welcome-offer";
 import {
@@ -139,6 +141,7 @@ export function WalletPanel() {
       entryId: string;
       expectedVersion: number;
       nickname: string;
+      statementDay: number | null;
       points_balances: Record<string, number>;
       clientEventId: string;
     }) => {
@@ -149,6 +152,7 @@ export function WalletPanel() {
         body: {
           expected_version: vars.expectedVersion,
           nickname: vars.nickname,
+          statement_day: vars.statementDay,
           points_balances: vars.points_balances,
           client_event_id: vars.clientEventId,
         },
@@ -301,6 +305,7 @@ export function WalletPanel() {
                       <PencilIcon aria-hidden="true" />Edit
                     </Button>
                     <Button
+                      id={`wallet-remove-${entry.id}`}
                       data-testid={`wallet-remove-${entry.id}`}
                       variant="ghost"
                       aria-label={`Remove ${entry.nickname}`}
@@ -314,38 +319,16 @@ export function WalletPanel() {
                   </div>
 
                   {confirmingId === entry.id && (
-                    <div
-                      data-testid="wallet-remove-confirm"
-                      role="alertdialog"
-                      aria-label={`Remove ${entry.nickname}?`}
-                      className="mt-3 rounded-lg bg-accent-2 p-5"
-                    >
-                      <p className="text-[16px] text-text">
-                        Remove {entry.nickname}? Planning will stop using this card.
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-3">
-                        <Button
-                          data-testid="wallet-remove-confirm-yes"
-                          variant="destructive"
-                          disabled={removeCard.isPending}
-                          onClick={() =>
-                            removeCard.mutate({
-                              entryId: entry.id,
-                              clientEventId: newClientEventId(),
-                            })
-                          }
-                        >
-                          {removeCard.isPending ? "Removing…" : "Remove card"}
-                        </Button>
-                        <Button
-                          data-testid="wallet-remove-confirm-no"
-                          variant="outline"
-                          onClick={() => setConfirmingId(null)}
-                        >
-                          Keep it
-                        </Button>
-                      </div>
-                    </div>
+                    <RemoveQuestion
+                      nickname={entry.nickname}
+                      lastPoints={pointsOnlyOn(entry, entries).map((currency) => `${(entry.points_balances[currency] ?? 0).toLocaleString("en-IN")} ${currency === entry.card_id ? `${nameOf(currency)} points` : programName(currency)}`)}
+                      pending={removeCard.isPending}
+                      onKeep={() => {
+                        setConfirmingId(null);
+                        document.getElementById(`wallet-remove-${entry.id}`)?.focus();
+                      }}
+                      onRemove={() => removeCard.mutate({ entryId: entry.id, clientEventId: newClientEventId() })}
+                    />
                   )}
 
                   {editingId === entry.id && (
@@ -354,11 +337,12 @@ export function WalletPanel() {
                       cardLabel={nameOf(entry.card_id)}
                       pending={editCard.isPending}
                       onCancel={() => setEditingId(null)}
-                      onSubmit={(nickname, balances) =>
+                      onSubmit={(nickname, balances, statementDay) =>
                         editCard.mutate({
                           entryId: entry.id,
                           expectedVersion: entry.version,
                           nickname,
+                          statementDay,
                           points_balances: balances,
                           clientEventId: newClientEventId(),
                         })
@@ -546,9 +530,10 @@ function AddCardForm({
           }}
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="wallet-card-product">Card</Label>
+            <Label id="wallet-card-product-label" htmlFor="wallet-card-product">Card</Label>
             <Picker
               id="wallet-card-product"
+              aria-labelledby="wallet-card-product-label wallet-card-product"
               data-testid="wallet-card-product"
               aria-invalid={missingCard || undefined}
               aria-describedby={missingCard ? "wallet-card-missing" : undefined}
@@ -645,6 +630,50 @@ function PointsFields({ testId, cardId, cardLabel, currency, amount, onCurrency,
   );
 }
 
+/** Asks before a card goes. It takes the keyboard when it opens, and Escape keeps the card. */
+function RemoveQuestion({ nickname, lastPoints, pending, onKeep, onRemove }: {
+  nickname: string;
+  /** Balances no other saved card holds. */
+  lastPoints: string[];
+  pending: boolean;
+  onKeep: () => void;
+  onRemove: () => void;
+}) {
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const textId = useId();
+  useEffect(() => { keepRef.current?.focus(); }, []);
+  return (
+    <div
+      data-testid="wallet-remove-confirm"
+      role="alertdialog"
+      aria-label={`Remove ${nickname}?`}
+      aria-describedby={textId}
+      className="mt-3 rounded-lg bg-accent-2 p-5"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || pending) return;
+        event.stopPropagation();
+        onKeep();
+      }}
+    >
+      <div id={textId} className="space-y-2 text-[16px] text-text">
+        <p>Remove {nickname}? Planning will stop using this card.</p>
+        {lastPoints.length > 0 ? (
+          <p data-testid="wallet-remove-points">
+            It is the only card here with {new Intl.ListFormat("en-IN").format(lastPoints)}, so planning will stop counting them too.
+            If you are also closing the card with your bank, use or move the points first: they are often lost with the last card.
+          </p>
+        ) : null}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button data-testid="wallet-remove-confirm-yes" variant="destructive" disabled={pending} onClick={onRemove}>
+          {pending ? "Removing…" : "Remove card"}
+        </Button>
+        <Button ref={keepRef} data-testid="wallet-remove-confirm-no" variant="outline" onClick={onKeep}>Keep it</Button>
+      </div>
+    </div>
+  );
+}
+
 function EditCardForm({
   entry,
   cardLabel,
@@ -656,7 +685,7 @@ function EditCardForm({
   cardLabel: string;
   pending: boolean;
   onCancel: () => void;
-  onSubmit: (nickname: string, balances: Record<string, number>) => void;
+  onSubmit: (nickname: string, balances: Record<string, number>, statementDay: number | null) => void;
 }) {
   const firstCurrency = Object.keys(entry.points_balances)[0] ?? "";
   const [nickname, setNickname] = useState(entry.nickname);
@@ -664,6 +693,9 @@ function EditCardForm({
   const [amount, setAmount] = useState(
     firstCurrency === "" ? "" : String(entry.points_balances[firstCurrency] ?? ""),
   );
+  const [statementDay, setStatementDay] = useState(entry.statement_day === null ? "" : String(entry.statement_day));
+  const [wrongDay, setWrongDay] = useState(false);
+  const dayId = `wallet-edit-statement-day-${entry.id}`;
 
   return (
     <form
@@ -671,9 +703,16 @@ function EditCardForm({
       className="mt-3 flex flex-col gap-5 rounded-lg bg-accent-2 p-5"
       onSubmit={(event) => {
         event.preventDefault();
+        const day = statementDayFrom(statementDay);
+        if (day === undefined) {
+          setWrongDay(true);
+          document.getElementById(dayId)?.focus();
+          return;
+        }
         onSubmit(
           nicknameOr(nickname, entry.nickname),
           editedBalances(entry.points_balances, firstCurrency, currency, amount),
+          day,
         );
       }}
     >
@@ -685,6 +724,22 @@ function EditCardForm({
           value={nickname}
           onChange={(event) => setNickname(event.target.value)}
         />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={dayId}>Statement day (optional)</Label>
+        <Input
+          id={dayId}
+          data-testid="wallet-edit-statement-day"
+          inputMode="numeric"
+          value={statementDay}
+          onChange={(event) => { setStatementDay(digitsOf(event.target.value, 2)); setWrongDay(false); }}
+          aria-invalid={wrongDay || undefined}
+          aria-describedby={`${dayId}-help`}
+          placeholder="For example, 15"
+        />
+        <span id={`${dayId}-help`} role={wrongDay ? "alert" : undefined} className={wrongDay ? "text-[14px] font-medium text-danger" : "text-[14px] text-text-muted"}>
+          {wrongDay ? "Choose a day from 1 to 31, or leave it empty." : "The day of the month your bill is made."}
+        </span>
       </div>
       <PointsFields
         testId="wallet-edit"

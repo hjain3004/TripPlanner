@@ -65,3 +65,50 @@
 .still h1 { margin: 0; font: 400 52px / 1 var(--font-poiret-one), sans-serif; }
 .still p { margin: 12px 0 20px; line-height: 1.5; }
 .still .next { display: inline-block; }
+
+/* Coming from the seat page or the train: the same clouds as there, with the city's name in the same place, until the first pictures are here. */
+.clouds { --u16: min(1vw, 1.7778vh); position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 42%, #fdfefe, #e9f0f3 60%, #d7e3e9); color: var(--jr-ink); transition: opacity 1.5s ease-in-out, visibility 0s 1.5s; }
+.clouds[data-gone="true"] { opacity: 0; visibility: hidden; }
+.clouds b { font: 400 calc(7 * var(--u16)) / 1 var(--font-poiret-one), sans-serif; letter-spacing: -.01em; -webkit-text-stroke: calc(.1 * var(--u16)) currentColor; }
+.above.above { z-index: 6; top: calc(50% + 6.4 * min(1vw, 1.7778vh)); font: 600 max(15px, 1.2vw) / 1 var(--font-manrope), sans-serif; -webkit-text-stroke: 0; }
+@media (prefers-reduced-motion: reduce) { .clouds { transition: none; } }
+/* Another city from the seat: the wall stays, and only its words come in new. */
+.fresh > * { animation: fresh .6s var(--jr-ease) backwards; }
+.fresh > * + * { animation-delay: .08s; }
+@keyframes fresh { from { opacity: 0; transform: translateY(10px); } }
+/* The browser's Back in the middle of a flight, where there is no shade to close. */
+.cover { position: absolute; z-index: 5; inset: 0; background: var(--jr-cabin-wall); opacity: 0; pointer-events: none; transition: opacity .4s ease-in-out; }
+.cover[data-on="true"] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fresh > * { animation: none; } .cover { transition: none; } }
+
+/* Where the plane window stands is in cabin-place.ts. Tall: smaller and higher, with the words below it and the places at the right. */
+.fits[data-fit="tall"] { --mid: 30%; --across: 50%; --edge: max(24px, 56 * var(--u)); }
+/* Small: at the right, with the words at the left and the places in a row below. */
+.fits[data-fit="small"] { --half: min(27.2vh, 21vw); --across: calc(100% - var(--half) - 20px); --edge: 24px; }
+.fits:not([data-fit="wide"]) .first { visibility: hidden; } /* it shows the plane window in the middle */
+.fits:not([data-fit="wide"]) .wall { transform-origin: var(--across) var(--mid); }
+.fits:not([data-fit="wide"]) .number { left: var(--across); }
+.fits:not([data-fit="wide"]) .top { inset: 10px var(--edge) auto; }
+.fits:not([data-fit="wide"]) .top nav { gap: clamp(12px, 2.4vw, 30px); }
+.fits:not([data-fit="wide"]) .noise { right: var(--edge); bottom: 12px; }
+.fits[data-fit="tall"] .wall::before { content: ""; position: absolute; inset: 56.6% -20% -60%; background: var(--jr-cabin-wall); } /* below the trim, over the floor */
+.fits[data-fit="tall"] .words { top: 59%; left: var(--edge); width: min(420px, 100vw - 2 * var(--edge) - 170px); transform: none; }
+.fits[data-fit="tall"] .words h1 { font-size: clamp(40px, 6vh, 74px); }
+.fits[data-fit="tall"] .words h2 { margin: 10px 0 4px; }
+.fits[data-fit="tall"] .words h1 + p { margin-top: 10px; }
+.fits[data-fit="tall"] .words > a, .fits[data-fit="tall"] .words > button { margin: 12px 0 0; }
+.fits[data-fit="tall"] .places { top: 59%; right: var(--edge); width: 140px; transform: none; }
+.fits[data-fit="small"] .words { top: 47%; left: var(--edge); width: min(360px, 100vw - 2 * var(--half) - var(--edge) - 36px); }
+.fits[data-fit="small"] .words h1 { font-size: clamp(36px, 9vh, 60px); }
+.fits[data-fit="small"] .words h2 { margin: 8px 0 2px; }
+.fits[data-fit="small"] .words p { font-size: 15px; line-height: 1.4; }
+.fits[data-fit="small"] .words h1 + p { margin-top: 8px; }
+.fits[data-fit="small"] .words > a, .fits[data-fit="small"] .words > button { margin: 10px 0 0; }
+.fits:not([data-fit="wide"]) .words > .back { display: inline-block; margin: 6px 22px 0 0; }
+.fits[data-fit="small"] .places { inset: auto calc(var(--edge) + 84px) 10px auto; display: flex; gap: 20px; width: auto; transform: none; }
+.fits[data-fit="small"] .places a { width: auto; padding: 0; font-size: 15px; }
+.fits[data-fit="small"] .places a::before { top: auto; bottom: 6px; width: 100%; }
+.words .tag { margin-bottom: calc(10 * var(--u)); font-size: max(14px, 14.5 * var(--u)); font-weight: 600; }
+.fits:not([data-fit="wide"]) .words > .begin { display: inline-block; }
+.fits:not([data-fit="wide"]) .words > .begin + .back { margin-left: 20px; }
+.fits:not([data-fit="wide"]) .words .tag { margin-bottom: 4px; font-size: 14px; }

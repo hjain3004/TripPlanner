@@ -21,6 +21,8 @@ const find = (id: string): Opening => {
   if (!opening) throw new Error(`No opening called ${id}`);
   return opening;
 };
+/** The globe stays behind while a place with a page of its own opens, on the same globe. Without it the screen turns white in between. */
+const holdGlobe = () => holdLastPicture({ src: "/journey/globe/orbit.webp", objectPosition: "50% 50%" });
 const lengthOf = ({ city, cuts, screens }: Opening) => totalScreens(city ? city.screens : cuts && screens);
 
 /** Only for this site's own address; Google checks it. Without it every place shows its film. */
@@ -292,7 +294,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
             const to = openings.find((candidate) => candidate.id === place.id), href = "href" in place ? place.href : undefined;
             const label = <span>{place.name}{(to || href) && <small>{place.sub}</small>}</span>;
             return href
-              ? <Link key={place.id} href={href} data-pin tabIndex={-1} prefetch={false} draggable={false}>{label}</Link>
+              ? <Link key={place.id} href={href} data-pin tabIndex={-1} prefetch={false} draggable={false} onClick={holdGlobe}>{label}</Link>
               : <button key={place.id} type="button" data-pin tabIndex={many ? -1 : undefined} disabled={!to} onClick={() => to && fly(to)} aria-label={to ? `Fly to ${place.name}` : place.name}>{label}</button>;
           })}
         </div>
@@ -310,7 +312,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
           <p>{many ? "The travel planner that knows your credit cards. Pick a place and fly there." : "Drag the globe to look around."}</p>
           {many ? (
             <ul className={own.list}>
-              {EXPLORE.elsewhere.map((place) => <li key={place.id}><Link href={place.href} prefetch={false} aria-label={`Open ${place.place}: ${place.sub}`}>{place.place}</Link></li>)}
+              {EXPLORE.elsewhere.map((place) => <li key={place.id}><Link href={place.href} prefetch={false} onClick={holdGlobe} aria-label={`Open ${place.place}: ${place.sub}`}>{place.place}</Link></li>)}
               {openings.map((place) => (
                 <li key={place.id}>
                   <button ref={place.id === chosenId ? flyRef : undefined} type="button" onClick={() => fly(place)} disabled={!live} aria-label={`Fly to ${place.place}: ${place.sub}`}>{place.place}</button>

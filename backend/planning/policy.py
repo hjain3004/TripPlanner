@@ -62,6 +62,16 @@ class PlanningPolicyError(ValueError):
     """Base error for deterministic interview-policy violations."""
 
 
+class PartyMismatchError(PlanningPolicyError):
+    """The adults and children do not add up to the trip's travelers. Its message is shown as is."""
+
+
+def party_mismatch(*, travelers: int, people: int) -> str:
+    trip = f"{travelers} traveler{'' if travelers == 1 else 's'}"
+    here = f"{people} {'person' if people == 1 else 'people'}"
+    return f"Your trip is for {trip}, but you have {here} here. Change one of the two."
+
+
 class StaleSessionVersionError(PlanningPolicyError):
     """The supplied session version is no longer current."""
 
@@ -242,11 +252,9 @@ def _validate_traveler_consistency(answers: dict[QuestionId, InterviewAnswer]) -
     ):
         # One or both are delegated (payload is None) -- nothing to cross-check yet.
         return
-    if purpose.adults + len(purpose.children_ages) != essentials.travelers:
-        raise PlanningPolicyError(
-            "purpose_and_party adults + children_ages must equal "
-            "trip_essentials travelers once both are answered"
-        )
+    people = purpose.adults + len(purpose.children_ages)
+    if people != essentials.travelers:
+        raise PartyMismatchError(party_mismatch(travelers=essentials.travelers, people=people))
 
 
 def _advance_after_answer(

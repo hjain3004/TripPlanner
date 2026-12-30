@@ -1,8 +1,8 @@
-import re
 from typing import Any
 
 from agents.discovery.contracts import LoopState, SearchIntent
 from gateway.places.contracts import PlaceCandidate
+from gateway.untrusted import remove_instructions
 
 SEARCH_PLACES_TOOL = {
     "name": "search_places",
@@ -42,13 +42,8 @@ def execute_search_places(
 
 def sanitize_text_for_model(text: str) -> str:
     """Spec 10: Strip scripts, active markup, unsupported URLs, and prompt-like control text."""
-    # Remove html tags
-    text = re.sub(r'<[^>]*>', '', text)
-    # Remove control tokens like [[INST]] or SYSTEM:
-    text = re.sub(r'\[\[.*?\]\]', '', text)
-    text = re.sub(r'(?i)system:\s*', '', text)
-    text = re.sub(r'(?i)ignore all previous', '', text)
-    return text.strip()
+    return remove_instructions(text)
+
 
 def project_for_model(candidates: list[PlaceCandidate]) -> list[dict[str, Any]]:
     safe_candidates = []

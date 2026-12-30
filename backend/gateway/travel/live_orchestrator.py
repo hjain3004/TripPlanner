@@ -101,7 +101,9 @@ def run_coro_sync(coro: Coroutine[Any, Any, _T]) -> _T:
 def _default_budget_db(db_path: Path | str | None) -> Path | str:
     if db_path is not None:
         return db_path
-    return state_path("mcp_gateway_budget.sqlite", Path("mcp_gateway_budget.sqlite"))
+    # A fixed place, so starting the app from another folder does not start a fresh count.
+    name = "mcp_gateway_budget.sqlite"
+    return state_path(name, Path(__file__).resolve().parents[2] / name)
 
 
 def _build_default_kiwi(
@@ -127,6 +129,7 @@ def _build_default_trivago(
     budget_db_path: Path | str | None,
     *,
     market_country: str = "IN",
+    area_center: Callable[[str], tuple[float, float] | None] | None = None,
 ) -> TrivagoAdapter:
     return TrivagoAdapter(
         transport=build_live_trivago_transport(),
@@ -136,6 +139,7 @@ def _build_default_trivago(
         live_enabled=enabled,
         circuit_breaker=McpCircuitBreaker(),
         market_country=market_country,
+        area_center=area_center,
     )
 
 

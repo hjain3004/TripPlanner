@@ -3,7 +3,11 @@ from __future__ import annotations
 import heapq
 import math
 import re
+import sys
+import threading
+from collections import OrderedDict
 from pathlib import Path
+from typing import NamedTuple
 
 from agents.models import (
     PlaceProviderDiagnostic,
@@ -22,7 +26,11 @@ from core.travel_taxonomy import (
 from core.trip_models import POIEvidence
 from gateway.catalog.activate import active_catalog_path
 from gateway.catalog.regions import Region, get_region
-from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
+from gateway.places.adapters.snapshot import (
+    CACHE_MAX_ENTRIES,
+    SnapshotPlaceAdapter,
+    snapshot_cache_key,
+)
 from gateway.places.contracts import (
     PlaceCandidate,
 )
@@ -100,11 +108,76 @@ def _distance_km(region: Region | None, poi: POI) -> float:
     lon2 = math.radians(poi.lon)
     dlat = lat2 - lat1
     dlon = lon2 - lon1
-    a = (
-        math.sin(dlat / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    )
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
     return radius_km * (2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)))
+
+
+class _Searchable(NamedTuple):
+    """What matching and ranking need to know about one place, worked out once."""
+
+    place_id: str
+    text: str  # name, tags and description, one per line, ready for matching
+    tags: tuple[str, ...]
+    categories: frozenset[TravelCategory]
+    name_norm: str
+    source_penalty: int
+    distance_km: float
+    prominence: int
+    source: PlaceCandidate | tuple[POI, POIEvidence]
+
+
+def _from_poi(
+    poi: POI,
+    evidence: POIEvidence,
+    region: Region | None,
+    *,
+    prominence: int = 0,
+    source: PlaceCandidate | None = None,
+) -> _Searchable:
+    return _Searchable(
+        place_id=poi.id,
+        text="\n".join((poi.name, *poi.tags, poi.description)).casefold(),
+        tags=tuple(sys.intern(tag) for tag in poi.tags),
+        categories=frozenset(canonical_travel_category(tag) for tag in poi.tags),
+        name_norm=_normalized_query_text(poi.name),
+        source_penalty=0 if poi.provenance.source_type == "manual_curation" else 1,
+        distance_km=_distance_km(region, poi),
+        prominence=prominence,
+        source=source or (poi, evidence),
+    )
+
+
+def _searchable(
+    c: PlaceCandidate, city: str, region: Region | None, *, prominence: int
+) -> _Searchable:
+    poi, evidence = _map_candidate_to_poi_and_evidence(c, city, region)
+    return _from_poi(poi, evidence, region, prominence=prominence, source=c)
+
+
+def _result_parts(item: _Searchable, city: str, region: Region | None) -> tuple[POI, POIEvidence]:
+    if isinstance(item.source, PlaceCandidate):
+        return _map_candidate_to_poi_and_evidence(item.source, city, region)
+    return item.source
+
+
+_prepared: OrderedDict[tuple[object, ...], tuple[_Searchable, ...]] = OrderedDict()
+_preparing = threading.Lock()
+
+
+def _searchable_catalog(adapter: SnapshotPlaceAdapter, region: Region) -> tuple[_Searchable, ...]:
+    """The catalog's places ready to search, kept for as many catalogs as the loader keeps."""
+    key = (*snapshot_cache_key(adapter.catalog_path), region.catalog_id)
+    with _preparing:  # the first search of a city prepares it; the others wait for that one
+        if key not in _prepared:
+            places = {
+                c.place_id: _searchable(c, region.city_name, region, prominence=c.prominence or 0)
+                for c in reversed(adapter._load())
+            }
+            _prepared[key] = tuple(places.values())
+            while len(_prepared) > CACHE_MAX_ENTRIES:
+                _prepared.popitem(last=False)
+        _prepared.move_to_end(key)
+        return _prepared[key]
 
 
 def search_catalog_places(
@@ -118,9 +191,7 @@ def search_catalog_places(
     region = get_region(dest_iata)
     city_name = region.city_name if region else dest_iata
 
-    items: list[tuple[POI, POIEvidence]] = []
-    seen_ids: set[str] = set()
-    prominence: dict[str, int] = {}
+    items: list[_Searchable] = []
 
     # 1. Load active snapshot catalog if present
     if region is not None:
@@ -132,22 +203,10 @@ def search_catalog_places(
             )
             catalog_path = active_catalog_path(resolved_catalogs_root, catalog_id=region.catalog_id)
             if catalog_path and catalog_path.exists():
-                adapter = SnapshotPlaceAdapter(catalog_path)
-                candidates = adapter._load()
-                if not request.query.strip() and not request.category and provider_adapter is None:
-                    # Nothing to match, so prominence decides. Only the best can be returned, and
-                    # converting the other tens of thousands of places takes about a second.
-                    best = heapq.nlargest(request.limit, (c.prominence or 0 for c in candidates))
-                    least = best[-1] if best else 0
-                    candidates = [c for c in candidates if (c.prominence or 0) >= least]
-                for c in candidates:
-                    if c.place_id not in seen_ids:
-                        poi, ev = _map_candidate_to_poi_and_evidence(c, city_name, region)
-                        items.append((poi, ev))
-                        seen_ids.add(c.place_id)
-                        prominence[c.place_id] = c.prominence or 0
-        except (FileNotFoundError, Exception):
-            pass
+                items = list(_searchable_catalog(SnapshotPlaceAdapter(catalog_path), region))
+        except Exception:
+            items = []
+    seen_ids = {item.place_id for item in items}
 
     diagnostics: list[PlaceProviderDiagnostic] = []
 
@@ -174,8 +233,7 @@ def search_catalog_places(
                 )
             for c in extra_candidates:
                 if c.place_id not in seen_ids:
-                    poi, ev = _map_candidate_to_poi_and_evidence(c, city_name, region)
-                    items.append((poi, ev))
+                    items.append(_searchable(c, city_name, region, prominence=0))
                     seen_ids.add(c.place_id)
         except PlaceGatewayError as e:
             # Typed gateway failure: record safe diagnostic and fall back cleanly
@@ -211,62 +269,47 @@ def search_catalog_places(
                 licence_id="proprietary",
                 attribution="TripWise Curated",
             )
-            items.append((p, ev))
+            items.append(_from_poi(p, ev, region))
             seen_ids.add(p.id)
 
-    # 3. Filter by category
+    # 4. Filter by category and query
     if request.category:
-        items = [
-            (poi, ev)
-            for poi, ev in items
-            if any(category_matches_filter(t, request.category) for t in poi.tags)
-        ]
-
-    # 4. Filter by query
+        wanted = request.category
+        items = [i for i in items if any(category_matches_filter(t, wanted) for t in i.tags)]
     q = request.query.strip().casefold()
     if q:
-        items = [
-            (poi, ev)
-            for poi, ev in items
-            if q in poi.name.casefold()
-            or any(q in t.casefold() for t in poi.tags)
-            or q in poi.description.casefold()
-        ]
+        items = [i for i in items if q in i.text]
 
     # 5. Deterministic sorting
-    def _sort_key(
-        entry: tuple[POI, POIEvidence],
-    ) -> tuple[int, int, int, int, int, float, str, str]:
-        poi, _ = entry
-        name_norm = _normalized_query_text(poi.name)
-        q_norm = _normalized_query_text(q)
-        hint = _query_category_hint(q)
-        poi_categories = {canonical_travel_category(tag) for tag in poi.tags}
-        category_penalty = 0 if hint is None or hint in poi_categories else 1
-        source_penalty = 0 if poi.provenance.source_type == "manual_curation" else 1
-        distance = _distance_km(region, poi)
-        plausible_bucket = 0 if not q_norm or distance <= 6.0 else 1
-        if q_norm and name_norm == q_norm:
+    q_norm = _normalized_query_text(q)
+    hint = _query_category_hint(q)
+
+    def _sort_key(item: _Searchable) -> tuple[int, int, int, int, int, float, str, str]:
+        category_penalty = 0 if hint is None or hint in item.categories else 1
+        plausible_bucket = 0 if not q_norm or item.distance_km <= 6.0 else 1
+        if q_norm and item.name_norm == q_norm:
             name_score = 0
-        elif q_norm and name_norm.startswith(q_norm):
+        elif q_norm and item.name_norm.startswith(q_norm):
             name_score = 1
-        elif q_norm and q_norm in name_norm:
+        elif q_norm and q_norm in item.name_norm:
             name_score = 2
         else:
             name_score = 3
         return (
             category_penalty,
-            source_penalty,
+            item.source_penalty,
             plausible_bucket,
             name_score,
-            -prominence.get(poi.id, 0),
-            distance,
-            name_norm,
-            poi.id,
+            -item.prominence,
+            item.distance_km,
+            item.name_norm,
+            item.place_id,
         )
 
-    items.sort(key=_sort_key)
-    sliced = items[: request.limit]
+    sliced = [
+        _result_parts(i, city_name, region)
+        for i in heapq.nsmallest(request.limit, items, key=_sort_key)
+    ]
 
     from agents.retrieval import area_display_name
 

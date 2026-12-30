@@ -29,6 +29,7 @@ from core.awards.distance_charts import (
     lookup_partner_award_band,
 )
 from core.awards.global_charts import (
+    CURATED_AIRPORTS,
     GLOBAL_AIRPORTS,
     GLOBAL_BUY_POINTS_OFFERS,
     GLOBAL_OPERATIONAL_RULES,
@@ -66,9 +67,14 @@ from core.awards.reality_profiles import (
     reality_profile_for_program,
     reload_award_reality_profiles,
 )
-from core.awards.roadmap import build_award_booking_roadmap, reverse_engineer_award_claim
+from core.awards.roadmap import (
+    AwardPriceMissingError,
+    build_award_booking_roadmap,
+    reverse_engineer_award_claim,
+)
 
 __all__ = [
+    "AwardPriceMissingError",
     "AWARD_PROFILES_FILENAME",
     "AWARD_PROFILES_MANIFEST_FILENAME",
     "AWARD_PROFILES_PATH_ENV",
@@ -90,6 +96,7 @@ __all__ = [
     "DEFAULT_BUY_POINTS_OFFERS",
     "DEFAULT_OPERATIONAL_RULES",
     "DistanceAwardBand",
+    "CURATED_AIRPORTS",
     "GLOBAL_AIRPORTS",
     "GLOBAL_BUY_POINTS_OFFERS",
     "GLOBAL_OPERATIONAL_RULES",

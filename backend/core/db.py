@@ -19,6 +19,7 @@ import copy
 import os
 import sys
 import threading
+from collections.abc import Collection, Mapping
 from datetime import date
 from pathlib import Path
 from typing import TypeVar
@@ -302,6 +303,7 @@ class KnowledgeBase:
         channel: ChannelEnum,
         category: SpendCategory,
         on_date: date,
+        currency: str | None = None,
     ) -> list[Offer]:
         """Merchant/channel/category/date-valid candidates (spec 01 §10, 02 §6).
 
@@ -319,6 +321,7 @@ class KnowledgeBase:
             and channel in o.channels
             and category in o.categories
             and o.valid_to >= on_date
+            and (currency is None or o.currency == currency)
         ]
         return out  # already id-sorted (self._offers is sorted)
 
@@ -329,6 +332,9 @@ class KnowledgeBase:
         return [
             p for p in self._pois if p.city == city and (not wanted or wanted.issubset(set(p.tags)))
         ]
+
+    def pois_in_area(self, area_id: str) -> list[POI]:
+        return [p for p in self._pois if p.area == area_id]
 
     def areas(self, city: str) -> list[Area]:
         return [a for a in self._areas if a.city == city]
@@ -380,6 +386,23 @@ class KnowledgeBase:
         """A copy of this knowledge base with only ``edges`` as its transfer routes."""
         changed = copy.copy(self)
         changed._transfer_edges = sorted(edges, key=lambda e: e.id)
+        return changed
+
+    def with_cards(
+        self,
+        cards: Mapping[str, Card],
+        rules: Mapping[str, list[RewardRule]],
+        valuations: Mapping[str, list[PointValuation]],
+        *,
+        without: Collection[str] = (),
+    ) -> KnowledgeBase:
+        """A copy with these cards' facts replaced, and the cards in ``without`` left out."""
+        changed = copy.copy(self)
+        changed._cards = {k: v for k, v in (self._cards | dict(cards)).items() if k not in without}
+        changed._rules_by_card = self._rules_by_card | {k: list(v) for k, v in rules.items()}
+        changed._valuations_by_card = self._valuations_by_card | {
+            k: list(v) for k, v in valuations.items()
+        }
         return changed
 
     def edges_from(self, currency_ids: list[str]) -> list[TransferEdge]:

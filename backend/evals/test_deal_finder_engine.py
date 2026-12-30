@@ -205,7 +205,7 @@ def test_scenario_1_usa_to_europe_5k_transfer_sweet_spot(tmp_path: Path) -> None
 
 
 def test_scenario_2_india_wallet_avios_bridge_and_lag_caveats(tmp_path: Path) -> None:
-    """HDFC Infinia on DEL -> DOH surfaces 2-hop Avios bridge and IN transfer-lag caveats."""
+    """HDFC Infinia on DEL -> DOH reaches Qatar through Finnair, then BA, with IN lag caveats."""
     base_kb = _seeded_kb(tmp_path)
     prov = _unverified_prov()
     kb = _kb_with_extras(
@@ -269,12 +269,12 @@ def test_scenario_2_india_wallet_avios_bridge_and_lag_caveats(tmp_path: Path) ->
     ]
     assert bridges
     qr = bridges[0]
-    assert qr.funding_path == ("hdfc-infinia", "finnair-avios", "qatar-avios")
+    assert qr.funding_path == ("hdfc-infinia", "finnair-avios", "ba-avios", "qatar-avios")
+    assert any("finnair-avios -> ba-avios -> qatar-avios" in step for step in qr.steps)
     assert qr.miles_required == 30_000
     assert qr.source_points_used == {"hdfc-infinia": 30_000}
     assert any("Transfer lag:" in g and "for IN cards" in g for g in qr.gotchas)
     assert any("hdfc-infinia -> finnair-avios" in s for s in qr.steps)
-    assert any("finnair-avios -> qatar-avios" in s for s in qr.steps)
 
 
 def test_scenario_3_zero_points_buy_avios_business_arbitrage(tmp_path: Path) -> None:

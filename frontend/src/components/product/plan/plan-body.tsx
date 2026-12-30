@@ -3,9 +3,11 @@
 import type { ReactNode } from "react";
 import type { FinalReport } from "@/lib/api";
 import { AssumptionsFooter } from "@/components/product/assumptions-footer";
-import { BookingChecklist } from "@/components/product/booking-checklist";
+import { BookingChecklist, type SavedTicks } from "@/components/product/booking-checklist";
+import { BudgetRows } from "@/components/product/budget-rows";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
+import { PriceWarnings } from "@/components/product/plan/price-warnings";
 import { PlanNav } from "@/components/product/plan/plan-nav";
 import { PaymentStrategyCard } from "@/components/product/payment-strategy-card";
 import { TransferPlanPanel } from "@/components/product/transfer-plan-panel";
@@ -17,7 +19,7 @@ import { Fold } from "@/components/ui/fold";
 import { unverifiedFact } from "@/lib/plan/unverified";
 
 /** Every section of a plan under its cover, for a plan just made and for a saved one. Read-only without `onEdit`. */
-export function PlanBody({ report, onEdit, isRecomputing = false, notices, priceChoices }: {
+export function PlanBody({ report, onEdit, isRecomputing = false, notices, priceChoices, savedTicks }: {
   report: FinalReport;
   onEdit?: React.ComponentProps<typeof ItineraryTimeline>["onEdit"];
   isRecomputing?: boolean;
@@ -25,6 +27,8 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
   notices?: ReactNode;
   /** Shown right under the flight and hotel prices. */
   priceChoices?: ReactNode;
+  /** The checklist ticks kept with a saved trip. */
+  savedTicks?: SavedTicks;
 }) {
   const bt = report.budget_totals;
   const destination = report.trip_spec?.destination_city ?? "destination";
@@ -50,6 +54,8 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
       <PlanNav sections={sections} />
 
       {report.summary ? <p className="max-w-[60ch] text-[20px] leading-[1.55] tracking-[-0.01em] text-text">{report.summary.replace(/\d{4}-\d{2}-\d{2}/g, (day) => formatDay(day, true))}</p> : null}
+
+      <PriceWarnings assumptions={report.assumptions ?? []} />
 
       {notices}
 
@@ -91,15 +97,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
           </div>
           <div>
             <h3 className="text-[16px] font-semibold text-text">Cost breakdown</h3>
-            <div className="mt-2 divide-y divide-border">
-              <Row label="Gross cost" minor={bt.gross_minor} />
-              <Row label="Discounts" minor={bt.discounts_minor} />
-              <Row label="Rewards value" minor={bt.rewards_value_minor} />
-              <Row label="Forex fees" minor={bt.forex_fees_minor} />
-              <Row label="Effective cost" minor={bt.effective_cost_minor} bold />
-              <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} />
-              <Row label="Deferred value" minor={bt.deferred_value_minor} />
-            </div>
+            <BudgetRows totals={bt} />
           </div>
         </div>
         )}
@@ -138,17 +136,17 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
 
       {checklist.length > 0 && (
         <section id="checklist">
-          <BookingChecklist steps={checklist} />
+          <BookingChecklist steps={checklist} saved={savedTicks} />
         </section>
       )}
 
       {warnings.length > 0 && (
         <section>
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Not verified yet</h2>
+            <h2 className="font-ui text-h2 font-semibold tracking-[-0.02em]">Not checked by a person</h2>
             <TrustChip variant="warning" label="Needs verification" />
           </div>
-          <p className="mb-5 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">This plan uses card and program facts nobody has checked against the source yet. Check them yourself before you pay.</p>
+          <p className="mb-5 max-w-[70ch] text-[16px] leading-relaxed text-text-muted">This plan uses card and program facts that no person has checked. Some were read from the bank&rsquo;s page by AI. Check them yourself before you pay.</p>
           <Fold summary="See which facts">
             <ul className="grid gap-x-10 sm:grid-cols-2">
               {warnings.map((w, i) => {
@@ -205,15 +203,6 @@ function CostBars({ gross, effective }: { gross: number; effective: number }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function Row({ label, minor, bold }: { label: string; minor: number; bold?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-3 text-[16px]">
-      <span className={bold ? "font-semibold text-text" : "text-text-muted"}>{label}</span>
-      <MoneyText minor={minor} className={bold ? "font-bold text-text" : "text-text"} />
     </div>
   );
 }

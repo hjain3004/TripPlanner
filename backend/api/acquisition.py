@@ -28,10 +28,11 @@ from sqlalchemy.exc import OperationalError
 from accounts.models import ACCOUNTS_SCHEMA_VERSION, User
 from accounts.store import AccountStore, UnknownRevisionError, UnknownTripError
 from api.auth import current_user, get_store, require_csrf
-from api.saved_trips import AuthErrorResponse, RequestValidationErrorResponse
+from api.saved_trips import AuthErrorResponse, RequestValidationErrorResponse, RevisionNumber
 from api.wallet import get_kb
 from api.welcome import get_as_of, get_offer_catalog
 from core.db import KnowledgeBase
+from core.strict import WholeNumbers
 from welcome.acquisition import compute_acquisition_assessment
 from welcome.catalog import OfferCatalog
 from welcome.models import AcquisitionAssessmentIn as CoreAcquisitionAssessmentIn
@@ -41,7 +42,7 @@ from welcome.status import StoredPlanUnreadableError, parse_stored_plan
 router = APIRouter(prefix="/account", tags=["card-acquisition"])
 
 
-class AcquisitionAssessmentIn(CoreAcquisitionAssessmentIn):
+class AcquisitionAssessmentIn(CoreAcquisitionAssessmentIn, WholeNumbers):
     """API payload extending Case B assessment with optional OPT-1 retrieval parameters."""
 
     model_config = ConfigDict(extra="forbid")
@@ -98,7 +99,7 @@ def _error(status_code: int, code: AcquisitionErrorCode, message: str) -> HTTPEx
 def post_acquisition_assessment(
     request: Request,
     trip_id: str,
-    revision: int,
+    revision: RevisionNumber,
     payload: AcquisitionAssessmentIn,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],

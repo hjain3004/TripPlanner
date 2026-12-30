@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from api.access import SOLVER_RESPONSES, open_route, solver_turn
+from api.access import SOLVER_RESPONSES, open_route, solver_turn, unprocessable
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.explain.audit import (
     AlwaysOnExplanation,
@@ -26,6 +26,7 @@ from core.explain.audit import (
     explain_milestone_infeasibility,
     explain_transfer_infeasibility,
 )
+from core.home_currency import in_home_currency
 from core.models import (
     AwardTarget,
     Channel,
@@ -40,6 +41,7 @@ from core.optimizer.allocate import allocate
 from core.optimizer.milestones import SpendMilestone
 from core.optimizer.milp_solver import SCALE, PointFloor, optimize_trip
 from core.optimizer.report import build_result
+from core.strict import WholeNumbers
 from core.transfer.pathfinder import find_transfer_plans
 from core.transfer.pooling import PoolingConfig
 
@@ -68,7 +70,7 @@ def get_opt_date() -> date:
 # --------------------------------------------------------------------------- #
 
 
-class PooledTransferRequest(BaseModel):
+class PooledTransferRequest(WholeNumbers):
     """Request payload for OPT-2 pooled multi-currency transfer optimization."""
 
     model_config = ConfigDict(extra="forbid")
@@ -129,9 +131,7 @@ def post_pooled_transfers(
     except RuntimeError as exc:
         raise _unsolved() from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
 
 # --------------------------------------------------------------------------- #
@@ -139,7 +139,7 @@ def post_pooled_transfers(
 # --------------------------------------------------------------------------- #
 
 
-class OptimizeV2Request(BaseModel):
+class OptimizeV2Request(WholeNumbers):
     """Request payload for OPT-3 milestones and Bertsimas-Sim Gamma-robust optimization."""
 
     model_config = ConfigDict(extra="forbid")
@@ -186,7 +186,7 @@ class OptimizeV2Response(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: Literal["kernel_frozen", "opt3_milp"]
-    status: Literal["optimal", "frozen_deterministic"]
+    status: Literal["optimal", "heuristic_order", "frozen_deterministic"]
     objective_scaled: int
     gamma: int
     execution_order: list[str]
@@ -235,6 +235,7 @@ def post_optimize_v2(
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
 ) -> OptimizeV2Response:
     """Run OPT-3 exact milestone + Gamma-robust solver (or frozen allocator when inactive)."""
+    kb, notes = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
     try:
         point_values = _build_point_floors(
             kb, payload.valuation_floors_micro, payload.floor_provenance
@@ -251,13 +252,15 @@ def post_optimize_v2(
     except RuntimeError as exc:  # the solver ran out of time before proving an answer
         raise _unsolved() from exc
     except (ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
     if isinstance(raw, OptimizerResult):
+        raw = raw.model_copy(update={"assumptions": [*raw.assumptions, *notes]})
         total_benefit = (
-            raw.discounts_minor + raw.rewards_value_minor - raw.forex_fees_minor
+            raw.discounts_minor
+            + raw.rewards_value_minor
+            - raw.forex_fees_minor
+            - raw.surcharges_minor
         )
         assignments = [
             OptimizeV2Assignment(
@@ -316,7 +319,7 @@ def post_optimize_v2(
 # --------------------------------------------------------------------------- #
 
 
-class ExplainAuditRequest(BaseModel):
+class ExplainAuditRequest(WholeNumbers):
     """Request payload for OPT-4 deterministic explanation and XAIOR audit certificate."""
 
     model_config = ConfigDict(extra="forbid")
@@ -354,6 +357,7 @@ def post_explain_audit(
     """Compute plan allocation alongside always-on explanations and XAIOR audit certificate."""
     try:
         resolved_prefs = payload.prefs or OptimizationPrefs()
+        kb, _ = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
         alloc = allocate(kb, payload.trip, payload.wallet, resolved_prefs)
         result = build_result(kb, payload.trip, payload.wallet, alloc, resolved_prefs)
         bundle = build_plan_explain_and_audit(
@@ -372,9 +376,7 @@ def post_explain_audit(
     except RuntimeError as exc:
         raise _unsolved() from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
     return ExplainAuditResponse(
         optimizer_result=result,
         explanation=bundle.explanations,
@@ -382,7 +384,7 @@ def post_explain_audit(
     )
 
 
-class TransferInfeasibilityRequest(BaseModel):
+class TransferInfeasibilityRequest(WholeNumbers):
     """QUICKXPLAIN diagnosis request for an unsatisfiable transfer goal."""
 
     model_config = ConfigDict(extra="forbid")
@@ -397,7 +399,7 @@ class TransferInfeasibilityRequest(BaseModel):
     group_caps: list[TransferGroupCapSpec] = Field(default_factory=list)
 
 
-class MilestoneInfeasibilityRequest(BaseModel):
+class MilestoneInfeasibilityRequest(WholeNumbers):
     """QUICKXPLAIN diagnosis request for conflicting card spend milestones/caps."""
 
     model_config = ConfigDict(extra="forbid")
@@ -440,6 +442,7 @@ def post_diagnose_infeasibility(
                 max_transfers=payload.max_transfers,
                 group_caps=payload.group_caps,
             )
+        kb, _ = in_home_currency(kb, payload.trip.home_currency, payload.wallet.card_ids)
         return explain_milestone_infeasibility(
             trip=payload.trip,
             wallet=payload.wallet,
@@ -450,7 +453,5 @@ def post_diagnose_infeasibility(
         )
     except RuntimeError as exc:
         raise _unsolved() from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+    except (ValueError, OverflowError) as exc:
+        raise unprocessable(exc) from exc

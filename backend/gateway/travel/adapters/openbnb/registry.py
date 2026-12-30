@@ -37,6 +37,16 @@ def openbnb_enabled(env: Mapping[str, str] | None = None) -> bool:
     return _flag(source, ENABLE_ENV)
 
 
+def openbnb_allowed(user_id: str | None, env: Mapping[str, str] | None = None) -> bool:
+    source = os.environ if env is None else env
+    allowed = {
+        item.strip()
+        for item in source.get("TRIPWISE_OPENBNB_USER_IDS", "").split(",")
+        if item.strip()
+    }
+    return bool(user_id and user_id in allowed and openbnb_enabled(source))
+
+
 def build_openbnb_registry_entry(
     env: Mapping[str, str] | None = None,
 ) -> TravelProviderRegistryEntry:

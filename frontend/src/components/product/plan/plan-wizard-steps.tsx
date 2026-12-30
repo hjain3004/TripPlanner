@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  CoffeeIcon, FootprintsIcon, GemIcon, PiggyBankIcon, ScaleIcon, UsersIcon, ZapIcon, type LucideIcon,
+  ArmchairIcon, BedSingleIcon, CoffeeIcon, FootprintsIcon, GemIcon, PiggyBankIcon, ScaleIcon, SofaIcon, UsersIcon, ZapIcon, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,9 @@ import { DateRangeFields } from "@/components/product/dates/date-fields";
 import { CityPicker } from "@/components/product/plan/city-picker";
 import type { PlanOptionsOut, UserWallet } from "@/lib/api";
 import { programName, sourceName } from "@/lib/advisor/names";
+import { groupCards, SEARCH_ABOVE } from "@/lib/plan/card-groups";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
+import { CABINS } from "@/lib/plan/linked-answers";
 import { placeName } from "@/lib/plan/places";
 import type { SceneName } from "@/lib/scenes/scenes";
 import type { MustPlanAround } from "@/lib/plan/quick-session";
@@ -40,8 +42,8 @@ function FieldError({ id, children }: { id: string; children?: string }) {
   return children ? <p id={id} role="alert" className="mt-1.5 text-[14px] font-medium text-danger">{children}</p> : null;
 }
 
-export function StepTripBasics({ wizard, update, options, errors }: {
-  wizard: WizardData; update: Update; options: PlanOptionsOut; errors: BasicsErrors;
+export function StepTripBasics({ wizard, update, options, errors, owned }: {
+  wizard: WizardData; update: Update; options: PlanOptionsOut; errors: BasicsErrors; owned: boolean;
 }) {
   return (
     <div className="space-y-3">
@@ -61,6 +63,7 @@ export function StepTripBasics({ wizard, update, options, errors }: {
         endError={errors.endDate}
       />
       <Stepper id="travelers" label="Travelers" icon={<UsersIcon />} min={1} max={options.max_travelers} value={wizard.travelers} onChange={(travelers) => update({ travelers })} error={errors.travelers} />
+      {wizard.cabin ? <ChosenSeat cabin={wizard.cabin} owned={owned} update={update} /> : null}
     </div>
   );
 }
@@ -119,15 +122,7 @@ export function StepWallet({ wizard, update, options, saved }: {
       <fieldset>
         <legend className={LABEL}>Cards you hold</legend>
         <p className="mb-4 text-[15px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {options.cards.map((card) => (
-            <label key={card.card_id} className={cn(CHOICE, "min-h-[84px] gap-3.5 py-2.5 pl-2.5 pr-4", wizard.cardIds.includes(card.card_id) ? CHOSEN : UNCHOSEN)}>
-              <input type="checkbox" className="order-last ml-auto" checked={wizard.cardIds.includes(card.card_id)} onChange={() => toggle(card.card_id)} />
-              <CardChip cardId={card.card_id} large />
-              <span className="min-w-0"><span className="block text-[16px] font-semibold leading-snug text-text">{card.display_name}</span><span className="block text-[14px] text-text-muted">{card.issuer}</span></span>
-            </label>
-          ))}
-        </div>
+        <CardChoices cards={options.cards} chosen={wizard.cardIds} onToggle={toggle} />
       </fieldset>
       {options.points_programs.length > 0 ? (
         <fieldset>
@@ -143,6 +138,38 @@ export function StepWallet({ wizard, update, options, saved }: {
           </div>
         </fieldset>
       ) : null}
+    </div>
+  );
+}
+
+function CardChoices({ cards, chosen, onToggle }: { cards: PlanOptionsOut["cards"]; chosen: string[]; onToggle: (id: string) => void }) {
+  const [search, setSearch] = useState("");
+  const groups = groupCards(cards, search);
+  return (
+    <div className="space-y-6">
+      {cards.length > SEARCH_ABOVE ? (
+        <div>
+          <label htmlFor="card-search" className="mb-1 block text-[15px] font-medium text-text">Find your card</label>
+          <Input id="card-search" type="search" autoComplete="off" placeholder="Bank or card name" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+          <p role="status" className="mt-1.5 text-[14px] text-text-muted">
+            {groups.length === 0 ? "No card matches. Try the bank’s name." : chosen.length > 0 ? `${chosen.length} chosen` : ""}
+          </p>
+        </div>
+      ) : null}
+      {groups.map(({ key, bank, cards: held }) => (
+        <div key={key} role="group" aria-label={bank}>
+          <p aria-hidden="true" className="mb-2 text-[15px] font-semibold text-text">{bank}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {held.map((card) => (
+              <label key={card.card_id} className={cn(CHOICE, "min-h-[84px] gap-3.5 py-2.5 pl-2.5 pr-4", chosen.includes(card.card_id) ? CHOSEN : UNCHOSEN)}>
+                <input type="checkbox" className="order-last ml-auto" checked={chosen.includes(card.card_id)} onChange={() => onToggle(card.card_id)} />
+                <CardChip cardId={card.card_id} large />
+                <span className="min-w-0 text-[16px] font-semibold leading-snug text-text">{card.display_name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -167,6 +194,24 @@ function OneOf({ legend, name, options, value, onPick }: { legend: string; name:
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const SEATS: readonly Choice[] = [["economy", CABINS.economy.name, ArmchairIcon], ["premium", CABINS.premium.name, SofaIcon], ["business", CABINS.business.name, BedSingleIcon]];
+
+/** The sample prices are for economy only; a plan in any other cabin uses one of those and says so. */
+const NO_PRICE = "Our flight prices are for economy only, so a seat like this usually costs more than your plan shows.";
+
+/** The seat somebody sat down in on the way here. Only a trip of the visitor's own can use it, so the form says when it can't. */
+function ChosenSeat({ cabin, owned, update }: { cabin: string; owned: boolean; update: Update }) {
+  return (
+    <div className="relative pt-2">
+      <OneOf legend="Your window seat" name="cabin" options={SEATS} value={cabin} onPick={(value) => update({ cabin: value as WizardData["cabin"] })} />
+      <p className="mt-2 text-[14px] text-text-muted">
+        {owned ? `We look for flights in this cabin and ask for a window seat.${cabin === "economy" ? "" : ` ${NO_PRICE}`}` : "We can only use your seat when you’re signed in. Without an account, the cabin follows your spending choice."}
+      </p>
+      <button type="button" onClick={() => { update({ cabin: "" }); document.getElementById("travelers")?.focus(); }} className="absolute right-0 top-0 min-h-9 text-[14px] font-semibold text-primary underline underline-offset-4">Leave the seat out</button>
+    </div>
   );
 }
 
@@ -226,6 +271,12 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
           <span className="block font-semibold">{placeName(options.origins, wizard.origin)} to {destination?.name ?? wizard.destination}</span>
           {formatDay(wizard.startDate)} to {formatDay(wizard.endDate, true)}{nights ? `, ${nights} nights` : ""}, {wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`}
         </ReviewRow>
+        {wizard.cabin ? (
+          <ReviewRow label="Seat" onEdit={() => goTo(1)}>
+            {CABINS[wizard.cabin].name}, by the window
+            {saved && wizard.cabin === "economy" ? null : <span className="block text-[14px] text-text-muted">{saved ? NO_PRICE : "Only used when you’re signed in."}</span>}
+          </ReviewRow>
+        ) : null}
         <ReviewRow label="Cards and points" onEdit={() => goTo(2)}>
           <WalletSummary cards={wallet ? wallet.card_ids ?? [] : wizard.cardIds} points={wallet ? wallet.points_balances ?? {} : wizard.pointsBalances} options={options} />
         </ReviewRow>

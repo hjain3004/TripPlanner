@@ -81,10 +81,10 @@ export const homeOf = ({ id, lat, lon }: Opening) => (seenFromAsia(id) ? ASIA : 
 /** The first still. It must show the same as `homeOf`; `scripts/globe-still.mjs` makes it. */
 export const globeStill = ({ id }: Opening) => `/journey/globe/${seenFromAsia(id) ? "orbit" : `from-${id.replace("-live", "")}`}.webp`;
 
-/** A place on the home page's globe whose film has a page of its own. */
+/** A place on the globe whose film has a page of its own. */
 export type Elsewhere = Pick<Opening, "id" | "place" | "sub" | "alt" | "lat" | "lon"> & { href: string; poster: string };
 
-/** What the globe on the home page offers. Only places with a film. */
+/** What the globe on `/globe` offers. Only places with a film. */
 export const EXPLORE: { ids: readonly string[]; elsewhere: readonly Elsewhere[] } = {
   ids: ["singapore-sunrise", "new-york", "san-francisco", "fuji-rise", "vienna", "milan", "lake-como", "lauterbrunnen", "london", "dubai", "munich"],
   elsewhere: [{

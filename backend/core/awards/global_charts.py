@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.awards.airport_lookup import load_airport_lookup
 from core.awards.contracts import (
     AirportCoord,
     BuyPointsOffer,
@@ -124,7 +125,10 @@ _EXTRA_AIRPORTS: dict[str, AirportCoord] = {
     ),
 }
 
-GLOBAL_AIRPORTS: dict[str, AirportCoord] = {**REFERENCE_AIRPORTS, **_EXTRA_AIRPORTS}
+# The hand-checked airports. Their codes are the only ones read out of loose text, because in a
+# full world list everyday words such as "FOR" and "GET" are airports too.
+CURATED_AIRPORTS: dict[str, AirportCoord] = {**REFERENCE_AIRPORTS, **_EXTRA_AIRPORTS}
+GLOBAL_AIRPORTS: dict[str, AirportCoord] = {**load_airport_lookup(), **CURATED_AIRPORTS}
 
 
 def global_great_circle_distance_miles(origin_iata: str, dest_iata: str) -> int:
@@ -361,8 +365,9 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
         typical_yq_minor=28_000,
         yq_currency="USD",
         notes=(
-            "Half-round-trip equivalent shown; international NH awards typically need round-trip "
-            "ticketing and pass through notable fuel surcharges on NH/LH metal."
+            "Half-round-trip equivalent shown. ANA replaced mandatory round trips with one-way "
+            "awards on June 24, 2025; confirm the current partner-booking rules. Notable fuel "
+            "surcharges pass through on NH/LH metal."
         ),
         provenance=_unverified_prov(
             "https://www.ana.co.jp/en/us/amc/international-flight-awards/",
@@ -730,7 +735,8 @@ GLOBAL_OPERATIONAL_RULES: dict[str, ProgramOperationalRules] = {
         hard_expiry_months=36,
         cross_check_programs=["virgin-atlantic", "aeroplan"],
         caveats=[
-            "International ANA partner awards typically require round-trip booking.",
+            "One-way awards replaced mandatory round trips on June 24, 2025; confirm the current "
+            "partner-booking rules.",
             "Expect 48-72h bank transfer lag and high carrier fuel surcharges on NH/LH.",
         ],
         provenance=_unverified_prov("https://www.ana.co.jp/", "ANA AMC rules; UNVERIFIED."),

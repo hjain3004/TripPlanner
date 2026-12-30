@@ -21,6 +21,7 @@ from core.travel_taxonomy import (
 from gateway.catalog.prominence import normalize_name
 from gateway.catalog.regions import Region
 from gateway.places.contracts import PlaceCandidate
+from gateway.untrusted import remove_instructions
 
 CITY_BY_IATA = {"SIN": "Singapore"}
 
@@ -208,6 +209,11 @@ def get_catalog_poi(poi_id: str, destination_iata: str) -> POI | None:
     return None
 
 
+def _cell(text: str) -> str:
+    """Outside text as one cell of a prompt table: it cannot start a column or a row."""
+    return remove_instructions(text).replace("|", "/")
+
+
 def _poi_row(poi: POI) -> str:
     tags = ",".join(sorted(poi.tags))
     status = "verify_required" if poi.provenance.needs_verification else "live"
@@ -219,7 +225,7 @@ def _poi_row(poi: POI) -> str:
         f"confidence:{poi.provenance.confidence}"
     )
     return (
-        f"{poi.id} | {poi.name} | {poi.area} | {tags} | "
+        f"{poi.id} | {_cell(poi.name)} | {_cell(poi.area)} | {_cell(tags)} | "
         f"{poi.price_minor} {poi.currency} minor | {poi.typical_duration_min} min | "
         f"{poi.open_hours} | {trust_status}"
     )
@@ -361,11 +367,11 @@ def retrieve_candidates(
         from gateway.places.adapters.snapshot import (
             _RANKED_CACHE,
             SnapshotPlaceAdapter,
-            _cache_key,
+            snapshot_cache_key,
         )
 
         adapter = SnapshotPlaceAdapter(catalog)
-        rank_key = (_cache_key(catalog), tuple(spec.interests), limit)
+        rank_key = (snapshot_cache_key(catalog), tuple(spec.interests), limit)
         cached = _RANKED_CACHE.get(rank_key)
         if cached is None:
             cached = tuple(_shortlist(adapter._load(), spec.interests, limit, region))

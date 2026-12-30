@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from core.models import (
     Channel,
@@ -16,6 +16,7 @@ from core.models import (
     TransferAdvice,
     UserWallet,
 )
+from core.strict import WholeNumbers
 from core.trip_models import (
     AddItem as AddItem,
 )
@@ -83,6 +84,7 @@ class BudgetTotals(BaseModel):
     discounts_minor: int = Field(ge=0)
     rewards_value_minor: int = Field(ge=0)
     forex_fees_minor: int = Field(ge=0)
+    surcharges_minor: int = Field(default=0, ge=0)
     effective_cost_minor: int = Field(ge=0)
     cash_outlay_now_minor: int = Field(ge=0)
     deferred_value_minor: int = Field(ge=0)
@@ -185,7 +187,7 @@ class SectionFreshness(BaseModel):
     itinerary: SectionState = SectionState.FRESH
     prose: SectionState = SectionState.FRESH
     critic_verdict: SectionState = SectionState.FRESH
-    edit_count: int = 0
+    edit_count: int = Field(default=0, ge=0)
 
 
 class FinalReport(BaseModel):
@@ -218,12 +220,14 @@ class FinalReport(BaseModel):
     weather_context: WeatherContextOutcome = Field(default_factory=_default_weather_context)
 
 
-class TripIntakeRequest(BaseModel):
+class TripIntakeRequest(WholeNumbers):
+    model_config = ConfigDict(extra="forbid")
+
     raw_request: str = Field(max_length=8_000)
     wallet: UserWallet | None = None
 
 
-class RecomputeRequest(BaseModel):
+class RecomputeRequest(WholeNumbers):
     job_id: str | None = Field(default=None, min_length=1, max_length=128)
     trip_spec: TripSpec
     itinerary: DraftItinerary
@@ -231,7 +235,7 @@ class RecomputeRequest(BaseModel):
     previous_freshness: SectionFreshness | None = None
 
 
-class RefreshProseRequest(BaseModel):
+class RefreshProseRequest(WholeNumbers):
     job_id: str | None = Field(default=None, min_length=1, max_length=128)
     trip_spec: TripSpec
     itinerary: DraftItinerary
@@ -348,7 +352,9 @@ class RegionCapability(BaseModel):
     known_gaps: list[str] = Field(default_factory=list)
 
 
-class PlaceSearchRequest(BaseModel):
+class PlaceSearchRequest(WholeNumbers):
+    model_config = ConfigDict(extra="forbid")
+
     destination: str = Field(max_length=64)
     query: str = Field(default="", max_length=200)
     category: str | None = Field(default=None, max_length=64)

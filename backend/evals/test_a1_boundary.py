@@ -21,6 +21,7 @@ ACCOUNTS_TABLES = {
     "planning_jobs",
     "saved_trips",
     "trip_revisions",
+    "checklist_ticks",
     "user_credentials",
     "sessions",
     "travel_preferences",

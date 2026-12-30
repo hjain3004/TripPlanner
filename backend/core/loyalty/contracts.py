@@ -99,9 +99,24 @@ class DirectVsOtaLoyaltyComparison(BaseModel):
 
 
 class ReferenceTransferEdge(TransferEdge):
-    """A reference transfer rate, with the last day it applies when the bank has set one."""
+    """A reference transfer rate, with the days it applies when the bank has set them."""
 
+    first_day: date | None = None
     last_day: date | None = None
+
+    def applies_on(self, day: date) -> bool:
+        return (self.first_day is None or self.first_day <= day) and (
+            self.last_day is None or day <= self.last_day
+        )
+
+
+class BankTransferRates(BaseModel):
+    """Transfer rates read from the banks' own pages, and the cards whose points they move."""
+
+    model_config = ConfigDict(frozen=True)
+
+    programs: tuple[LoyaltyProgram, ...] = ()
+    transfer_edges: tuple[ReferenceTransferEdge, ...] = ()
 
 
 class LoyaltyReferenceCatalog(BaseModel):

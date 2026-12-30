@@ -1190,6 +1190,34 @@ export type AwardSeatSighting = {
      */
     stops?: number | null;
     /**
+     * Flight Numbers
+     */
+    flight_numbers?: string | null;
+    /**
+     * Departs Local
+     */
+    departs_local?: string | null;
+    /**
+     * Arrives Local
+     */
+    arrives_local?: string | null;
+    /**
+     * Total Minutes
+     */
+    total_minutes?: number | null;
+    /**
+     * Long Layover Airport
+     */
+    long_layover_airport?: string | null;
+    /**
+     * Long Layover Minutes
+     */
+    long_layover_minutes?: number | null;
+    /**
+     * Point Routes
+     */
+    point_routes?: Array<SeatPointRoute> | null;
+    /**
      * Last Seen At
      */
     last_seen_at: string;
@@ -1368,6 +1396,10 @@ export type BudgetTotals = {
      */
     forex_fees_minor: number;
     /**
+     * Surcharges Minor
+     */
+    surcharges_minor?: number;
+    /**
      * Effective Cost Minor
      */
     effective_cost_minor: number;
@@ -1521,7 +1553,7 @@ export type CapSplitHotelStayRequest = {
     /**
      * Minor Per Major
      */
-    minor_per_major?: number;
+    minor_per_major?: number | null;
 };
 
 /**
@@ -1542,6 +1574,10 @@ export type CardProductOut = {
      * Issuer
      */
     issuer: string;
+    /**
+     * Country
+     */
+    country: 'IN' | 'AE' | 'US';
     /**
      * Is Eligible
      */
@@ -1566,6 +1602,58 @@ export type ChangePasswordIn = {
  * Channel
  */
 export type Channel = 'direct_airline' | 'direct_hotel' | 'direct_car_rental' | 'ota_generic' | 'bank_portal' | 'pos_abroad' | 'pos_domestic';
+
+/**
+ * ChecklistIn
+ */
+export type ChecklistIn = {
+    /**
+     * Done
+     */
+    done: Array<number>;
+};
+
+/**
+ * ChecklistOut
+ *
+ * The ticked steps, by their place in this version's ``booking_checklist``.
+ */
+export type ChecklistOut = {
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Done
+     */
+    done: Array<number>;
+};
+
+/**
+ * ChecklistTicks
+ *
+ * The booking steps ticked on one saved version, by their place in its checklist.
+ *
+ * A saved version never changes, so a step's place in it does not either.
+ */
+export type ChecklistTicks = {
+    /**
+     * Trip Id
+     */
+    trip_id: string;
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Done
+     */
+    done?: Array<number>;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
 
 /**
  * ChildDiscountPolicy
@@ -3028,6 +3116,10 @@ export type HeldCardsStrategySummary = {
      */
     forex_fees_minor: number;
     /**
+     * Surcharges Minor
+     */
+    surcharges_minor?: number;
+    /**
      * Effective Cost Minor
      */
     effective_cost_minor: number;
@@ -3162,6 +3254,50 @@ export type HotelAwardStayRule = {
      */
     free_night_selection?: 'lowest_in_block' | 'fourth_night_exact' | 'last_in_block';
     provenance: Provenance;
+};
+
+/**
+ * HotelLoyaltyNote
+ *
+ * The hotel program a stay belongs to. Reference data that nobody has approved yet.
+ */
+export type HotelLoyaltyNote = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Program Name
+     */
+    program_name: string;
+    /**
+     * Matched Brand
+     */
+    matched_brand: string;
+    /**
+     * Direct Points
+     */
+    direct_points?: number | null;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Last Verified
+     */
+    last_verified: string;
+    /**
+     * Confidence
+     */
+    confidence: number;
+    /**
+     * Needs Verification
+     */
+    needs_verification?: true;
 };
 
 /**
@@ -3627,6 +3763,7 @@ export type InventoryQuoteSummary = {
      * Limitations
      */
     limitations?: Array<string>;
+    hotel_loyalty?: HotelLoyaltyNote | null;
 };
 
 /**
@@ -3844,6 +3981,10 @@ export type LineAssignment = {
      */
     forex_fee_minor: number;
     /**
+     * Surcharge Minor
+     */
+    surcharge_minor?: number;
+    /**
      * Benefit Minor
      */
     benefit_minor: number;
@@ -3953,7 +4094,7 @@ export type LuxuryHotelStayRequest = {
     /**
      * Minor Per Major
      */
-    minor_per_major?: number;
+    minor_per_major?: number | null;
 };
 
 /**
@@ -4399,7 +4540,7 @@ export type OptimizeV2Response = {
     /**
      * Status
      */
-    status: 'optimal' | 'frozen_deterministic';
+    status: 'optimal' | 'heuristic_order' | 'frozen_deterministic';
     /**
      * Objective Scaled
      */
@@ -4451,6 +4592,10 @@ export type OptimizerResult = {
      * Forex Fees Minor
      */
     forex_fees_minor: number;
+    /**
+     * Surcharges Minor
+     */
+    surcharges_minor?: number;
     /**
      * Effective Cost Minor
      */
@@ -4862,7 +5007,7 @@ export type PlanOptionsOut = {
 };
 
 /**
- * PlanningJob
+ * PlanningJobRecord
  *
  * One user-owned planning job: its lifecycle state and, when finished, its report.
  *
@@ -4874,7 +5019,7 @@ export type PlanOptionsOut = {
  * job. Only bounded metadata is stored: the report as the traveler saw it and the
  * admitted-inventory snapshot, never credentials or raw provider bodies.
  */
-export type PlanningJob = {
+export type PlanningJobRecord = {
     /**
      * Job Id
      */
@@ -4935,10 +5080,6 @@ export type PlanningJob = {
      * Revision
      */
     revision?: number | null;
-    /**
-     * Process Id
-     */
-    process_id: string;
     /**
      * Start Event Id
      */
@@ -6055,6 +6196,22 @@ export type RegionCapability = {
 };
 
 /**
+ * RegistrationIn
+ *
+ * A new account. Stricter than sign-in, so older accounts can still get in.
+ */
+export type RegistrationIn = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
  * Rejection
  */
 export type Rejection = {
@@ -6140,7 +6297,7 @@ export type RentalDiscovery = {
     /**
      * Origin
      */
-    origin: 'synthetic_fixture' | 'openbnb_stdio_live';
+    origin: 'synthetic_fixture' | 'openbnb_stdio_live' | 'openbnb_hosted_live';
     /**
      * Limitations
      */
@@ -6296,6 +6453,24 @@ export type ReverseEngineerRequest = {
     fx_rates?: {
         [key: string]: number;
     };
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+    /**
+     * Booking Program Id
+     */
+    booking_program_id?: string | null;
+    /**
+     * Program Statuses
+     */
+    program_statuses?: {
+        [key: string]: string;
+    };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
 };
 
 /**
@@ -6668,6 +6843,50 @@ export type SavedTripErrorResponse = {
 };
 
 /**
+ * SeatPointRoute
+ *
+ * One balance or card whose points could pay for a seat. All amounts are whole points.
+ */
+export type SeatPointRoute = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Source Name
+     */
+    source_name: string;
+    /**
+     * Points Needed
+     */
+    points_needed: number;
+    /**
+     * Balance
+     */
+    balance?: number | null;
+    /**
+     * Enough
+     */
+    enough?: boolean | null;
+    /**
+     * Already There
+     */
+    already_there?: number;
+    /**
+     * Via Name
+     */
+    via_name?: string | null;
+    /**
+     * Rate Last Day
+     */
+    rate_last_day?: string | null;
+    /**
+     * Provenance
+     */
+    provenance?: Array<Provenance>;
+};
+
+/**
  * SectionFreshness
  */
 export type SectionFreshness = {
@@ -6982,6 +7201,12 @@ export type SpendLineItem = {
      * Splittable
      */
     splittable?: boolean;
+    /**
+     * Channel Surcharge Minor
+     */
+    channel_surcharge_minor?: {
+        [key in Channel]?: number;
+    };
 };
 
 /**
@@ -8013,6 +8238,10 @@ export type UserExport = {
      */
     revisions?: Array<TripRevision>;
     /**
+     * Checklist Ticks
+     */
+    checklist_ticks?: Array<ChecklistTicks>;
+    /**
      * Trip Mutation Events
      */
     trip_mutation_events?: Array<TripMutationEvent>;
@@ -8036,7 +8265,7 @@ export type UserExport = {
     /**
      * Planning Jobs
      */
-    planning_jobs?: Array<PlanningJob>;
+    planning_jobs?: Array<PlanningJobRecord>;
     /**
      * Sign Ins
      */
@@ -8111,6 +8340,12 @@ export type UserWallet = {
      * Points Balances
      */
     points_balances?: {
+        [key: string]: number;
+    };
+    /**
+     * Prior Pool Usage Points
+     */
+    prior_pool_usage_points?: {
         [key: string]: number;
     };
 };
@@ -9995,6 +10230,106 @@ export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses = {
 
 export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponse = GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses[keyof GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses];
 
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Get Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Get
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetError = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors];
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChecklistOut;
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponse = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses];
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutData = {
+    body: ChecklistIn;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Put Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Put
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutError = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors];
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChecklistOut;
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponse = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses];
+
 export type StartRerunAccountTripsTripIdRerunsPostData = {
     body: RerunIn;
     path: {
@@ -11392,7 +11727,7 @@ export type SearchPlacesPlacesSearchPostResponses = {
 export type SearchPlacesPlacesSearchPostResponse = SearchPlacesPlacesSearchPostResponses[keyof SearchPlacesPlacesSearchPostResponses];
 
 export type RegisterAuthRegisterPostData = {
-    body: CredentialsIn;
+    body: RegistrationIn;
     path?: never;
     query?: never;
     url: '/auth/register';

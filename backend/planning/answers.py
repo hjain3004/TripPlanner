@@ -18,9 +18,9 @@ assertion) for the same reason.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -63,6 +63,10 @@ def _normalize_string_list(values: list[str]) -> list[str]:
     return [item.strip() for item in values if item.strip()]
 
 
+# Far more than the screens offer, and small enough that a session stays small.
+Choices = Annotated[list[Annotated[str, Field(max_length=500)]], Field(max_length=50)]
+
+
 class TripEssentialsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     origin: str
@@ -91,7 +95,9 @@ class PurposePartyPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     purpose: Literal["leisure", "work", "celebration", "family", "mixed"]
     adults: int = Field(ge=1, le=20)
-    children_ages: list[int] = Field(default_factory=list)
+    children_ages: list[Annotated[int, Field(ge=0, le=17)]] = Field(
+        default_factory=list, max_length=20
+    )
     companion_notes: str | None = Field(default=None, max_length=500)
 
 
@@ -121,10 +127,10 @@ class FlightPreferencesPayload(BaseModel):
 
 class StayPreferencesPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    lodging_styles: list[str] = Field(default_factory=list)
-    neighborhood_priorities: list[str] = Field(default_factory=list)
+    lodging_styles: Choices = Field(default_factory=list)
+    neighborhood_priorities: Choices = Field(default_factory=list)
     room_count: int = Field(default=1, ge=1, le=10)
-    room_needs: list[str] = Field(default_factory=list)
+    room_needs: Choices = Field(default_factory=list)
     location_price_tradeoff: Literal["location", "price", "balanced", "no_preference"]
 
     @field_validator("lodging_styles", "neighborhood_priorities", "room_needs")
@@ -145,8 +151,8 @@ class DailyRhythmPayload(BaseModel):
 
 class ExperiencesFoodPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    interests: list[str] = Field(default_factory=list)
-    food_interests: list[str] = Field(default_factory=list)
+    interests: Choices = Field(default_factory=list)
+    food_interests: Choices = Field(default_factory=list)
     iconic_local_balance: Literal["iconic", "balanced", "local", "no_preference"]
     nightlife: bool | None = None
     shopping: bool | None = None
@@ -160,10 +166,10 @@ class ExperiencesFoodPayload(BaseModel):
 class HardConstraintsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     has_constraints: bool
-    dietary: list[str] = Field(default_factory=list)
-    accessibility: list[str] = Field(default_factory=list)
-    exclusions: list[str] = Field(default_factory=list)
-    immovable_events: list[str] = Field(default_factory=list)
+    dietary: Choices = Field(default_factory=list)
+    accessibility: Choices = Field(default_factory=list)
+    exclusions: Choices = Field(default_factory=list)
+    immovable_events: Choices = Field(default_factory=list)
 
     @field_validator("dietary", "accessibility", "exclusions", "immovable_events")
     @classmethod
@@ -270,6 +276,12 @@ class InterviewAnswer(BaseModel):
                 raise ValueError(
                     f"payload for {self.question_id.value} must be an instance "
                     f"of {expected_type!r}"
+                )
+        if isinstance(self.payload, TripEssentialsPayload):
+            # Half a day of slack: it can still be yesterday where the traveler is.
+            if self.payload.start_date < (self.answered_at - timedelta(hours=12)).date():
+                raise ValueError(
+                    f"The start date {self.payload.start_date.isoformat()} has already passed."
                 )
         if self.memory_scope == "propose_profile_update":
             if self.payload is None or type(self.payload) not in PROFILE_UPDATE_ELIGIBLE_TYPES:

@@ -193,6 +193,16 @@ class TripRevisionRow(AccountsBase):
     payload: Mapped[str] = mapped_column(Text)
 
 
+class ChecklistTicksRow(AccountsBase):
+    """Which booking steps the traveler has ticked on one saved version."""
+
+    __tablename__ = "checklist_ticks"
+    trip_id: Mapped[str] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(index=True)
+    payload: Mapped[str] = mapped_column(Text)
+
+
 def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH) -> Engine:
     """Open (creating if needed) the accounts database. Never drops."""
     engine = create_engine(f"sqlite:///{db_path}")
@@ -201,7 +211,10 @@ def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH) -> Engine:
     def _overwrite_deleted_rows(connection: Any, _record: Any) -> None:
         # Without this a deleted account stays readable in the free pages of the file.
         connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("PRAGMA busy_timeout = 5000")
 
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA journal_mode = WAL")
     AccountsBase.metadata.create_all(engine)
     _migrate_existing_accounts_schema(engine)
     return engine

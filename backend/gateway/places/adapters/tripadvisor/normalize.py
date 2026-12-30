@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 from gateway.places.adapters.tripadvisor.contracts import (
     TripadvisorLocation,
@@ -15,6 +16,12 @@ from gateway.places.contracts import (
     PlaceClaim,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.untrusted import (
+    drop_unsafe_markup,
+    looks_like_instructions,
+    public_https_url,
+    strip_invisible,
+)
 
 EvidenceStatus = Literal["live", "cached", "estimated", "stale", "verify_required"]
 
@@ -27,6 +34,8 @@ class TripadvisorEvidenceContext:
     verified_by: str
     needs_verification: bool
 
+_TRIPADVISOR_HOST = re.compile(r"(?:[a-z]{2,3}\.)?tripadvisor\.(?:com|[a-z]{2}|com?\.[a-z]{2})")
+
 # Known instruction injection patterns to strip or neutralize
 _INJECTION_PATTERNS = [
     re.compile(
@@ -38,7 +47,6 @@ _INJECTION_PATTERNS = [
         r"disregard\s*all\s*(prior|previous)\s*(rules?|guidelines?|instructions?))\b"
     ),
     re.compile(r"(?i)<<.*?>>"),
-    re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]"),  # Non-printable control characters
 ]
 
 
@@ -46,14 +54,24 @@ def sanitize_provider_text(text: str | None, max_length: int = 1000) -> str:
     """Sanitize external provider text before it can enter LLM prompts or UI views."""
     if not text:
         return ""
-    cleaned = text
+    cleaned = strip_invisible(text)
     for pat in _INJECTION_PATTERNS:
         cleaned = pat.sub("[REDACTED_CONTENT]", cleaned)
+    if looks_like_instructions(cleaned):
+        return "[REDACTED_CONTENT]"
+    cleaned = drop_unsafe_markup(cleaned)
     # Normalize whitespace
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if len(cleaned) > max_length:
         cleaned = cleaned[:max_length] + "..."
     return cleaned
+
+
+def _page_link(url: str | None) -> str | None:
+    """The Tripadvisor page, on any of its country sites (tripadvisor.com, .in, .co.uk)."""
+    safe = public_https_url(url)
+    host = urlsplit(safe).hostname if safe else None
+    return safe if host and _TRIPADVISOR_HOST.fullmatch(host) else None
 
 
 def normalize_tripadvisor_category(loc: TripadvisorLocation) -> str:
@@ -112,6 +130,8 @@ def normalize_tripadvisor_location(
     # Assemble Place entity
     _ = Place(place_id=place_id, external_ids=external_ids)
 
+    raw_url = loc.urls.tripadvisor if loc.urls else None
+    source_url = _page_link(raw_url) or ""
     claims: list[PlaceClaim] = []
     completeness_flags: list[str] = []
 
@@ -134,7 +154,7 @@ def normalize_tripadvisor_location(
             field="name",
             value=clean_name,
             source_id="tripadvisor_terra",
-            source_url=(loc.urls.tripadvisor if loc.urls else "") or "",
+            source_url=source_url,
             retrieved_at=evidence.retrieved_at,
             last_verified=evidence.last_verified,
             verified_by=evidence.verified_by,
@@ -157,7 +177,7 @@ def normalize_tripadvisor_location(
             field="category",
             value=norm_category,
             source_id="tripadvisor_terra",
-            source_url=(loc.urls.tripadvisor if loc.urls else "") or "",
+            source_url=source_url,
             retrieved_at=evidence.retrieved_at,
             last_verified=evidence.last_verified,
             verified_by=evidence.verified_by,
@@ -181,7 +201,7 @@ def normalize_tripadvisor_location(
                 field="coordinates",
                 value={"lat": loc.coordinates.latitude, "lon": loc.coordinates.longitude},
                 source_id="tripadvisor_terra",
-                source_url=(loc.urls.tripadvisor if loc.urls else "") or "",
+                source_url=source_url,
                 retrieved_at=evidence.retrieved_at,
                 last_verified=evidence.last_verified,
                 verified_by=evidence.verified_by,
@@ -209,7 +229,7 @@ def normalize_tripadvisor_location(
                 field="description",
                 value=clean_desc,
                 source_id="tripadvisor_terra",
-                source_url=(loc.urls.tripadvisor if loc.urls else "") or "",
+                source_url=source_url,
                 retrieved_at=evidence.retrieved_at,
                 last_verified=evidence.last_verified,
                 verified_by=evidence.verified_by,

@@ -11,8 +11,13 @@ import asyncio
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Literal
 
-from agents.confirmed_trip import build_inventory_requests, compile_confirmed_input
+from agents.confirmed_trip import (
+    build_inventory_requests,
+    build_rental_inventory_request,
+    compile_confirmed_input,
+)
 from agents.estimator import per_diem_lines, poi_lines
 from agents.explainer import _template_explainer, build_final_report
 from agents.gateway_estimator import estimate_confirmed_inventory
@@ -36,7 +41,11 @@ from core.models import CostedTrip, OptimizationPrefs, SpendCategory, SpendLineI
 from core.travel_taxonomy import TravelCategory, canonical_travel_category
 from core.trip_models import ItineraryDay, ItineraryEdit, RetrievalContext, TripSpec
 from gateway.travel.contracts import FlightSearchRequest
-from gateway.travel.product import TravelInventorySnapshot, TravelInventorySummary
+from gateway.travel.product import (
+    TravelInventorySnapshot,
+    TravelInventorySummary,
+    refresh_inventory_freshness,
+)
 from gateway.travel.service import TravelInventoryService
 from planning.answers import QuestionId
 from planning.contracts import ConfirmedBriefSnapshot, TripBrief
@@ -93,6 +102,26 @@ def _inventory_with_choice(
     )
 
 
+def _with_choice(lines: list[SpendLineItem], chosen: SpendLineItem) -> list[SpendLineItem]:
+    """The plan's lines with ``chosen`` as the only one of its kind, added if there was none."""
+    if any(line.category is chosen.category for line in lines):
+        return [chosen if line.category is chosen.category else line for line in lines]
+    flights = [line for line in lines if line.category is SpendCategory.FLIGHTS]
+    return [*flights, chosen, *(line for line in lines if line not in flights)]
+
+
+def _notes_without_choice(report: FinalReport, domain: Literal["hotel", "flight"]) -> list[str]:
+    """The plan's own notes, minus those about the hotel or flight that is being replaced."""
+    record = report.hotel_selection if domain == "hotel" else report.flight_selection
+    if record is not None:
+        about_it = [*record.assumptions, *record.limitations]
+    else:  # still the one the planner picked, whose notes came with its price
+        inventory = report.travel_inventory
+        quote = getattr(inventory, domain) if inventory is not None else None
+        about_it = list(quote.limitations) if quote is not None else []
+    return _without(_without(report.assumptions, report.optimizer_result.assumptions), about_it)
+
+
 def recompute_hotel_selection(
     report: FinalReport,
     *,
@@ -102,19 +131,9 @@ def recompute_hotel_selection(
     now: datetime,
 ) -> FinalReport:
     """Re-run the frozen financial engine with one explicitly selected hotel line."""
-    existing = [line for line in report.costed_trip.lines if line.category is SpendCategory.HOTELS]
-    if not existing:
-        raise ValueError("the accepted plan has no hotel spend line")
-    lines = [
-        hotel_line if line.category is SpendCategory.HOTELS else line
-        for line in report.costed_trip.lines
-    ]
+    lines = _with_choice(report.costed_trip.lines, hotel_line)
     costed_trip = report.costed_trip.model_copy(update={"lines": lines})
-    previous_assumptions = [
-        assumption
-        for assumption in report.assumptions
-        if assumption not in report.optimizer_result.assumptions
-    ]
+    previous_assumptions = _notes_without_choice(report, "hotel")
     estimate = EstimatorResult(
         costed_trip=costed_trip,
         flight=report.flights_pick,
@@ -162,18 +181,8 @@ def recompute_flight_selection(
     now: datetime,
 ) -> FinalReport:
     """Re-run the frozen financial engine with one explicitly selected flight line."""
-    existing = [line for line in report.costed_trip.lines if line.category is SpendCategory.FLIGHTS]
-    if not existing:
-        raise ValueError("the accepted plan has no flight spend line")
-    lines = [
-        flight_line if line.category is SpendCategory.FLIGHTS else line
-        for line in report.costed_trip.lines
-    ]
-    previous_assumptions = [
-        assumption
-        for assumption in report.assumptions
-        if assumption not in report.optimizer_result.assumptions
-    ]
+    lines = _with_choice(report.costed_trip.lines, flight_line)
+    previous_assumptions = _notes_without_choice(report, "flight")
     estimate = EstimatorResult(
         costed_trip=report.costed_trip.model_copy(update={"lines": lines}),
         flight=report.flights_pick,
@@ -398,9 +407,8 @@ def refresh_provider_inventory(
     if [day.date for day in itinerary.days] != expected_dates:
         itinerary = BalancedComposer().compose(spec, retrieve_candidates(spec, kb)).itinerary
     confirmed = ConfirmedBriefSnapshot(revision=1, brief=brief, confirmed_at=now)
-    flight_request, hotel_request = build_inventory_requests(
-        compile_confirmed_input(confirmed), itinerary
-    )
+    compiled = compile_confirmed_input(confirmed)
+    flight_request, hotel_request = build_inventory_requests(compiled, itinerary)
     # The route supplies a sample-only TravelInventoryService. The object protocol
     # keeps this module independent from API construction and makes raising test
     # transports straightforward.
@@ -418,7 +426,16 @@ def refresh_provider_inventory(
             requested.discard("flight")
         if hotel_request == retained_snapshot.hotel_request and "hotel" not in requested:
             requested.discard("hotel")
-    fresh = asyncio.run(inventory_service.search(flight_request, hotel_request, domains=requested))
+    # With nothing kept from the last search, the other half has to be looked up again too.
+    searched = requested if retained_snapshot is not None else {"flight", "hotel"}
+    rental_request = (
+        build_rental_inventory_request(compiled, hotel_request) if "hotel" in searched else None
+    )
+    fresh = asyncio.run(
+        inventory_service.search(
+            flight_request, hotel_request, domains=searched, rental=rental_request
+        )
+    )
     if retained_snapshot is not None:
         fresh = fresh.model_copy(
             update={
@@ -427,6 +444,9 @@ def refresh_provider_inventory(
                 if "flight" in requested
                 else retained_snapshot.flight_observations,
                 "hotels": fresh.hotels if "hotel" in requested else retained_snapshot.hotels,
+                "rental_discoveries": fresh.rental_discoveries
+                if "hotel" in requested
+                else retained_snapshot.rental_discoveries,
                 "flight_scopes": fresh.flight_scopes
                 if "flight" in requested
                 else retained_snapshot.flight_scopes,
@@ -474,6 +494,17 @@ def refresh_provider_inventory(
         )
     if "hotel" in requested_domains:
         rebuilt = rebuilt.model_copy(update={"hotel_selection": None})
+    elif report.hotel_selection is not None:
+        accepted_hotel = next(
+            line for line in report.costed_trip.lines if line.category is SpendCategory.HOTELS
+        )
+        rebuilt = recompute_hotel_selection(
+            rebuilt,
+            hotel_line=accepted_hotel,
+            record=report.hotel_selection,
+            kb=kb,
+            now=now,
+        )
     return PostPlanExecutionResult(report=rebuilt, brief=brief, inventory_snapshot=fresh)
 
 
@@ -550,11 +581,10 @@ def recompute_confirmed_report(
     that final costed trip**, and every total, payment allocation and transfer
     recommendation is assembled from its result. Nothing is replaced after assembly.
 
-    ``now`` is accepted so callers pass one injected clock through the whole action;
-    evidence-expiry decisions are made by the service layer before this function runs,
-    because a report cannot be rebuilt "fresher" than its evidence by copying it.
+    ``now`` is the caller's one injected clock. It only ages the shown prices, so one that has
+    run out stops being called live; whether an expired price may be chosen is decided by the
+    service layer before this function runs.
     """
-    del now  # this function never reads a clock
     retrieval = retrieve_candidates(spec, kb)
     scheduled = build_final_schedule(itinerary, spec, retrieval)
 
@@ -627,7 +657,7 @@ def recompute_confirmed_report(
     inventory = report.travel_inventory
     if inventory is not None:
         # The report's edit counter, independent of evidence generation and expiry.
-        inventory = inventory.model_copy(
+        inventory = refresh_inventory_freshness(inventory, now=now).model_copy(
             update={"inventory_revision": inventory.inventory_revision + 1}
         )
     weather_context = (

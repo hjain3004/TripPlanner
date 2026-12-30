@@ -13,27 +13,22 @@ field a future LLM call site might read.
 from __future__ import annotations
 
 from datetime import datetime
-from urllib.parse import urlparse
 
 from gateway.travel.adapters.gondola.contracts import GondolaHotelResult
 from gateway.travel.adapters.gondola.sanitize import sanitize_provider_text
 from gateway.travel.contracts import EvidenceMeta, HotelQuote, HotelSearchRequest
 from gateway.travel.errors import TravelGatewayError
 from gateway.travel.identity import hotel_quote_id
+from gateway.untrusted import public_https_url
 
 PROVIDER_ID = "gondola"
 TERMS_VERSION = "gondola-mcp-v1"
 ATTRIBUTION = "Gondola"
-TRUSTED_LINK_HOSTS = ("gondola.ai", "www.gondola.ai")
+TRUSTED_LINK_HOSTS = ("gondola.ai",)
 
 
 def _trusted_link(url: str | None) -> str | None:
-    if url is None:
-        return None
-    hostname = urlparse(url).hostname
-    if hostname in TRUSTED_LINK_HOSTS:
-        return url
-    return None
+    return public_https_url(url, allowed_hosts=TRUSTED_LINK_HOSTS)
 
 
 def normalize_gondola_hotel(

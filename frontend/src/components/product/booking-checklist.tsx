@@ -2,24 +2,38 @@
 
 import { useState } from "react";
 import { CheckIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
+
+export interface SavedTicks {
+  /** The ticked steps, by place. Undefined until they are loaded. */
+  done: number[] | undefined;
+  onToggle: (step: number) => void;
+  problem?: string;
+  onRetry?: () => void;
+}
 
 interface BookingChecklistProps {
   steps: string[];
+  /** Ticks kept with a saved trip. Without it they last only while the page is open. */
+  saved?: SavedTicks;
 }
 
-export function BookingChecklist({ steps }: BookingChecklistProps) {
-  const [checked, setChecked] = useState<Set<number>>(new Set());
+/** The ticks after one step is ticked or unticked. */
+export function toggled(done: readonly number[], step: number): number[] {
+  return done.includes(step) ? done.filter((kept) => kept !== step) : [...done, step].sort((a, b) => a - b);
+}
+
+export function BookingChecklist({ steps, saved }: BookingChecklistProps) {
+  const [here, setHere] = useState<number[]>([]);
+  const checked = new Set(saved ? saved.done : here);
+  const waiting = saved !== undefined && saved.done === undefined;
 
   const progress = steps.length > 0 ? (checked.size / steps.length) * 100 : 0;
 
   const toggle = (i: number) => {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+    if (saved) saved.onToggle(i);
+    else setHere((done) => toggled(done, i));
   };
 
   return (
@@ -36,23 +50,33 @@ export function BookingChecklist({ steps }: BookingChecklistProps) {
       {steps.length === 0 ? (
         <p className="mt-4 text-[15px] text-text-muted">No checklist items for this booking.</p>
       ) : (
-        <ul className="mt-5 divide-y divide-border border-y border-border">
-          {steps.map((step, i) => (
-            <li key={i}>
-              <button
-                type="button"
-                onClick={() => toggle(i)}
-                className="flex min-h-14 w-full cursor-pointer items-center gap-4 py-3 text-left transition-colors hover:bg-accent-2"
-                aria-label={`${checked.has(i) ? "Uncheck" : "Check"}: ${step}`}
-              >
-                <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors ${checked.has(i) ? "border-primary bg-primary text-text-on-primary" : "border-text-faint bg-surface"}`}>
-                  {checked.has(i) ? <CheckIcon className="size-4 stroke-3" /> : null}
-                </span>
-                <span className={`text-[16px] ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>{step}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mt-3 text-[15px] text-text-muted">{saved ? "Your ticks are kept with this version of the trip." : "Ticks here are not kept. Save the trip and tick them there to keep them."}</p>
+          {saved?.problem ? (
+            <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-[15px] font-medium text-danger">
+              {saved.problem}
+              {saved.onRetry ? <Button variant="outline" onClick={saved.onRetry}>Retry</Button> : null}
+            </div>
+          ) : null}
+          <ul className="mt-5 divide-y divide-border border-y border-border">
+            {steps.map((step, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  disabled={waiting}
+                  onClick={() => toggle(i)}
+                  className="flex min-h-14 w-full cursor-pointer items-center gap-4 py-3 text-left transition-colors hover:bg-accent-2 disabled:cursor-default disabled:hover:bg-transparent"
+                  aria-label={`${checked.has(i) ? "Uncheck" : "Check"}: ${step}`}
+                >
+                  <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors ${checked.has(i) ? "border-primary bg-primary text-text-on-primary" : "border-text-faint bg-surface"}`}>
+                    {checked.has(i) ? <CheckIcon className="size-4 stroke-3" /> : null}
+                  </span>
+                  <span className={`text-[16px] ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>{step}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

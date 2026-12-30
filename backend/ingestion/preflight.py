@@ -84,11 +84,8 @@ class RobotsRules:
                 groups.append(RobotsGroup(tuple(agents), tuple(rules), delay))
             agents, rules, delay = [], [], None
 
-        for raw_line in text.splitlines() + [""]:
+        for raw_line in text.splitlines():
             line = raw_line.split("#", 1)[0].strip()
-            if not line:
-                flush()
-                continue
             if ":" not in line:
                 continue
             key, value = (part.strip() for part in line.split(":", 1))
@@ -106,17 +103,34 @@ class RobotsRules:
                     delay = float(value)
                 except ValueError:
                     delay = None
+        flush()
         return cls(tuple(groups))
 
     def _group(self, user_agent: str) -> RobotsGroup | None:
-        lowered = user_agent.lower()
-        matches = [
-            (len(agent), group)
+        """The rules for the most specific name that is ours, else those for everyone.
+
+        A name is ours when our product name starts with it; one that merely occurs somewhere
+        inside our name belongs to another bot. Groups with the same name are read as one.
+        """
+        product = user_agent.lower().split("/", 1)[0].strip()
+        names = {
+            agent
             for group in self.groups
             for agent in group.agents
-            if agent == "*" or agent in lowered
+            if agent == "*" or product.startswith(agent.split("/", 1)[0].strip() or "/")
+        }
+        if not names:
+            return None
+        best = max(names, key=lambda name: 0 if name == "*" else len(name))
+        same = [group for group in self.groups if best in group.agents]
+        delays = [
+            group.crawl_delay_seconds for group in same if group.crawl_delay_seconds is not None
         ]
-        return max(matches, key=lambda item: item[0])[1] if matches else None
+        return RobotsGroup(
+            (best,),
+            tuple(rule for group in same for rule in group.rules),
+            max(delays, default=None),
+        )
 
     def allowed(self, url: str, *, user_agent: str = _USER_AGENT) -> bool:
         group = self._group(user_agent)

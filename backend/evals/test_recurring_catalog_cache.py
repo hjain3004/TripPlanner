@@ -19,14 +19,14 @@ def test_catalog_loading_never_freezes_process_objects(tmp_path: Path, monkeypat
 
 
 def test_rank_cache_is_cleared_when_its_catalog_is_evicted(tmp_path: Path) -> None:
-    from gateway.places.adapters.snapshot import _RANKED_CACHE, _cache_key
+    from gateway.places.adapters.snapshot import _RANKED_CACHE, snapshot_cache_key
 
     clear_snapshot_catalog_cache()
     paths = [tmp_path / f"{index}.json" for index in range(9)]
     for path in paths:
         path.write_text(json.dumps({"sources": [], "claims": [], "places": []}))
     SnapshotPlaceAdapter(paths[0])._load()
-    key = (_cache_key(paths[0]), ("food",), 0.0, 0.0, 40)
+    key = (snapshot_cache_key(paths[0]), ("food",), 0.0, 0.0, 40)
     _RANKED_CACHE[key] = ()
     for path in paths[1:]:
         SnapshotPlaceAdapter(path)._load()

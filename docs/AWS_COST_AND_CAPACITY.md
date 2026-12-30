@@ -59,6 +59,7 @@ earn.
 | SSM Session Manager, Run Command, Parameter Store Standard | — | — | $0.000 | Exact | [Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/) |
 | KMS (AWS managed keys) | — | — | $0.000 | Free-Tier-dependent (20,000 requests/month) | [KMS pricing](https://aws.amazon.com/kms/pricing/) |
 | AWS Budgets | ≤ 2 action-enabled | — | $0.000 | Exact | [Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) |
+| S3 films and pictures (planned, [media plan](AWS_MEDIA_PLAN.md)) | ~2.6 GB per release kept | $0.023/GB-month | ~$0.060 | Estimated; recheck the rate for `us-east-2`. Not in the totals below | [S3 pricing](https://aws.amazon.com/s3/pricing/) |
 | S3 backups | < 1 GB | — | ≈ $0.000 | Estimated; the rate was not readable from the pricing page | [S3 pricing](https://aws.amazon.com/s3/pricing/) |
 
 ¹ The EC2 pricing page renders prices with JavaScript. These rates were read on 2026-10-22 from the
@@ -69,7 +70,7 @@ calculator.
 $0.60 per million requests, [WAF pricing](https://aws.amazon.com/waf/pricing/)) — about $8–9 per
 month for three rules; a NAT gateway (AWS's example: $0.045 per hour plus $0.045 per GB in US East
 (Ohio), about $33 per month before data, [VPC pricing](https://aws.amazon.com/vpc/pricing/)); an ACM
-exportable origin certificate ($7 per FQDN per issuance or renewal) — the fallback to the free ACME
+exportable origin certificate (blocked on this account, checked 2026-12-29; earlier noted at $7 per FQDN per issuance or renewal) — the fallback to the free ACME
 certificate.
 
 ### 2.2 Monthly totals
@@ -233,7 +234,20 @@ explanation).
 
 ## 7. Hard runtime controls
 
-All are D4 or L1 work; none exists today.
+Read from the code on 2026-12-29: the daily and total Claude limits, the per-person plan limit, the limit on simultaneous
+planning jobs and the kill switch (`TRIPWISE_LLM_KILL_SWITCH=1`) exist. The daily prose-refresh quota does not. **The
+examples in `deploy/.env.example` are looser than this plan**, so set these on deploy day:
+
+| Setting | Example in the file | This plan |
+|---|---|---|
+| `TRIPWISE_LLM_CAP_PER_DAY_MICRO_USD` | 5000000 ($5) | 210000 ($0.21) |
+| `TRIPWISE_LLM_CAP_LIFETIME_MICRO_USD` | 45000000 ($45) | 25000000 ($25) |
+| `TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY` | 5 | 2 |
+| `TRIPWISE_LLM_MAX_CALLS` | 25 | 10 |
+
+At $0.21 a day, a plan that costs the conservative $0.48 (§ 5.4) would reach the limit partway. Choose the daily limit
+again after L1 measures the real cost.
+
 
 | Control | Planned initial value | Enforced by |
 |---|---|---|

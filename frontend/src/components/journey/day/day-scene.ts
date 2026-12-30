@@ -1,8 +1,9 @@
+import { placeFor, WIDE } from "../cabin/cabin-place";
 import { CabinScene, closeness, type Wall } from "../cabin/cabin-scene";
 import { freeContext } from "../free-context";
 import { PictureFilm } from "../picture-film";
 import { folderOf, lengthOf, type Day } from "./days";
-import { closestStop, follow, glide, restAfter, rollTo, seatAt, step, throughGlass, type Motion } from "./day-path";
+import { closestStop, follow, glide, OUTSIDE, partOf, restAfter, rollTo, seatAt, step, throughGlass, type Motion } from "./day-path";
 import { AHEAD, pull, sightOf, turn, type Turn } from "./look";
 import { WidePicture } from "./wide-picture";
 
@@ -22,7 +23,12 @@ export class DayScene {
   private readonly canvas = document.createElement("canvas");
   private readonly gl: WebGL2RenderingContext;
   private readonly abort = new AbortController();
-  private readonly film: PictureFilm;
+  private film: PictureFilm;
+  /** Ends the download of the film on screen. */
+  private filmAbort = new AbortController();
+  /** The film of the next city, already on its way while the shade goes down. */
+  private next: { film: PictureFilm; abort: AbortController } | null = null;
+  private seat: Promise<void> = Promise.resolve();
   private readonly cabin: CabinScene;
   private readonly wide: WidePicture;
   private head: Turn = AHEAD;
@@ -32,7 +38,7 @@ export class DayScene {
   private shown = 0;
   /** Asked to look ahead again, without leaving the stop. */
   private homing = false;
-  private readonly seconds: number;
+  private seconds: number;
   private motion: Motion = { at: 0, speed: 0 };
   private target = 0;
   /** The visitor holds the sun on the line. */
@@ -41,13 +47,14 @@ export class DayScene {
   private rolling = false;
   private rolledFrom = 0;
   private shut = 1;
+  private place = WIDE;
   private shade: { to: number; done: () => void } | null = null;
   private last = 0;
   private frame = 0;
   private drawn = "";
   private changed = true;
 
-  constructor(outside: HTMLElement, frame: HTMLElement, private readonly day: Day, private readonly reduced: boolean,
+  constructor(outside: HTMLElement, frame: HTMLElement, public day: Day, private readonly reduced: boolean, private begin: number,
     private readonly on: { state: (state: DayState) => void; progress: (share: number) => void; fail: (reason: string) => void }) {
     const gl = this.canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no WebGL2");
@@ -56,9 +63,10 @@ export class DayScene {
     this.canvas.addEventListener("webglcontextlost", (event) => { event.preventDefault(); this.fail("graphics context lost"); }, { signal: this.abort.signal });
     outside.append(this.canvas);
     this.seconds = lengthOf(day);
-    this.film = new PictureFilm(gl, { src: `${folderOf(day.id)}/film.bin`, name: "TWDAYS01", ...(day.motion && { motion: `${folderOf(day.id)}/motion.bin` }) }, this.abort.signal, () => { this.changed = true; }, (reason) => this.fail(reason));
+    if (begin > 0) { this.motion = { at: begin, speed: 0 }; this.target = begin; this.shut = 0; }
+    this.film = this.filmOf(day, this.filmAbort.signal);
     this.wide = new WidePicture(gl, () => { this.changed = true; });
-    this.cabin = new CabinScene(frame, (reason) => this.fail(reason));
+    this.cabin = new CabinScene(frame, (reason) => this.fail(reason), placeFor);
     this.resize();
   }
 
@@ -68,16 +76,62 @@ export class DayScene {
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.tick);
     let cabin = 0;
-    const seat = this.cabin.load().then(() => { cabin = 1; });
-    await Promise.all([seat, new Promise<void>((resolve) => {
+    this.seat = this.cabin.load().then(() => { cabin = 1; });
+    await Promise.all([this.seat, this.enough(() => cabin)]);
+  }
+
+  /** In the seat and at rest: the shade can hide the change to another city. */
+  get seated(): boolean { return this.motion.at === this.target && !this.held && seatAt(this.motion.at, this.seconds).push < 0.001; }
+
+  /**
+   * Another city outside the same window. The shade goes down, the films change behind it, and the first pictures arrive; the caller
+   * opens it again. From the middle of a flight there is no shade, so the caller covers the picture first. `swapped`: the old city is gone.
+   */
+  async change(day: Day, swapped: () => void): Promise<void> {
+    this.next?.abort.abort();
+    this.next?.film.dispose();
+    const abort = new AbortController(), film = this.filmOf(day, abort.signal);
+    this.next = { film, abort };
+    film.ask();
+    if (this.seated) await this.setShade(true);
+    if (this.next?.film !== film || this.abort.signal.aborted) return;
+    this.next = null;
+    this.filmAbort.abort();
+    this.film.dispose();
+    this.film = film;
+    this.filmAbort = abort;
+    this.day = day;
+    this.seconds = lengthOf(day);
+    this.wide.hold("");
+    this.shade?.done();
+    this.shade = this.hand = null;
+    this.head = AHEAD;
+    this.held = this.rolling = this.homing = false;
+    this.motion = { at: 0, speed: 0 };
+    this.begin = this.target = this.shown = 0;
+    this.shut = 1;
+    this.changed = true;
+    swapped();
+    await Promise.all([this.seat, this.enough(() => 1)]);
+  }
+
+  private filmOf(day: Day, signal: AbortSignal): PictureFilm {
+    return new PictureFilm(this.gl, { src: `${folderOf(day.id)}/film.bin`, name: "TWDAYS01", ...(day.motion && { motion: `${folderOf(day.id)}/motion.bin` }) }, signal, () => { this.changed = true; }, (reason) => this.fail(reason));
+  }
+
+  /** The first pictures of the film on screen are there, or another film has taken its place. */
+  private enough(cabin: () => number): Promise<void> {
+    const { film } = this;
+    return new Promise<void>((resolve) => {
       const look = () => {
         if (this.abort.signal.aborted) return;
-        const { loaded, count, started } = this.film.progress, share = count ? Math.min(1, loaded / Math.min(ENOUGH, count)) : 0;
-        this.on.progress(0.35 * cabin + 0.65 * share);
+        if (this.film !== film) return resolve();
+        const { loaded, count, started } = film.progress, enough = Math.min(count, ENOUGH + Math.ceil((this.begin / this.seconds) * count)), share = count ? Math.min(1, loaded / enough) : 0;
+        this.on.progress(0.35 * cabin() + 0.65 * share);
         if (share >= 1 && started) resolve(); else setTimeout(look, 60);
       };
       look();
-    })]);
+    });
   }
 
   goTo(second: number): void {
@@ -118,7 +172,7 @@ export class DayScene {
   }
   look(across: number, down: number): void {
     const { stop } = this;
-    if (this.hand && stop.look) this.hand = pull(this.grip, sightOf(stop.look, this.film.aspect, this.framing(1, 0)), across, down);
+    if (this.hand && stop.look) this.hand = pull(this.grip, sightOf(stop.look, this.film.aspect, this.framing()), across, down);
   }
   release(): void { this.hand = null; }
   lookAhead(): void { this.hand = null; this.homing = true; }
@@ -143,6 +197,7 @@ export class DayScene {
     this.canvas.width = Math.round(clientWidth * ratio);
     this.canvas.height = Math.round(clientHeight * ratio);
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.place = placeFor(clientWidth, clientHeight);
     this.cabin.resize();
     this.changed = true;
   }
@@ -151,7 +206,10 @@ export class DayScene {
     this.abort.abort();
     cancelAnimationFrame(this.frame);
     this.shade?.done();
+    this.filmAbort.abort();
     this.film.dispose();
+    this.next?.abort.abort();
+    this.next?.film.dispose();
     this.wide.dispose();
     this.cabin.dispose();
     freeContext(this.gl);
@@ -167,7 +225,7 @@ export class DayScene {
     const before = this.motion.at, { stop } = this, leaving = this.held || this.target !== stop.at;
     // The film goes on from its own view, so the head turns back first.
     if (leaving) this.hand = null;
-    if (stop.look && (this.hand || this.head !== AHEAD)) this.head = turn(this.head, this.hand, leaving || this.homing, stop.look, sightOf(stop.look, film.aspect, this.framing(1, 0)), this.reduced && (leaving || this.homing) ? 1 : dt);
+    if (stop.look && (this.hand || this.head !== AHEAD)) this.head = turn(this.head, this.hand, leaving || this.homing, stop.look, sightOf(stop.look, film.aspect, this.framing()), this.reduced && (leaving || this.homing) ? 1 : dt);
     const turned = this.head !== AHEAD;
     if (!turned) this.homing = false;
     if (turned && leaving) this.motion = { at: before, speed: 0 };
@@ -182,17 +240,18 @@ export class DayScene {
     }
     if (at !== before) film.moved();
     film.seek(at / seconds, !moving, this.reduced ? 0 : dt);
+    this.next?.film.seek(0, true, 0);
     const close = Math.abs(stop.at - at) < CLOSE && Math.abs(stop.at - this.target) < CLOSE;
     this.wide.hold(stop.look && (turned || close) ? stop.src : "");
     // At rest the wide picture lies over the film: the same view, only sharper. It goes when the film goes on.
     const over = this.wide.has(stop.src) && (turned || !leaving && at === stop.at);
     this.shown = this.wide.has(stop.src) ? Math.max(0, Math.min(1, this.shown + (over ? dt : -dt) / FADE_SECONDS)) : 0;
-    const { push, home } = seatAt(at, seconds), { zoom, lift } = throughGlass(closeness(push));
-    const key = `${film.picture.toFixed(3)} ${zoom.toFixed(4)} ${this.shown} ${this.head.yaw} ${this.head.pitch}`;
+    const { push, home } = seatAt(at, seconds), glass = throughGlass(closeness(push), this.place.scale);
+    const key = `${film.picture.toFixed(3)} ${glass.zoom.toFixed(4)} ${this.shown} ${this.head.yaw} ${this.head.pitch}`;
     if (this.changed || key !== this.drawn) {
       this.changed = false;
       this.drawn = key;
-      const part = this.framing(zoom, lift);
+      const part = this.framing(glass);
       if (film.started && this.shown < 1) film.draw(part);
       if (stop.look && this.shown > 0) this.wide.draw(stop.look, this.head, film.aspect, part, this.shown);
     }
@@ -213,12 +272,8 @@ export class DayScene {
     return !this.held && motion.at === stop.at && this.target === stop.at && stop.look !== undefined && this.wide.has(stop.src);
   }
 
-  /** The part of the picture that fills the window. */
-  private framing(zoom: number, lift: number) {
-    const { aspect } = this.film, view = this.canvas.width / this.canvas.height, wide = view > aspect;
-    const width = zoom * (wide ? 1 : view / aspect), height = zoom * (wide ? aspect / view : 1);
-    return { left: (1 - width) / 2, top: (1 - height) / 2 - lift, width, height };
-  }
+  /** The part of the picture on screen. Without `glass` the whole screen shows it. */
+  private framing(glass = OUTSIDE) { return partOf(glass, this.film.aspect, this.canvas.width / this.canvas.height, this.place); }
 
   private fail(reason: string): void {
     if (!this.abort.signal.aborted) this.on.fail(reason);

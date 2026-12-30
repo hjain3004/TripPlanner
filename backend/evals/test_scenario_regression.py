@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -9,7 +10,22 @@ import yaml
 from agents.llm import ReplayLLMClient
 from agents.models import PipelineStatus
 from agents.pipeline import run_pipeline
-from core.db import load_kb
+from core.db import SEEDS_DIR, KnowledgeBase, load_kb, seed_database
+
+# The cards the app knew when the answers were recorded. Every question lists the known cards, so
+# a card added later would make each recorded question look new.
+RECORDED_CARDS = {"axis-atlas", "hdfc-infinia", "icici-emeralde", "sbi-cashback"}
+
+
+def _recorded_kb(scratch: Path) -> KnowledgeBase:
+    seeds = scratch / "seeds"
+    shutil.copytree(SEEDS_DIR, seeds)
+    for name in ("cards.yaml", "reward_rules.yaml", "point_valuations.yaml"):
+        rows = yaml.safe_load((seeds / name).read_text())
+        kept = [row for row in rows if row.get("card_id", row["id"]) in RECORDED_CARDS]
+        (seeds / name).write_text(yaml.safe_dump(kept))
+    seed_database(seeds, scratch / "recorded.db")
+    return load_kb(scratch / "recorded.db")
 
 
 def test_recordings_directory_is_populated_and_non_vacuous() -> None:
@@ -25,7 +41,7 @@ def test_recordings_directory_is_populated_and_non_vacuous() -> None:
 
 
 def test_scenarios_replay_offline_without_network_or_api_key(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Offline regression: execute scenarios against recorded LLM fixtures with no API key."""
     # Ensure no network API key is present
@@ -38,7 +54,7 @@ def test_scenarios_replay_offline_without_network_or_api_key(
         data = yaml.safe_load(f)
 
     scenarios = data.get("scenarios", [])
-    kb = load_kb()
+    kb = _recorded_kb(tmp_path)
     recorded_dir = Path(__file__).resolve().parent / "recorded"
     replay_client = ReplayLLMClient(
         recordings_dir=recorded_dir, model="llama-3.1-8b-instant"

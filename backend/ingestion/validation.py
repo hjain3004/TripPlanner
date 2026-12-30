@@ -23,7 +23,12 @@ from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import ChangeProposal, SnapshotBundle, ValidationFinding
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.extraction_types import ExtractionResponse
-from ingestion.parsing import UnresolvedValueError, find_written_dates, parse_field_value
+from ingestion.parsing import (
+    UnresolvedValueError,
+    find_written_dates,
+    money_of,
+    parse_field_value,
+)
 from welcome.models import CardAcquisitionOffer
 
 
@@ -125,7 +130,9 @@ def _quote_supports_value(
         candidates = re.findall(r"\b\d+\s*[:/]\s*\d+\b", quote)
     elif field_path.rsplit(".", 1)[-1].endswith("_minor"):
         candidates = re.findall(
-            r"(?:₹|Rs\.?|INR|USD|AED|SGD)\s*[+-]?\d[\d, ]*(?:\.\d+)?|\b[+-]?\d[\d, ]*(?:\.\d+)?\b",
+            # The second form also reads "Annual Fee3000": a web table's cells run together.
+            r"(?:₹|Rs\.?|INR|USD|AED|SGD)\s*[+-]?\d[\d, ]*(?:\.\d+)?"
+            r"|(?:\b|(?<=(?-i:[a-z])))[+-]?\d[\d, ]*(?:\.\d+)?\b",
             quote,
             flags=re.IGNORECASE,
         )
@@ -200,6 +207,9 @@ def _sanity_findings(
         earn = row.get("earn", {})
         points = earn.get("points", 0) if isinstance(earn, dict) else 0
         per_amount = earn.get("per_amount_minor", 0) if isinstance(earn, dict) else 0
+        # Banks print rates per INR 100 or so, but per single dollar or dirham.
+        large_unit = isinstance(earn, dict) and earn.get("currency") in ("USD", "AED")
+        most_per = 100 if large_unit else 10_000
         if points <= 0 or per_amount <= 0:
             findings.append(
                 ValidationFinding(
@@ -209,12 +219,15 @@ def _sanity_findings(
                     field_path="earn",
                 )
             )
-        elif points * 100_000 < per_amount or points * 10_000 > per_amount * 35:
+        elif points * 100_000 < per_amount or points * most_per > per_amount * 35:
             findings.append(
                 ValidationFinding(
                     code="implausible_rate",
                     severity="blocking",
-                    message="earn rate must be between 0.1 and 35 points per 100 currency units",
+                    message=(
+                        "earn rate must be at least 0.1 points per 100 currency units and at "
+                        f"most 35 points per {most_per // 100}"
+                    ),
                     field_path="earn",
                 )
             )
@@ -323,7 +336,12 @@ def validate_extraction(
             except EvidenceVerificationError as error:
                 raise ProposalValidationError(f"invalid evidence for {path}: {error}") from error
         try:
-            parsed_value = parse_field_value(path, extracted.proposed_raw_value, expected=expected)
+            parsed_value = parse_field_value(
+                path,
+                extracted.proposed_raw_value,
+                expected=expected,
+                currency=money_of(current_row, path),
+            )
         except UnresolvedValueError as error:
             raise ProposalValidationError(f"unresolved value for {path}: {error}") from error
         if not any(

@@ -121,9 +121,10 @@ function Ask({ entry, trips }: { entry: WalletEntryOut; trips: TripSummaryOut[] 
         }}
       >
         <div>
-          <label htmlFor={`${id}-trip`} className={LABEL}>Saved trip</label>
+          <label id={`${id}-trip-label`} htmlFor={`${id}-trip`} className={LABEL}>Saved trip</label>
           <Picker
             id={`${id}-trip`}
+            aria-labelledby={`${id}-trip-label ${id}-trip`}
             placeholder="Choose a trip"
             value={trip?.id ?? ""}
             onChange={(next) => { setChosen(next); setQuestion(null); setErrors((now) => ({ ...now, trip: undefined })); }}

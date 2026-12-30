@@ -51,3 +51,1283 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
+- id: axis-horizon-edge-mile-val
+  card_id: axis-horizon
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-horizon-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-ashva-flights-val
+  card_id: idfc-ashva
+  path: portal_flights
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-ashva-hotels-val
+  card_id: idfc-ashva
+  path: portal_hotels
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-ashva-voucher-val
+  card_id: idfc-ashva
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: axis-ace-cashback-val
+  card_id: axis-ace
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-ace-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: axis-airtel-cashback-val
+  card_id: axis-airtel
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/airtel-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: axis-fibe-cashback-val
+  card_id: axis-fibe
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/fibe-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: axis-flipkart-axisbank-cashback-val
+  card_id: axis-flipkart-axisbank
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: axis-rewards-voucher-val
+  card_id: axis-rewards
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/rewards-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: axis-shoppers-stop-voucher-val
+  card_id: axis-shoppers-stop
+  path: voucher
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-shoppers-stop-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: bobcard-eterna-cashback-val
+  card_id: bobcard-eterna
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/eterna
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: bobcard-tiara-cashback-val
+  card_id: bobcard-tiara
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/tiara
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-premium-flights-val
+  card_id: hdfc-diners-club-premium
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-premium-hotels-val
+  card_id: hdfc-diners-club-premium
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-rewardz-flights-val
+  card_id: hdfc-diners-club-rewardz
+  path: portal_flights
+  value_micro_major_per_point: 300000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-rewardz-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-rewardz-hotels-val
+  card_id: hdfc-diners-club-rewardz
+  path: portal_hotels
+  value_micro_major_per_point: 300000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-rewardz-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-privilege-cashback-val
+  card_id: hdfc-diners-privilege
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-privilege-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-privilege-flights-val
+  card_id: hdfc-diners-privilege
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-privilege-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-privilege-hotels-val
+  card_id: hdfc-diners-privilege
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-privilege-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-harley-davidson-diners-club-cashback-val
+  card_id: hdfc-harley-davidson-diners-club
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/harley-davidson-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-harley-davidson-diners-club-flights-val
+  card_id: hdfc-harley-davidson-diners-club
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/harley-davidson-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-harley-davidson-diners-club-hotels-val
+  card_id: hdfc-harley-davidson-diners-club
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/harley-davidson-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-regalia-flights-val
+  card_id: hdfc-regalia
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-regalia-hotels-val
+  card_id: hdfc-regalia
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-classic-voucher-val
+  card_id: idfc-classic
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/classic
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-gaj-flights-val
+  card_id: idfc-gaj
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/gaj
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-gaj-hotels-val
+  card_id: idfc-gaj
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/gaj
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-gaj-voucher-val
+  card_id: idfc-gaj
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/gaj
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-hello-cashback-cashback-val
+  card_id: idfc-hello-cashback
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/hello-cashback-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: idfc-lic-classic-voucher-val
+  card_id: idfc-lic-classic
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/lic-classic-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-lic-voucher-val
+  card_id: idfc-lic
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/lic-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-mayura-flights-val
+  card_id: idfc-mayura
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/mayura
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-mayura-hotels-val
+  card_id: idfc-mayura
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/mayura
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-mayura-voucher-val
+  card_id: idfc-mayura
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/mayura
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-millennia-voucher-val
+  card_id: idfc-millennia
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/millennia
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-select-voucher-val
+  card_id: idfc-select
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/select
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-wealth-voucher-val
+  card_id: idfc-wealth
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/wealth
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-wow-black-flights-val
+  card_id: idfc-wow-black
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/wow-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-wow-black-hotels-val
+  card_id: idfc-wow-black
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/wow-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-wow-black-voucher-val
+  card_id: idfc-wow-black
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/wow-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: idfc-wow-voucher-val
+  card_id: idfc-wow
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/wow
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-flights-val
+  card_id: kotak-air
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-air-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-hotels-val
+  card_id: kotak-air
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-air-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-voucher-val
+  card_id: kotak-air
+  path: voucher
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-air-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-cashback-plus-cashback-val
+  card_id: kotak-cashback-plus
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-cashback-plus-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: kotak-indian-oil-cashback-val
+  card_id: kotak-indian-oil
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indian-oil-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-indian-oil-voucher-val
+  card_id: kotak-indian-oil
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indian-oil-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: kotak-nri-royale-signature-voucher-val
+  card_id: kotak-nri-royale-signature
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/nri-royale-signature-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-irctc-voucher-val
+  card_id: rbl-irctc
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/irctc-rbl-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-world-safari-plus-flights-val
+  card_id: rbl-world-safari-plus
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-safari-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-world-safari-plus-hotels-val
+  card_id: rbl-world-safari-plus
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-safari-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-world-safari-plus-voucher-val
+  card_id: rbl-world-safari-plus
+  path: voucher
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-safari-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sbi-elite-cashback-val
+  card_id: sbi-elite
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/sbi-card-elite.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sbi-miles-flights-val
+  card_id: sbi-miles
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/sbi-card-miles.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sbi-miles-hotels-val
+  card_id: sbi-miles
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/sbi-card-miles.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sbi-miles-voucher-val
+  card_id: sbi-miles
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/sbi-card-miles.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-easemytrip-voucher-val
+  card_id: sc-easemytrip
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/easemytrip-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-smart-cashback-val
+  card_id: sc-smart
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/smart-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: sc-ultimate-voucher-val
+  card_id: sc-ultimate
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/ultimate-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-nomo-voucher-val
+  card_id: au-nomo
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/nomo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: bobcard-icsi-diamond-cashback-val
+  card_id: bobcard-icsi-diamond
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/icsi-diamond
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-black-flights-val
+  card_id: hdfc-diners-club-black
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-diners-club-black-hotels-val
+  card_id: hdfc-diners-club-black
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-hog-diners-club-flights-val
+  card_id: hdfc-hog-diners-club
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/hog-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-hog-diners-club-hotels-val
+  card_id: hdfc-hog-diners-club
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/hog-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-indianoil-voucher-val
+  card_id: rbl-indianoil
+  path: voucher
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/tnc-indianoil-rbl-bank-credit-card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-rewards-cashback-val
+  card_id: sc-rewards
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/rewards-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: sc-rewards-voucher-val
+  card_id: sc-rewards
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/rewards-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-cheq-cashback-val
+  card_id: au-cheq
+  path: cashback
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/cheq-au-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-cheq-flights-val
+  card_id: au-cheq
+  path: portal_flights
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/cheq-au-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-cheq-hotels-val
+  card_id: au-cheq
+  path: portal_hotels
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/cheq-au-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: au-cheq-voucher-val
+  card_id: au-cheq
+  path: voucher
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/cheq-au-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: axis-cashback-cashback-val
+  card_id: axis-cashback
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/cashback-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: chase-freedom-flex-cashback-val
+  card_id: chase-freedom-flex
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://creditcards.chase.com/cash-back-credit-cards/freedom/flex
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person.'
+- id: chase-ink-business-preferred-portal-flights-val
+  card_id: chase-ink-business-preferred
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: chase-ink-business-preferred-portal-hotels-val
+  card_id: chase-ink-business-preferred
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: chase-sapphire-preferred-portal-flights-val
+  card_id: chase-sapphire-preferred
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: chase-sapphire-preferred-portal-hotels-val
+  card_id: chase-sapphire-preferred
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: chase-sapphire-reserve-portal-flights-val
+  card_id: chase-sapphire-reserve
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: chase-sapphire-reserve-portal-hotels-val
+  card_id: chase-sapphire-reserve
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'

@@ -10,10 +10,12 @@ import {
   type HotelSelectionPreviewOut,
   type InventoryQuoteSummary,
   type PaymentStrategyRow,
+  type TripSpec,
 } from "@/lib/api";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
 import { ApiError, failureFrom, unwrap } from "@/lib/api/failure";
 import { decideChange, openWorkspace, readWorkspace } from "@/lib/plan/plan-chat-workspace";
+import { formatDay } from "@/lib/plan/dates";
 import { planState } from "@/lib/trips/plan-state";
 
 export type PriceDomain = "hotel" | "flight";
@@ -55,10 +57,27 @@ export const isExpired = (quote: Pick<InventoryQuoteSummary, "status" | "expires
 export function whyNot(quote: InventoryQuoteSummary, tripReturns: boolean, now: number): string | null {
   const { basis, scope_verified } = quote.price_scope;
   if (isExpired(quote, now)) return "This price has expired, so it can’t be chosen.";
-  if (!basis.startsWith("sample_") && !(basis === "party_total" && scope_verified)) return "We don’t know what this price covers, so it can’t be chosen.";
+  if (basis === "party_total" && !scope_verified) return "We can’t confirm that this price covers everyone on your trip, so it can’t be chosen.";
+  if (!basis.startsWith("sample_") && basis !== "party_total") return "We don’t know what this price covers, so it can’t be chosen.";
   const legs = quote.flight_segments ?? [];
   if (quote.domain === "flight" && tripReturns && legs.length > 0 && legs.at(-1)?.destination !== legs[0]?.origin) return "This covers one way only, so it can’t be chosen for a return trip.";
   return null;
+}
+
+/** Who or what a price is for, claiming no more than was confirmed. */
+export function priceCovers({ price_scope: { basis, scope_verified, travelers: guests, rooms } }: Pick<InventoryQuoteSummary, "price_scope">, travelers: number): string {
+  if (basis === "sample_per_traveler_trip") return "for each traveler, sample estimate";
+  if (basis === "sample_nightly_stay") return "for the stay, sample estimate";
+  if (basis === "party_total" && scope_verified && guests && rooms) return `for ${guests} ${guests === 1 ? "traveler" : "travelers"} in ${rooms} ${rooms === 1 ? "room" : "rooms"}`;
+  if (basis === "party_total" && scope_verified) return travelers === 1 ? "in total" : "for your whole group";
+  return "what it covers isn’t confirmed";
+}
+
+/** A flight that gets in after the plan has already started, so its first stops would be missed. */
+export function landsLate(quote: InventoryQuoteSummary, trip: Pick<TripSpec, "start_date" | "destination_city">): string | null {
+  const landing = quote.flight_segments?.find((leg) => leg.destination === trip.destination_city)?.arrival_at.slice(0, 10);
+  if (!landing || landing <= trip.start_date) return null;
+  return `This flight lands on ${formatDay(landing)}, but your plan starts on ${formatDay(trip.start_date)}. You would need to move what you planned before you land.`;
 }
 
 /** The booking terms come among the notes on a price, worded by the server. */

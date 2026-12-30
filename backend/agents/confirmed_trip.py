@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from agents.request_parser import DESTINATION_NAMES
+from core.db import KnowledgeBase
 from core.models import OptimizationPrefs
 from core.trip_models import DraftItinerary, TripSpec
 from gateway.travel.contracts import (
@@ -174,6 +175,10 @@ def validate_confirmed_intake(spec: TripSpec, inputs: ConfirmedTripInput) -> Tri
     return spec
 
 
+# Airlines usually charge the adult fare from this age.
+ADULT_FARE_AGE = 12
+
+
 def build_inventory_requests(
     inputs: ConfirmedTripInput, itinerary: DraftItinerary
 ) -> tuple[FlightSearchRequest, HotelSearchRequest]:
@@ -183,11 +188,15 @@ def build_inventory_requests(
     stay = brief.stay_preferences
     party = brief.purpose_and_party
     ages = party.children_ages if party else []
-    traveler_mix = TravelerMix(
-        adults=party.adults if party else essentials.travelers,
-        children=sum(age >= 2 for age in ages),
-        infants=sum(age < 2 for age in ages),
+    adults = party.adults if party else essentials.travelers
+    infants = sum(age < 2 for age in ages)
+    fly_as_adults = sum(age >= ADULT_FARE_AGE for age in ages)
+    flyers = TravelerMix(
+        adults=adults + fly_as_adults,
+        children=len(ages) - infants - fly_as_adults,
+        infants=infants,
     )
+    guests = TravelerMix(adults=adults, children=len(ages) - infants, infants=infants)
     cabin = (
         flight.cabin
         if flight and flight.cabin != "premium_economy"
@@ -205,7 +214,7 @@ def build_inventory_requests(
         destination=essentials.destination,
         depart_date=essentials.start_date,
         return_date=essentials.end_date,
-        travelers=traveler_mix,
+        travelers=flyers,
         cabin=cabin,
         nonstop_only=bool(flight and flight.max_stops == 0),
         nearby_airports=bool(flight and flight.airport_flexible),
@@ -215,7 +224,8 @@ def build_inventory_requests(
         city=DESTINATION_NAMES.get(essentials.destination, essentials.destination),
         check_in=essentials.start_date,
         check_out=essentials.end_date,
-        travelers=traveler_mix,
+        travelers=guests,
+        children_ages=list(ages),
         rooms=stay.room_count if stay else 1,
         area_ids=[itinerary.hotel_area_id],
         style=(
@@ -224,6 +234,19 @@ def build_inventory_requests(
         currency=currency,
     )
     return flight_request, hotel_request
+
+
+def hotel_area_center(kb: KnowledgeBase, area_id: str) -> tuple[float, float] | None:
+    """The middle of an area's mapped places, for a hotel search around it."""
+    points = [
+        (poi.lat, poi.lon)
+        for poi in kb.pois_in_area(area_id)
+        if poi.lat is not None and poi.lon is not None
+    ]
+    if not points:
+        return None
+    lats, lons = zip(*points, strict=True)
+    return round(sum(lats) / len(lats), 5), round(sum(lons) / len(lons), 5)
 
 
 def build_award_request(flight_request: FlightSearchRequest) -> AwardSearchRequest:

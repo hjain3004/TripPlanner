@@ -218,11 +218,12 @@ export function TypedAnswerControl({
               inputMode="numeric"
               placeholder="e.g. 4, 9"
               value={children}
-              onChange={(event) => onChange(updateStructured(value, "children_ages", event.target.value.split(",").map((item) => Number(item.trim())).filter((age) => Number.isInteger(age) && age >= 0)))}
+              onChange={(event) => onChange(updateStructured(value, "children_ages", event.target.value.split(",").map((item) => item.trim()).filter(Boolean).map(Number).filter((age) => Number.isInteger(age) && age >= 0)))}
               disabled={disabled}
             />
           </div>
         </div>
+        {Array.isArray(party.children_ages) && party.children_ages.some((age) => typeof age === "number" && age < 2) ? <p className="text-sm text-text-muted">Infant fares and room capacity are not confirmed. Check the airline and hotel before booking; the estimate may change.</p> : null}
       </fieldset>
     );
   }

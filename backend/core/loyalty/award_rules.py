@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal
 
+from core.currency import minor_units_per_major
 from core.loyalty.contracts import (
     AlliancePartnerEdge,
     DirectVsOtaLoyaltyComparison,
@@ -14,39 +15,6 @@ from core.loyalty.contracts import (
 )
 from core.models import Provenance
 from core.transfer.arithmetic import BASIS_POINTS, FX_RATE_MICRO
-
-# Currencies with zero decimal minor units vs three-decimal minor units (ISO 4217).
-_ZERO_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
-    {
-        "BIF",
-        "CLP",
-        "DJF",
-        "GNF",
-        "ISK",
-        "JPY",
-        "KMF",
-        "KRW",
-        "PYG",
-        "RWF",
-        "UGX",
-        "VND",
-        "VUV",
-        "XAF",
-        "XOF",
-        "XPF",
-    }
-)
-_THREE_DECIMAL_CURRENCIES: frozenset[str] = frozenset(
-    {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
-)
-
-
-def _minor_units_per_major(currency: str) -> int:
-    if currency in _ZERO_DECIMAL_CURRENCIES:
-        return 1
-    if currency in _THREE_DECIMAL_CURRENCIES:
-        return 1000
-    return 100
 
 
 def _require_int(value: int, name: str) -> int:
@@ -224,7 +192,7 @@ def compare_direct_vs_ota_hotel(
         else _require_nonneg_int(direct_pre_tax_minor, "direct_pre_tax_minor")
     )
 
-    minor_per_major = _minor_units_per_major(norm_ccy)
+    minor_per_major = minor_units_per_major(norm_ccy)
     direct_points = 0
     if chain_rule is not None and chain_rule.base_points_per_usd_minor_or_unit > 0:
         if norm_ccy == "USD":

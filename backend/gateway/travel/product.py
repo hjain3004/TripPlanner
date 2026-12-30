@@ -6,12 +6,14 @@ summary is additive to the Kernel report and contains no SDK payloads.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from core.awards.seat_reach import SeatPointRoute
 from gateway.travel.contracts import (
     AwardQuote,
     Cabin,
@@ -26,6 +28,9 @@ from gateway.travel.contracts import (
 )
 from gateway.travel.freshness import compute_status
 from gateway.travel.mcp_readonly import currency_exponent
+from gateway.untrusted import require_public_https_url
+
+PublicUrl = Annotated[str, AfterValidator(require_public_https_url)]
 
 
 class QuotePriceScope(BaseModel):
@@ -50,6 +55,22 @@ class GatewayDiagnostic(BaseModel):
     provider_id: str | None = None
 
 
+class HotelLoyaltyNote(BaseModel):
+    """The hotel program a stay belongs to. Reference data that nobody has approved yet."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    program_id: str
+    program_name: str
+    matched_brand: str
+    # What the same price would earn on the hotel's own site, when that can be worked out.
+    direct_points: int | None = Field(default=None, gt=0)
+    message: str
+    source_url: PublicUrl | None = None
+    last_verified: date
+    confidence: float = Field(ge=0, le=1)
+    needs_verification: Literal[True] = True
+
+
 class InventoryQuoteSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
     domain: Literal["flight", "hotel"]
@@ -61,8 +82,8 @@ class InventoryQuoteSummary(BaseModel):
     flight_segments: list[FlightSegment] = Field(default_factory=list)
     status: str
     needs_verification: bool
-    source_url: str | None = None
-    deep_link_url: str | None = None
+    source_url: PublicUrl | None = None
+    deep_link_url: PublicUrl | None = None
     attribution: str | None = None
     retrieved_at: AwareDatetime
     expires_at: AwareDatetime | None = None
@@ -74,15 +95,15 @@ class InventoryQuoteSummary(BaseModel):
     selected: bool = False
     alternative: bool = True
     limitations: list[str] = Field(default_factory=list)
+    # Left out of the answer entirely for flights and independent hotels.
+    hotel_loyalty: HotelLoyaltyNote | None = Field(
+        default=None, exclude_if=lambda note: note is None
+    )
 
     @model_validator(mode="after")
     def public_evidence_is_honest(self) -> InventoryQuoteSummary:
         if self.provider_id.startswith("sample_") and self.status == "live":
             raise ValueError("sample evidence cannot claim live status")
-        if self.source_url is not None and not self.source_url.startswith("https://"):
-            raise ValueError("public source links must be HTTPS")
-        if self.deep_link_url is not None and not self.deep_link_url.startswith("https://"):
-            raise ValueError("public deep links must be HTTPS")
         return self
 
 
@@ -96,12 +117,12 @@ class RentalDiscovery(BaseModel):
     reason: str
     advertised_nightly_minor: int | None = Field(default=None, gt=0)
     currency: str | None = None
-    source_url: str | None = None
+    source_url: PublicUrl | None = None
     check_in: date
     check_out: date
     travelers: TravelerMix
     retrieved_at: AwareDatetime
-    origin: Literal["synthetic_fixture", "openbnb_stdio_live"]
+    origin: Literal["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]
     limitations: list[str] = Field(default_factory=list)
 
 
@@ -125,39 +146,94 @@ class AwardSeatSighting(BaseModel):
     fees_minor: int | None = Field(default=None, ge=0)
     fees_currency: str | None = None
     stops: int | None = Field(default=None, ge=0)
+    # As the source gave them. Both times are local to their own airport.
+    flight_numbers: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    departs_local: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    arrives_local: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    total_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
+    # Only when a wait between flights is longer than three hours.
+    long_layover_airport: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    long_layover_minutes: int | None = Field(default=None, gt=0, exclude_if=lambda v: v is None)
+    # The traveler's own points that can get here by a stored rate. Empty means no rate is known;
+    # left out means the traveler has no cards or points to look at.
+    point_routes: list[SeatPointRoute] | None = Field(default=None, exclude_if=lambda v: v is None)
     last_seen_at: AwareDatetime
     retrieved_at: AwareDatetime
     status: Literal["cached", "stale"]
     needs_verification: Literal[True] = True
-    source_url: str | None = None
+    source_url: PublicUrl | None = None
     attribution: str | None = None
 
-    @model_validator(mode="after")
-    def source_is_https(self) -> AwardSeatSighting:
-        if self.source_url is not None and not self.source_url.startswith("https://"):
-            raise ValueError("public source links must be HTTPS")
-        return self
 
-
-# The source runs these words together; every other program id reads fine capitalized.
-_JOINED_PROGRAM_IDS = {"flyingblue": "Flying Blue", "virginatlantic": "Virgin Atlantic"}
+# The source's words for these read badly; every other program id reads fine capitalized.
+_JOINED_PROGRAM_IDS = {
+    "flyingblue": "Flying Blue",
+    "virginatlantic": "Virgin Atlantic",
+    "lifemiles": "LifeMiles",
+    "singapore": "KrisFlyer",
+}
 MAX_AWARD_SIGHTINGS = 6
 
 
-def award_stops(quote: AwardQuote) -> int | None:
+LONG_LAYOVER_NOTE = "long_layover:"
+_ECONOMY_FARE = "The flight is priced in economy, because our sample prices have no "
+
+
+def economy_fare_note(cabin: str) -> str:
+    """Goes with an economy price wherever it stands in for the cabin the traveler chose."""
+    name = "premium economy" if cabin == "premium" else cabin
+    seat = f"{'An' if name[0] in 'aeiou' else 'A'} {name} seat"
+    return f"{_ECONOMY_FARE}{name} fare for this route. {seat} usually costs more."
+
+
+def is_economy_fare_note(note: str) -> bool:
+    return note.startswith(_ECONOMY_FARE)
+
+
+
+def _long_layover(quote: AwardQuote) -> tuple[str | None, int | None]:
     for note in quote.evidence.notes:
-        value = note.removeprefix("stops:")
-        if value != note and value.isdigit():
-            return int(value)
+        airport, _, minutes = note.removeprefix(LONG_LAYOVER_NOTE).partition(":")
+        if note.startswith(LONG_LAYOVER_NOTE) and minutes.isdigit():
+            return airport, int(minutes)
+    return None, None
+
+
+def _award_note(quote: AwardQuote, label: str) -> str | None:
+    prefix = f"{label}:"
+    for note in quote.evidence.notes:
+        if note.startswith(prefix):
+            return note.removeprefix(prefix) or None
     return None
+
+
+def _award_number(quote: AwardQuote, label: str) -> int | None:
+    value = _award_note(quote, label)
+    return int(value) if value is not None and value.isdigit() else None
+
+
+def award_stops(quote: AwardQuote) -> int | None:
+    return _award_number(quote, "stops")
+
+
+def award_order(quote: AwardQuote) -> tuple[int, int, int, str, str]:
+    """Fewest points first; then fewest stops and the shortest journey, unknown ones last."""
+    stops, minutes = award_stops(quote), _award_number(quote, "total_minutes")
+    return (
+        quote.miles_total,
+        sys.maxsize if stops is None else stops,
+        sys.maxsize if minutes is None else minutes,
+        quote.program_id,
+        quote.id,
+    )
 
 
 def award_sightings(
     quotes: list[AwardQuote], program_names: Mapping[str, str]
 ) -> list[AwardSeatSighting]:
-    """The cheapest few, in points, as display-only rows."""
+    """Every seat as a display-only row, best first. ``MAX_AWARD_SIGHTINGS`` are shown."""
     rows: list[AwardSeatSighting] = []
-    for quote in sorted(quotes, key=lambda q: (q.miles_total, q.program_id, q.id)):
+    for quote in sorted(quotes, key=award_order):
         if quote.miles_total <= 0:
             continue
         evidence = quote.evidence
@@ -166,6 +242,7 @@ def award_sightings(
         fees_known = (
             evidence.completeness == "complete" and currency_exponent(quote.fees_currency) == 2
         )
+        layover_airport, layover_minutes = _long_layover(quote)
         rows.append(
             AwardSeatSighting(
                 sighting_id=quote.id,
@@ -184,6 +261,12 @@ def award_sightings(
                 fees_minor=quote.fees_minor if fees_known else None,
                 fees_currency=quote.fees_currency if fees_known else None,
                 stops=award_stops(quote),
+                flight_numbers=_award_note(quote, "flights"),
+                departs_local=_award_note(quote, "departs_local"),
+                arrives_local=_award_note(quote, "arrives_local"),
+                total_minutes=_award_number(quote, "total_minutes"),
+                long_layover_airport=layover_airport,
+                long_layover_minutes=layover_minutes,
                 last_seen_at=evidence.retrieved_at
                 - timedelta(seconds=evidence.cache_age_seconds or 0),
                 retrieved_at=evidence.retrieved_at,
@@ -192,7 +275,7 @@ def award_sightings(
                 attribution=evidence.attribution,
             )
         )
-    return rows[:MAX_AWARD_SIGHTINGS]
+    return rows
 
 
 class TravelInventorySummary(BaseModel):
@@ -231,8 +314,16 @@ def refresh_inventory_freshness(
         )
         return quote.model_copy(update={"status": status})
 
+    def without_ended_rates(row: AwardSeatSighting) -> AwardSeatSighting:
+        if row.point_routes is None:
+            return row
+        today = instant.date()
+        kept = [r for r in row.point_routes if r.rate_last_day is None or today <= r.rate_last_day]
+        return row.model_copy(update={"point_routes": kept})
+
     return inventory.model_copy(
         update={
+            "award_sightings": [without_ended_rates(row) for row in inventory.award_sightings],
             "flight": age(inventory.flight),
             "hotel": age(inventory.hotel),
             "alternatives": [age(quote) for quote in inventory.alternatives],

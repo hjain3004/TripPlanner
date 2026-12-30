@@ -16,13 +16,14 @@ import { failureFrom } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { usePlanJob, type PlanSource } from "@/lib/plan/use-plan-job";
+import { arriveAt } from "@/lib/ui/arrive";
 import { EMPTY_WIZARD, type WizardData } from "@/lib/wizard/types";
 
 /**
  * The address says what is on screen, so a reload or a shared bookmark lands in the same place:
  * `?session=` a signed-in visitor's plan, from the guided questions or the quick form, `?job=` one
  * made without an account, `?quick=1` the quick form.
- * `&to=SIN` fills in the form's destination.
+ * `&to=SIN` fills in the form's destination, `&seat=`, `&likes=` and `&spend=` what was chosen on the way.
  */
 export function PlanScreen() {
   const router = useRouter();
@@ -86,7 +87,7 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const status = plan.isError ? "unreadable" : job?.status ?? "queued";
   const phase = status === "queued" || status === "running" ? "working" : status;
-  useEffect(() => { headingRef.current?.focus(); }, [phase]);
+  useEffect(() => { arriveAt(headingRef.current); }, [phase]);
 
   const guided = source.kind === "session";
   const again: StoppedAction = guided && !formFilled

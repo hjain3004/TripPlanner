@@ -14,19 +14,24 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
+import threading
+import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import Engine, delete, func, select, update
+from sqlalchemy import Engine, delete, event, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from accounts import passwords
 from accounts.db import (
     ACCOUNTS_DB_PATH,
+    ChecklistTicksRow,
     PlanningJobRow,
     PlanningSessionRow,
     PostPlanOperationRow,
@@ -53,7 +58,9 @@ from accounts.models import (
     MAX_SAVED_TRIPS,
     MAX_SCOPED_REPLANS_PER_SESSION,
     PLANNING_JOB_RETENTION_DAYS,
+    ChecklistTicks,
     PlanningJob,
+    PlanningJobRecord,
     PlanningJobStatus,
     PlanningSessionSnapshot,
     PostPlanOperation,
@@ -70,6 +77,7 @@ from accounts.models import (
     UserProfile,
     WalletEntry,
     WalletMutationEvent,
+    normalize_new_email,
 )
 from accounts.models import (
     Session as SessionRecord,
@@ -307,6 +315,10 @@ class StalePlanningSessionError(ValueError):
     """Raised when a compare-and-swap session version no longer matches."""
 
 
+class WalletFullError(ValueError):
+    """The wallet already holds as many cards as it may."""
+
+
 class WalletEntryNotFoundError(ValueError):
     """Raised when no wallet entry with that id is owned by this user.
 
@@ -382,6 +394,23 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+_account_engine_lock = threading.RLock()
+
+
+@lru_cache(maxsize=128)
+def _cached_accounts_engine(db_path: Path) -> Engine:
+    engine = create_accounts_engine(db_path)
+
+    @event.listens_for(engine, "engine_disposed")
+    def _invalidate_disposed_engine(_engine: Engine) -> None:
+        # Explicit disposal may precede a database replacement or schema change.
+        # A later open must initialize again rather than reuse a stale cache entry.
+        with _account_engine_lock:
+            _cached_accounts_engine.cache_clear()
+
+    return engine
+
+
 class AccountStore:
     """Typed read/write access to user-owned data."""
 
@@ -390,7 +419,8 @@ class AccountStore:
 
     @classmethod
     def open(cls, db_path: Path = ACCOUNTS_DB_PATH) -> AccountStore:
-        return cls(create_accounts_engine(db_path))
+        with _account_engine_lock:
+            return cls(_cached_accounts_engine(Path(db_path).resolve()))
 
     # -- users -------------------------------------------------------------- #
 
@@ -413,15 +443,43 @@ class AccountStore:
                 raise DuplicateEmailError(f"email already registered: {user.email}") from exc
         return user
 
+    def register_user(self, *, email: str, password: str, now: datetime) -> User:
+        """Create a user and their password together, or neither.
+
+        The password is hashed before the address is looked up, so a taken address takes as
+        long to refuse as a new one takes to accept.
+        """
+        password_hash = passwords.hash_password(password)
+        user = User(id=uuid4().hex, email=normalize_new_email(email), created_at=now)
+        credential = UserCredential(
+            user_id=user.id, password_hash=password_hash, updated_at=now, failed_attempts=0
+        )
+        with Session(self._engine) as session:
+            self._begin_write(session)
+            addresses = {user.email, email.strip().lower()}
+            if session.scalar(select(UserRow).where(UserRow.email.in_(addresses))) is not None:
+                raise DuplicateEmailError("email already registered")
+            session.add(UserRow(id=user.id, email=user.email, payload=user.model_dump_json()))
+            session.flush()
+            session.add(
+                UserCredentialRow(user_id=user.id, payload=credential.model_dump_json())
+            )
+            session.commit()
+        return user
+
     def get_user(self, user_id: str) -> User | None:
         with Session(self._engine) as session:
             row = session.get(UserRow, user_id)
             return None if row is None else User.model_validate_json(row.payload)
 
     def get_user_by_email(self, email: str) -> User | None:
-        needle = email.strip().lower()
+        # Accounts made before addresses were normalized keep the spelling they were made with.
+        typed = email.strip().lower()
         with Session(self._engine) as session:
-            row = session.scalar(select(UserRow).where(UserRow.email == needle))
+            row = session.scalar(select(UserRow).where(UserRow.email == typed))
+            if row is None:
+                needle = unicodedata.normalize("NFKC", typed).lower()
+                row = session.scalar(select(UserRow).where(UserRow.email == needle))
             return None if row is None else User.model_validate_json(row.payload)
 
     def _require_user(self, session: Session, user_id: str) -> UserRow:
@@ -727,6 +785,7 @@ class AccountStore:
         points_balances: dict[str, int] | None = None,
         entry_id: str | None = None,
         client_event_id: str | None = None,
+        max_entries: int | None = None,
     ) -> WalletEntry:
         fingerprint = wallet_event_fingerprint(
             "create",
@@ -761,6 +820,14 @@ class AccountStore:
                 )
                 if replayed is not None:
                     return WalletEntry.model_validate_json(replayed)
+            # Counted under the write lock, so cards added at the same moment cannot all fit.
+            held = session.scalar(
+                select(func.count())
+                .select_from(WalletEntryRow)
+                .where(WalletEntryRow.user_id == user_id)
+            )
+            if max_entries is not None and (held or 0) >= max_entries:
+                raise WalletFullError(f"a wallet holds up to {max_entries} cards")
             session.add(
                 WalletEntryRow(
                     id=entry.id,
@@ -1625,6 +1692,63 @@ class AccountStore:
                 raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
             return TripRevision.model_validate_json(row.payload)
 
+    def checklist_ticks(self, user_id: str, trip_id: str, revision: int) -> list[int]:
+        """The ticked steps of one saved version this user owns, in order."""
+        with Session(self._engine) as session:
+            self._owned_trip_row(session, user_id, trip_id)
+            row = session.get(ChecklistTicksRow, (trip_id, revision))
+            if row is not None:
+                return ChecklistTicks.model_validate_json(row.payload).done
+            exists = session.scalar(
+                select(TripRevisionRow.id).where(
+                    TripRevisionRow.trip_id == trip_id, TripRevisionRow.revision == revision
+                )
+            )
+            if exists is None:
+                raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
+            return []
+
+    def set_checklist_ticks(
+        self, user_id: str, trip_id: str, revision: int, done: Iterable[int], *, now: datetime
+    ) -> list[int]:
+        """Replace the ticked steps of one saved version. The saved plan is not touched."""
+        with Session(self._engine) as session:
+            self._begin_write(session)
+            self._owned_trip_row(session, user_id, trip_id)
+            stored = session.scalar(
+                select(TripRevisionRow.payload).where(
+                    TripRevisionRow.trip_id == trip_id, TripRevisionRow.revision == revision
+                )
+            )
+            if stored is None:
+                raise UnknownRevisionError(f"no revision {revision} of trip {trip_id}")
+            report = json.loads(TripRevision.model_validate_json(stored).report_json)
+            steps = report.get("booking_checklist")
+            count = len(steps) if isinstance(steps, list) else 0
+            ticked = sorted(set(done))
+            if ticked and not 0 <= ticked[0] <= ticked[-1] < count:
+                raise ValueError("a ticked step is not on this version's checklist")
+            ticks = ChecklistTicks(trip_id=trip_id, revision=revision, done=ticked, updated_at=now)
+            session.merge(
+                ChecklistTicksRow(
+                    trip_id=trip_id,
+                    revision=revision,
+                    user_id=user_id,
+                    payload=ticks.model_dump_json(),
+                )
+            )
+            session.commit()
+        return ticked
+
+    def _export_checklist_ticks(self, user_id: str) -> list[ChecklistTicks]:
+        with Session(self._engine) as session:
+            rows = session.scalars(
+                select(ChecklistTicksRow)
+                .where(ChecklistTicksRow.user_id == user_id)
+                .order_by(ChecklistTicksRow.trip_id, ChecklistTicksRow.revision)
+            ).all()
+            return [ChecklistTicks.model_validate_json(row.payload) for row in rows]
+
     def trips(self, user_id: str) -> list[SavedTrip]:
         """Every saved trip for a user, ordered by ``(created_at, id)``."""
         with Session(self._engine) as session:
@@ -1690,6 +1814,9 @@ class AccountStore:
             if removed:
                 session.execute(
                     delete(TripRevisionRow).where(TripRevisionRow.trip_id == trip_id)
+                )
+                session.execute(
+                    delete(ChecklistTicksRow).where(ChecklistTicksRow.trip_id == trip_id)
                 )
                 # The trip's own save/append/rerun outcomes carry its report, so
                 # they go with it. Delete events are kept (trip_id is already NULL)
@@ -2769,13 +2896,17 @@ class AccountStore:
             wallet_mutation_events=self.wallet_mutation_events(user_id),
             trips=trips,
             revisions=revisions,
+            checklist_ticks=self._export_checklist_ticks(user_id),
             trip_mutation_events=self.trip_mutation_events(user_id),
             post_plan_workspaces=self._export_post_plan_workspaces(user_id),
             post_plan_results=self._export_post_plan_results(user_id),
             post_plan_operations=self._export_post_plan_operations(user_id),
             travel_preferences=self.get_travel_preferences(user_id),
             planning_sessions=self.planning_session_snapshots(user_id),
-            planning_jobs=self.planning_jobs(user_id),
+            planning_jobs=[
+                PlanningJobRecord(**job.model_dump(exclude={"process_id"}))
+                for job in self.planning_jobs(user_id)
+            ],
             sign_ins=self._sign_ins(user_id),
             exported_at=now,
         )
@@ -2794,6 +2925,7 @@ class AccountStore:
                     )
                 )
             )
+            session.execute(delete(ChecklistTicksRow).where(ChecklistTicksRow.user_id == user_id))
             session.execute(delete(SavedTripRow).where(SavedTripRow.user_id == user_id))
             session.execute(
                 delete(TripMutationEventRow).where(TripMutationEventRow.user_id == user_id)
@@ -2884,6 +3016,7 @@ class AccountStore:
         credential = None if user is None else self.get_credential(user.id)
         if (
             user is None
+            or user.status != "active"
             or credential is None
             or (credential.locked_until is not None and now < credential.locked_until)
         ):
