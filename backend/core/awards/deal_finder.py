@@ -926,6 +926,11 @@ def find_best_point_deals(
         )
     if blocked_notes:
         notes.extend(dict.fromkeys(blocked_notes))
+    if any(age < 2 for age in request.passenger_ages or ()):
+        notes.append(
+            "This counts your baby as a full seat. Most airlines charge less for a baby on "
+            "your lap, so check with the airline."
+        )
 
     return DealFinderResult(
         origin_input=request.origin_or_region,

@@ -652,6 +652,11 @@ def reverse_engineer_award_claim(
 
     matches: list[MatchedAwardMechanism] = []
     hidden_catches: list[str] = []
+    if any(age < 2 for age in passenger_ages or ()):
+        hidden_catches.append(
+            "This counts your baby as a full seat. Most airlines charge less for a baby on "
+            "your lap, so check with the airline."
+        )
     all_warnings: set[str] = set()
     yq_note: str | None = None
     other_prices: list[str] = []

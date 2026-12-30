@@ -46,6 +46,8 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
                 totals={bt}
                 destination={destination}
                 days={numDays}
+                startDate={report.trip_spec?.start_date}
+                endDate={report.trip_spec?.end_date}
                 confidence={report.confidence}
               />
             </div>
@@ -64,6 +66,8 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
             totals={bt}
             destination={destination}
             days={numDays}
+            startDate={report.trip_spec?.start_date}
+            endDate={report.trip_spec?.end_date}
             confidence={report.confidence}
           />
         )}

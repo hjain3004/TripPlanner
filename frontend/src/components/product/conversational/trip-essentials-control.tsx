@@ -79,8 +79,8 @@ export function TripEssentialsControl({ id, label, value, onChange, disabled, de
         disabled={disabled}
       />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Stepper id={`${id}-travelers`} label="Travelers" icon={<UsersIcon />} min={1} max={maxTravelers} value={trip.travelers} onChange={(travelers) => set({ travelers: travelers ?? 0 })} error={shown.travelers} disabled={disabled} />
-        <Stepper id={`${id}-flex`} label="Days you could shift either way" min={0} max={14} value={typeof value.date_flexibility_days === "number" ? value.date_flexibility_days : null} onChange={(days) => set({ date_flexibility_days: Math.min(14, Math.max(0, days ?? 0)) })} disabled={disabled} />
+        <Stepper id={`${id}-travelers`} label="Travelers" icon={<UsersIcon />} min={1} max={maxTravelers} value={trip.travelers ?? 1} onChange={(travelers) => set({ travelers: travelers ?? 0 })} error={shown.travelers} disabled={disabled} />
+        <Stepper id={`${id}-flex`} label="Days you could shift either way" min={0} max={14} value={typeof value.date_flexibility_days === "number" ? value.date_flexibility_days : 0} onChange={(days) => set({ date_flexibility_days: Math.min(14, Math.max(0, days ?? 0)) })} disabled={disabled} />
       </div>
     </fieldset>
   );

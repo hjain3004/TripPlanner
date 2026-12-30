@@ -393,6 +393,23 @@ def _explainer_user(
     )
 
 
+def _report_confidence(optimizer_confidence: float, estimate: EstimatorResult) -> float:
+    """Cap report confidence by the flight and hotel price confidence.
+
+    Sample flight and hotel seeds carry manual_curation with confidence 0.5, which
+    would display as Medium (>= 0.5) on the page. Cap those below 0.5 so any plan
+    built on sample prices shows Low confidence.
+    """
+    confidence = optimizer_confidence
+    for pick in (estimate.flight, estimate.hotel):
+        if pick is None:
+            continue
+        confidence = min(confidence, pick.provenance.confidence)
+        if pick.provenance.needs_verification and pick.provenance.source_type == "manual_curation":
+            confidence = min(confidence, 0.4)
+    return confidence
+
+
 def build_final_report(
     spec: TripSpec,
     itinerary: DraftItinerary,
@@ -442,7 +459,7 @@ def build_final_report(
         provenance_warnings=_provenance_warnings(
             estimate, optimizer, kernel.transfer_advice
         ),
-        confidence=optimizer.confidence,
+        confidence=_report_confidence(optimizer.confidence, estimate),
         caveats=caveats,
         summary=explainer.summary,
         itinerary_overview=explainer.itinerary_overview,

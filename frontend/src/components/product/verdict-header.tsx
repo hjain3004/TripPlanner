@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { BudgetTotals } from "@/lib/api";
+import { nightsBetween } from "@/lib/plan/dates";
 import { PageCover } from "./city-cover";
 import { CountUp } from "./count-up";
 import { useReducedMotionSafe } from "@/lib/motion/use-reduced-motion-safe";
@@ -10,6 +11,8 @@ interface VerdictHeaderProps {
   totals: BudgetTotals;
   destination: string;
   days: number;
+  startDate?: string | null;
+  endDate?: string | null;
   confidence?: number;
   /** When and for how many, under the title. */
   intro?: ReactNode;
@@ -19,6 +22,16 @@ interface VerdictHeaderProps {
   children?: ReactNode;
 }
 
+/** Formats trip duration from dates as nights, falling back to day count when dates are missing. */
+export function planLengthLabel(days: number, startDate?: string | null, endDate?: string | null): string | null {
+  const nights = startDate && endDate ? nightsBetween(startDate, endDate) : null;
+  if (nights !== null && nights >= 0) {
+    if (nights === 0) return "same-day";
+    return `${nights}-night`;
+  }
+  return days > 0 ? `${days}-day` : null;
+}
+
 function confidenceLabel(score?: number): string {
   if (score == null) return "Unknown";
   if (score >= 0.8) return "High";
@@ -26,12 +39,14 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, confidence, intro, destinationName, children }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, startDate, endDate, confidence, intro, destinationName, children }: VerdictHeaderProps) {
+  const length = planLengthLabel(days, startDate, endDate);
+  const name = destinationName ?? destination;
   return (
     <PageCover
       tall
       place={destination}
-      title={<>Your {days}-day {destinationName ?? destination} plan</>}
+      title={<>Your {length ? `${length} ` : ""}{name} plan</>}
       intro={intro}
     >
       <VerdictFigures totals={totals} confidence={confidence} />

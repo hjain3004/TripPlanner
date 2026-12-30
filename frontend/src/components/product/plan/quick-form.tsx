@@ -16,7 +16,7 @@ import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
 import { linkedAnswers, quickAddress } from "@/lib/plan/linked-answers";
-import { linkedDestination } from "@/lib/plan/places";
+import { exactPlace, linkedDestination } from "@/lib/plan/places";
 import { rentalChoiceVisible, startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
@@ -61,9 +61,19 @@ export function QuickForm(props: QuickFormProps) {
     if (!options.data || !(asked || Object.keys(known).length > 0) || filled.current === link) return;
     const first = filled.current === null;
     filled.current = link;
-    if (first && wizard.destination) return; // back at a form that was filled in before
+    if (first && wizard.destination && wizard.origin) return; // back at a form that was filled in before
+    const origin = known.origin ? exactPlace(options.data.origins, known.origin)?.code ?? "" : "";
     const destination = linkedDestination(options.data.destinations, asked);
-    if (destination || Object.keys(known).length > 0) onChange({ ...wizard, ...known, ...(destination && { destination }) });
+    const { origin: _ignored, ...rest } = known;
+    void _ignored;
+    if (origin || destination || Object.keys(rest).length > 0) {
+      onChange({
+        ...wizard,
+        ...rest,
+        ...(!wizard.origin && origin && { origin }),
+        ...(!wizard.destination && destination && { destination }),
+      });
+    }
   }, [asked, link, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
@@ -132,7 +142,15 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
   };
 
   const update = (patch: Partial<WizardData>) => {
-    onChange({ ...wizard, ...patch });
+    const nextWizard = { ...wizard, ...patch };
+    onChange(nextWizard);
+    if ("origin" in patch && typeof window !== "undefined") {
+      const nextParams = new URLSearchParams(window.location.search);
+      if (nextWizard.origin) nextParams.set("from", nextWizard.origin);
+      else nextParams.delete("from");
+      const query = nextParams.toString();
+      window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
+    }
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };
   const goTo = (next: number) => { moved.current = true; setWay(next > step ? "on" : "back"); setStep(next); };
