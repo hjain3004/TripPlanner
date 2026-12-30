@@ -215,3 +215,9 @@ class TestAnthropicModelValidation:
         env["TRIPWISE_ANTHROPIC_MODEL_CRITIC"] = "claude-sonnet-5-6"
         env["TRIPWISE_ANTHROPIC_MODEL_EXPLAINER"] = "claude-haiku-5-5"
         assert validate_runtime_config(env) == []
+
+    def test_rejects_haiku_as_refusal_fallback(self, tmp_path: Path) -> None:
+        env = self._base_env(tmp_path)
+        env["TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL"] = "claude-haiku-5-5"
+        issues = validate_runtime_config(env)
+        assert any(i.variable == "TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL" for i in issues)

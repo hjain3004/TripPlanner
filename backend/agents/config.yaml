@@ -20,20 +20,29 @@ llm:
 anthropic:
   intake:
     max_tokens: 2048
-    effort: medium
+    effort: low
     thinking: "off"
+    timeout_s: 30
   planner:
-    max_tokens: 4096
+    max_tokens: 8000
+    effort: low
+    thinking: "off"
+    timeout_s: 120
+  planner_repair:
+    max_tokens: 16000
     effort: high
     thinking: "off"
+    timeout_s: 120
   critic:
     max_tokens: 1024
     effort: medium
     thinking: "off"
+    timeout_s: 30
   explainer:
-    max_tokens: 2048
-    effort: medium
+    max_tokens: 4096
+    effort: low
     thinking: "off"
+    timeout_s: 30
 
 estimator:
   per_diem_sgd_minor:
