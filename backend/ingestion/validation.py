@@ -23,7 +23,12 @@ from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import ChangeProposal, SnapshotBundle, ValidationFinding
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.extraction_types import ExtractionResponse
-from ingestion.parsing import UnresolvedValueError, find_written_dates, parse_field_value
+from ingestion.parsing import (
+    UnresolvedValueError,
+    find_written_dates,
+    money_of,
+    parse_field_value,
+)
 from welcome.models import CardAcquisitionOffer
 
 
@@ -331,7 +336,12 @@ def validate_extraction(
             except EvidenceVerificationError as error:
                 raise ProposalValidationError(f"invalid evidence for {path}: {error}") from error
         try:
-            parsed_value = parse_field_value(path, extracted.proposed_raw_value, expected=expected)
+            parsed_value = parse_field_value(
+                path,
+                extracted.proposed_raw_value,
+                expected=expected,
+                currency=money_of(current_row, path),
+            )
         except UnresolvedValueError as error:
             raise ProposalValidationError(f"unresolved value for {path}: {error}") from error
         if not any(

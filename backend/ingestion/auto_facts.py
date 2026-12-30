@@ -41,7 +41,7 @@ from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.countries import MONEY, Country, in_country, other_money
 from ingestion.insert_validation import draft_provenance, type_guide
-from ingestion.parsing import cashback_rate, parse_field_value
+from ingestion.parsing import cashback_point_micro, cashback_rate, parse_field_value
 from ingestion.reading_pack import CardDraft, ReadingPack, check_draft, pack_capture, private_output
 from ingestion.review import ReviewService
 from ingestion.review_rows import SUPPORTED_TABLES, SeedRowSource, flatten_row
@@ -138,10 +138,11 @@ def _put(row: dict[str, Any], path: str, value: Any) -> None:
     row[leaf] = value
 
 
-def _parse(table: str, record: ExtractionRecord) -> Any:
-    model = SUPPORTED_TABLES[table][1]
-    guide = type_guide(model, record.field_path)
-    return parse_field_value(record.field_path, record.raw_value, expected=guide)
+def _parse(table: str, record: ExtractionRecord, country: Country = "IN") -> Any:
+    path = record.field_path
+    guide = type_guide(SUPPORTED_TABLES[table][1], path)
+    currency = MONEY[country].currency
+    return parse_field_value(path, record.raw_value, expected=guide, currency=currency)
 
 
 @dataclass(frozen=True)
@@ -184,7 +185,10 @@ def _elsewhere(
             if record.table != "cards" or record.id in whole or ("cards", record.id) in current:
                 continue
             try:
-                found[record.id, record.field_path] = (_parse("cards", record), record)
+                found[record.id, record.field_path] = (
+                    _parse("cards", record, job.country),
+                    record,
+                )
             except ValueError as error:
                 out.left_out.append(f"cards/{record.id} {record.field_path}: {_short(error)}")
         reads.append(found)
@@ -260,7 +264,7 @@ def _read(
                     borrowed[path] = fact.url
         try:
             for path, record in found.items():
-                value = _parse(table, record)
+                value = _parse(table, record, job.country)
                 wrong = other_money(record.raw_value, job.country)
                 if wrong is not None:
                     raise ValueError(f"{path} is in {wrong}, not this card's currency")
@@ -322,6 +326,43 @@ def _best_case(record: ExtractionRecord) -> bool:
     )
 
 
+# A US bank prints a card's earning terms in full on its page, in one paragraph that also says what
+# earns nothing. An advertisement for the same rate does not say that.
+_EARNS_NOTHING: Final = re.compile(r"\b(?:won['’]t|don['’]t|(?:do|does|will) not) earn\b", re.I)
+_NOT_A_LIMIT: Final = re.compile(
+    r"\bnot limited to\b|\bwithout limit(?:ation)?\b|\bno (?:limit|maximum)\b", re.I
+)
+_A_LIMIT: Final = re.compile(
+    r"\b(?:up to|until|first|max(?:imum)?|cap(?:s|ped)?|limit(?:s|ed)?|ceiling|combined|at most"
+    r"|exceed(?:s|ing)?|(?:no|not) more than|monthly|quarterly"
+    r"|(?:per|each|every|a) (?:[a-z]+ )?(?:day|week|month|quarter|year|cycle|period))\b"
+    r"|\bafter (?:the |your |you |that\b|reaching|spending|\$)",
+    re.I,
+)
+
+
+def _terms_without_limit(job: Job, pack: ReadingPack) -> tuple[str, ...]:
+    """The page's own paragraphs of earning terms that name no limit of any kind."""
+    if job.country != "US" or job.document_class is not PageKind.CARD_PAGE:
+        return ()  # elsewhere the limit is often only in a separate document
+    lines = (" ".join(line.split()) for page in pack.pages for line in page.text.splitlines())
+    return tuple(
+        line
+        for line in lines
+        if _EARNS_NOTHING.search(line) and not _A_LIMIT.search(_NOT_A_LIMIT.sub(" ", line))
+    )
+
+
+def _rate_is_in(terms: Sequence[str], one: _Read, two: _Read) -> bool:
+    """Both readers took this rate from the same paragraph of earning terms."""
+    quotes = [
+        " ".join(read.records["earn.points"].quote.split())
+        for read in (one, two)
+        if "earn.points" in read.records
+    ]
+    return len(quotes) == 2 and any(all(quote in line for quote in quotes) for line in terms)
+
+
 def _unfit(
     key: Key,
     first: _Read,
@@ -329,7 +370,7 @@ def _unfit(
     paths: Iterable[str],
     job: Job,
     *,
-    slower: bool = False,
+    limit_known: bool = False,
 ) -> str | None:
     """Why this row may not go in although both readers gave the same facts."""
     table, flat = key[0], first.flat
@@ -348,7 +389,7 @@ def _unfit(
     if (
         table == "reward_rules"
         and first.row.get("cap") is None
-        and not slower  # a rate below the ordinary one can only lower what the app promises
+        and not limit_known
         and job.document_class is not PageKind.TNC_PDF
     ):
         return "the card page states no limit; the terms must be read"
@@ -491,7 +532,12 @@ def _label(
     }
 
 
-def _finish(job: Job, key: Key, read: _Read, now: datetime) -> dict[str, Any]:
+_NO_LIMIT_NOTE: Final = " The earning terms printed on the page give no limit."
+
+
+def _finish(
+    job: Job, key: Key, read: _Read, now: datetime, *, no_limit: bool = False
+) -> dict[str, Any]:
     """The row as the app will hold it: agreed facts, our own wording and the honest label."""
     table, row = key[0], copy.deepcopy(read.row)
     if table == "cards":
@@ -512,6 +558,8 @@ def _finish(job: Job, key: Key, read: _Read, now: datetime) -> dict[str, Any]:
         and not path.startswith("provenance.")
     ]
     row["provenance"] = _label(job, now, sorted(typed_in) if read.insert else [], read.borrowed)
+    if no_limit:
+        row["provenance"]["notes"] += _NO_LIMIT_NOTE
     return row
 
 
@@ -567,14 +615,17 @@ def draft_problems(
     return (None if problems else check.extraction), problems
 
 
-def _checked(job: Job, out: Result) -> list[CuratorExtraction]:
-    """Both readers' answers when every quote is on the page, otherwise nothing."""
+def _checked(job: Job, out: Result) -> tuple[list[CuratorExtraction], tuple[str, ...]]:
+    """Both readers' answers when every quote is on the page, otherwise nothing.
+
+    With them, the paragraphs that show a higher rate has no limit.
+    """
     where = job.capture.name
     if maker_of(job.first) == maker_of(job.second):
         out.left_out.append(
             f"{where}: needs two different readers, not {maker_of(job.first)} twice"
         )
-        return []
+        return [], ()
     pack = pack_capture(
         job.capture, policy=job.policy, document_class=job.document_class, cards=job.cards
     )
@@ -584,12 +635,13 @@ def _checked(job: Job, out: Result) -> list[CuratorExtraction]:
         if extraction is not None:
             answers.append(extraction)
         out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
-    return answers if len(answers) == 2 else []
+    return (answers if len(answers) == 2 else []), _terms_without_limit(job, pack)
 
 
 def _agree(
     job: Job,
     answers: Sequence[CuratorExtraction],
+    terms: Sequence[str],
     current: Mapping[Key, dict[str, Any]],
     elsewhere: Mapping[Key, _Elsewhere],
     now: datetime,
@@ -617,8 +669,18 @@ def _agree(
     ]
     plans = []
     for key, one, two in pairs:
-        slower = _slower(key, one, first, current)
-        plan = _plan(job, key, one, two, current.get(key), now, out, slower=slower)
+        plan = _plan(
+            job,
+            key,
+            one,
+            two,
+            current.get(key),
+            now,
+            out,
+            # A rate below the ordinary one can only lower what the app promises.
+            slower=_slower(key, one, first, current),
+            no_limit=_rate_is_in(terms, one, two),
+        )
         if plan is not None:
             plans.append(plan)
     # Without its lower rate abroad a new card would look better on a trip than it is.
@@ -655,11 +717,12 @@ def _plan(
     out: Result,
     *,
     slower: bool = False,
+    no_limit: bool = False,
 ) -> _Plan | None:
     name = "/".join(key)
     differing = _disagreement(_facts(one.flat), _facts(two.flat))
     if held is not None:
-        return _plan_update(job, key, one, two, held, differing, now, out)
+        return _plan_update(job, key, one, two, held, differing, now, out, no_limit=no_limit)
     optional = [path for path in differing if key[0] == "cards" and path in _OPTIONAL]
     if len(optional) < len(differing):
         out.left_out.append(f"{name}: the readers disagree on {', '.join(differing)}")
@@ -689,13 +752,14 @@ def _plan(
         for path in one.borrowed:
             _put(typed, path, one.flat[path])
     read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed)
-    reason = _unfit(key, read, two, read.flat, job, slower=slower)
+    reason = _unfit(key, read, two, read.flat, job, limit_known=slower or no_limit)
     if reason is None and key[0] == "offers" and row["valid_to"] < now.date().isoformat():
         reason = "it has ended"
     if reason is not None:
         out.left_out.append(f"{name}: {reason}")
         return None
-    final = _finish(job, key, read, now)
+    no_limit = no_limit and key[0] == "reward_rules" and row.get("cap") is None
+    final = _finish(job, key, read, now, no_limit=no_limit)
     wording = {k: final[k] for k in ("name", "description", "conditions", "title") if final.get(k)}
     for path in wording:
         records.pop(path, None)
@@ -712,6 +776,8 @@ def _plan_update(
     differing: Sequence[str],
     now: datetime,
     out: Result,
+    *,
+    no_limit: bool = False,
 ) -> _Plan | None:
     """Change only the quoted numbers that both readers agree on; everything else stays."""
     name, before = "/".join(key), flatten_row(held)
@@ -734,7 +800,7 @@ def _plan_update(
         if path not in one.records or path not in two.records or path in differing:
             out.left_out.append(f"{name} {path}: the readers disagree")
         elif one.flat.get(path) != before.get(path):
-            reason = _unfit(key, one, two, [path], job)
+            reason = _unfit(key, one, two, [path], job, limit_known=no_limit)
             if reason is not None:
                 out.left_out.append(f"{name} {path}: {reason}")
             else:
@@ -757,6 +823,8 @@ def _plan_update(
         row["title"] = _offer_title(row)
     row["provenance"] = _label(job, now, [])
     row["provenance"]["notes"] += f" Changed: {', '.join(changed)}. The rest is older."
+    if no_limit and key[0] == "reward_rules" and row.get("cap") is None:
+        row["provenance"]["notes"] += _NO_LIMIT_NOTE
     quoted = tuple(two.records[path] for path in changed)
     return _Plan(job, key, row, tuple(changed.values()), None, quoted)
 
@@ -883,10 +951,10 @@ def _with_worths(
                 "id": f"{card_id}-cashback-val",
                 "card_id": card_id,
                 "path": "cashback",
-                "value_micro_major_per_point": 1_000_000,
+                "value_micro_major_per_point": cashback_point_micro(money.currency),
                 "currency": money.currency,
                 "min_points": None,
-                "conditions": f"Cashback is stored as points of one {money.unit} each.",
+                "conditions": f"Cashback is stored as points of one {money.cashback_point} each.",
                 "provenance": _label(card.job, now, []),
             }
             source = replace(
@@ -1126,9 +1194,10 @@ def add_facts(
     rows = SeedRowSource(seeds_dir)
     current = {(table, row["id"]): row for table in _TABLE_ORDER for row in rows.table_rows(table)}
     started = {name: (seeds_dir / name).read_bytes() for name, _ in SUPPORTED_TABLES.values()}
-    answers = [(job, found) for job in jobs if (found := _checked(job, out))]
+    checked = [(job, *_checked(job, out)) for job in jobs]
+    answers = [(job, found, terms) for job, found, terms in checked if found]
     elsewhere: dict[Key, _Elsewhere] = {}
-    for job, found in answers:
+    for job, found, _ in answers:
         for key, fact in _elsewhere(job, found, current, out).items():
             if key in elsewhere and elsewhere[key].value != fact.value:
                 out.left_out.append(f"cards/{key[0]} {key[1]}: two documents say different things")
@@ -1136,8 +1205,8 @@ def add_facts(
             elsewhere[key] = fact
     plans = [
         plan
-        for job, found in answers
-        for plan in _agree(job, found, current, elsewhere, now(), out)
+        for job, found, terms in answers
+        for plan in _agree(job, found, terms, current, elsewhere, now(), out)
     ]
     plans = _with_worths(plans, current, now(), out)
     plans = _without_clashes(plans, current, out)

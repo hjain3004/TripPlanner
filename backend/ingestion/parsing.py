@@ -136,6 +136,8 @@ def _means_nothing(raw: Any) -> bool:
 def cashback_rate(raw: Any) -> tuple[int, int] | None:
     """ "5% cashback" as (5 points, per 10,000 paise), where one point is one rupee.
 
+    ``parse_field_value`` makes it one cent or fils for a card in dollars or dirhams.
+
     A part percentage becomes whole points on a larger amount: 1.5% is 3 points per 200 rupees.
     """
     match = None if isinstance(raw, int) or raw is None else _CASHBACK.fullmatch(_text(raw))
@@ -284,12 +286,15 @@ def parse_date_value(raw: Any) -> date:
         ) from error
 
 
+def cashback_point_micro(currency: str) -> int:
+    """What one point of cashback is worth: one rupee, or a hundredth of a dollar or dirham."""
+    return 1_000_000 if currency == "INR" else 10_000
+
+
 def parse_rate_micro(raw: Any) -> int:
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return _bounded_integer(raw, label="rate")
     text = _text(raw)
-    if cashback_rate(raw) is not None:
-        return 1_000_000  # cashback is paid in money: one point is one unit of it
     if worth := _WORTH.fullmatch(text):
         points = parse_points(worth[1])
         if points == 0:
@@ -301,20 +306,38 @@ def parse_rate_micro(raw: Any) -> int:
     return _scaled(_decimal(text), 1_000_000)
 
 
-def parse_field_value(field_path: str, raw: Any, *, expected: Any) -> Any:
-    """Parse one raw source value according to the existing field type/name."""
+def money_of(row: Any, field_path: str) -> str:
+    """The currency of the row's money that this field is counted in."""
+    group = {"base_earn": "base_earn", "earn": "earn", "cap": "earn"}.get(field_path.split(".")[0])
+    holder = row.get(group) if group and isinstance(row, dict) else row
+    return str((isinstance(holder, dict) and holder.get("currency")) or "INR")
+
+
+def parse_field_value(field_path: str, raw: Any, *, expected: Any, currency: str = "INR") -> Any:
+    """Parse one raw source value according to the existing field type/name.
+
+    ``currency`` matters only for cashback. One point of it is one rupee, but one cent or fils on
+    a card in dollars or dirhams: points are whole numbers for each payment, so 1% of USD 99 would
+    otherwise be nothing.
+    """
     leaf = field_path.rsplit(".", 1)[-1]
     if field_path.endswith(("earn.points", "earn.per_amount_minor")):
         rate = cashback_rate(raw)
         if rate is not None:
-            return rate[0] if leaf == "points" else rate[1]
+            per_amount = rate[1] if currency == "INR" else rate[1] // 100
+            return rate[0] if leaf == "points" else per_amount
     if leaf == "max_points" and not isinstance(raw, int):
-        # A limit printed in rupees, which only a cashback rate may use (see ``auto_facts``).
-        raw = re.sub(rf"^{_CURRENCY}\s*", "", _text(raw), flags=re.IGNORECASE)
+        # A limit printed in money, which only a cashback rate may use (see ``auto_facts``).
+        amount = re.sub(rf"^{_CURRENCY}\s*", "", _text(raw), flags=re.IGNORECASE)
+        if amount != _text(raw) and currency != "INR":
+            return parse_money_minor(raw)
+        raw = amount
     if leaf.endswith("_minor") or leaf in {"price_minor", "fees_minor"}:
         return parse_money_minor(raw)
     if leaf.endswith("_bp") or leaf == "discount_bp":
         return parse_basis_points(raw)
+    if leaf == "value_micro_major_per_point" and cashback_rate(raw) is not None:
+        return cashback_point_micro(currency)
     if leaf == "rate_micro" or leaf == "value_micro_major_per_point":
         return parse_rate_micro(raw)
     if leaf in {"ratio_from", "ratio_to"}:

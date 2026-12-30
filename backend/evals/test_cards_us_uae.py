@@ -48,6 +48,7 @@ US_CASH = {
     "points": ("1.5% cash back", "Earn 1.5% cash back on every purchase."),
     "amount": ("1.5% cash back", "Earn 1.5% cash back on every purchase."),
 }
+UAE_CASH = ("1.5% cashback", "Get 1.5% cashback on every purchase.")
 
 
 class Bank:
@@ -218,13 +219,119 @@ def test_a_uae_card_is_left_out_of_a_rupee_trip_and_named(bank: Bank) -> None:
     assert "Example Bank Example One is not used" in notes[0]
 
 
-def test_us_cash_back_is_stored_as_points_of_one_dollar(bank: Bank) -> None:
-    bank.add("us-cash", "US", US_CASH)
-    worth = bank.row("point_valuations.yaml", "us-cash-cashback-val")
-    assert (worth["value_micro_major_per_point"], worth["currency"]) == (1_000_000, "USD")
-    assert "one dollar" in worth["conditions"]
-    paid, _ = bank.spend("us-cash", 1_000_000, "USD")
-    assert paid.points_value_minor == 15_000  # USD 150 on USD 10,000
+@pytest.mark.parametrize(
+    ("country", "currency", "says", "unit"),
+    [
+        ("US", "USD", US_CASH, "cent"),
+        ("AE", "AED", UAE_POINTS | {"points": UAE_CASH, "amount": UAE_CASH}, "fils"),
+    ],
+)
+def test_cash_back_outside_india_counts_small_payments(
+    bank: Bank, country: Country, currency: str, says: dict[str, tuple[str, str]], unit: str
+) -> None:
+    bank.add("cash-one", country, {k: v for k, v in says.items() if k != "worth"})
+    worth = bank.row("point_valuations.yaml", "cash-one-cashback-val")
+    assert (worth["value_micro_major_per_point"], worth["currency"]) == (10_000, currency)
+    assert f"one {unit}" in worth["conditions"]
+    small, _ = bank.spend("cash-one", 9_900, currency)
+    assert small.points_value_minor == 147  # 1.5% of 99 is 1.485; whole steps of 2 are counted
+    large, _ = bank.spend("cash-one", 1_000_000, currency)
+    assert large.points_value_minor == 15_000
+
+
+RATE = "Earn 5% cash back on dining."
+LIMIT = "Dining cash back is limited to $50 a month."
+
+
+def test_a_us_cash_back_limit_in_dollars_is_kept_in_the_same_unit(bank: Bank) -> None:
+    more = dining(
+        [("earn.points", "5% cash back", RATE), ("earn.per_amount_minor", "5% cash back", RATE)],
+        f"<p>{RATE}</p><p>{LIMIT}</p>",
+        cap=("$50", LIMIT),
+    )
+    assert bank.add("us-one", "US", US_CASH, more).left_out == []
+    paid, _ = bank.spend("us-one", 200_000, "USD")
+    # USD 50 on the first USD 1,000, then the ordinary 1.5% on the other USD 1,000.
+    assert paid.points_value_minor == 5_000 + 1_500
+
+
+def dining(
+    quoted: list[tuple[str, str, str]], page: str, cap: tuple[str, str] | None = None
+) -> tuple[str, list[Any], list[Any]]:
+    """A higher rate on dining for the card "us-one"."""
+    if cap is not None:
+        quoted = [*quoted, ("cap.max_points", *cap)]
+    rule = "us-one-dining"
+    records = [
+        dict(table="reward_rules", id=rule, field_path=path, raw_value=raw, quote=said)
+        for path, raw, said in quoted
+    ]
+    row: dict[str, Any] = {
+        "card_id": "us-one",
+        "description": "Dining",
+        "earn": {"currency": "INR"},
+        "categories": ["dining"],
+    }
+    if cap is not None:
+        row["cap"] = {"period": "calendar_month"}
+    return page, records, [{"table": "reward_rules", "id": rule, "row": row}]
+
+
+THREE = "Restaurants give you 3 points for each $1."
+NOT_COUNTED = (
+    "Example Bank does not count some payments (including, but not limited to, gift vouchers), "
+    "and these won't earn points."
+)
+
+
+def three(page: str) -> tuple[str, list[Any], list[Any]]:
+    return dining([("earn.points", "3", THREE), ("earn.per_amount_minor", "$1", THREE)], page)
+
+
+def test_a_us_rate_in_the_pages_own_earning_terms_needs_no_stated_limit(bank: Bank) -> None:
+    result = bank.add("us-one", "US", US_POINTS, three(f"<p>{NOT_COUNTED} {THREE}</p>"))
+    assert result.left_out == []
+    paid, _ = bank.spend("us-one", 100_000, "USD")
+    assert paid.points_earned == 3_000
+    note = bank.row("reward_rules.yaml", "us-one-dining")["provenance"]["notes"]
+    assert "earning terms printed on the page give no limit" in note
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        f"<p>{THREE}</p><p>{NOT_COUNTED}</p>",  # an advertisement, not the terms
+        f"<p>{NOT_COUNTED} {THREE} Then 1 point after $6,000 is spent.</p>",
+        f"<p>{NOT_COUNTED} {THREE} This applies until $1,500 is spent.</p>",
+        f"<p>{NOT_COUNTED} {THREE} This applies to the first $1,500.</p>",
+        f"<p>{NOT_COUNTED} {THREE} You can earn a maximum of 900 points.</p>",
+        f"<p>{NOT_COUNTED} {THREE} Bonus points are capped.</p>",
+        f"<p>{NOT_COUNTED} {THREE} The bonus is limited to 900 points.</p>",
+        f"<p>{NOT_COUNTED} {THREE} You earn it on $500 each month.</p>",
+    ],
+)
+def test_a_us_rate_stays_out_when_its_terms_are_missing_or_name_a_limit(
+    bank: Bank, page: str
+) -> None:
+    result = bank.add("us-one", "US", US_POINTS, three(page))
+    assert "cards/us-one" in result.added
+    assert "reward_rules/us-one-dining" not in result.added
+    assert any("no limit" in line for line in result.left_out)
+
+
+def test_an_indian_card_page_never_replaces_the_banks_separate_terms(bank: Bank) -> None:
+    says = {
+        "fee": ("Rs. 500", "The annual fee is Rs. 500."),
+        "abroad": ("3.5%", "Foreign currency mark-up: 3.5%."),
+        "points": ("1", "Earn 1 point for every Rs. 100 on other purchases."),
+        "amount": ("Rs. 100", "Earn 1 point for every Rs. 100 on other purchases."),
+        "worth": ("Rs. 0.25", "Each point is worth Rs. 0.25 on our travel site."),
+    }
+    rate = "Restaurants give you 3 points for every Rs. 100."
+    quoted = [("earn.points", "3", rate), ("earn.per_amount_minor", "Rs. 100", rate)]
+    result = bank.add("us-one", "IN", says, dining(quoted, f"<p>{NOT_COUNTED} {rate}</p>"))
+    assert "cards/us-one" in result.added
+    assert "reward_rules/us-one-dining" not in result.added
 
 
 def test_a_higher_us_rate_printed_as_3x_is_read_with_its_dollar_limit(bank: Bank) -> None:

@@ -75,7 +75,8 @@ You are reading one bank document. Fill in draft_format for only the cards liste
    printed: "$95", "AED 1,050", "1 cent", "No foreign transaction fees" (forex_markup_bp). For
    "2 points per dollar", earn.per_amount_minor has raw_value "dollar"; for "per $1" it is "$1".
    Use the ordinary yearly fee, not a first year offer. Use only a point value printed for that
-   card. Code fills in the country, the currencies and the tax.
+   card. Code fills in the country, the currencies and the tax. When a US page prints its earning
+   terms in one long paragraph that also says what earns nothing, quote each rate from it.
 
 How to fill it in:
 - Add one entry to `inserts` for each row, and one entry to `records` for each quoted value.

@@ -1465,3 +1465,22 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - **Files:** `core/home_currency.py`, `core/db.py`, `agents/kernel.py`, `api/opt_v2.py`,
   `welcome/retrieval.py`, `ingestion/{countries,auto_facts,parsing,validation,card_batch,card_watch,reading_pack}.py`,
   `accounts/cards.py`, `frontend/src/lib/plan/card-groups.ts`.
+
+## 2026-12-29 — US cash back in cents, and higher US rates from a page's own terms
+
+- **Question (spec 02 §3):** cash back was stored as whole dollars or dirhams, and the frozen
+  arithmetic rounds points down for each payment, so 1% back on USD 99 counted as nothing.
+- **Decision:** on a card in USD or AED one stored point of cash back is one cent or one fils, and a
+  limit printed in money is stored in the same unit. INR cards and the arithmetic are unchanged.
+  Every step that reads a quoted value again now gets the row's currency (`parsing.money_of`).
+- **Question (spec 05):** a higher rate with no stated limit was accepted only from a terms PDF, but
+  US banks print the full earning terms on the card's own page.
+- **Decision:** for US card pages only, such a rate goes in when both readers quote it from one
+  paragraph that also says what earns nothing and that has no wording of a limit. One limit anywhere
+  in that paragraph keeps all its rates out, even when it is about another rate. The rate's label
+  says that the terms on the page give no limit. India and the UAE are unchanged: their limits are
+  often in a separate document.
+- **Limits:** a limit printed elsewhere on the page is not noticed. Yearly limits still cannot be
+  stored. No US or UAE card was added.
+- **Files:** `ingestion/{auto_facts,parsing,countries,insert_validation,staging,validation,review,reading_pack}.py`,
+  `evals/test_cards_us_uae.py`.
