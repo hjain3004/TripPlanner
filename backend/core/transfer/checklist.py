@@ -1,9 +1,8 @@
 from collections.abc import Mapping
 
-from core.currency import minor_units_per_major
 from core.db import KnowledgeBase
 from core.models import LoyaltyProgram, TransferBonus, TransferPlan
-from core.optimizer.wording import card_name, rupees
+from core.optimizer.wording import card_name, format_amount
 
 
 def point_names(kb: KnowledgeBase) -> dict[str, str]:
@@ -27,12 +26,7 @@ def _usual_time(hours: int) -> str:
 
 
 def _fees(minor: int, currency: str) -> str:
-    if currency == "INR" and minor % 100 == 0:
-        return rupees(minor)
-    per_major = minor_units_per_major(currency)
-    whole, part = divmod(minor, per_major)
-    decimals = f".{part:0{len(str(per_major)) - 1}d}" if per_major > 1 else ""
-    return f"{currency} {whole:,}{decimals}"
+    return format_amount(minor, currency)
 
 
 def build_checklist(
