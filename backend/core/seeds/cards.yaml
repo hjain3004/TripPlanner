@@ -1151,3 +1151,99 @@
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer.'
+- id: chase-freedom-flex
+  issuer: Chase
+  network: null
+  country: US
+  name: Freedom Flex
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.chase.com/cash-back-credit-cards/freedom/flex
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: chase-ink-business-preferred
+  issuer: Chase
+  network: null
+  country: US
+  name: Ink Business Preferred
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.chase.com/business-credit-cards/ink/business-preferred
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: chase-sapphire-preferred
+  issuer: Chase
+  network: null
+  country: US
+  name: Sapphire Preferred
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: chase-sapphire-reserve
+  issuer: Chase
+  network: null
+  country: US
+  name: Sapphire Reserve
+  annual_fee_minor: 79500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'

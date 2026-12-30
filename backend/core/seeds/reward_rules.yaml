@@ -312,3 +312,265 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: chase-sapphire-preferred-dining
+  card_id: chase-sapphire-preferred
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-preferred-portal
+  card_id: chase-sapphire-preferred
+  description: 5 points per USD 1 on flights, hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-preferred-travel
+  card_id: chase-sapphire-preferred
+  description: 2 points per USD 1 on flights, hotels, car rental, ota paid direct with the airline or
+    direct with the hotel or direct with the car company or on a booking site or in shops at home or abroad
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  - ota
+  channels:
+  - direct_airline
+  - direct_hotel
+  - direct_car_rental
+  - ota_generic
+  - pos_domestic
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-reserve-dining
+  card_id: chase-sapphire-reserve
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-reserve-flights-direct
+  card_id: chase-sapphire-reserve
+  description: 4 points per USD 1 on flights paid direct with the airline
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-reserve-hotels-direct
+  card_id: chase-sapphire-reserve
+  description: 4 points per USD 1 on hotels paid direct with the hotel
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels:
+  - direct_hotel
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: chase-sapphire-reserve-portal
+  card_id: chase-sapphire-reserve
+  description: 8 points per USD 1 on flights, hotels, car rental paid on the bank's travel site
+  earn:
+    points: 8
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit.'
+- id: idfc-ashva-abroad
+  card_id: idfc-ashva
+  description: 2 points per INR 150 on flights, hotels, dining, grocery, transit, attractions, shopping,
+    forex general, ota, car rental, other paid abroad
+  earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: idfc-ashva-insurance
+  card_id: idfc-ashva
+  description: 1 points per INR 150 on insurance
+  earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/metal-credit-card/ashva
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
