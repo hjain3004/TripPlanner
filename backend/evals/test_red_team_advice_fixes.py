@@ -400,7 +400,7 @@ def test_the_check_before_transferring_is_put_back_when_the_text_drops_it() -> N
 
 def _invented_in_trip_summary(text: str) -> list[str]:
     return explainer.find_ungrounded_figures(
-        text, rupees={1_000}, points={8_000}, percents={"12.5"}
+        text, amounts={1_000}, points={8_000}, percents={"12.5"}, currency="INR"
     )
 
 

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { TransferAdvice } from "@/lib/api";
+import { formatMoney } from "@/lib/plan/money";
 import { MoneyText } from "./money-text";
 import { StepBeam } from "./points-route";
 import { TrustChip } from "./trust-chip";
@@ -9,9 +10,11 @@ import { WhyThis } from "./why-this";
 
 interface TransferPlanPanelProps {
   advice: TransferAdvice;
+  /** The money the plan is counted in. */
+  currency: string;
 }
 
-export function TransferPlanPanel({ advice }: TransferPlanPanelProps) {
+export function TransferPlanPanel({ advice, currency }: TransferPlanPanelProps) {
   const kind = advice.recommendation.kind;
 
   const fellShort = (title: string) => advice.infeasible.length > 0 && (
@@ -75,16 +78,16 @@ export function TransferPlanPanel({ advice }: TransferPlanPanelProps) {
             )}
             <dl className="space-y-2 text-[15px]">
               {plan.value_per_point_micro > 0 && (
-                <Line label="Value per point"><span className="font-medium text-text tabular-nums">{plan.value_per_point_micro / 100} paise</span></Line>
+                <Line label="Value per point"><span className="font-medium text-text tabular-nums">{formatMoney(Math.trunc(plan.value_per_point_micro / 10_000), currency)}</span></Line>
               )}
               {plan.savings_vs_cash_minor > 0 && (
-                <Line label="Savings vs cash"><MoneyText minor={plan.savings_vs_cash_minor} className="font-bold text-savings-text" /></Line>
+                <Line label="Savings vs cash"><MoneyText minor={plan.savings_vs_cash_minor} currency={currency} className="font-bold text-savings-text" /></Line>
               )}
               {plan.effective_redemption_cost_minor > 0 && (
-                <Line label="Effective cost"><MoneyText minor={plan.effective_redemption_cost_minor} className="font-medium text-text" /></Line>
+                <Line label="Effective cost"><MoneyText minor={plan.effective_redemption_cost_minor} currency={currency} className="font-medium text-text" /></Line>
               )}
               {plan.total_fees_minor > 0 && (
-                <Line label="Fees"><MoneyText minor={plan.total_fees_minor} className="font-medium text-text" /></Line>
+                <Line label="Fees"><MoneyText minor={plan.total_fees_minor} currency={currency} className="font-medium text-text" /></Line>
               )}
               {plan.leftover_miles > 0 && (
                 <Line label="Leftover miles"><span className="font-medium text-text tabular-nums">{plan.leftover_miles.toLocaleString()}</span></Line>

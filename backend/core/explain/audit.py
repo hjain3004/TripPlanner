@@ -1522,6 +1522,7 @@ def _solve_milestone_relaxation_slack(
     total_budget_cap_minor: int | None,
     card_spend_caps_minor: dict[str, int],
     max_time_in_seconds: float,
+    currency: str,
 ) -> MinimalRelaxation | None:
     m, spend_vars = _init_milestone_cp_model(lines, card_ids)
     max_amt = sum(ln.amount_minor for ln in lines)
@@ -1597,7 +1598,7 @@ def _solve_milestone_relaxation_slack(
             delta=delta,
             direction="increase",
             unit="minor",
-            summary=f"Increase {cid} spend cap by {_format_minor(delta, 'INR')}.",
+            summary=f"Increase {cid} spend cap by {_format_minor(delta, currency)}.",
         )
     if relax_target_id == "budget_cap:trip" and total_budget_cap_minor is not None:
         cur = total_budget_cap_minor
@@ -1609,7 +1610,7 @@ def _solve_milestone_relaxation_slack(
             delta=delta,
             direction="increase",
             unit="minor",
-            summary=f"Increase total spend budget cap by {_format_minor(delta, 'INR')}.",
+            summary=f"Increase total spend budget cap by {_format_minor(delta, currency)}.",
         )
     return None
 
@@ -1723,6 +1724,7 @@ def explain_milestone_infeasibility(
     relaxations: list[MinimalRelaxation] = []
     for spec in core_specs:
         rel = _solve_milestone_relaxation_slack(
+            currency=trip.home_currency,
             relax_target_id=spec.constraint_id,
             active_ids=all_cids,
             lines=lines,
@@ -1734,6 +1736,7 @@ def explain_milestone_infeasibility(
         )
         if rel is None:
             rel = _solve_milestone_relaxation_slack(
+                currency=trip.home_currency,
                 relax_target_id=spec.constraint_id,
                 active_ids={c.constraint_id for c in core_specs},
                 lines=lines,

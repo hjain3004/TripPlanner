@@ -166,7 +166,10 @@ class TravelInventoryService:
                         )
                     )
                     continue
-                if quote.travelers != flight.travelers or quote.currency != flight.currency:
+                if quote.travelers != flight.travelers or (
+                    # Our own sample prices have one fixed currency; the costing step converts them.
+                    quote.currency != flight.currency and not provider_id.startswith("sample_")
+                ):
                     diagnostics.append(
                         GatewayDiagnostic(
                             code="mismatched_response",
@@ -258,6 +261,7 @@ class TravelInventoryService:
                     hotel_quote.travelers != hotel.travelers
                     or (
                         hotel_quote.currency != hotel.currency
+                        and not provider_id.startswith("sample_")
                         and not (
                             adapter.capabilities.source_currency_alternatives
                             and hotel_quote.evidence.completeness != "complete"

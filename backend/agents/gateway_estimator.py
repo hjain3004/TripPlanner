@@ -580,15 +580,21 @@ def estimate_confirmed_inventory(
         hotel_diags.extend(fallback_diags)
     diagnostics.extend(flight_diags)
     diagnostics.extend(hotel_diags)
+
+    def usable_sample(quote: FlightQuote | HotelQuote) -> bool:
+        return quote.evidence.provider_id.startswith("sample_") and (
+            quote.currency == home_ccy or kb.fx_rate(quote.currency, home_ccy) is not None
+        )
+
     if flight is None:
         flight = min(
-            (q for q in eligible_flights if q.evidence.provider_id.startswith("sample_")),
+            (q for q in eligible_flights if usable_sample(q)),
             key=lambda q: (q.total_minor, q.id),
             default=None,
         )
     if hotel is None:
         hotel = min(
-            (q for q in eligible_hotels if q.evidence.provider_id.startswith("sample_")),
+            (q for q in eligible_hotels if usable_sample(q)),
             key=lambda q: (q.total_minor, q.id),
             default=None,
         )
@@ -627,11 +633,25 @@ def estimate_confirmed_inventory(
             "Infant fares and hotel capacity are not confirmed; verify them with the "
             "airline and hotel because the estimate may change."
         )
-    only_sample = (
-        flight is not None
-        and hotel is not None
-        and flight.evidence.provider_id.startswith("sample_")
-        and hotel.evidence.provider_id.startswith("sample_")
+    # A total without the flight or the hotel looks cheaper than the trip is, so say it is missing.
+    left_out: list[str] = []
+    if flight is None:
+        left_out.append(
+            "No flight price we have can be used for this trip, so flights are not in the budget."
+            if snapshot.flights
+            else f"No sample flight price is listed from {spec.origin_city} to "
+            f"{spec.destination_city}, so flights are not in the budget."
+        )
+    if hotel is None:
+        left_out.append(
+            "No hotel price we have can be used for this trip, so a hotel is not in the budget."
+            if snapshot.hotels
+            else f"No sample hotel price is listed for {destination_city(spec)}, "
+            "so a hotel is not in the budget."
+        )
+    only_sample = (flight is not None or hotel is not None) and all(
+        quote is None or quote.evidence.provider_id.startswith("sample_")
+        for quote in (flight, hotel)
     )
     if only_sample:
         home_ccy = home_currency(spec)
@@ -705,6 +725,7 @@ def estimate_confirmed_inventory(
             flight=legacy_flight,
             hotel=legacy_hotel,
             assumptions=[
+                *left_out,
                 *flight_assumptions,
                 *hotel_assumptions,
                 *sample_group_notes,
@@ -770,6 +791,7 @@ def estimate_confirmed_inventory(
                 lines=admitted_lines,
             ),
             assumptions=[
+                *left_out,
                 *(filter(is_economy_fare_note, flight.evidence.notes) if flight else []),
                 *sample_group_notes,
                 *poi_assumptions,

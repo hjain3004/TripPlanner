@@ -1363,3 +1363,35 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: currency, path.'
+- id: fab-du-cashback-val
+  card_id: fab-du
+  path: cashback
+  value_micro_major_per_point: 2994
+  currency: AED
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/rewards/fab-rewards/calculate
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'
+- id: fab-rewards-indulge-cashback-val
+  card_id: fab-rewards-indulge
+  path: cashback
+  value_micro_major_per_point: 2994
+  currency: AED
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/rewards/fab-rewards/calculate
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: currency, path.'

@@ -91,7 +91,7 @@ export function Field({ id, label, error, ...input }: { id: string; label: strin
 /** Says only what the server was asked: which way each of the tried values went. */
 function headline(cases: HotelCase[]): string {
   const points = cases.filter((item) => item.better === "points");
-  const value = (item: HotelCase | undefined) => formatMoney((item?.valueMicro ?? 0) / 10_000);
+  const value = (item: HotelCase | undefined) => formatMoney((item?.valueMicro ?? 0) / 10_000, HOME_CURRENCY);
   if (points.length === 0) return `Pay cash if a point is worth ${value(cases[0])} or more to you`;
   return `Use points if one is worth ${value(points.at(-1))} or less to you`;
 }
@@ -129,7 +129,7 @@ function HotelResult({ stay, held, options }: { stay: HotelStay; held: Held; opt
         <ul className="mt-4 divide-y divide-border border-y border-border">
           {cases.map((item) => (
             <li key={item.valueMicro} data-testid="hotel-case" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 py-3 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
-              <span className="text-[16px] font-medium text-text tabular-nums">{formatMoney(item.valueMicro / 10_000)} a point</span>
+              <span className="text-[16px] font-medium text-text tabular-nums">{formatMoney(item.valueMicro / 10_000, HOME_CURRENCY)} a point</span>
               <span className="text-[15px] text-text-muted max-sm:row-start-2">counts as <MoneyText minor={item.points.net_effective_cost_minor} currency={HOME_CURRENCY} /></span>
               <span className={cn("rounded-full px-3 py-1 text-[14px] font-semibold max-sm:row-span-2", item.better === "points" ? "bg-accent-3 text-text" : "bg-accent-1 text-text")}>{item.better === "points" ? "Use points" : "Pay cash"}</span>
             </li>

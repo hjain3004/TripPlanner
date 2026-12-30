@@ -39,7 +39,7 @@ def _sign_in(client: TestClient, email: str) -> dict[str, str]:
 
 def test_options_are_public_and_match_what_planning_accepts(client: TestClient) -> None:
     body = client.get("/planning/options").json()
-    assert [place["code"] for place in body["origins"]] == ["DEL", "BOM"]
+    assert [place["code"] for place in body["origins"]] == ["DEL", "BOM", "DXB"]
     singapore = next(place for place in body["destinations"] if place["code"] == "SIN")
     assert singapore["name"] == "Singapore" and singapore["available"] is True
     assert "LHR" in next(p for p in body["destinations"] if p["code"] == "LON")["airports"]

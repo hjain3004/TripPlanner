@@ -225,11 +225,11 @@ function Comparison({ domain, preview: { before, after, notes }, about, warning,
       <table className="w-full text-left text-[16px]">
         <thead><tr className="border-b border-border text-[14px] text-text-muted"><th scope="col" className="py-2 font-semibold">In your plan</th><th scope="col" className="py-2 text-right font-semibold">Now</th><th scope="col" className="py-2 text-right font-semibold">With this {domain}</th></tr></thead>
         <tbody className="divide-y divide-border">
-          {rows.map(([label, was, will], index) => (
+          {rows.map(([label, was, will]) => (
             <tr key={label}>
               <th scope="row" className="py-3 font-normal text-text">{label}</th>
-              <td className="py-3 text-right text-text-muted"><MoneyText minor={was} currency={index === 0 ? before.currency : undefined} /></td>
-              <td className="py-3 text-right font-semibold text-text"><MoneyText minor={will} currency={index === 0 ? after.currency : undefined} /></td>
+              <td className="py-3 text-right text-text-muted"><MoneyText minor={was} currency={before.currency} /></td>
+              <td className="py-3 text-right font-semibold text-text"><MoneyText minor={will} currency={after.currency} /></td>
             </tr>
           ))}
         </tbody>

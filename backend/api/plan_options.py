@@ -106,7 +106,7 @@ def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOu
         )
     return PlanOptionsOut(
         origins=[
-            _place(code, name, available=True, prices_available=True)
+            _place(code, name, available=True, prices_available=kb.has_sample_flights_from(code))
             for code, name in ORIGIN_NAMES.items()
         ],
         destinations=destinations,

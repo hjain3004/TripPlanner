@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { VerdictHeader } from "@/components/product/verdict-header";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
+import { planCurrency } from "@/lib/plan/money";
 import { PaymentStrategyCard } from "@/components/product/payment-strategy-card";
 import { TransferPlanPanel } from "@/components/product/transfer-plan-panel";
 import { BookingChecklist } from "@/components/product/booking-checklist";
@@ -32,6 +33,7 @@ type ResultsViewProps = {
 
 export function ResultsView({ report, onRetry, destinationArtifact }: ResultsViewProps) {
   const bt = report.budget_totals;
+  const currency = planCurrency(report);
   const destination = report.trip_spec?.destination_city ?? "destination";
   const numDays = report.itinerary?.days?.length ?? 0;
 
@@ -44,6 +46,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
             <div className="min-w-0">
               <VerdictHeader
                 totals={bt}
+                currency={currency}
                 destination={destination}
                 days={numDays}
                 startDate={report.trip_spec?.start_date}
@@ -65,6 +68,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
         ) : (
           <VerdictHeader
             totals={bt}
+            currency={currency}
             destination={destination}
             days={numDays}
             startDate={report.trip_spec?.start_date}
@@ -97,14 +101,14 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
               <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">Cost breakdown</span>
             </div>
             <div className="px-4 space-y-1 py-2">
-              <Row label="Gross cost" minor={bt.gross_minor} />
-              <Row label="Discounts" minor={bt.discounts_minor} />
-              <Row label="Rewards value" minor={bt.rewards_value_minor} />
-              <Row label="Forex fees" minor={bt.forex_fees_minor} />
-              {bt.surcharges_minor ? <Row label="Booking fees" minor={bt.surcharges_minor} /> : null}
-              <Row label="Effective cost" minor={bt.effective_cost_minor} bold />
-              <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} />
-              <Row label="Deferred value" minor={bt.deferred_value_minor} />
+              <Row label="Gross cost" minor={bt.gross_minor} currency={currency} />
+              <Row label="Discounts" minor={bt.discounts_minor} currency={currency} />
+              <Row label="Rewards value" minor={bt.rewards_value_minor} currency={currency} />
+              <Row label="Forex fees" minor={bt.forex_fees_minor} currency={currency} />
+              {bt.surcharges_minor ? <Row label="Booking fees" minor={bt.surcharges_minor} currency={currency} /> : null}
+              <Row label="Effective cost" minor={bt.effective_cost_minor} currency={currency} bold />
+              <Row label="Cash outlay now" minor={bt.cash_outlay_now_minor} currency={currency} />
+              <Row label="Deferred value" minor={bt.deferred_value_minor} currency={currency} />
             </div>
           </div>
           {bt.savings_pct_bp != null && (
@@ -152,7 +156,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
             <hr className="border-border" />
             <section className="gsap-section">
               <h2 className="font-ui font-semibold text-h2 mb-4">Points & transfers</h2>
-              <TransferPlanPanel advice={report.transfer_advice} />
+              <TransferPlanPanel advice={report.transfer_advice} currency={currency} />
             </section>
           </>
         )}
@@ -209,12 +213,12 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
   );
 }
 
-function Row({ label, minor, bold }: { label: string; minor: number; bold?: boolean }) {
+function Row({ label, minor, currency, bold }: { label: string; minor: number; currency: string; bold?: boolean }) {
   return (
     <div className="flex justify-between py-1.5">
       <span className="text-sm text-text-muted">{label}</span>
       <span className={`tabular-nums text-sm ${bold ? "font-semibold text-text" : "text-text"}`}>
-        <MoneyText minor={minor} />
+        <MoneyText minor={minor} currency={currency} />
       </span>
     </div>
   );

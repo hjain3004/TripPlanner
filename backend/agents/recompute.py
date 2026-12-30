@@ -97,7 +97,7 @@ def recompute_itinerary(
     region_cap = build_region_capability(spec.destination_city, Path("catalogs"))
 
     caveats = [w.message for w in scheduled.warnings]
-    explainer = _template_explainer(kernel)
+    explainer = _template_explainer(kernel, estimate.costed_trip.home_currency)
 
     prev_count = previous_freshness.edit_count if previous_freshness else 0
     freshness = SectionFreshness(

@@ -113,7 +113,7 @@ function Cost({ label, minor, fill, to }: { label: string; minor: number; fill: 
   return (
     <div>
       <p className="text-[15px] text-text-muted">{label}</p>
-      <MoneyText minor={minor} className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-text sm:text-[40px]" />
+      <MoneyText minor={minor} currency="INR" className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-text sm:text-[40px]" />
       <div aria-hidden="true" className="mt-2 h-4 overflow-hidden rounded-full bg-accent-1"><div className={cn(styles.bar, "h-full rounded-full", fill)} style={{ "--to": to } as CSSProperties} /></div>
     </div>
   );

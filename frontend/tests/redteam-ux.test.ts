@@ -62,9 +62,9 @@ describe("the guided questions", () => {
 
 describe("money", () => {
   it("drops the paise in the headline, as the sentences do", () => {
-    expect(wholeMoney(13238384)).toBe("₹1,32,383");
-    expect(wholeMoney(-150)).toBe("-₹1");
-    expect(wholeMoney(4100000)).toBe("₹41,000");
+    expect(wholeMoney(13238384, "INR")).toBe("₹1,32,383");
+    expect(wholeMoney(-150, "INR")).toBe("-₹1");
+    expect(wholeMoney(4100000, "INR")).toBe("₹41,000");
   });
 });
 

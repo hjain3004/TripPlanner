@@ -18,6 +18,12 @@ describe("price warnings a group must see", () => {
     const cabin = "The flight is priced in economy, because our sample prices have no business fare for this route. A business seat usually costs more.";
     expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [cabin] }))).toContain(cabin);
   });
+  it("says in the open that the total leaves out the flights or the hotel", () => {
+    for (const note of [
+      "No sample flight price is listed from DXB to SIN, so flights are not in the budget.",
+      "No hotel price we have can be used for this trip, so a hotel is not in the budget.",
+    ]) expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [note] }))).toContain(note);
+  });
   it("shows nothing when there is nothing to warn about", () => {
     expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: ["Meals use a daily average."] }))).toBe("");
   });

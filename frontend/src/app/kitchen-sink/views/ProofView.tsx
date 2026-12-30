@@ -61,13 +61,13 @@ export const ProofView = () => {
           <div className="text-sm">
             <p className="font-ui font-semibold text-warning-text">Verify before transfer</p>
             <p className="text-text-muted mt-1">{plan.award.availability_note}</p>
-            <p className="text-text mt-2">Fees shown in fixture: <MoneyText minor={plan.total_fees_minor} /></p>
+            <p className="text-text mt-2">Fees shown in fixture: <MoneyText minor={plan.total_fees_minor} currency="INR" /></p>
           </div>
         </div>
       </div>
 
       <div className="mt-8">
-        <TransferPlanPanel advice={advice} />
+        <TransferPlanPanel advice={advice} currency="INR" />
       </div>
     </motion.div>
   );

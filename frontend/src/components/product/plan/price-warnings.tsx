@@ -1,6 +1,6 @@
 import { TrustChip } from "@/components/product/trust-chip";
 
-const PRICE_WARNING = /^(This sample hotel price covers one room only|Infant fares and hotel capacity are not confirmed|The flight is priced in economy)/;
+const PRICE_WARNING = /^(This sample hotel price covers one room only|Infant fares and hotel capacity are not confirmed|The flight is priced in economy|No (sample )?(flight|hotel) price (is listed|we have can be used))/;
 
 export const isPriceWarning = (note: string) => PRICE_WARNING.test(note);
 

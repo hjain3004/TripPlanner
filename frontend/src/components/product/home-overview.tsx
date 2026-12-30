@@ -62,9 +62,9 @@ function WaysToPay() {
                 <p className="mt-1.5 max-w-[42ch] text-[15px] leading-[1.55] text-text-muted">{way.how}</p>
               </div>
               <div className="sm:text-right">
-                <p className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-text"><MoneyText minor={way.cost} /></p>
+                <p className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-text"><MoneyText minor={way.cost} currency="INR" /></p>
                 <p className="mt-1.5 text-[14px] text-text-muted">{way.unit}</p>
-                <p className={cn("mt-0.5 text-[14px]", "saving" in way ? "font-semibold text-savings-text" : "text-text-muted")}>{"saving" in way ? <>Save <MoneyText minor={way.saving} /></> : way.note}</p>
+                <p className={cn("mt-0.5 text-[14px]", "saving" in way ? "font-semibold text-savings-text" : "text-text-muted")}>{"saving" in way ? <>Save <MoneyText minor={way.saving} currency="INR" /></> : way.note}</p>
               </div>
             </article>
           ))}

@@ -22,7 +22,7 @@ from gateway.travel.contracts import (
     HotelSearchRequest,
     TravelerMix,
 )
-from planning.contracts import ConfirmedBriefSnapshot
+from planning.contracts import ConfirmedBriefSnapshot, TripBrief
 
 OBJECTIVE_MAP = {
     "lowest_cash": "min_cash_outlay",
@@ -59,6 +59,14 @@ def _canonical_wallet(snapshot: ConfirmedBriefSnapshot) -> dict[str, object]:
     return wallet
 
 
+def brief_currency(brief: TripBrief) -> str:
+    """The stated budget's currency. Without an amount, a currency on the answer says nothing."""
+    budget = brief.budget_and_objective
+    if budget is not None and budget.budget_minor is not None:
+        return budget.currency
+    return brief.home.home_currency
+
+
 def compile_confirmed_input(snapshot: ConfirmedBriefSnapshot) -> ConfirmedTripInput:
     brief = snapshot.brief
     essentials = brief.trip_essentials
@@ -93,7 +101,7 @@ def compile_confirmed_input(snapshot: ConfirmedBriefSnapshot) -> ConfirmedTripIn
         "end_date": essentials.end_date,
         "travelers": travelers,
         "budget_minor": budget.budget_minor if budget else None,
-        "budget_currency": budget.currency if budget else brief.home.home_currency,
+        "budget_currency": brief_currency(brief),
         "style": budget.travel_style if budget else "balanced",
         "wallet": _canonical_wallet(snapshot),
         "optimization": {"objective": objective},
@@ -204,11 +212,7 @@ def build_inventory_requests(
     )
     if cabin == "no_preference":
         cabin = "economy"
-    currency = (
-        brief.budget_and_objective.currency
-        if brief.budget_and_objective
-        else brief.home.home_currency
-    )
+    currency = brief_currency(brief)
     flight_request = FlightSearchRequest(
         origin=essentials.origin,
         destination=essentials.destination,

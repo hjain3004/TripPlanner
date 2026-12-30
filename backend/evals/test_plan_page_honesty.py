@@ -66,7 +66,7 @@ def test_sample_flight_and_hotel_cap_report_confidence_below_medium() -> None:
         kernel,
         retrieve_candidates(spec, kb),
         critic_caveats=[],
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id="test-sample-price-confidence",
         kb=kb,
     )
@@ -129,7 +129,7 @@ def test_report_confidence_capped_by_non_sample_price_confidence() -> None:
         kernel,
         retrieve_candidates(spec, kb),
         critic_caveats=[],
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id="test-non-sample-price-confidence",
         kb=kb,
     )
@@ -210,7 +210,7 @@ def _plan_report(spec: TripSpec, *, priced: bool = True) -> FinalReport:
         kernel,
         retrieve_candidates(spec, kb),
         critic_caveats=[OVER_BUDGET_NOTE, "Another note."],
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id="test-budget-flag",
         kb=kb,
     )

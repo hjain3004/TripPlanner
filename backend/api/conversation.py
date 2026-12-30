@@ -31,10 +31,12 @@ from accounts.models import (
 )
 from accounts.projection import build_user_wallet
 from accounts.store import AccountStore, ReportTooLargeError, StalePlanningSessionError
+from agents.intake import IATA_ALIASES
 from agents.interview_assistant import INTERPRETABLE_QUESTIONS, get_interview_llm
 from agents.llm import LLMClient
 from agents.models import FinalReport, JobError, PlanJobStatus, SectionState
 from agents.pipeline import build_region_capability
+from agents.request_parser import ORIGIN_COUNTRIES
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.interview_assistance import (
@@ -49,7 +51,7 @@ from api.job_manager import job_manager
 from api.limits import PLANNING_LIMIT_RESPONSES, RATE_LIMIT_RESPONSES, planning_slot
 from core.models import UserWallet
 from core.strict import WholeNumbers
-from core.trip_models import ItineraryEdit
+from core.trip_models import HOME_CURRENCY_BY_COUNTRY, ItineraryEdit
 from planning.answers import (
     AnswerPayload,
     InterviewAnswer,
@@ -774,14 +776,32 @@ def _typed_answer(body: AnswerRequest, *, now: datetime) -> InterviewAnswer:
         raise _error(422, "INVALID_ANSWER", message) from None
 
 
+def _home_of_starting_city(
+    session: PlanningSession, answer: InterviewAnswer, *, home_saved: bool
+) -> PlanningSession:
+    """Without a saved home country, a trip is priced in the money of the city it starts from."""
+    trip = answer.payload
+    if home_saved or not isinstance(trip, TripEssentialsPayload):
+        return session
+    country = ORIGIN_COUNTRIES.get(IATA_ALIASES.get(trip.origin, trip.origin))
+    if country is None:
+        return session
+    home = TravelerHomeContext(
+        home_country=country, home_currency=HOME_CURRENCY_BY_COUNTRY[country]
+    )
+    return session.model_copy(update={"home": home})
+
+
 def _apply_answer(
     session: PlanningSession,
     body: AnswerRequest,
     *,
     now: datetime,
+    home_saved: bool,
 ) -> PlanningSession:
     answer = _typed_answer(body, now=now)
     updated = record_answer(session, answer, expected_version=body.expected_version, now=now)
+    updated = _home_of_starting_city(updated, answer, home_saved=home_saved)
     updated = updated.model_copy(
         update={
             "pending_answer": None,
@@ -851,7 +871,9 @@ def answer_session(
     if any(row.status == "reserved" for row in session.assistance_requests.values()):
         raise _error(409, "ASSISTANCE_IN_PROGRESS", "Tailored assistance is in progress")
     try:
-        updated = _apply_answer(session, body, now=now_utc())
+        updated = _apply_answer(
+            session, body, now=now_utc(), home_saved=store.get_profile(user.id) is not None
+        )
         updated = _with_fingerprint(updated, body.client_event_id, asked)
         repo.save(updated, expected_version=session.version)
         if updated.status is PlanningSessionStatus.AWAITING_ASSISTANT:
@@ -968,6 +990,9 @@ def amend_session(
         answer = _typed_answer(body, now=now_utc())
         updated = amend_answer(
             session, answer, expected_version=body.expected_version, now=now_utc()
+        )
+        updated = _home_of_starting_city(
+            updated, answer, home_saved=store.get_profile(user.id) is not None
         )
         updated = PlanningSession.model_validate(
             updated.model_copy(

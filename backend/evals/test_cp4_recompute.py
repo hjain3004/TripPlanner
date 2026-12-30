@@ -104,7 +104,7 @@ def seed_report(kb: KnowledgeBase, spec: TripSpec | None = None) -> FinalReport:
         kernel,
         retrieve_candidates(spec, kb),
         critic_caveats=[],
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id="trace-seed",
         kb=kb,
     )
@@ -158,7 +158,7 @@ def with_admitted_prices(
         kernel,
         retrieve_candidates(report.trip_spec, kb),
         critic_caveats=list(report.caveats),
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=report.freshness,

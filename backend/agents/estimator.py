@@ -19,8 +19,8 @@ from core.models import (
 )
 from core.transfer.arithmetic import convert_minor
 from core.travel_taxonomy import spend_category_for_tags
+from core.trip_models import HOME_CURRENCY_BY_COUNTRY
 
-HOME_CURRENCY_BY_COUNTRY = {"IN": "INR", "AE": "AED", "US": "USD"}
 DESTINATION_CURRENCY_BY_IATA = {"SIN": "SGD"}
 PER_DIEM_MINOR_BY_STYLE = load_agent_config().estimator.per_diem_sgd_minor
 

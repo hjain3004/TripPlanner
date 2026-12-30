@@ -6,7 +6,7 @@ type CardGroup = { key: string; bank: string; cards: CardOption[] };
 /** With this many cards or fewer, the whole list fits on a screen and needs no search box. */
 export const SEARCH_ABOVE = 12;
 
-/** In the order they are listed: trips start in India, so its banks come first. */
+/** In the order they are listed, after the country the trip starts from. */
 const COUNTRIES: Record<CardOption["country"], string> = { IN: "India", AE: "UAE", US: "United States" };
 const ORDER = Object.keys(COUNTRIES);
 
@@ -15,7 +15,8 @@ const ORDER = Object.keys(COUNTRIES);
  * country's name. The country is shown only when there is more than one, and it keeps a bank that
  * works in two countries apart.
  */
-export function groupCards(cards: readonly CardOption[], search = ""): CardGroup[] {
+export function groupCards(cards: readonly CardOption[], search = "", home?: string | null): CardGroup[] {
+  const place = (country: string) => (country === home ? -1 : ORDER.indexOf(country));
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const abroad = new Set(cards.map((card) => card.country)).size > 1;
   const groups = new Map<string, CardGroup & { country: CardOption["country"] }>();
@@ -30,6 +31,6 @@ export function groupCards(cards: readonly CardOption[], search = ""): CardGroup
     groups.set(key, group);
   }
   return [...groups.values()]
-    .sort((a, b) => ORDER.indexOf(a.country) - ORDER.indexOf(b.country) || a.bank.localeCompare(b.bank))
+    .sort((a, b) => place(a.country) - place(b.country) || a.bank.localeCompare(b.bank))
     .map(({ key, bank, cards: held }) => ({ key, bank, cards: held.sort((a, b) => a.display_name.localeCompare(b.display_name)) }));
 }
