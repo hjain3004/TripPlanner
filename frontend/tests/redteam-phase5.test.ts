@@ -8,7 +8,7 @@ import { TravelInventory } from "../src/components/product/travel-inventory";
 import { pointsOnlyOn, statementDayFrom } from "../src/components/product/wallet/wallet-policy";
 import { parsePlanJobStatus } from "../src/lib/api/schemas";
 import type { ChecklistOut, InventoryQuoteSummary, SavedTripCreatedOut } from "../src/lib/api";
-import { AWARD_SEAT_SIGHTING_FIXTURE, HOTEL_LOYALTY_NOTE_FIXTURE, createHappyReport, handlers, resetMswTrips } from "../src/mocks/handlers";
+import { AWARD_SEAT_SIGHTING_FIXTURE, HOTEL_LOYALTY_NOTE_FIXTURE, RENTAL_DISCOVERY_FIXTURE, createHappyReport, handlers, resetMswTrips } from "../src/mocks/handlers";
 
 const wordsOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
   renderToStaticMarkup(node).replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -156,4 +156,14 @@ describe("the mock server keeps ticks as the real one does", () => {
     expect((await fetch(`${BASE}/account/trips/${saved.trip.id}/revisions/9/checklist`)).status).toBe(404);
     expect((await fetch(`${BASE}/account/trips/none/revisions/1/checklist`)).status).toBe(404);
   });
+});
+
+
+it("validates hosted-origin rental discoveries without treating synthetic fixtures as live", () => {
+  const report = createHappyReport();
+  const discovery = { ...RENTAL_DISCOVERY_FIXTURE, origin: "openbnb_hosted_live" as const };
+  const inventory = { ...report.travel_inventory, rental_discoveries: [discovery] };
+  const parsed = parsePlanJobStatus({ job_id: "synthetic-test", status: "complete", report: { ...report, travel_inventory: inventory } });
+  expect(parsed.report?.travel_inventory?.rental_discoveries?.[0]?.origin).toBe("openbnb_hosted_live");
+  expect(RENTAL_DISCOVERY_FIXTURE.origin).toBe("synthetic_fixture");
 });

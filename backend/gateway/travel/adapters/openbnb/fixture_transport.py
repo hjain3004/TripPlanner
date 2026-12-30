@@ -28,7 +28,7 @@ from gateway.travel.errors import TravelGatewayError
 from gateway.travel.fixtures.transport import FixtureTravelTransport
 
 OPENBNB_FIXTURES_DIR = Path(__file__).parent / "fixtures"
-Origin = Literal["synthetic_fixture", "openbnb_stdio_live"]
+Origin = Literal["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]
 _FIXTURE_NAME = re.compile(r"[a-z0-9_]{1,80}")
 DEFAULT_FIXTURES: dict[str, str] = {
     SEARCH_TOOL: "search_success",

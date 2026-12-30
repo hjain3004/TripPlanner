@@ -434,6 +434,8 @@ def test_openbnb_quotes_in_a_different_currency_are_never_silently_accepted(tmp_
 
 
 def test_an_accepted_openbnb_quote_is_never_a_verified_price_scope(tmp_path: Path) -> None:
+    from gateway.travel.price_scope import hotel_price_scope
+
     working = _adapter(_transport())
     snapshot = _run(
         _service(tmp_path, working).search(
@@ -443,8 +445,31 @@ def test_an_accepted_openbnb_quote_is_never_a_verified_price_scope(tmp_path: Pat
     openbnb_quotes = [h for h in snapshot.hotels if h.evidence.provider_id == "openbnb"]
     assert openbnb_quotes
     for quote in openbnb_quotes:
-        scope = snapshot.hotel_scopes[quote.id]
-        assert scope.scope_verified is False
         assert quote.evidence.status == "verify_required"
+    complete = next(q for q in openbnb_quotes if q.evidence.completeness != "partial")
+    complete_scope = snapshot.hotel_scopes[complete.id]
+    assert complete_scope.basis == "party_total"
+    assert complete_scope.scope_verified is True
+    assert complete_scope.cost_eligible is True
+
     partial = next(q for q in openbnb_quotes if q.evidence.completeness == "partial")
-    assert snapshot.hotel_scopes[partial.id].basis == "unknown"
+    partial_scope = snapshot.hotel_scopes[partial.id]
+    assert partial_scope.basis == "unknown"
+    assert partial_scope.scope_verified is False
+    assert partial_scope.cost_eligible is False
+
+    before_tax = complete.model_copy(
+        update={
+            "evidence": complete.evidence.model_copy(
+                update={
+                    "completeness": "taxes_uncertain",
+                    "notes": ["Provider states the total is before taxes."],
+                }
+            )
+        }
+    )
+    before_tax_scope = hotel_price_scope(before_tax)
+    assert before_tax.evidence.status == "verify_required"
+    assert before_tax_scope.basis == "unknown"
+    assert before_tax_scope.scope_verified is False
+    assert before_tax_scope.cost_eligible is False

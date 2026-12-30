@@ -13,7 +13,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from agents.confirmed_trip import build_inventory_requests, compile_confirmed_input
+from agents.confirmed_trip import (
+    build_inventory_requests,
+    build_rental_inventory_request,
+    compile_confirmed_input,
+)
 from agents.estimator import per_diem_lines, poi_lines
 from agents.explainer import _template_explainer, build_final_report
 from agents.gateway_estimator import estimate_confirmed_inventory
@@ -403,9 +407,8 @@ def refresh_provider_inventory(
     if [day.date for day in itinerary.days] != expected_dates:
         itinerary = BalancedComposer().compose(spec, retrieve_candidates(spec, kb)).itinerary
     confirmed = ConfirmedBriefSnapshot(revision=1, brief=brief, confirmed_at=now)
-    flight_request, hotel_request = build_inventory_requests(
-        compile_confirmed_input(confirmed), itinerary
-    )
+    compiled = compile_confirmed_input(confirmed)
+    flight_request, hotel_request = build_inventory_requests(compiled, itinerary)
     # The route supplies a sample-only TravelInventoryService. The object protocol
     # keeps this module independent from API construction and makes raising test
     # transports straightforward.
@@ -425,7 +428,14 @@ def refresh_provider_inventory(
             requested.discard("hotel")
     # With nothing kept from the last search, the other half has to be looked up again too.
     searched = requested if retained_snapshot is not None else {"flight", "hotel"}
-    fresh = asyncio.run(inventory_service.search(flight_request, hotel_request, domains=searched))
+    rental_request = (
+        build_rental_inventory_request(compiled, hotel_request) if "hotel" in searched else None
+    )
+    fresh = asyncio.run(
+        inventory_service.search(
+            flight_request, hotel_request, domains=searched, rental=rental_request
+        )
+    )
     if retained_snapshot is not None:
         fresh = fresh.model_copy(
             update={
@@ -434,6 +444,9 @@ def refresh_provider_inventory(
                 if "flight" in requested
                 else retained_snapshot.flight_observations,
                 "hotels": fresh.hotels if "hotel" in requested else retained_snapshot.hotels,
+                "rental_discoveries": fresh.rental_discoveries
+                if "hotel" in requested
+                else retained_snapshot.rental_discoveries,
                 "flight_scopes": fresh.flight_scopes
                 if "flight" in requested
                 else retained_snapshot.flight_scopes,

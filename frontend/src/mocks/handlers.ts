@@ -6,6 +6,7 @@ import type {
   ChecklistOut,
   CredentialsIn,
   RegistrationIn,
+  RentalDiscovery,
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
@@ -42,6 +43,16 @@ import { priceChoiceHandlers } from "./areas/price-choice";
 import { tripsHandlers } from "./areas/trips";
 import { mswSessionReport, workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
+
+/** Synthetic discovery fixture; no live listing is embedded in mocks. */
+export const RENTAL_DISCOVERY_FIXTURE: RentalDiscovery = {
+  provider_id: "openbnb", listing_id: "12345678", title: "Synthetic rental",
+  reason: "price_nightly_only", advertised_nightly_minor: 15000, currency: "USD",
+  source_url: "https://www.airbnb.com/rooms/12345678", check_in: "2027-03-17",
+  check_out: "2027-03-21", travelers: { adults: 2, children: 0, infants: 0 },
+  retrieved_at: "2026-12-29T12:00:00Z", origin: "synthetic_fixture",
+  limitations: ["Synthetic test data; price and availability are not verified."],
+};
 
 const SPEED_MULTIPLIER = 1;
 

@@ -270,12 +270,22 @@ def reconcile_breakdown(
     fees = 0
     taxes: int | None = None
     stated_total: int | None = None
+    discounts = 0
     for description, price in pairs:
-        money = _single_money(price, bare_dollar_currency)
+        lowered = description.casefold()
+        is_discount = bool(re.search(r"\b(?:discount|special offer)\b", lowered))
+        negative = price.startswith("-")
+        if negative and not is_discount:
+            return None, "breakdown_unusable"
+        money = _single_money(price[1:] if negative else price, bare_dollar_currency)
         if money is None or money.currency != total.currency:
             return None, "breakdown_unusable"
-        lowered = description.casefold()
         base_match = _BASE_DESC.match(lowered)
+        if negative:
+            discounts += money.minor
+            continue
+        if is_discount:
+            return None, "breakdown_unusable"
         if lowered.startswith("total"):
             if stated_total is not None:
                 return None, "breakdown_unusable"
@@ -296,6 +306,33 @@ def reconcile_breakdown(
         return None, "breakdown_unusable"
     if stated_total is not None and stated_total != total.minor:
         return None, "breakdown_mismatch"
+    if discounts > base:
+        return None, "breakdown_unusable"
+    base -= discounts
     if base + fees + (taxes or 0) != total.minor:
         return None, "breakdown_mismatch"
     return Breakdown(base_minor=base, fees_minor=fees, taxes_minor=taxes), None
+
+
+def exact_hosted_itemized_total(label: str, items: object, *, nights: int) -> Money | None:
+    """Accept an exact itemized USD total only when it reconciles to a rounded label."""
+    if not re.fullmatch(r"USD [0-9][0-9,.]* total", label):
+        return None
+    displayed = classify_price_label(label, nights=nights)
+    if displayed.kind != "stay_total" or displayed.money is None:
+        return None
+    pairs = _item_pairs(items)
+    if not pairs:
+        return None
+    totals = [price for desc, price in pairs if desc.casefold().startswith("total")]
+    if len(totals) != 1:
+        return None
+    exact = _single_money(totals[0], None)
+    if exact is None or exact.currency != "USD":
+        return None
+    if displayed.money.minor != ((exact.minor + 99) // 100) * 100:
+        return None
+    reconciled, reason = reconcile_breakdown(items, total=exact, nights=nights)
+    if reconciled is None or reason is not None:
+        return None
+    return exact

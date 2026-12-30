@@ -829,7 +829,8 @@ def _hotel_selection_resolution(
         source_amount = quote.total_minor
         source_currency = quote.currency
         amount = _hotel_in_home(
-            source_amount, source_currency, loaded.report.costed_trip.home_currency)
+            source_amount, source_currency, loaded.report.costed_trip.home_currency
+        )
         if scope.basis == "sample_nightly_stay":
             nights = loaded.report.trip_spec.nights
             # Preserve the sample estimator's frozen rounding order: convert
@@ -838,7 +839,8 @@ def _hotel_selection_resolution(
                 _hotel_in_home(
                     source_amount // nights,
                     source_currency,
-                    loaded.report.costed_trip.home_currency)
+                    loaded.report.costed_trip.home_currency,
+                )
                 * nights
             )
         channels = list(quote.purchasable_channels)
@@ -893,9 +895,8 @@ def _hotel_selection_resolution(
             "The linked hotel is not in the retained inventory.",
         )
     amount = _hotel_in_home(
-        action.amount_minor,
-        action.currency,
-        loaded.report.costed_trip.home_currency)
+        action.amount_minor, action.currency, loaded.report.costed_trip.home_currency
+    )
     limitations = [
         "User-provided planning total; not a verified provider quote or booking guarantee.",
         "Taxes, fees, room availability and purchase channel are represented only "
@@ -1572,9 +1573,10 @@ def _decision(
             impact = ActionImpact.model_validate(data["impact"])
             service = build_travel_service(
                 get_kb(),
-                plan_id=f"{session_id}:cp4",
+                plan_id=f"{session_id}:cp4:{proposal_id}",
                 now=lambda: now,
                 country=loaded.workspace.brief.home.home_country,
+                user_id=user.id,
             )
             execution = refresh_provider_inventory(
                 loaded.report,

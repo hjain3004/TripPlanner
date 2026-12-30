@@ -6297,7 +6297,7 @@ export type RentalDiscovery = {
     /**
      * Origin
      */
-    origin: 'synthetic_fixture' | 'openbnb_stdio_live';
+    origin: 'synthetic_fixture' | 'openbnb_stdio_live' | 'openbnb_hosted_live';
     /**
      * Limitations
      */

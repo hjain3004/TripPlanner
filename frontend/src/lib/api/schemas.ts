@@ -167,7 +167,7 @@ const travelInventorySchema = z.object({
     currency: z.string().nullable().optional(), source_url: z.string().url().nullable().optional(),
     check_in: z.string(), check_out: z.string(),
     travelers: z.object({ adults: z.number().int().nonnegative(), children: z.number().int().nonnegative(), infants: z.number().int().nonnegative() }),
-    retrieved_at: z.string(), origin: z.enum(["synthetic_fixture", "openbnb_stdio_live"]),
+    retrieved_at: z.string(), origin: z.enum(["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]),
     limitations: z.array(z.string()),
   })).optional(),
   award_sightings: z.array(awardSightingSchema).optional(),

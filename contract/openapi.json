@@ -16678,7 +16678,8 @@
             "type": "string",
             "enum": [
               "synthetic_fixture",
-              "openbnb_stdio_live"
+              "openbnb_stdio_live",
+              "openbnb_hosted_live"
             ],
             "title": "Origin"
           },

@@ -794,9 +794,7 @@ def put_checklist(
     """Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved."""
     require_csrf(request)
     done: list[int] = _handle(
-        lambda: store.set_checklist_ticks(
-            user.id, trip_id, revision, payload.done, now=now_utc()
-        )
+        lambda: store.set_checklist_ticks(user.id, trip_id, revision, payload.done, now=now_utc())
     )
     return ChecklistOut(revision=revision, done=done)
 
@@ -922,13 +920,12 @@ def _prepare_rerun(
         kb,
         plan_id=f"{session.id}:rerun:{job_id}",
         country=session.home.home_country,
+        user_id=user.id,
         now=lambda: datetime.now(UTC),
     )
     request = TripIntakeRequest(raw_request=confirmed.raw_request, wallet=wallet)
     current_llm = (
-        app.dependency_overrides[get_llm]()
-        if get_llm in app.dependency_overrides
-        else get_llm()
+        app.dependency_overrides[get_llm]() if get_llm in app.dependency_overrides else get_llm()
     )
     from agents.claude_client import AnthropicMessagesClient
     from agents.llm import RefusalLLMClient
@@ -945,11 +942,15 @@ def _prepare_rerun(
         get_booking_date(),
         get_trace_dir(),
     )
-    return session, run_args, {
-        "confirmed_input": confirmed,
-        "inventory_service": service,
-        "owner_id": session.user_id,
-    }
+    return (
+        session,
+        run_args,
+        {
+            "confirmed_input": confirmed,
+            "inventory_service": service,
+            "owner_id": session.user_id,
+        },
+    )
 
 
 def _dispatch_rerun(job_id: str, run_args: tuple[Any, ...], run_kwargs: dict[str, Any]) -> None:
