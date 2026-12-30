@@ -266,9 +266,9 @@ Not in CI: `make gate`'s catalog-dependent assertions and its clean-tree check; 
 
 ## 15. What remains before public hosting
 
-Not done and out of scope for D1: TLS and a real hostname/DNS; a cloud account and resources; a
-production secret store; a **sign-in/registration UI** (the product has none: accounts are created
-through the API only); Strict-Transport-Security and nginx `real_ip` settings at whatever terminates TLS
+Not done and out of scope for D1 (sign-in and registration pages have been built since; for AWS see
+[AWS_DEPLOYMENT_PLAN.md](AWS_DEPLOYMENT_PLAN.md) §§ 0 and 21): TLS and a real hostname/DNS; cloud resources; a
+production secret store; **invitation-only registration** (anyone who reaches the site can register); Strict-Transport-Security and nginx `real_ip` settings at whatever terminates TLS
 (without them the per-address rate limits see every visitor as one address); email verification;
 log aggregation, metrics and alerting; scheduled backups and a tested off-site restore; abuse and
 privacy operations; image scanning and a patch cadence; dependency update automation; and the

@@ -238,8 +238,8 @@ and readiness fails: mount it, then restart the stack.
    script writes it into nginx's environment; Terraform reads it for the distribution.
 5. **Distribution:** origin `origin.<your-domain>`, HTTPS only; viewer HTTP redirected to HTTPS; cache
    behaviours per [plan § 18](AWS_DEPLOYMENT_PLAN.md#18-edge-route-53-cloudfront-acm-origin-restriction-caching);
-   forward `CloudFront-Viewer-Address`; attach the custom origin header. Try subscribing to the
-   flat-rate Free plan in the console; if refused, stay on pay-as-you-go and record the reason.
+   attach the custom origin header; set the origin response timeout to 60 seconds. nginx takes the visitor's address from
+   the last `X-Forwarded-For` entry. Pay-as-you-go pricing: this account cannot use a flat-rate plan.
 6. **Open the origin:** add the only inbound rule — TCP 443 from prefix list
    `com.amazonaws.global.cloudfront.origin-facing`.
 7. Create ALIAS records for `<your-domain>` and `www.<your-domain>` → the distribution.
