@@ -26,7 +26,6 @@ anthropic:
   planner:
     max_tokens: 8000
     effort: low
-    repair_effort: high
     thinking: "off"
     timeout_s: 120
   planner_repair:

@@ -151,7 +151,7 @@ def test_factory_loads_per_step_config_from_yaml(tmp_path: Path) -> None:
     assert client.node_settings["intake"].timeout_s == 30
     assert client.node_settings["planner"].max_tokens == 8000
     assert client.node_settings["planner"].effort == "low"
-    assert client.node_settings["planner"].repair_effort == "high"
+    assert not hasattr(client.node_settings["planner"], "repair_effort")
     assert client.node_settings["planner"].timeout_s == 120
     assert client.node_settings["planner_repair"].max_tokens == 16000
     assert client.node_settings["planner_repair"].effort == "high"

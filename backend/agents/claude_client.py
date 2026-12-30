@@ -53,13 +53,16 @@ class DispatchGate(Protocol):
     def release(self) -> None: ...
 
 
+EXPLAINER_RESERVE_S = 30.0
+MIN_REPAIR_TIMEOUT_S = 45.0
+
+
 @dataclass(frozen=True)
 class AnthropicNodeSettings:
     max_tokens: int
     effort: Literal["low", "medium", "high"] = "medium"
     thinking: Literal["off", "adaptive"] = "off"
     timeout_s: int | None = None
-    repair_effort: Literal["low", "medium", "high"] | None = None
 
 
 class PlanBudget:
@@ -183,6 +186,18 @@ class AnthropicMessagesClient:
             return {"type": "disabled"}
         return None
 
+    def _effective_timeout_for(
+        self, node: str, configured_timeout_s: int, remaining_s: float
+    ) -> float | None:
+        if node == "planner_repair":
+            available_s = remaining_s - EXPLAINER_RESERVE_S
+            if available_s < MIN_REPAIR_TIMEOUT_S:
+                return None
+            return min(float(configured_timeout_s), available_s)
+        if remaining_s < configured_timeout_s:
+            return None
+        return float(configured_timeout_s)
+
     def complete_json(
         self,
         *,
@@ -253,7 +268,8 @@ class AnthropicMessagesClient:
         # Retry loop: at most 1 retry (max 2 attempts)
         for attempt in range(2):
             rem = self._remaining_deadline()
-            if rem < effective_timeout_s:
+            call_timeout_s = self._effective_timeout_for(node, effective_timeout_s, rem)
+            if call_timeout_s is None:
                 raise LLMTimeoutError("deadline exceeded before dispatch")
 
             # 1. Acquire gate FIRST
@@ -264,7 +280,8 @@ class AnthropicMessagesClient:
             try:
                 # Re-check deadline once gate acquired
                 rem = self._remaining_deadline()
-                if rem < effective_timeout_s:
+                call_timeout_s = self._effective_timeout_for(node, effective_timeout_s, rem)
+                if call_timeout_s is None:
                     raise LLMTimeoutError("deadline exceeded after gate acquisition")
 
                 # Count every actual attempt against plan-wide call ceiling
@@ -281,17 +298,18 @@ class AnthropicMessagesClient:
                     amount_micro_usd=reserve_amount,
                 )
 
-                client = self._get_client(effective_timeout_s)
                 rem = self._remaining_deadline()
-                if rem < effective_timeout_s:
+                call_timeout_s = self._effective_timeout_for(node, effective_timeout_s, rem)
+                if call_timeout_s is None:
                     self.ledger.release(reservation_id)
                     raise LLMTimeoutError("deadline exceeded before dispatch")
+                client = self._get_client(call_timeout_s)
                 try:
                     response = client.post(
                         f"{self.base_url}/v1/messages",
                         headers=headers,
                         json=payload,
-                        timeout=min(float(effective_timeout_s), rem),
+                        timeout=call_timeout_s,
                     )
                 except (httpx.TimeoutException, httpx.NetworkError) as exc:
                     self.ledger.mark_uncertain(reservation_id)
@@ -415,7 +433,13 @@ class AnthropicMessagesClient:
                         else 2.0
                     )
                     rem = self._remaining_deadline()
-                    if attempt == 0 and (retry_after + effective_timeout_s <= rem):
+                    if (
+                        attempt == 0
+                        and self._effective_timeout_for(
+                            node, effective_timeout_s, rem - retry_after
+                        )
+                        is not None
+                    ):
                         time.sleep(retry_after)
                         continue
                     raise LLMProviderUnavailable("rate limit exceeded", reason="rate_limited")
@@ -448,7 +472,11 @@ class AnthropicMessagesClient:
 
                 if status in (500, 502, 503, 529):
                     rem = self._remaining_deadline()
-                    if attempt == 0 and (2.0 + effective_timeout_s <= rem):
+                    if (
+                        attempt == 0
+                        and self._effective_timeout_for(node, effective_timeout_s, rem - 2.0)
+                        is not None
+                    ):
                         time.sleep(2.0)
                         continue
                     raise LLMProviderUnavailable(

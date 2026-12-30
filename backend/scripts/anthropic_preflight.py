@@ -70,7 +70,7 @@ def check_offline(env: Mapping[str, str] = os.environ) -> None:
     if cfg.anthropic:
         summary = ", ".join(
             f"{k}(max_tokens={v.max_tokens}, effort={v.effort}, "
-            f"repair_effort={v.repair_effort}, thinking={v.thinking}, timeout_s={v.timeout_s})"
+            f"thinking={v.thinking}, timeout_s={v.timeout_s})"
             for k, v in sorted(cfg.anthropic.items())
         )
         print(f"  Per-step config loaded: {summary}")
@@ -143,7 +143,6 @@ def check_mock_run() -> None:
             effort=v.effort,
             thinking=v.thinking,
             timeout_s=v.timeout_s,
-            repair_effort=v.repair_effort,
         )
         for k, v in (cfg.anthropic or {}).items()
     }

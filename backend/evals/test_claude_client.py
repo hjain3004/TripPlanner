@@ -643,9 +643,7 @@ def test_timeout_s_and_repair_effort_from_node_settings(tmp_path: Path) -> None:
         model="claude-sonnet-5-6",
         node_models={"planner": "claude-sonnet-5-6"},
         node_settings={
-            "planner": AnthropicNodeSettings(
-                max_tokens=8000, effort="low", repair_effort="high", timeout_s=120
-            ),
+            "planner": AnthropicNodeSettings(max_tokens=8000, effort="low", timeout_s=120),
             "planner_repair": AnthropicNodeSettings(max_tokens=16000, effort="high", timeout_s=120),
             "explainer": AnthropicNodeSettings(max_tokens=4096, effort="low", timeout_s=30),
         },
@@ -689,3 +687,59 @@ def test_haiku_refusal_fallback_is_rejected(tmp_path: Path) -> None:
             api_key="test-key",
             refusal_fallback_model="claude-haiku-5-5",
         )
+
+
+@pytest.mark.parametrize(
+    ("first_call_s", "allowed", "expected_timeout_s"),
+    [
+        (61.0, True, 89.0),   # 180 - 61 - 30 = 89 >= 45
+        (100.0, True, 50.0),  # 180 - 100 - 30 = 50 >= 45
+        (119.0, False, None), # 180 - 119 - 30 = 31 < 45
+    ],
+)
+def test_planner_repair_timeout_reserves_30s_for_explainer(
+    tmp_path: Path,
+    first_call_s: float,
+    allowed: bool,
+    expected_timeout_s: float | None,
+) -> None:
+    from agents.claude_client import AnthropicNodeSettings
+
+    seen_timeouts: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_timeouts.append(request.extensions["timeout"]["read"])
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_rep",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 50, "output_tokens": 20},
+                "content": [{"type": "text", "text": json.dumps({"city": "SIN", "days": 3})}],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model="claude-sonnet-5-6",
+        node_settings={
+            "planner_repair": AnthropicNodeSettings(max_tokens=16000, effort="high", timeout_s=120),
+        },
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_rep",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        deadline=180.0,
+        clock=lambda: first_call_s,
+    )
+    if allowed:
+        res = client.complete_json(node="planner_repair", system="s", user="u", schema=DummySchema)
+        assert res.city == "SIN"
+        assert seen_timeouts == [expected_timeout_s]
+    else:
+        with pytest.raises(LLMTimeoutError):
+            client.complete_json(node="planner_repair", system="s", user="u", schema=DummySchema)
+        assert seen_timeouts == []
+        assert db.lifetime_committed_micro_usd() == 0

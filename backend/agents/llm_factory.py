@@ -181,7 +181,6 @@ def build_llm_client(
                         effort=node_val.effort,
                         thinking=node_val.thinking,
                         timeout_s=node_val.timeout_s,
-                        repair_effort=node_val.repair_effort,
                     )
                 elif isinstance(node_val, dict):
                     node_settings[node_name] = AnthropicNodeSettings(**node_val)
