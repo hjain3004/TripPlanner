@@ -6,7 +6,7 @@ import { formatAirportTime, formatDay, formatMoment } from "@/lib/plan/dates";
 import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
 
-function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }) {
+function Quote({ quote, label, currency }: { quote: InventoryQuoteSummary; label: string; currency: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -30,7 +30,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
       {quote.hotel_loyalty ? <HotelProgram note={quote.hotel_loyalty} /> : null}
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <span>Price found: <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} /></span>
-        {quote.converted_amount_minor != null && <span>In your plan: <MoneyText minor={quote.converted_amount_minor} /></span>}
+        {quote.converted_amount_minor != null && <span>In your plan: <MoneyText minor={quote.converted_amount_minor} currency={currency} /></span>}
         <span>{quote.price_scope.basis === "party_total" && quote.price_scope.scope_verified ? "Total for the searched trip" : quote.price_scope.basis.startsWith("sample_") ? "Sample estimate" : "Price scope not confirmed"}</span>
       </div>
       {old && <p role="status" className="text-[14px] text-text-muted">This saved price has expired. It remains in your estimate and has not been refreshed.</p>}
@@ -149,10 +149,10 @@ function AwardSeats({ rows }: { rows: AwardSeatSighting[] }) {
   );
 }
 
-export function TravelInventory({ inventory }: { inventory: TravelInventorySummary }) {
+export function TravelInventory({ inventory, currency }: { inventory: TravelInventorySummary; currency: string }) {
   const quotes = [
-    inventory.flight ? <Quote key="flight" quote={inventory.flight} label="Flight" /> : null,
-    inventory.hotel ? <Quote key="hotel" quote={inventory.hotel} label="Hotel" /> : null,
+    inventory.flight ? <Quote key="flight" quote={inventory.flight} label="Flight" currency={currency} /> : null,
+    inventory.hotel ? <Quote key="hotel" quote={inventory.hotel} label="Hotel" currency={currency} /> : null,
   ].filter(Boolean);
   return (
     <section aria-label="Flight and hotel prices" className="space-y-5" data-testid="travel-inventory">

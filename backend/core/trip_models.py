@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.models import POI, Area, OptimizationPrefs, UserWallet
 
+HOME_CURRENCY_BY_COUNTRY = {"IN": "INR", "AE": "AED", "US": "USD"}
+
 
 class TripSpec(BaseModel):
     home_country: Literal["IN", "AE", "US"]

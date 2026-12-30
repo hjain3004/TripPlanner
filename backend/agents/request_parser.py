@@ -20,17 +20,19 @@ from agents.retrieval import destinations_with_places
 from core.db import KnowledgeBase
 from core.models import UserWallet
 from core.travel_taxonomy import TravelCategory, canonical_travel_category
-from core.trip_models import TripSpec
+from core.trip_models import HOME_CURRENCY_BY_COUNTRY, TripSpec
 from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
 
 Style = Literal["budget", "balanced", "luxury"]
 Pace = Literal["relaxed", "moderate", "packed"]
+HomeCountry = Literal["IN", "AE", "US"]
 
 MIN_NIGHTS, MAX_NIGHTS = 3, 7
 MAX_REQUEST_CHARS = 2000
 DATE_EXAMPLE = "for example 10 Feb 2027 to 15 Feb 2027"
 
-ORIGIN_NAMES: dict[str, str] = {"DEL": "Delhi", "BOM": "Mumbai"}
+ORIGIN_NAMES: dict[str, str] = {"DEL": "Delhi", "BOM": "Mumbai", "DXB": "Dubai"}
+ORIGIN_COUNTRIES: dict[str, HomeCountry] = {"DEL": "IN", "BOM": "IN", "DXB": "AE"}
 _REGIONS = load_regions(DEFAULT_REGIONS_PATH)
 DESTINATION_NAMES: dict[str, str] = {code: r.city_name for code, r in _REGIONS.items()}
 PLACE_NAMES: dict[str, str] = {**ORIGIN_NAMES, **DESTINATION_NAMES}
@@ -69,7 +71,8 @@ class ParsedRequest:
 
 def supported_route_text(kb: KnowledgeBase) -> str:
     """Where trips can start and go. Names only destinations this installation has places for."""
-    origins = " or ".join(f"{name} ({code})" for code, name in ORIGIN_NAMES.items())
+    *others, last = [f"{name} ({code})" for code, name in ORIGIN_NAMES.items()]
+    origins = f"{', '.join(others)} or {last}"
     places = ", ".join(
         destinations_with_places(kb)
         or [region.label for region in _REGIONS.values()]
@@ -239,17 +242,23 @@ def _read_travelers(text: str) -> int | None:
     return _number(match.group(1)) if match else None
 
 
-_CURRENCIES = {"₹": "INR", "rs": "INR", "inr": "INR", "rupees": "INR", "$": "USD", "usd": "USD"}
+_CURRENCIES = {
+    "₹": "INR", "rs": "INR", "inr": "INR", "rupees": "INR", "$": "USD", "usd": "USD",
+    "aed": "AED", "dhs": "AED", "dh": "AED", "dirham": "AED", "dirhams": "AED",
+}  # fmt: skip
 _MONEY = re.compile(
-    r"(?P<pre>₹|\$|\brs\.?|\binr|\busd)?\s*(?P<number>\d[\d,]*(?:\.\d+)?)\s*"
-    r"(?P<unit>lakhs?|lacs?|k|thousand|crores?)?\b\s*(?P<post>rupees|inr|usd)?",
+    r"(?P<pre>₹|\$|\brs\.?|\binr|\busd|\baed|\bdhs?\.?)?\s*(?P<number>\d[\d,]*(?:\.\d+)?)\s*"
+    r"(?P<unit>lakhs?|lacs?|k|thousand|crores?)?\b\s*(?P<post>rupees|inr|usd|aed|dirhams?|dhs)?",
     re.IGNORECASE,
 )
 _UNITS = {"lakh": 100_000, "lac": 100_000, "k": 1_000, "thousand": 1_000, "crore": 10_000_000}
 
 
-def _read_budget(text: str) -> tuple[int, str] | None:
-    """A stated amount as (minor units, currency); a bare number needs the word 'budget' by it."""
+def _read_budget(text: str) -> tuple[int, str | None] | None:
+    """A stated amount as (minor units, currency); a bare number needs the word 'budget' by it.
+
+    The currency is None when the text names none: it is then the money of the starting city.
+    """
     for match in _MONEY.finditer(text):
         before = text[max(0, match.start() - 24) : match.start()].casefold()
         after = text[match.end() : match.end() + 12].casefold()
@@ -258,9 +267,11 @@ def _read_budget(text: str) -> tuple[int, str] | None:
         if not (marked and (near or "budget" in after or match.group("pre"))) and not near:
             continue
         unit = (match.group("unit") or "").casefold().rstrip("s")
-        symbol = (match.group("pre") or match.group("post") or "₹").casefold().rstrip(".")
+        symbol = (match.group("pre") or match.group("post") or "").casefold().rstrip(".")
+        if not symbol and unit in ("lakh", "lac", "crore"):
+            symbol = "₹"
         amount = Decimal(match.group("number").replace(",", "")) * _UNITS.get(unit, 1)
-        return int(amount * 100), _CURRENCIES[symbol]
+        return int(amount * 100), _CURRENCIES[symbol] if symbol else None
     return None
 
 
@@ -553,15 +564,16 @@ def parse_trip_request(
     if not wallet_supplied:
         wallet, wallet_notes = _read_wallet(text, kb)
     assumptions.extend(wallet_notes)
+    country = ORIGIN_COUNTRIES[origin]
     spec = TripSpec(
-        home_country="IN",  # every supported starting city is in India
+        home_country=country,
         origin_city=origin,
         destination_city=destination,
         start_date=start,
         end_date=end,
         travelers=travelers or 1,
         budget_minor=budget[0] if budget else None,
-        budget_currency=budget[1] if budget else "INR",
+        budget_currency=(budget[1] if budget else None) or HOME_CURRENCY_BY_COUNTRY[country],
         style=style or "balanced",
         interests=_read_interests(text if is_form_text(text) else without_dates),
         pace=pace or "moderate",

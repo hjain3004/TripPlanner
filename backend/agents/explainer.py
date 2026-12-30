@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 
 from agents.llm import LLMClient, ModelNotUsed, complete_with_repair
 from agents.models import (
@@ -33,7 +34,7 @@ from core.models import (
     SpendCategory,
     TransferAdvice,
 )
-from core.optimizer.wording import card_name, group_indian, rupees, where
+from core.optimizer.wording import card_name, group_indian, where, whole_amount
 
 _BOOKABLE = frozenset(
     {SpendCategory.FLIGHTS, SpendCategory.HOTELS, SpendCategory.CAR_RENTAL}
@@ -57,16 +58,28 @@ _SCALES = {
     "bn": 1_000_000_000,
     "billion": 1_000_000_000,
 }
-_OTHER_CODES = "USD|SGD|AED|EUR|GBP|JPY|THB|MYR|CHF|AUD|CAD|HKD"
-# Figures in the order they are looked for; each is taken out of the text once it is read.
-_FOREIGN_RES = (
-    re.compile(rf"(?:[$€£¥]|\b(?:{_OTHER_CODES}))\s?{_NUM}{_SCALE}"),
-    re.compile(rf"{_NUM}{_SCALE}\s?(?:(?:{_OTHER_CODES})\b|(?i:(?:dollars?|euros?|pounds?)\b))"),
+# How each currency a trip can be counted in is written, before and after a figure.
+_WRITTEN = {
+    "INR": (r"₹|\b(?i:Rs\.?|INR|rupees)", r"(?i:rupees?|INR|Rs)\b"),
+    "AED": (r"\b(?i:AED|Dhs?\.?|dirhams?)", r"(?i:dirhams?|AED|Dhs?)\b"),
+    "USD": (r"\$|\b(?i:USD)", r"(?i:dollars?|USD)\b"),
+}
+_OTHER = (
+    r"[€£¥]|\b(?:SGD|EUR|GBP|JPY|THB|MYR|CHF|AUD|CAD|HKD)",
+    r"(?:(?:SGD|EUR|GBP|JPY|THB|MYR|CHF|AUD|CAD|HKD)\b|(?i:(?:euros?|pounds?)\b))",
 )
-_RUPEE_RES = (
-    re.compile(rf"(?:₹|\b(?i:Rs\.?|INR|rupees))\s?{_NUM}{_SCALE}"),
-    re.compile(rf"{_NUM}{_SCALE}\s?(?i:rupees?|INR|Rs)\b"),
-)
+
+
+@lru_cache
+def _figures(written: tuple[tuple[str, str], ...]) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    before = "|".join(first for first, _ in written)
+    after = "|".join(second for _, second in written)
+    return (
+        re.compile(rf"(?:{before})\s?{_NUM}{_SCALE}"),
+        re.compile(rf"{_NUM}{_SCALE}\s?(?:{after})"),
+    )
+
+
 _PERCENT_RE = re.compile(rf"{_NUM}\s?(?:%|(?i:per\s?cent|pct)\b)")
 _POINTS_RE = re.compile(
     rf"{_NUM}{_SCALE}[\s-]?(?:(?:[A-Z][\w&-]*|bonus|reward|rewards|award|loyalty|card|credit"
@@ -75,9 +88,13 @@ _POINTS_RE = re.compile(
 _BARE_RE = re.compile(rf"(?<![\w.,]){_NUM}{_SCALE}")
 
 
-def _prompt_rupees(minor: int) -> str:
+def _prompt_amount(minor: int, currency: str) -> str:
     """The one spelling the model must copy; ``_display_amounts`` turns it into the page's."""
-    return f"₹{minor // 100:,}"
+    return f"{'₹' if currency == 'INR' else f'{currency} '}{minor // 100:,}"
+
+
+def _noun(currency: str) -> str:
+    return "rupee" if currency == "INR" else currency
 
 
 def _totals(result: OptimizerResult) -> BudgetTotals:
@@ -111,15 +128,16 @@ def _payment_sentence(assignment: LineAssignment, kb: KnowledgeBase | None) -> s
     line = assignment.line
     has_card = assignment.card_id != "cash_only"
     card = _card_name(assignment.card_id, kb)
+    amount = whole_amount(line.amount_minor, line.currency)
     if line.amount_minor == 0:
         return f"No price is listed for {line.label}, so there is nothing to compare cards on."
     if not has_card:
-        return f"Pay {rupees(line.amount_minor)} for {line.label} {where(assignment.channel)}."
+        return f"Pay {amount} for {line.label} {where(assignment.channel)}."
     titles = {offer.id: offer.title for offer in kb.offers()} if kb is not None else {}
     offers = [titles.get(offer.offer_id, offer.offer_id) for offer in assignment.offers_applied]
     offer_text = f", using the offer: {'; '.join(offers)}" if offers else ""
     return (
-        f"Pay {rupees(line.amount_minor)} for {line.label} with "
+        f"Pay {amount} for {line.label} with "
         f"{card}, {where(assignment.channel)}{offer_text}."
     )
 
@@ -232,14 +250,15 @@ def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> Selecte
     )
 
 
-def _template_explainer(kernel: KernelResult) -> ExplainerOutput:
+def _template_explainer(kernel: KernelResult, currency: str) -> ExplainerOutput:
     totals = kernel.optimizer_result
     fees = "forex fees and booking fees" if totals.surcharges_minor else "forex fees"
     return ExplainerOutput(
         summary=(
-            f"Estimated gross trip cost is {rupees(totals.gross_minor)}; effective cost after "
+            f"Estimated gross trip cost is {whole_amount(totals.gross_minor, currency)}; "
+            "effective cost after "
             f"computed discounts, rewards value, and {fees} is "
-            f"{rupees(totals.effective_cost_minor)}."
+            f"{whole_amount(totals.effective_cost_minor, currency)}."
         ),
         itinerary_overview="The itinerary uses only places listed on this site.",
         payment_overview="Each cost is matched with the card and offer worth the most to you.",
@@ -269,7 +288,8 @@ def _allowed_currency_strings(estimate: EstimatorResult, kernel: KernelResult) -
                     plan.savings_vs_cash_minor,
                 }
             )
-    return {_prompt_rupees(value) for value in values if value >= 0}
+    currency = estimate.costed_trip.home_currency
+    return {_prompt_amount(value, currency) for value in values if value >= 0}
 
 
 def _allowed_points(kernel: KernelResult) -> set[int]:
@@ -290,12 +310,13 @@ def _decimal_text(value: Decimal) -> str:
 
 
 def find_ungrounded_figures(
-    text: str, *, rupees: set[int], points: set[int], percents: set[str]
+    text: str, *, amounts: set[int], points: set[int], percents: set[str], currency: str
 ) -> list[str]:
     """Every amount, points total or percentage in ``text`` that was not computed.
 
-    ``rupees`` are whole rupees. An amount in another currency is never computed for this
-    summary, so it always counts as invented. A long bare number must match one of the totals.
+    ``amounts`` are whole units of ``currency``, the trip's own. An amount in another currency is
+    never computed for this summary, so it always counts as invented. A long bare number must
+    match one of the totals.
     """
     invented: list[str] = []
 
@@ -314,19 +335,20 @@ def find_ungrounded_figures(
 
         text = pattern.sub(_check, text)
 
-    allowed_rupees = {Decimal(v) for v in rupees}
+    allowed_amounts = {Decimal(v) for v in amounts}
     allowed_points = {Decimal(v) for v in points}
-    for pattern in _FOREIGN_RES:
+    foreign = tuple(way for code, way in _WRITTEN.items() if code != currency)
+    for pattern in _figures((*foreign, _OTHER)):
         _take(pattern, set())
-    for pattern in _RUPEE_RES:
-        _take(pattern, allowed_rupees)
+    for pattern in _figures((_WRITTEN[currency],)):
+        _take(pattern, allowed_amounts)
     _take(_PERCENT_RE, {Decimal(p) for p in percents})
     _take(_POINTS_RE, allowed_points)
     for match in _BARE_RE.finditer(text):
         value = _value(match)
         looks_like_a_year = re.fullmatch(r"(?:1[0-9]|20)[0-9]{2}", match.group(0)) is not None
         if value >= 1_000 and not looks_like_a_year:
-            if value not in allowed_rupees | allowed_points:
+            if value not in allowed_amounts | allowed_points:
                 invented.append(match.group(0))
     return invented
 
@@ -335,21 +357,23 @@ def _is_grounded(output: ExplainerOutput, estimate: EstimatorResult, kernel: Ker
     text = "\n".join(
         [output.summary, output.itinerary_overview, output.payment_overview, *output.caveats]
     )
-    allowed_rupees = _allowed_currency_strings(estimate, kernel)
+    allowed = _allowed_currency_strings(estimate, kernel)
     savings_bp = kernel.optimizer_result.savings_pct_bp
     return not find_ungrounded_figures(
         text,
-        rupees={int(re.sub(r"[^0-9]", "", amount)) for amount in allowed_rupees},
+        amounts={int(re.sub(r"[^0-9]", "", amount)) for amount in allowed},
         points=_allowed_points(kernel),
         percents={_decimal_text(Decimal(savings_bp) / 100)} if savings_bp >= 0 else set(),
+        currency=estimate.costed_trip.home_currency,
     )
 
 
-def _explainer_system() -> str:
+def _explainer_system(currency: str) -> str:
+    example = _prompt_amount(19_403_200, currency)
     return (
         "You write concise TripPlanner report prose as ExplainerOutput JSON only. "
-        "Every rupee amount mentioned in your prose MUST be copied verbatim from the "
-        "allowed currency values provided in the prompt (e.g. ₹194,032). "
+        f"Every {_noun(currency)} amount mentioned in your prose MUST be copied verbatim from the "
+        f"allowed currency values provided in the prompt (e.g. {example}). "
         "Never compute, re-format, or invent currency amounts, points totals or percentages. "
         "Never mention cards, offers, providers, or facts absent from the supplied artifacts."
     )
@@ -364,7 +388,8 @@ def _explainer_user(
 ) -> str:
     import json
 
-    allowed_rupees = sorted(_allowed_currency_strings(estimate, kernel))
+    currency = estimate.costed_trip.home_currency
+    allowed_amounts = sorted(_allowed_currency_strings(estimate, kernel))
     opt = kernel.optimizer_result
 
     trip_summary = {
@@ -379,19 +404,20 @@ def _explainer_user(
     }
 
     budget_summary = {
-        "gross_cost": _prompt_rupees(opt.gross_minor),
-        "discounts": _prompt_rupees(opt.discounts_minor),
-        "rewards_value": _prompt_rupees(opt.rewards_value_minor),
-        "forex_fees": _prompt_rupees(opt.forex_fees_minor),
-        "effective_cost": _prompt_rupees(opt.effective_cost_minor),
+        "gross_cost": _prompt_amount(opt.gross_minor, currency),
+        "discounts": _prompt_amount(opt.discounts_minor, currency),
+        "rewards_value": _prompt_amount(opt.rewards_value_minor, currency),
+        "forex_fees": _prompt_amount(opt.forex_fees_minor, currency),
+        "effective_cost": _prompt_amount(opt.effective_cost_minor, currency),
         "savings_bp": opt.savings_pct_bp,
     }
     if opt.surcharges_minor:
-        budget_summary["booking_fees"] = _prompt_rupees(opt.surcharges_minor)
+        budget_summary["booking_fees"] = _prompt_amount(opt.surcharges_minor, currency)
 
     return (
-        "Allowed currency values (any rupee figure in prose MUST match one of these verbatim):\n"
-        f"{', '.join(allowed_rupees)}\n\n"
+        f"Allowed currency values (any {_noun(currency)} figure in prose MUST match one of these "
+        "verbatim):\n"
+        f"{', '.join(allowed_amounts)}\n\n"
         f"Trip Summary:\n{json.dumps(trip_summary, indent=2)}\n\n"
         f"Budget Summary:\n{json.dumps(budget_summary, indent=2)}\n\n"
         f"Critic Caveats:\n{critic_caveats}"
@@ -499,11 +525,12 @@ def run_explainer(
     kb: KnowledgeBase | None = None,
 ) -> FinalReport:
     caveats = list(critic_caveats)
+    currency = estimate.costed_trip.home_currency
     try:
         explainer = complete_with_repair(
             llm,
             node="explainer",
-            system=_explainer_system(),
+            system=_explainer_system(currency),
             user=_explainer_user(
                 spec, itinerary, estimate, kernel, critic_caveats
             ),
@@ -517,7 +544,7 @@ def run_explainer(
                 "Explainer groundedness gate failed;"
                 " deterministic prose fallback used."
             )
-            explainer = _template_explainer(kernel)
+            explainer = _template_explainer(kernel, currency)
         else:
             explainer = ExplainerOutput(
                 summary=_display_amounts(explainer.summary),
@@ -527,7 +554,7 @@ def run_explainer(
             )
     except ModelNotUsed:
         explainer = explain_without_model(
-            spec, itinerary, estimate, kernel, _template_explainer(kernel)
+            spec, itinerary, estimate, kernel, _template_explainer(kernel, currency)
         )
         # First in the list, and once: a refresh starts from the plan's existing caveats.
         caveats = [NO_MODEL_CAVEAT, *(c for c in caveats if c != NO_MODEL_CAVEAT)]
@@ -536,7 +563,7 @@ def run_explainer(
             "Explainer unavailable;"
             " deterministic prose fallback used."
         )
-        explainer = _template_explainer(kernel)
+        explainer = _template_explainer(kernel, currency)
     return build_final_report(
         spec,
         itinerary,

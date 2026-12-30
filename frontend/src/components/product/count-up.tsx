@@ -2,9 +2,9 @@ import { wholeMoney } from "@/lib/plan/money";
 
 interface CountUpProps {
   valueMinor: number;
-  currency?: string;
+  currency: string;
 }
 
-export function CountUp({ valueMinor, currency = "INR" }: CountUpProps) {
+export function CountUp({ valueMinor, currency }: CountUpProps) {
   return <span className="tabular-nums" data-motion="count-up">{wholeMoney(valueMinor, currency)}</span>;
 }

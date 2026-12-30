@@ -42,19 +42,19 @@ describe("the hotel's own points program", () => {
     domain: "hotel", property_name: "Sample Grand Hotel", hotel_loyalty: HOTEL_LOYALTY_NOTE_FIXTURE,
   } as InventoryQuoteSummary;
   it("is named beside the hotel, with what booking elsewhere costs, marked as unchecked", () => {
-    const text = wordsOf(createElement(TravelInventory, { inventory: { hotel: quote } }));
+    const text = wordsOf(createElement(TravelInventory, { currency: "INR", inventory: { hotel: quote } }));
     expect(text).toContain(HOTEL_LOYALTY_NOTE_FIXTURE.program_name);
     expect(text).toContain(HOTEL_LOYALTY_NOTE_FIXTURE.message);
     expect(text).toContain("Not checked yet");
   });
   it("is left out for a hotel with none", () => {
-    const text = wordsOf(createElement(TravelInventory, { inventory: { hotel: { ...quote, hotel_loyalty: null } } }));
+    const text = wordsOf(createElement(TravelInventory, { currency: "INR", inventory: { hotel: { ...quote, hotel_loyalty: null } } }));
     expect(text).not.toContain("Not checked yet");
   });
 });
 
 describe("an award with a long wait between flights", () => {
-  const seat = (over: object) => wordsOf(createElement(TravelInventory, { inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
+  const seat = (over: object) => wordsOf(createElement(TravelInventory, { currency: "INR", inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
   it("says where and how long", () => {
     expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 320 })).toContain("Long wait in BOM: 5 h 20 min");
     expect(seat({ long_layover_airport: "BOM", long_layover_minutes: 240 })).toContain("Long wait in BOM: 4 h.");
@@ -63,7 +63,7 @@ describe("an award with a long wait between flights", () => {
 });
 
 describe("an award seat", () => {
-  const seat = (over: object) => wordsOf(createElement(TravelInventory, { inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
+  const seat = (over: object) => wordsOf(createElement(TravelInventory, { currency: "INR", inventory: { award_sightings: [{ ...AWARD_SEAT_SIGHTING_FIXTURE, ...over }] } }));
   it("names its flights, their local times and the whole journey", () => {
     const text = seat({ flight_numbers: "XX324, XX401", departs_local: "2027-01-20T11:00", arrives_local: "2027-01-21T01:20", total_minutes: 710 });
     expect(text).toContain("XX324, XX401");
@@ -112,8 +112,8 @@ describe("the prices section of a finished plan", () => {
 describe("booking fees", () => {
   const totals = createHappyReport().budget_totals;
   it("have their own row only when there are some", () => {
-    expect(wordsOf(createElement(BudgetRows, { totals }))).not.toContain("Booking fees");
-    expect(wordsOf(createElement(BudgetRows, { totals: { ...totals, surcharges_minor: 45000 } }))).toMatch(/Booking fees ₹\s?450/);
+    expect(wordsOf(createElement(BudgetRows, { currency: "INR", totals }))).not.toContain("Booking fees");
+    expect(wordsOf(createElement(BudgetRows, { currency: "INR", totals: { ...totals, surcharges_minor: 45000 } }))).toMatch(/Booking fees ₹\s?450/);
   });
 });
 

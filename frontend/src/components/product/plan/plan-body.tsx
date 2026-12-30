@@ -7,6 +7,7 @@ import { BookingChecklist, type SavedTicks } from "@/components/product/booking-
 import { BudgetRows } from "@/components/product/budget-rows";
 import { ItineraryTimeline } from "@/components/product/itinerary-timeline";
 import { MoneyText } from "@/components/product/money-text";
+import { planCurrency } from "@/lib/plan/money";
 import { PriceWarnings } from "@/components/product/plan/price-warnings";
 import { PlanNav } from "@/components/product/plan/plan-nav";
 import { PaymentStrategyCard } from "@/components/product/payment-strategy-card";
@@ -31,6 +32,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
   savedTicks?: SavedTicks;
 }) {
   const bt = report.budget_totals;
+  const currency = planCurrency(report);
   const destination = report.trip_spec?.destination_city ?? "destination";
   // With no prices, every card comes back as worth nothing, so there is no advice to give.
   const priced = bt.gross_minor !== 0;
@@ -79,7 +81,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
         </div>
       </section>
 
-      {report.travel_inventory && <TravelInventory inventory={report.travel_inventory} />}
+      {report.travel_inventory && <TravelInventory inventory={report.travel_inventory} currency={currency} />}
       {priceChoices}
 
       <section id="budget">
@@ -87,7 +89,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
         {!priced ? <p className="text-[16px] text-text">We have no prices for this trip yet, so there is no budget or card advice to show.</p> : (
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="flex flex-col justify-between gap-8 rounded-xl bg-accent-2 p-6 sm:p-8">
-              <CostBars gross={bt.gross_minor} effective={bt.effective_cost_minor} />
+              <CostBars currency={currency} gross={bt.gross_minor} effective={bt.effective_cost_minor} />
               {bt.savings_pct_bp != null && (
                 <div className="flex items-baseline justify-between gap-4 border-t border-text/10 pt-5">
                   <span className="text-[16px] font-semibold text-text">Total savings</span>
@@ -97,7 +99,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
           </div>
           <div>
             <h3 className="text-[16px] font-semibold text-text">Cost breakdown</h3>
-            <BudgetRows totals={bt} />
+            <BudgetRows totals={bt} currency={currency} />
           </div>
         </div>
         )}
@@ -130,7 +132,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
       {report.transfer_advice && (
         <section id="points">
           <SectionHeading>Points & transfers</SectionHeading>
-          <TransferPlanPanel advice={report.transfer_advice} />
+          <TransferPlanPanel advice={report.transfer_advice} currency={currency} />
         </section>
       )}
 
@@ -188,7 +190,7 @@ function SectionHeading({ children, intro, chip }: { children: ReactNode; intro?
 }
 
 /** The two totals on one scale. The amounts are the server's; only the bar lengths are worked out here. */
-function CostBars({ gross, effective }: { gross: number; effective: number }) {
+function CostBars({ currency, gross, effective }: { currency: string; gross: number; effective: number }) {
   const most = Math.max(gross, effective, 1);
   return (
     <div className="space-y-6">
@@ -196,7 +198,7 @@ function CostBars({ gross, effective }: { gross: number; effective: number }) {
         <div key={label}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <span className="text-[15px] text-text-muted">{label}</span>
-            <MoneyText minor={minor} className="text-[22px] font-semibold tracking-[-0.02em] text-text" />
+            <MoneyText minor={minor} currency={currency} className="text-[22px] font-semibold tracking-[-0.02em] text-text" />
           </div>
           <div aria-hidden="true" className="grow-track mt-2 h-4 overflow-hidden rounded-full bg-surface">
             <div className={`grow-bar h-full rounded-full ${fill}`} style={{ width: `${Math.max(0, (minor / most) * 100)}%` }} />

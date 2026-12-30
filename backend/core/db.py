@@ -340,6 +340,9 @@ class KnowledgeBase:
     def areas(self, city: str) -> list[Area]:
         return [a for a in self._areas if a.city == city]
 
+    def has_sample_flights_from(self, origin: str) -> bool:
+        return any(flight.origin.casefold() == origin.casefold() for flight in self._flights)
+
     def sample_flights(
         self, origin: str, destination: str, cabin: str | None = None
     ) -> list[SampleFlight]:

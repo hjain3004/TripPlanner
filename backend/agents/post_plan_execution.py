@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from agents.confirmed_trip import (
+    brief_currency,
     build_inventory_requests,
     build_rental_inventory_request,
     compile_confirmed_input,
@@ -149,7 +150,7 @@ def recompute_hotel_selection(
         kernel,
         retrieval,
         critic_caveats=report.caveats,
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=SectionFreshness(
@@ -199,7 +200,7 @@ def recompute_flight_selection(
         kernel,
         retrieve_candidates(report.trip_spec, kb),
         critic_caveats=report.caveats,
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=SectionFreshness(
@@ -244,7 +245,7 @@ def spec_for_brief(base: TripSpec, brief: TripBrief) -> TripSpec:
             "end_date": essentials.end_date,
             "travelers": essentials.travelers,
             "budget_minor": budget.budget_minor if budget else None,
-            "budget_currency": budget.currency if budget else brief.home.home_currency,
+            "budget_currency": brief_currency(brief),
             "style": budget.travel_style if budget else "balanced",
             "interests": (
                 brief.experiences_and_food.interests if brief.experiences_and_food else []
@@ -289,7 +290,7 @@ def _report_from_estimate(
             retrieval=retrieval,
             kb=kb,
         ),
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=report.freshness,
@@ -648,7 +649,7 @@ def recompute_confirmed_report(
         kernel,
         retrieval,
         critic_caveats=caveats,
-        explainer=_template_explainer(kernel),
+        explainer=_template_explainer(kernel, estimate.costed_trip.home_currency),
         trace_id=report.trace_id,
         region_capability=report.region_capability,
         freshness=freshness,

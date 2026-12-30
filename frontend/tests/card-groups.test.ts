@@ -27,6 +27,12 @@ describe("choosing cards from a long list", () => {
     expect(groupCards(mixed).map((group) => group.bank)).toEqual(["Example Bank, India", "Example Bank, UAE", "Example Bank, United States"]);
     expect(groupCards(mixed, "united one").flatMap((group) => group.cards.map((one) => one.card_id))).toEqual(["us-one"]);
   });
+
+  it("lists the banks of the country the trip starts from first", () => {
+    const mixed = [card("us-one", "A Bank", "One", "US"), card("in-one", "B Bank", "One"), card("uae-one", "C Bank", "One", "AE")];
+    expect(groupCards(mixed, "", "AE").map((group) => group.key)).toEqual(["AE:C Bank", "IN:B Bank", "US:A Bank"]);
+    expect(groupCards(mixed, "", "IN").map((group) => group.key)).toEqual(["IN:B Bank", "AE:C Bank", "US:A Bank"]);
+  });
 });
 
 describe("card names in a plan", () => {

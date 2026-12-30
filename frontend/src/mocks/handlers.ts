@@ -1006,6 +1006,7 @@ const PLAN_OPTIONS: PlanOptionsOut = {
   origins: [
     { code: "DEL", name: "Delhi", country_code: "IN", airports: [], available: true, prices_available: true },
     { code: "BOM", name: "Mumbai", country_code: "IN", airports: [], available: true, prices_available: true },
+    { code: "DXB", name: "Dubai", country_code: "AE", airports: ["DWC"], available: true, prices_available: false },
   ],
   destinations: [
     { code: "SIN", name: "Singapore", country_code: "SG", airports: [], available: true, prices_available: true },

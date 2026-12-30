@@ -38,8 +38,9 @@ from core.travel_taxonomy import (
 PROMPT_VERSION = "planner.v1"
 PLACES_SENT = 35
 
-# Per person per night, in paise. Only a hint to the model; code does the real comparison.
-_TIGHT_BELOW, _MEDIUM_BELOW = 1_500_000, 4_000_000
+# Per person per night, in minor units: "tight" below the first, "medium" below the second.
+# Only a hint to the model; code does the real comparison.
+_BUDGET_LIMITS = {"INR": (1_500_000, 4_000_000), "AED": (60_000, 160_000)}
 
 Slot = Literal["morning", "midday", "afternoon", "evening"]
 
@@ -101,12 +102,13 @@ def _party_band(travelers: int) -> str:
 def _budget_band(spec: TripSpec) -> str:
     if spec.budget_minor is None:
         return "not stated"
-    if spec.budget_currency != "INR":
+    limits = _BUDGET_LIMITS.get(spec.budget_currency)
+    if limits is None:
         return "stated in another currency"
     each_night = spec.budget_minor // (spec.travelers * max(spec.nights, 1))
-    if each_night < _TIGHT_BELOW:
+    if each_night < limits[0]:
         return "tight"
-    return "medium" if each_night < _MEDIUM_BELOW else "generous"
+    return "medium" if each_night < limits[1] else "generous"
 
 
 def _split_interests(spec: TripSpec, places: list[POI]) -> tuple[list[str], list[str]]:

@@ -251,7 +251,7 @@ function SortableTimelineItem({
               <div className="space-y-2 pb-4 text-[15px] leading-relaxed text-text-muted">
                 {(assignment.explanation || []).map((exp, idx) => <p key={idx}>{exp}</p>)}
                 {assignment.forex_fee_minor > 0 && (
-                  <p>Forex fee accounted: <MoneyText minor={assignment.forex_fee_minor} /></p>
+                  <p>Forex fee accounted: <MoneyText minor={assignment.forex_fee_minor} currency={assignment.line.currency} /></p>
                 )}
                 <TrustChip variant="verified" label="Optimized via deterministic rules" />
               </div>

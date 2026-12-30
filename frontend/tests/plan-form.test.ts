@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlaceOption } from "@/lib/api";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
-import { formatMoney } from "@/lib/plan/money";
+import { formatMoney, planCurrency } from "@/lib/plan/money";
 import { linkedAnswers, quickAddress, withSeat } from "@/lib/plan/linked-answers";
 import { exactPlace, linkedDestination, matchingPlaces } from "@/lib/plan/places";
 import { quickAnswer, rentalChoiceVisible } from "@/lib/plan/quick-session";
@@ -74,11 +74,19 @@ describe("checking a trip", () => {
 });
 
 describe("writing days and money", () => {
+  it("writes dirhams with thousands grouping, in the money the plan is counted in", () => {
+    const text = (minor: number) => formatMoney(minor, "AED").replace(/\s/g, " ");
+    expect(text(123456700)).toBe("AED 1,234,567");
+    expect(text(1050)).toBe("AED 10.50");
+    const plan = (home_currency?: string) => ({ costed_trip: { home_currency } }) as Parameters<typeof planCurrency>[0];
+    expect([planCurrency(plan("AED")), planCurrency(plan()), planCurrency({} as never)]).toEqual(["AED", "INR", "INR"]);
+  });
+
   it("writes them one way", () => {
     expect(formatDay("2027-02-10")).toBe("Wed 10 Feb");
     expect(nightsBetween("2027-02-27", "2027-03-03")).toBe(4);
-    expect(formatMoney(21021100)).toBe("₹2,10,211");
-    expect(formatMoney(1050)).toBe("₹10.50");
+    expect(formatMoney(21021100, "INR")).toBe("₹2,10,211");
+    expect(formatMoney(1050, "INR")).toBe("₹10.50");
   });
 });
 

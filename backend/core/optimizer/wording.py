@@ -54,6 +54,14 @@ def rupees(minor: int) -> str:
     return f"{'-' if minor < 0 else ''}₹{group_indian(str(abs(minor) // 100))}"
 
 
+def whole_amount(minor: int, currency: str) -> str:
+    """Whole units with the small change dropped: ₹2,10,211 or AED 5,827."""
+    if currency == "INR":
+        return rupees(minor)
+    whole = abs(minor) // minor_units_per_major(currency)
+    return f"{'-' if minor < 0 else ''}{currency} {whole:,}"
+
+
 def format_amount(minor: int, currency: str, *, drop_inr_paise: bool = False) -> str:
     """Format minor units in the given currency for traveler-facing prose."""
     if currency == "INR" and (drop_inr_paise or minor % 100 == 0):

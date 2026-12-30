@@ -1,12 +1,14 @@
+import { localeOf } from "@/lib/plan/money";
+
 interface MoneyTextProps {
   minor: number;
-  currency?: string;
+  currency: string;
   className?: string;
 }
 
-export function MoneyText({ minor, currency = "INR", className }: MoneyTextProps) {
+export function MoneyText({ minor, currency, className }: MoneyTextProps) {
   const major = minor / 100;
-  const formatted = new Intl.NumberFormat("en-IN", {
+  const formatted = new Intl.NumberFormat(localeOf(currency), {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

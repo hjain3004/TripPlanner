@@ -224,7 +224,7 @@ export const UiComponentsView = () => {
           <div className="mt-6">
             <p className="text-sm text-text-muted mb-2">MoneyText examples (tabular-nums):</p>
             <div className="space-y-1">
-              <p><span className="text-text-muted w-32 inline-block">24,500 INR:</span> <MoneyText minor={2450000} /></p>
+              <p><span className="text-text-muted w-32 inline-block">24,500 INR:</span> <MoneyText minor={2450000} currency="INR" /></p>
               <p><span className="text-text-muted w-32 inline-block">1,234 USD:</span> <MoneyText minor={123400} currency="USD" /></p>
               <p><span className="text-text-muted w-32 inline-block">Points:</span> <span className="tabular-nums">45,000</span></p>
             </div>

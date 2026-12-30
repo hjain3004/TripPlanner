@@ -122,7 +122,7 @@ export function StepWallet({ wizard, update, options, saved }: {
       <fieldset>
         <legend className={LABEL}>Cards you hold</legend>
         <p className="mb-4 text-[15px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
-        <CardChoices cards={options.cards} chosen={wizard.cardIds} onToggle={toggle} />
+        <CardChoices cards={options.cards} home={options.origins.find((place) => place.code === wizard.origin)?.country_code} chosen={wizard.cardIds} onToggle={toggle} />
       </fieldset>
       {options.points_programs.length > 0 ? (
         <fieldset>
@@ -142,9 +142,9 @@ export function StepWallet({ wizard, update, options, saved }: {
   );
 }
 
-function CardChoices({ cards, chosen, onToggle }: { cards: PlanOptionsOut["cards"]; chosen: string[]; onToggle: (id: string) => void }) {
+function CardChoices({ cards, home, chosen, onToggle }: { cards: PlanOptionsOut["cards"]; home?: string | null; chosen: string[]; onToggle: (id: string) => void }) {
   const [search, setSearch] = useState("");
-  const groups = groupCards(cards, search);
+  const groups = groupCards(cards, search, home);
   return (
     <div className="space-y-6">
       {cards.length > SEARCH_ABOVE ? (
@@ -257,6 +257,7 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
 }) {
   const nights = nightsBetween(wizard.startDate, wizard.endDate);
   const destination = options.destinations.find((place) => place.code === wizard.destination);
+  const origin = options.origins.find((place) => place.code === wizard.origin);
   const wallet = saved?.state === "ready" ? saved.wallet : null;
   return (
     <div className="space-y-6">
@@ -286,6 +287,8 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
       </dl>
       {destination && !destination.prices_available ? (
         <p className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">We have places to visit in {destination.name}, but no prices yet. Your plan will have an itinerary without a budget.</p>
+      ) : origin && !origin.prices_available ? (
+        <p className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">We have no flight prices from {origin.name} yet. Your budget will leave the flights out.</p>
       ) : null}
       <p className="text-[14px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
     </div>

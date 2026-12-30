@@ -16,6 +16,7 @@ import { VersionHistory } from "@/components/product/trips/version-history";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FinalReport, TripDetailOut, TripSummaryOut } from "@/lib/api";
+import { planCurrency } from "@/lib/plan/money";
 import { failureFrom } from "@/lib/api/failure";
 import { useSession } from "@/lib/auth/use-session";
 import { formatDay } from "@/lib/plan/dates";
@@ -89,7 +90,7 @@ function TripFigures({ trip }: { trip: TripDetailOut }) {
   const { version } = useShownVersion(trip);
   if (!version.data || !readablePlan(version.data.report)) return null;
   const saved = version.data.report as unknown as FinalReport;
-  return <VerdictFigures totals={saved.budget_totals} confidence={saved.confidence} overBudget={saved.over_budget} />;
+  return <VerdictFigures totals={saved.budget_totals} currency={planCurrency(saved)} confidence={saved.confidence} overBudget={saved.over_budget} />;
 }
 
 function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => void }) {

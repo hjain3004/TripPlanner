@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import type { FinalReport, PlanJobStatus } from "@/lib/api";
+import { planCurrency } from "@/lib/plan/money";
 import { AppFrame } from "@/components/product/app-frame";
 import { PlanBody } from "@/components/product/plan/plan-body";
 import { PlanChat } from "@/components/product/plan/plan-chat";
@@ -130,7 +131,7 @@ export function ResultsView({ report: initialReport, source, onReload, onRetry }
     <div data-testid="results-view">
       <AppFrame
         className="space-y-16 pt-0 sm:pt-0"
-        cover={<VerdictHeader totals={report.budget_totals} destination={destination} destinationName={cityName} days={numDays} startDate={trip?.start_date} endDate={trip?.end_date} confidence={report.confidence} overBudget={report.over_budget} intro={trip ? <p className="tabular-nums">{formatDay(trip.start_date)} to {formatDay(trip.end_date, true)}, {travelers === 1 ? "1 traveler" : `${travelers} travelers`}</p> : undefined}>
+        cover={<VerdictHeader totals={report.budget_totals} currency={planCurrency(report)} destination={destination} destinationName={cityName} days={numDays} startDate={trip?.start_date} endDate={trip?.end_date} confidence={report.confidence} overBudget={report.over_budget} intro={trip ? <p className="tabular-nums">{formatDay(trip.start_date)} to {formatDay(trip.end_date, true)}, {travelers === 1 ? "1 traveler" : `${travelers} travelers`}</p> : undefined}>
           <SaveTrip source={source} plan={savePlan} automaticName={`${placeName(allPlaces(options), report.trip_spec?.origin_city ?? "")} to ${cityName}`} busy={isRecomputing || isRefreshingProse} />
         </VerdictHeader>}
       >
