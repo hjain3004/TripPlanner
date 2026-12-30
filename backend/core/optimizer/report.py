@@ -18,41 +18,50 @@ from core.models import (
 )
 from core.optimizer.allocate import AllocationResult, Option
 from core.optimizer.money import savings_pct_bp
-from core.optimizer.wording import card_name, redemption, rupees, where
+from core.optimizer.wording import card_name, format_amount, redemption, where
 
 
 def _explanation(line: SpendLineItem, opt: Option) -> list[str]:
+    def fmt(minor: int) -> str:
+        return format_amount(minor, line.currency, drop_inr_paise=True)
+
     atoms: list[str] = []
     for applied in opt.applied:
         atoms.append(
             f"Applied offer {applied.offer_id} ({applied.stacking_class}): "
-            f"-{rupees(applied.discount_minor)} on running amount"
+            f"-{fmt(applied.discount_minor)} on running amount"
         )
     if opt.discount_minor:
         atoms.append(
-            f"Points base reduced to {rupees(opt.post_amount_minor)} after instant discount"
+            f"Points base reduced to {fmt(opt.post_amount_minor)} after instant discount"
         )
     for seg in opt.segments:
-        atoms.append(f"{seg.description}: +{seg.points} pts on {rupees(seg.amount_minor)}")
+        atoms.append(f"{seg.description}: +{seg.points} pts on {fmt(seg.amount_minor)}")
     if opt.points_value_minor:
         atoms.append(
-            f"{opt.points} pts valued at {rupees(opt.points_value_minor)} "
+            f"{opt.points} pts valued at {fmt(opt.points_value_minor)} "
             f"(assumes this use: {redemption(opt.assumed_redemption)})"
         )
     if opt.forex_fee_minor:
         atoms.append(
-            f"Forex fee {rupees(opt.forex_fee_minor)} on {rupees(opt.post_amount_minor)} "
+            f"Forex fee {fmt(opt.forex_fee_minor)} on {fmt(opt.post_amount_minor)} "
             f"(paid abroad)"
         )
     if opt.surcharge_minor:
-        atoms.append(f"Booking fee {rupees(opt.surcharge_minor)} {where(opt.channel)}")
+        atoms.append(f"Booking fee {fmt(opt.surcharge_minor)} {where(opt.channel)}")
     atoms.extend(opt.expired_notes)
     return atoms
 
 
-def _runner_up(kb: KnowledgeBase, chosen: Option, runner: Option | None) -> RunnerUp | None:
+def _runner_up(
+    kb: KnowledgeBase, chosen: Option, runner: Option | None, currency: str
+) -> RunnerUp | None:
     if runner is None:
         return None
+
+    def fmt(minor: int) -> str:
+        return format_amount(minor, currency, drop_inr_paise=True)
+
     delta = chosen.benefit_minor - runner.benefit_minor
     runner_name = card_name(kb.card(runner.card_id)) if kb.has_card(runner.card_id) else "No card"
     return RunnerUp(
@@ -62,7 +71,7 @@ def _runner_up(kb: KnowledgeBase, chosen: Option, runner: Option | None) -> Runn
         delta_minor=delta,
         summary=(
             f"{runner_name} {where(runner.channel)} "
-            f"(worth {rupees(runner.benefit_minor)}, {rupees(delta)} less than the chosen option)"
+            f"(worth {fmt(runner.benefit_minor)}, {fmt(delta)} less than the chosen option)"
         ),
     )
 
@@ -83,7 +92,7 @@ def _assignment(
         benefit_minor=opt.benefit_minor,
         explanation=_explanation(line, opt),
         provenance_flags=opt.provenance_flags,
-        runner_up=_runner_up(kb, opt, runner),
+        runner_up=_runner_up(kb, opt, runner, line.currency),
     )
 
 

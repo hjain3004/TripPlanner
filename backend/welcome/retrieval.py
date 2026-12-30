@@ -641,7 +641,7 @@ def _line_card_benefit_ub(
                 card.base_earn,
                 force_fractional=uncapped_only,
             )
-            pv_ub = points_value_minor(pts_ub, value_micro)
+            pv_ub = points_value_minor(pts_ub, value_micro, line.currency)
             fee = (
                 forex_fee_minor(post, card.forex_markup_bp, card.forex_markup_tax_bp)
                 if channel == Channel.POS_ABROAD
@@ -798,7 +798,9 @@ def compute_card_upper_bound(
         val = kb.best_valuation(card.id)
         value_micro = val[0] if val is not None else 0
         total_pool_pts_cap = sum(pool_caps.values())
-        pool_bonus_minor = points_value_minor(total_pool_pts_cap, value_micro)
+        pool_bonus_minor = points_value_minor(
+            total_pool_pts_cap, value_micro, costed_trip.home_currency
+        )
         trip_pool_bound = uncapped_excess_sum + pool_bonus_minor + capped_lines_count
         earn_delta_ub = baseline.total_held_slack_minor + min(per_line_excess_sum, trip_pool_bound)
     else:

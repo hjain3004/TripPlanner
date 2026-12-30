@@ -162,6 +162,17 @@ def run_intake(
     except ModelNotUsed:
         return _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
     except LLMTimeoutError as exc:
+        fallback = _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
+        if fallback.trip_spec is not None and not fallback.needs_clarification:
+            return fallback.model_copy(
+                update={
+                    "assumptions": [
+                        *fallback.assumptions,
+                        "Our AI could not read your request, so simple rules read it. "
+                        "Please check the dates, places and number of travelers.",
+                    ]
+                }
+            )
         return IntakeResult(
             runtime_error=f"intake failed: {exc}",
             runtime_error_code=llm_error_code(exc),
@@ -173,6 +184,23 @@ def run_intake(
             return IntakeResult(
                 unresolved=[f"intake failed: {message}"],
                 needs_clarification=True,
+            )
+        if message.startswith("no scripted response for"):
+            return IntakeResult(
+                runtime_error=f"intake failed: {message}",
+                runtime_error_code=llm_error_code(exc),
+                needs_clarification=False,
+            )
+        fallback = _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
+        if fallback.trip_spec is not None and not fallback.needs_clarification:
+            return fallback.model_copy(
+                update={
+                    "assumptions": [
+                        *fallback.assumptions,
+                        "Our AI could not read your request, so simple rules read it. "
+                        "Please check the dates, places and number of travelers.",
+                    ]
+                }
             )
         return IntakeResult(
             runtime_error=f"intake failed: {message}",

@@ -14,6 +14,7 @@ from typing import Literal
 
 from ortools.sat.python import cp_model
 
+from core.currency import micro_per_minor
 from core.db import KnowledgeBase
 from core.models import (
     Card,
@@ -92,6 +93,7 @@ class _KernelProgram:
     rules: tuple[RewardRule, ...]
     nominal_micro: int
     floor_micro: int
+    currency: str = "INR"
 
     def max_points(self) -> int:
         amount = self.option.post_amount_minor
@@ -164,12 +166,13 @@ def _eval_choice_program(
     max_points = program.max_points()
     total = model.new_int_var(0, max_points, f"points_{tag}")
     model.add(total == sum(point_terms))
-    nominal_bound = max_points * program.nominal_micro // 10_000
-    floor_bound = max_points * program.floor_micro // 10_000
+    micro = micro_per_minor(program.currency)
+    nominal_bound = max_points * program.nominal_micro // micro
+    floor_bound = max_points * program.floor_micro // micro
     nominal = model.new_int_var(0, nominal_bound, f"nominal_points_{tag}")
     floor = model.new_int_var(0, floor_bound, f"floor_points_{tag}")
-    model.add_division_equality(nominal, total * program.nominal_micro, 10_000)
-    model.add_division_equality(floor, total * program.floor_micro, 10_000)
+    model.add_division_equality(nominal, total * program.nominal_micro, micro)
+    model.add_division_equality(floor, total * program.floor_micro, micro)
     return nominal, floor
 
 
@@ -297,6 +300,7 @@ def solve_milestones(
     timeout_seconds: int = 10,
     _programs: dict[str, _KernelProgram] | None = None,
     _pool_sizes: dict[str, int] | None = None,
+    currency: str = "INR",
 ) -> MilestoneSolution:
     """Solve an exact integer model for the supplied evaluated bundles.
 
@@ -321,12 +325,13 @@ def solve_milestones(
     envelope = sum(
         (abs(b.nominal_minor) + abs(b.floor_minor) + b.spend_minor) * SCALE for b in bundles
     )
+    micro = micro_per_minor(currency)
     for m in milestones:
         if m.bonus_points is not None:
             value = point_values.get(m.card_id)
             if value is None:
                 raise ValueError("points milestone requires an explicit valuation and floor")
-            envelope += m.bonus_points * value.nominal_micro_major // 10_000 * SCALE
+            envelope += m.bonus_points * value.nominal_micro_major // micro * SCALE
         else:
             envelope += (m.fee_waiver_minor or 0) * SCALE
         envelope += m.threshold_minor + m.prior_spend_minor
@@ -341,7 +346,9 @@ def solve_milestones(
             max_points = program.max_points()
             if max_points * program.nominal_micro > _SAFE_MAX:
                 raise OverflowError("points valuation exceeds the int64 envelope")
-            envelope += max_points * program.nominal_micro // 10_000 * SCALE
+            envelope += (
+                max_points * program.nominal_micro // micro_per_minor(program.currency) * SCALE
+            )
     if envelope > _SAFE_MAX or any(v > _SAFE_MAX for v in resources.values()):
         raise OverflowError("model may exceed the safe int64 expression envelope")
 
@@ -411,8 +418,8 @@ def solve_milestones(
             nominal.append((m.fee_waiver_minor or 0) * SCALE * var)
         else:
             value = point_values[m.card_id]
-            upper = m.bonus_points * value.nominal_micro_major // 10_000
-            floor = m.bonus_points * value.floor_micro_major // 10_000
+            upper = m.bonus_points * value.nominal_micro_major // micro
+            floor = m.bonus_points * value.floor_micro_major // micro
             nominal.append(upper * SCALE * var)
             downside[value.currency_id].append(((upper - floor) * SCALE // quantum) * var)
     for milestone_group in groups.values():
@@ -572,7 +579,9 @@ def optimize_trip(
                 currency = point_value.currency_id
                 floor_benefit = (
                     option.cash_net_minor
-                    + option.points * point_value.floor_micro_major // 10_000
+                    + option.points
+                    * point_value.floor_micro_major
+                    // micro_per_minor(line.currency)
                 )
             signatures = []
             for offer_id, limit in option.uses_offers:
@@ -590,7 +599,9 @@ def optimize_trip(
             if nominal_micro < 0:
                 raise ValueError("negative point valuations are unsupported")
             floor_micro = point_value.floor_micro_major if point_value else nominal_micro
-            programs[choice_id] = _KernelProgram(option, card, rules, nominal_micro, floor_micro)
+            programs[choice_id] = _KernelProgram(
+                option, card, rules, nominal_micro, floor_micro, line.currency
+            )
             choices.append(
                 Bundle(
                     id=choice_id,
@@ -614,4 +625,5 @@ def optimize_trip(
         timeout_seconds=timeout_seconds,
         _programs=programs,
         _pool_sizes=pools,
+        currency=trip.home_currency,
     )

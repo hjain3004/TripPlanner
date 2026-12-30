@@ -13,7 +13,7 @@ from functools import cmp_to_key
 
 from core.db import KnowledgeBase
 from core.models import Card, Channel, EarnRate, RewardRule, SpendLineItem
-from core.optimizer.wording import rupees
+from core.optimizer.wording import format_amount
 
 # POS channels use the trip-start date for rule validity; others use booking date.
 POS_CHANNELS: frozenset[Channel] = frozenset({Channel.POS_ABROAD, Channel.POS_DOMESTIC})
@@ -112,6 +112,8 @@ def earn_schedule(
     sorted_rules: list[RewardRule],
     base_earn: EarnRate,
     pool_balances: dict[str, int],
+    *,
+    currency: str = "INR",
 ) -> EarnResult:
     """Cap-aware earn over one line's post-discount amount.
 
@@ -136,7 +138,7 @@ def earn_schedule(
             result.segments.append(
                 EarnSegment(
                     source=rule.id,
-                    description=_rule_desc(rule),
+                    description=_rule_desc(rule, currency),
                     points=uncapped_pts,
                     amount_minor=remaining,
                 )
@@ -146,7 +148,9 @@ def earn_schedule(
 
         key = pool_key(rule)
         assert key is not None
-        pool_left = pool_balances.get(key, rule.cap.max_points)
+        pool_left = max(
+            0, pool_balances.get(key, rule.cap.max_points) - result.pool_draws.get(key, 0)
+        )
 
         if uncapped_pts <= pool_left:
             result.total_points += uncapped_pts
@@ -154,7 +158,7 @@ def earn_schedule(
             result.segments.append(
                 EarnSegment(
                     source=rule.id,
-                    description=_rule_desc(rule),
+                    description=_rule_desc(rule, currency),
                     points=uncapped_pts,
                     amount_minor=remaining,
                     pool_key=key,
@@ -174,8 +178,9 @@ def earn_schedule(
             EarnSegment(
                 source=rule.id,
                 description=(
-                    f"{_rule_desc(rule)}; cap pool '{key}' exhausted after "
-                    f"{rupees(consumed)}, remainder falls through"
+                    f"{_rule_desc(rule, currency)}; cap pool '{key}' exhausted after "
+                    f"{format_amount(consumed, currency, drop_inr_paise=True)}, "
+                    "remainder falls through"
                 ),
                 points=pts,
                 amount_minor=consumed,
@@ -192,7 +197,8 @@ def earn_schedule(
             EarnSegment(
                 source="base",
                 description=(
-                    f"Base earn {base_earn.points} pts per {rupees(base_earn.per_amount_minor)}"
+                    f"Base earn {base_earn.points} pts per "
+                    f"{format_amount(base_earn.per_amount_minor, currency, drop_inr_paise=True)}"
                 ),
                 points=pts,
                 amount_minor=remaining,
@@ -202,7 +208,6 @@ def earn_schedule(
     return result
 
 
-def _rule_desc(rule: RewardRule) -> str:
-    return (
-        f"Matched rule {rule.id} ({rule.earn.points} pts per {rupees(rule.earn.per_amount_minor)})"
-    )
+def _rule_desc(rule: RewardRule, currency: str = "INR") -> str:
+    per = format_amount(rule.earn.per_amount_minor, currency, drop_inr_paise=True)
+    return f"Matched rule {rule.id} ({rule.earn.points} pts per {per})"

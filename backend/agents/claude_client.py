@@ -53,6 +53,72 @@ class DispatchGate(Protocol):
     def release(self) -> None: ...
 
 
+_CONFIRMED_UNBILLED_STATUSES = frozenset({400, 401, 402, 403, 404, 413, 429, 529})
+
+
+def _parse_usage_counts(raw: Any) -> UsageCounts | None:
+    if not isinstance(raw, dict):
+        return None
+    in_tok = raw.get("input_tokens")
+    out_tok = raw.get("output_tokens")
+    cache_create = raw.get("cache_creation_input_tokens", 0)
+    cache_read = raw.get("cache_read_input_tokens", 0)
+    values = (in_tok, out_tok, cache_create, cache_read)
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in values):
+        return None
+    assert isinstance(in_tok, int) and isinstance(out_tok, int)
+    assert isinstance(cache_create, int) and isinstance(cache_read, int)
+    return UsageCounts(
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        cache_creation_input_tokens=cache_create,
+        cache_read_input_tokens=cache_read,
+    )
+
+
+def _settled_cost_for_response(
+    data: dict[str, Any], default_model: str
+) -> tuple[UsageCounts, int] | None:
+    usage_data = data.get("usage")
+    top_usage = _parse_usage_counts(usage_data)
+    if top_usage is None:
+        return None
+    assert isinstance(usage_data, dict)
+    iterations = usage_data.get("iterations")
+    if iterations is not None:
+        if not isinstance(iterations, list) or not iterations:
+            return None
+        total = 0
+        for entry in iterations:
+            if not isinstance(entry, dict):
+                return None
+            entry_model = entry.get("model")
+            if not isinstance(entry_model, str) or not entry_model:
+                return None
+            entry_usage = _parse_usage_counts(entry)
+            if entry_usage is None:
+                return None
+            try:
+                entry_price = price_for(entry_model)
+            except LLMBudgetExceeded:
+                return None
+            total += settled_micro_usd(entry_price, entry_usage)
+        return top_usage, total
+
+    resp_model = data.get("model")
+    if resp_model is None:
+        effective_model = default_model
+    elif isinstance(resp_model, str) and resp_model:
+        effective_model = resp_model
+    else:
+        return None
+    try:
+        resp_price = price_for(effective_model)
+    except LLMBudgetExceeded:
+        return None
+    return top_usage, settled_micro_usd(resp_price, top_usage)
+
+
 EXPLAINER_RESERVE_S = 30.0
 MIN_REPAIR_TIMEOUT_S = 45.0
 MIN_EXPLAINER_TIMEOUT_S = 15.0
@@ -282,6 +348,8 @@ class AnthropicMessagesClient:
             if not acquired:
                 raise LLMProviderUnavailable("overloaded", reason="gate_timeout")
 
+            gate_held = True
+            sleep_s: float | None = None
             try:
                 # Re-check deadline once gate acquired
                 rem = self._remaining_deadline()
@@ -326,45 +394,24 @@ class AnthropicMessagesClient:
 
                 status = response.status_code
                 if status == 200:
-                    data = response.json()
-                    usage_data = data.get("usage")
-                    valid_usage = False
-                    if isinstance(usage_data, dict):
-                        in_tok = usage_data.get("input_tokens")
-                        out_tok = usage_data.get("output_tokens")
-                        cache_create = usage_data.get("cache_creation_input_tokens", 0)
-                        cache_read = usage_data.get("cache_read_input_tokens", 0)
-                        if (
-                            isinstance(in_tok, int)
-                            and not isinstance(in_tok, bool)
-                            and in_tok >= 0
-                            and isinstance(out_tok, int)
-                            and not isinstance(out_tok, bool)
-                            and out_tok >= 0
-                            and isinstance(cache_create, int)
-                            and not isinstance(cache_create, bool)
-                            and cache_create >= 0
-                            and isinstance(cache_read, int)
-                            and not isinstance(cache_read, bool)
-                            and cache_read >= 0
-                        ):
-                            valid_usage = True
+                    try:
+                        data = response.json()
+                    except (ValueError, json.JSONDecodeError):
+                        self.ledger.mark_uncertain(reservation_id)
+                        raise LLMInvalidResponse(
+                            f"invalid JSON response body from {node}"
+                        ) from None
+                    if not isinstance(data, dict):
+                        self.ledger.mark_uncertain(reservation_id)
+                        raise LLMInvalidResponse(f"invalid JSON response body from {node}")
 
-                    if not valid_usage:
+                    billing = _settled_cost_for_response(data, effective_model)
+                    if billing is None:
                         self.ledger.mark_uncertain(reservation_id)
                         raise LLMInvalidResponse(
                             f"missing or malformed usage in {node} response from provider"
                         )
-
-                    assert isinstance(in_tok, int) and isinstance(out_tok, int)
-                    assert isinstance(cache_create, int) and isinstance(cache_read, int)
-                    usage = UsageCounts(
-                        input_tokens=in_tok,
-                        output_tokens=out_tok,
-                        cache_creation_input_tokens=cache_create,
-                        cache_read_input_tokens=cache_read,
-                    )
-                    settled_cost = settled_micro_usd(model_price, usage)
+                    usage, settled_cost = billing
                     self.ledger.settle(reservation_id, usage, settled_cost)
 
                     stop_reason = data.get("stop_reason")
@@ -401,8 +448,11 @@ class AnthropicMessagesClient:
                     folded = from_wire(parsed_json, schema)
                     return schema.model_validate(folded)
 
-                # HTTP error handling per Section 8.1
-                self.ledger.release(reservation_id)
+                # HTTP error handling: release only when unbilled is confirmed.
+                if status in _CONFIRMED_UNBILLED_STATUSES:
+                    self.ledger.release(reservation_id)
+                else:
+                    self.ledger.mark_uncertain(reservation_id)
                 error_body = self._redact_detail(response.text)
                 try:
                     error_json = response.json()
@@ -445,11 +495,11 @@ class AnthropicMessagesClient:
                         )
                         is not None
                     ):
-                        time.sleep(retry_after)
-                        continue
-                    raise LLMProviderUnavailable("rate limit exceeded", reason="rate_limited")
+                        sleep_s = retry_after
+                    else:
+                        raise LLMProviderUnavailable("rate limit exceeded", reason="rate_limited")
 
-                if status == 400:
+                elif status == 400:
                     if "specified" in error_msg and "API usage limits" in error_msg:
                         self.ledger.open_breaker(
                             "workspace_spend_limit", "specified API usage limits"
@@ -461,7 +511,7 @@ class AnthropicMessagesClient:
                         raise LLMSchemaRejected("Schema is too complex")
                     raise LLMCallError(f"HTTP 400 from {node}: {error_msg}")
 
-                if status in (401, 402, 403):
+                elif status in (401, 402, 403):
                     self.ledger.open_breaker(
                         "provider_auth_or_billing", f"HTTP {status}: {error_msg}"
                     )
@@ -469,27 +519,34 @@ class AnthropicMessagesClient:
                         "provider auth or billing error", reason="auth_or_billing"
                     )
 
-                if status == 404:
+                elif status == 404:
                     raise LLMProviderUnavailable(
                         f"model {effective_model} not found: {error_msg}",
                         reason="model_not_found",
                     )
 
-                if status in (500, 502, 503, 529):
+                elif status in (500, 502, 503, 504, 529):
                     rem = self._remaining_deadline()
                     if (
                         attempt == 0
                         and self._effective_timeout_for(node, effective_timeout_s, rem - 2.0)
                         is not None
                     ):
-                        time.sleep(2.0)
-                        continue
-                    raise LLMProviderUnavailable(
-                        f"provider server error {status}: {error_msg}", reason="server_error"
-                    )
+                        sleep_s = 2.0
+                    else:
+                        raise LLMProviderUnavailable(
+                            f"provider server error {status}: {error_msg}", reason="server_error"
+                        )
 
-                raise LLMCallError(f"HTTP {status} from {node}: {error_body}")
+                else:
+                    raise LLMCallError(f"HTTP {status} from {node}: {error_body}")
             finally:
-                self.gate.release()
+                if gate_held:
+                    self.gate.release()
+                    gate_held = False
+
+            if sleep_s is not None:
+                time.sleep(sleep_s)
+                continue
 
         raise LLMProviderUnavailable("max retries exceeded", reason="retries_exhausted")
