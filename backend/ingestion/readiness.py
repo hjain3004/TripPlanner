@@ -40,6 +40,10 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.db import KnowledgeBase
+from core.loyalty.catalog_loader import (
+    load_bank_transfer_rates,
+    load_loyalty_reference_catalog,
+)
 from core.models import Card, FxRate, Offer, PointValuation, RewardRule, UserWallet
 from core.optimizer import optimize
 from core.optimizer.demo_data import demo_trip
@@ -441,7 +445,7 @@ def _precedence(states: set[str], row: Mapping[str, Any], value: Any) -> FactSta
 # ---------------------------------------------------------------------------------------- #
 
 
-def schema_and_catalog_gaps(seeds_dir: Path, wallet: UserWallet) -> list[Gap]:
+def schema_and_catalog_gaps(wallet: UserWallet) -> list[Gap]:
     from welcome.catalog import shipped_offer_catalog
     from welcome.models import CardAcquisitionOffer
 
@@ -478,14 +482,10 @@ def schema_and_catalog_gaps(seeds_dir: Path, wallet: UserWallet) -> list[Gap]:
             owner="card-acquisition track",
         )
     )
-    programs_path = seeds_dir / "loyalty_programs.yaml"
-    programs = (
-        (yaml.safe_load(programs_path.read_text(encoding="utf-8")) or [])
-        if programs_path.exists()
-        else []
-    )
-    kinds = sorted({str(p.get("kind")) for p in programs})
-    if not [p for p in programs if p.get("kind") == "card_currency"]:
+    # The programs the running app uses; the seeds folder holds none.
+    programs = [*load_loyalty_reference_catalog().programs, *load_bank_transfer_rates().programs]
+    kinds = sorted({p.kind for p in programs})
+    if "card_currency" not in kinds:
         gaps.append(
             Gap(
                 id="no_card_currency_programs",
@@ -510,7 +510,7 @@ def schema_and_catalog_gaps(seeds_dir: Path, wallet: UserWallet) -> list[Gap]:
                 owner="schema owner (core models); not changed by this track",
             )
         )
-    unknown = sorted(set(wallet.points_balances) - {str(p["id"]) for p in programs})
+    unknown = sorted(set(wallet.points_balances) - {p.id for p in programs})
     if unknown:
         gaps.append(
             Gap(
@@ -518,8 +518,8 @@ def schema_and_catalog_gaps(seeds_dir: Path, wallet: UserWallet) -> list[Gap]:
                 detail=(
                     "The demonstration wallet holds points in "
                     + ", ".join(unknown)
-                    + ", which is not a seeded loyalty program; the transfer graph and award "
-                    "chart in the seeds are fictional placeholders, not India-corridor facts."
+                    + ", which is not a loyalty program the app knows, so this balance cannot "
+                    "be valued or transferred. The app also holds no award chart."
                 ),
                 owner="data owner",
             )
@@ -630,7 +630,7 @@ def build_readiness(
         as_of=as_of,
         rows=out_rows,
         evidence_requests=requests,
-        gaps=schema_and_catalog_gaps(seeds_dir, wallet),
+        gaps=schema_and_catalog_gaps(wallet),
         owner_decisions=_owner_decisions(pending, requests),
         summary=dict(sorted(counts.items())),
         unmatched_findings=[f for k, f in by_fact.items() if k not in used],

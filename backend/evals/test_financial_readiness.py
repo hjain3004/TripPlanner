@@ -121,9 +121,10 @@ def test_the_gaps_name_what_the_schema_and_catalogs_cannot_hold() -> None:
 
     assert {
         "welcome_offer_catalog_empty",
-        "no_card_currency_programs",
         "no_card_to_program_link",
     } <= set(gaps)
+    # The app's own loyalty catalog holds bank point programs, so this is not a gap.
+    assert "no_card_currency_programs" not in gaps
     assert "0 offers" in gaps["welcome_offer_catalog_empty"]["detail"]
     assert "voyager-prime" in gaps["demo_balance_program_not_seeded"]["detail"]
 

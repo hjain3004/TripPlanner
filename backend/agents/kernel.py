@@ -30,17 +30,35 @@ def _award_target(spec: TripSpec, home_currency: str) -> AwardTarget:
 
 
 def _baseline_valuations(
-    spec: TripSpec, kb: KnowledgeBase
+    spec: TripSpec, kb: KnowledgeBase, home_currency: str
 ) -> tuple[dict[str, int], list[str]]:
+    """What each held point is worth in ``home_currency``, and the ones with no usable value."""
     valuations: dict[str, int] = {}
     missing: list[str] = []
     for currency_id in sorted(spec.wallet.points_balances):
         best = kb.best_valuation_obj(currency_id)
-        if best is not None and best.provenance.source_url:
-            valuations[currency_id] = best.value_micro_major_per_point
-        else:
+        if best is None or not best.provenance.source_url:
             missing.append(currency_id)
+            continue
+        value = best.value_micro_major_per_point
+        if best.currency != home_currency:
+            rate = kb.fx_rate(best.currency, home_currency)
+            if rate is None or rate.rate_micro <= 0:
+                missing.append(currency_id)
+                continue
+            # Rounded up, so a transfer has to beat the full value of the points it uses.
+            value = -(-value * rate.rate_micro // 1_000_000)
+        valuations[currency_id] = value
     return valuations, missing
+
+
+def _program_names(program_ids: list[str], kb: KnowledgeBase) -> str:
+    """Names a traveler knows; an id with no name is described, never printed."""
+    known = {program.id: program.name for program in kb.programs()}
+    names = [known[program_id] for program_id in program_ids if program_id in known]
+    if len(names) < len(program_ids):
+        names.append("a points program we do not recognize")
+    return ", ".join(names)
 
 
 def run_kernel(
@@ -58,12 +76,14 @@ def run_kernel(
         kb,
         spec.optimization,
     )
-    baseline, missing_valuations = _baseline_valuations(spec, kb)
+    baseline, missing_valuations = _baseline_valuations(
+        spec, kb, estimate.costed_trip.home_currency
+    )
     extra_notes = list(notes)
     if spec.wallet.points_balances and missing_valuations and baseline:
         extra_notes.append(
             "No sourced baseline value for "
-            + ", ".join(missing_valuations)
+            + _program_names(missing_valuations, kb)
             + "; excluded from transfer comparison."
         )
     if extra_notes:
@@ -80,7 +100,7 @@ def run_kernel(
     if not baseline:
         reason = (
             "No transfer advice: no sourced baseline value for "
-            + ", ".join(missing_valuations)
+            + _program_names(missing_valuations, kb)
             + "."
         )
         return KernelResult(
