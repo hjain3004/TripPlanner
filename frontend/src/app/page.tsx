@@ -1,38 +1,21 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
-import Link from "next/link";
-import { JourneyBar } from "@/components/journey/JourneyBar";
-import { openingFilesExist } from "@/components/journey/opening/films-on-disk";
-import { OpeningShot } from "@/components/journey/opening/OpeningShot";
+import { redirect } from "next/navigation";
+import { DAY_FONTS } from "@/components/journey/day/day-fonts";
+import { DayShot } from "@/components/journey/day/DayShot";
+import { HOME } from "@/components/journey/day/days";
+import { cabinFilesExist } from "@/components/journey/opening/films-on-disk";
 import styles from "@/components/journey/journey.module.css";
-import { HomeOverview } from "@/components/product/home-overview";
 
-const manrope = localFont({
-  src: "../fonts/manrope-latin-var.woff2",
-  weight: "400 600",
-  style: "normal",
-  variable: "--font-manrope",
-  display: "swap",
-});
+const ready = cabinFilesExist();
 
-const ready = openingFilesExist();
+export const metadata: Metadata = ready ? { title: HOME.title } : {};
 
-export const metadata: Metadata = ready ? { title: "TripWise | Where to next?" } : {};
-
-/** One globe for every place with a film. Without the films, the page that explains the product stands in for it. */
-export default function Home() {
-  if (!ready) return <HomeOverview />;
+/** The first page: one plane window, with a city outside. Without its films the page that explains the product stands in for it. */
+export default function HomePage() {
+  if (!ready) redirect("/how-it-works");
   return (
-    <main className={`${manrope.variable} ${styles.page}`}>
-      <OpeningShot header={
-        <JourneyBar>
-          <nav aria-label="Main" className={styles.barLinks}>
-            <Link href="/how-it-works" className={styles.skip}>How it works</Link>
-            <Link href="/trips" className={`${styles.skip} ${styles.roomy}`}>Your trips</Link>
-            <Link href="/plan" className={styles.skip}>Plan a trip</Link>
-          </nav>
-        </JourneyBar>
-      } />
+    <main className={`${DAY_FONTS} ${styles.page}`}>
+      <DayShot id={HOME.id} />
     </main>
   );
 }

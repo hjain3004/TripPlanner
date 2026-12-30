@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { freeContext } from "../free-context";
+import { WIDE, type Place } from "./cabin-place";
 
 /** The cabin was modelled in metres, seen from this far in front of the wall, with the glass a little behind it. */
 const EYE = 0.86;
 const GLASS = 0.95;
-/** Half-height of the view, as a tangent, and how far the window sits above the middle, in screen heights. */
+/** Half-height of the view, as a tangent. */
 const LENS = 0.36 / 0.555 / 2 / GLASS;
-const RAISED = 0.028;
 /** The wall leans back towards the ceiling, along a circle of this radius. */
 const CURVE = 2.1;
 /** At the end of the push the camera is this close to the glass, and nothing of the frame is on screen. */
@@ -84,8 +84,10 @@ export class CabinScene {
   private ready = false;
   private width = 0;
   private height = 0;
+  private place = WIDE;
 
-  constructor(private readonly host: HTMLElement, private readonly onFail: (reason: string) => void) {
+  /** `placeOf` says where the window stands for a size of the screen; without it always in the middle. */
+  constructor(private readonly host: HTMLElement, private readonly onFail: (reason: string) => void, private readonly placeOf: (width: number, height: number) => Place = () => WIDE) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
     this.renderer.setClearColor(0x000000, 0);
     const canvas = this.renderer.domElement;
@@ -154,12 +156,12 @@ export class CabinScene {
     // The same share closer in every moment looks like an even move.
     const glass = GLASS * Math.pow(THROUGH / GLASS, push), wall = glass - GLASS + EYE;
     const state = [glass.toFixed(5), shut.toFixed(4), home, x, y, this.width, this.height].join();
-    const pixels = this.height / (2 * LENS);
+    const { scale, x: across, y: down } = this.place, wide = scale * this.width, high = scale * this.height, pixels = high / (2 * LENS);
     if (state !== this.drawn) {
       this.drawn = state;
       this.camera.position.set(x, y, wall);
       // The head moves, but the view outside stays in its place: only the frame shifts in front of it.
-      this.camera.setViewOffset(this.width, this.height, (-x * pixels) / glass, RAISED * this.height + (y * pixels) / glass, this.width, this.height);
+      this.camera.setViewOffset(wide, high, wide / 2 - across * this.width - (x * pixels) / glass, high / 2 - down * this.height + (y * pixels) / glass, this.width, this.height);
       const u = this.uniforms;
       u.uShut.value = shut;
       u.uHome.value = home;
@@ -177,6 +179,7 @@ export class CabinScene {
     if (!clientWidth || !clientHeight) return;
     this.width = clientWidth;
     this.height = clientHeight;
+    this.place = this.placeOf(clientWidth, clientHeight);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, MOST_WIDE / clientWidth));
     this.renderer.setSize(clientWidth, clientHeight, false);
     this.camera.aspect = clientWidth / clientHeight;

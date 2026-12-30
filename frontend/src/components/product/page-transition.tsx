@@ -14,10 +14,10 @@ export function Turn({ children }: { children: ReactNode }) {
   return <ViewTransition default="none" enter="page" exit={{ carry: "page-under", default: "page" }}>{children}</ViewTransition>;
 }
 
-/** The one-day flights are one plane cabin with another city outside, so going from city to city is no change of page. */
+/** The first page and the one-day flights are one plane cabin with another city outside, so going from city to city is no change of page. */
 const CABIN = "/journey/day/";
 
 export function PageTransition({ children }: { children: ReactNode }) {
   const path = usePathname();
-  return <Turn key={path?.startsWith(CABIN) ? CABIN : path}>{children}</Turn>;
+  return <Turn key={path === "/" || path?.startsWith(CABIN) ? CABIN : path}>{children}</Turn>;
 }

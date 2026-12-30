@@ -1530,3 +1530,18 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: and cities the planner cannot plan (Japan, New York, Dubai)? Decision: they keep their present ending and get a second link, "Plan another city", that takes the seat along. The train says it in words.
 - Question: how does the plane window change from one city to another? Decision: the five `/journey/day/<city>` addresses are one page. The list changes the address with `history.pushState`, `PageTransition` gives them one key, and `DayScene.change` swaps the film while the shade is down. As pages of their own they rebuilt the cabin each time and the screen turned white for 0.7 s.
 - Question: and where a city does have a page of its own (Japan from the start page, all cities from `/journey/window`)? Decision: the picture just seen stays behind until the next page is drawn (`holdLastPicture`).
+
+## 2026-12-29 — The plane seats are the first page; the globe has a page of its own (owner's choice)
+
+- Question: how does a page made outside the app become `/`? Decision: `src/app/route.ts` answers with the seat page's own HTML (`public/journey/seats`, not in git), read once while the site is built. Links to `/` load a new page. A rewrite was not used because an in-app link could still be answered with the page behind it.
+- Question: and in a copy without those files? Decision: `/` leads to `/how-it-works`, and so does `/globe` without its films. Before, the same page was drawn at `/` itself.
+- Question: where is the globe? Decision: `/globe`. `/journey/explore` leads there. "All places" on the seats, the city days and the single places leads there too, because the name TripWise now leads to the seats.
+- Question: does the globe know the chosen seat? Decision: not yet; only the five city days carry it to the planner.
+- Question: what if the browser has no 3D, or one cabin cannot be loaded? Decision: the pictures stay with links to the globe and the planner; one missing cabin says so and the others open.
+- Question: what does a city day show in a narrow, tall or small browser window? Decision (owner's choice): the 3D flight, always. Before, it showed one still picture below 1000 pixels or 1.35 times as wide as high. Without room beside the plane window, that window now stands smaller, above the words or at their right (`cabin-place.ts`). Wide windows are unchanged. The still picture remains for a browser without 3D.
+
+## 2026-12-29 — The plane window is the first page; the seats have a page of their own (owner's choice, replaces the section above)
+
+- Question: which page is `/`? Decision: the single plane window over London (`HOME` in `day/days.ts`), with the other cities in its list. The three cabins are at `/seats` (`src/app/seats/route.ts`), linked from the window as "Choose your seat".
+- Question: does going from `/` to another city load a page? Decision: no. `/` and the five `/journey/day/<city>` addresses share one cabin (`dayAt`, `PageTransition`), so only the view outside changes. The name TripWise leads back to `/` the same way.
+- Question: and in a copy without the films? Decision: `/` leads to `/how-it-works`, as before.

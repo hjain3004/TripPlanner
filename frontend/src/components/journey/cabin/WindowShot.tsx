@@ -303,8 +303,9 @@ function Cabin({ onFail }: { onFail: (reason: string) => void }) {
 
         <div ref={wallRef} className={styles.wall} inert={away || view.roaming}>
           <header className={styles.header}>
-            <Link href="/">TripWise</Link>
+            <Link href="/" prefetch={false}>TripWise</Link>
             <nav aria-label="TripWise">
+              <Link href="/globe">All places</Link>
               <Link href="/how-it-works">How it works</Link>
               <Link href="/trips">Your trips</Link>
               <Link href="/plan">Plan a trip</Link>

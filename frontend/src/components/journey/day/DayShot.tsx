@@ -6,16 +6,17 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import { useReducedMotion } from "../use-journey-mode";
 import { CabinSound } from "../cabin/cabin-sound";
 import { CABIN_ARRIVAL, CABIN_PICTURE } from "../cabin/cabin-picture";
+import { placeFor } from "../cabin/cabin-place";
 import { holdLastPicture } from "../opening/last-picture";
 import { withSeat } from "@/lib/plan/linked-answers";
 import seat from "../../../themes/cabin.module.css";
-import { DAYS, folderOf, type Day } from "./days";
+import { DAYS, HOME, dayAt, folderOf, titleAt, type Day } from "./days";
 import { closestStop, lineAt, nextStop, OUT, secondAt } from "./day-path";
 import type { DayScene, DayState } from "./day-scene";
 import styles from "../../../themes/day.module.css";
 
-/** The words need room beside the window. */
-const roomy = () => innerWidth >= 1000 && innerWidth / innerHeight >= 1.35 && innerWidth / innerHeight <= 2.6;
+/** Which of the three layouts the window has room for. */
+const fitting = () => placeFor(innerWidth, innerHeight).fit;
 const onResize = (notify: () => void) => {
   window.addEventListener("resize", notify);
   return () => window.removeEventListener("resize", notify);
@@ -29,26 +30,24 @@ const BACKWARD = new Set(["ArrowUp", "ArrowLeft", "PageUp"]);
 /** With Shift the arrow keys turn the head: degrees across and up. */
 const TURNS: Record<string, readonly [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 7], ArrowDown: [0, -7] };
 
-/** The seats of the seat page, and where that page is. It is a page of its own, outside the app. */
+/** The seats of the seat page, `/seats`. */
 const SEATS: Record<string, string> = { economy: "Economy", premium: "Premium", business: "Business" };
-const SEAT_PAGE = "/journey/seats/index.html";
 
 /** One day over a city, flown from a plane seat with a rest at every sight. `clouds`: the visitor comes flying, from the seat page or the train, and begins outside. */
 export function DayShot({ id, clouds = false, seat = "" }: { id: string; clouds?: boolean; seat?: string }) {
   // From city to city only the address changes, not the page, so the address says which city it is; `id` is the one it opened with.
   const path = usePathname();
-  const day = DAYS.find((candidate) => folderOf(candidate.id) === path) ?? DAYS.find((candidate) => candidate.id === id);
-  const room = useSyncExternalStore(onResize, roomy, () => true);
+  const day = dayAt(path) ?? DAYS.find((candidate) => candidate.id === id);
   const [failed, setFailed] = useState(false);
   const onFail = useCallback((reason: string) => {
     console.warn(`[journey] day: showing a picture instead (${reason})`);
     setFailed(true);
   }, []);
   if (!day) return null;
-  return failed || !room ? <Still day={day} cabin={SEATS[seat] ? seat : ""} /> : <Flight day={day} clouds={clouds} cabin={SEATS[seat] ? seat : ""} onFail={onFail} />;
+  return failed ? <Still day={day} cabin={SEATS[seat] ? seat : ""} /> : <Flight day={day} clouds={clouds} cabin={SEATS[seat] ? seat : ""} onFail={onFail} />;
 }
 
-/** Without 3D or without room: the first sight, the words and the way to the planner. */
+/** Without 3D: the first sight, the words and the way to the planner. */
 function Still({ day, cabin }: { day: Day; cabin: string }) {
   return (
     <section className={styles.still} aria-label={`A day in ${day.place}`}>
@@ -67,7 +66,7 @@ type View = { inSeat: boolean; home: boolean; out: boolean; stop: number; next: 
 const FIRST: View = { inSeat: true, home: false, out: false, stop: 0, next: 0, near: false, moving: false, waiting: false, free: false, turned: false };
 
 function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cabin: string; onFail: (reason: string) => void }) {
-  const router = useRouter(), reduced = useReducedMotion();
+  const router = useRouter(), path = usePathname(), reduced = useReducedMotion(), fit = useSyncExternalStore(onResize, fitting, () => "wide");
   const outsideRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const wallRef = useRef<HTMLDivElement>(null);
@@ -167,11 +166,13 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
     };
   }, [reduced, clouds, onFail]);
 
+  // The page stays while its address changes, so its title has to be changed here.
+  useEffect(() => { document.title = titleAt(path, day); }, [path, day]);
+
   // Another city, from the list or from the browser's Back: the cabin stays, and only the view outside changes.
   useEffect(() => {
     if (askedRef.current === day) return;
     askedRef.current = day;
-    document.title = `${day.place} in one day | TripWise`;
     const scene = sceneRef.current, load = loadRef.current;
     if (!scene) return; // not built yet; it begins with this city
     let cancelled = false, waiting = 0;
@@ -293,6 +294,15 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
     setSwitched(true);
     window.history.pushState(null, "", href);
   };
+  /** The name leads to the first page, which is this same cabin: over its city the film only goes back to the morning. */
+  const visitHome = (event: MouseEvent) => {
+    if (day.id !== HOME.id) return visit(event, HOME.id, HOME.href);
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (leavingRef.current) return;
+    if (path !== HOME.href) window.history.pushState(null, "", HOME.href);
+    goTo(0);
+  };
   const toggleSound = () => {
     soundRef.current ??= new CabinSound();
     soundRef.current.setOn(!sound);
@@ -306,51 +316,54 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
   const following = stops[view.next], carry = cabin ? `?seat=${cabin}` : "", waits = clouds && open && !begun, ask = (view.near && !view.moving) || waits;
 
   return (
-    <section className={seat.cabin} data-testid="journey-day" data-live={live} data-stop={view.moving ? "" : view.inSeat ? "seat" : view.near ? view.stop + 1 : "way"} aria-label={`A day over ${place} from a plane window`}>
+    <section className={`${seat.cabin} ${styles.fits}`} data-testid="journey-day" data-fit={fit} data-live={live} data-stop={view.moving ? "" : view.inSeat ? "seat" : view.near ? view.stop + 1 : "way"} aria-label={`A day over ${place} from a plane window`}>
       <div ref={outsideRef} className={seat.outside} role="img" aria-label={day.alt} />
       <div ref={frameRef} className={seat.frame} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={seat.first} src={CABIN_PICTURE.src} alt="" fetchPriority="high" data-gone={live || clouds} />
+      <img className={`${seat.first} ${styles.first}`} src={CABIN_PICTURE.src} alt="" fetchPriority="high" data-gone={live || clouds} />
       {clouds && <div className={styles.clouds} data-gone={open} aria-hidden={open} role="status"><b>{place}</b></div>}
-      <p ref={countRef} className={`${seat.count} ${clouds ? styles.above : ""}`} data-gone={open && !late} aria-hidden="true">0</p>
+      <p ref={countRef} className={`${seat.count} ${clouds ? styles.above : styles.number}`} data-gone={open && !late} aria-hidden="true">0</p>
       <div className={styles.cover} data-on={covered} aria-hidden="true" />
 
-      <div ref={wallRef} className={seat.wall} inert={!view.inSeat}>
-        <header className={seat.header}>
-          <Link href="/">TripWise</Link>
+      <div ref={wallRef} className={`${seat.wall} ${styles.wall}`} inert={!view.inSeat}>
+        <header className={`${seat.header} ${styles.top}`}>
+          <Link href={HOME.href} prefetch={false} onClick={visitHome}>TripWise</Link>
           <nav aria-label="TripWise">
+            <Link href="/globe">All places</Link>
             <Link href="/how-it-works">How it works</Link>
             <Link href="/trips">Your trips</Link>
             <Link href="/plan">Plan a trip</Link>
           </nav>
         </header>
-        <div key={day.id} ref={cardRef} tabIndex={-1} className={`${seat.left} ${switched ? styles.fresh : ""}`}>
+        <div key={day.id} ref={cardRef} tabIndex={-1} className={`${seat.left} ${styles.words} ${switched ? styles.fresh : ""}`}>
+          {!home && <p className={styles.tag}>The travel planner that knows your credit cards</p>}
           <h1>{place}</h1>
           {home ? (
             <>
               <h2>{end.title}</h2>
-              {cabin && <p>Your window seat: {SEATS[cabin]}. <a href={SEAT_PAGE}>Change it</a></p>}
+              {cabin && <p>Your window seat: {SEATS[cabin]}. <Link href="/seats" prefetch={false}>Change it</Link></p>}
               <p>{end.text}</p>
               <Link className={seat.plan} href={planHref} onClick={(event) => void leave(event, planHref, planned)}>{end.action}</Link>
-              {!planned && <Link className={seat.around} href={anyHref} onClick={(event) => void leave(event, anyHref, true)}>Plan another city</Link>}
-              <button type="button" className={seat.around} onClick={() => goTo(0)}>Back to the morning</button>
+              {!planned && <Link className={`${seat.around} ${styles.back}`} href={anyHref} onClick={(event) => void leave(event, anyHref, true)}>Plan another city</Link>}
+              <button type="button" className={`${seat.around} ${styles.back}`} onClick={() => goTo(0)}>Back to the morning</button>
             </>
           ) : (
             <>
               <p>{day.promise}</p>
-              <button type="button" className={`${seat.plan} ${styles.start}`} disabled={!open} onClick={() => go(1)}>Start the day</button>
+              <button type="button" className={`${seat.plan} ${styles.start} ${styles.begin}`} disabled={!open} onClick={() => go(1)}>Start the day</button>
+              <Link className={`${seat.around} ${styles.back}`} href="/seats" prefetch={false}>{cabin ? "Change your seat" : "Choose your seat"}</Link>
               <p className={styles.scroll}>Or scroll to fly at your own pace.</p>
             </>
           )}
         </div>
-        <ul className={seat.list} aria-label="Places">
+        <ul className={`${seat.list} ${styles.places}`} aria-label="Places">
           {DAYS.map((other) => (
             <li key={other.id}>
               <Link href={`${folderOf(other.id)}${carry}`} prefetch={false} aria-current={other.id === day.id} onClick={(event) => visit(event, other.id, `${folderOf(other.id)}${carry}`)}>{other.place}</Link>
             </li>
           ))}
         </ul>
-        {soundButton(seat.sound)}
+        {soundButton(`${seat.sound} ${styles.noise}`)}
       </div>
 
       <div className={seat.air}>
