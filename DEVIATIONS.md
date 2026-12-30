@@ -1530,3 +1530,45 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - Question: and cities the planner cannot plan (Japan, New York, Dubai)? Decision: they keep their present ending and get a second link, "Plan another city", that takes the seat along. The train says it in words.
 - Question: how does the plane window change from one city to another? Decision: the five `/journey/day/<city>` addresses are one page. The list changes the address with `history.pushState`, `PageTransition` gives them one key, and `DayScene.change` swaps the film while the shade is down. As pages of their own they rebuilt the cabin each time and the screen turned white for 0.7 s.
 - Question: and where a city does have a page of its own (Japan from the start page, all cities from `/journey/window`)? Decision: the picture just seen stays behind until the next page is drawn (`holdLastPicture`).
+
+## 2026-12-29 — SCOPE+ hosted OpenBnB local integration (owner-authorized)
+
+- **Reversal of 2026-12-27 blanket "no" (local personal use only):** the owner was
+  informed that Airbnb's terms prohibit automated access and explicitly authorized
+  local integration of the hosted OpenBnB MCP (`https://mcp.openbnb.ai/mcp`) for
+  personal/local use only. No permission to redistribute OpenBnB data or deploy
+  publicly has been established; `api/runtime_config.py` keeps refusing OpenBnB
+  under the production profile. The app never disables robots handling and never
+  uses the local scraper.
+- **Account allowlist (D2):** only account ids listed in
+  `TRIPWISE_OPENBNB_USER_IDS` receive OpenBnB searches; an empty allowlist means
+  nobody. `TRIPWISE_OPENBNB_KILL_SWITCH=1` wins over `TRIPWISE_OPENBNB_ENABLED=1`.
+- **Rental costing & scoring (Task 3):** `hotel_price_scope` marks an OpenBnB
+  quote `basis="party_total", scope_verified=True` only when
+  `property_kind="vacation_rental"`, `rooms == 1`, `completeness != "partial"`,
+  `deep_link_url` is set, and the quote does not carry
+  `"Provider states the total is before taxes."`. Every quote retains
+  `status="verify_required"` and `needs_verification=True`. Selection requires
+  `review_count >= 3` and minimum `review_score_scaled` by style (budget `8000`,
+  balanced `9000`, luxury `9600`), then picks lowest home-currency total, higher
+  score, then id.
+- **Owner-approved overrides to the initial plan (2026-12-29):**
+  1. Removed custom `User-Agent` header from hosted transport and OAuth bootstrap
+     (verified against live server without HTTP 403).
+  2. Deleted local `cache.py` and its adapter wiring; rely on OpenBnB's free
+     24-hour repeat window (verified in Smoke Test 3: repeat search kept balance
+     at USD 1.98).
+  3. Kept the one-room guard (`rooms != 1` refuses before dispatch) with hotel
+     fallback and diagnostic explanation.
+  4. Updated `test_an_accepted_openbnb_quote_is_never_a_verified_price_scope` to
+     enforce the Task 3 rule while keeping `verify_required` and excluding
+     partial/before-tax quotes.
+  5. Updated `test_g3b_boundaries.py` with exact-equality allowlists
+     (`api/confirmed_planning.py` for production import; `hosted_oauth.py` and
+     `hosted_transport.py` for `httpx2` and `mcp` SDK imports alongside existing
+     `mcp_client.py`) plus a flags-off lazy-load check, leaving robots,
+     evasion-word, SQLite, and file-writing checks unchanged.
+  6. Kept `total_ceiling=4` during smoke tests, then raised the lifetime ledger
+     ceiling in `api/confirmed_planning.py` to `100` (matching the USD 2.00
+     prepaid free credit at USD 0.02/search).
+- **Files:** `backend/gateway/travel/adapters/openbnb/{hosted_oauth.py,hosted_transport.py,contracts.py,fixture_transport.py,normalize.py,price.py,registry.py,scripts/bootstrap_oauth.py,scripts/smoke_hosted.py,fixtures/hosted_search_singapore.json}`, `backend/gateway/travel/{price_scope.py,product.py,service.py}`, `backend/agents/gateway_estimator.py`, `backend/api/{confirmed_planning.py,post_plan.py,runtime_config.py,saved_trips.py}`, `contract/openapi.json`, `frontend/src/{components/product/plan/quick-form.tsx,components/product/travel-inventory.tsx,lib/api/generated/types.gen.ts,lib/api/schemas.ts,lib/plan/quick-session.ts,lib/wizard/types.ts,mocks/handlers.ts}`, `reports/openbnb_hosted_integration.md`.
