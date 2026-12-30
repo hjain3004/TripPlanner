@@ -478,7 +478,12 @@ def schema_and_catalog_gaps(seeds_dir: Path, wallet: UserWallet) -> list[Gap]:
             owner="card-acquisition track",
         )
     )
-    programs = yaml.safe_load((seeds_dir / "loyalty_programs.yaml").read_text())
+    programs_path = seeds_dir / "loyalty_programs.yaml"
+    programs = (
+        (yaml.safe_load(programs_path.read_text(encoding="utf-8")) or [])
+        if programs_path.exists()
+        else []
+    )
     kinds = sorted({str(p.get("kind")) for p in programs})
     if not [p for p in programs if p.get("kind") == "card_currency"]:
         gaps.append(

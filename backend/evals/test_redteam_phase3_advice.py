@@ -158,12 +158,19 @@ def test_ordinary_magnus_and_burgundy_have_their_own_unverified_rates(kb: Any) -
 
 
 def test_a_wallet_audit_knows_the_euro_rate_without_being_told(client: TestClient) -> None:
+    from core.db import load_reference_fx_rates
+
+    eur_inr = next(
+        rate.rate_micro
+        for rate in load_reference_fx_rates()
+        if (rate.base, rate.quote) == ("EUR", "INR")
+    )
     card = {"card_id": "axis-atlas", "points_balance": 50_000, "card_hurdle_micro": 1_000_000}
     body = {"held_cards": [card]}
     without = client.post("/advisor/wallet-audit", json={**body, "home_currency": "INR"})
     told = client.post(
         "/advisor/wallet-audit",
-        json={**body, "home_currency": "INR", "fx_to_home_micro": {"EUR": 90_000_000}},
+        json={**body, "home_currency": "INR", "fx_to_home_micro": {"EUR": eur_inr}},
     )
     assert without.status_code == told.status_code == 200, without.text
     assert "accor" in told.text.lower()
