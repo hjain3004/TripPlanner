@@ -18,7 +18,7 @@ const CARD_NAMES: Record<string, string> = {
 
 /** The card's name when we know it, otherwise its id written as words: cards are added without a code change. */
 export function cardLabel(cardId: string): string {
-  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-"));
+  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-").replace(/^hsbc-ae-/, "hsbc-")).replace(/^Enbd /, "Emirates NBD ");
 }
 
 /** What to do at the till for one thing in the plan. */
