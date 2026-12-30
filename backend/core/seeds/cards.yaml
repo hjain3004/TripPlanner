@@ -1103,3 +1103,51 @@
     notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.sc.bank.in/credit-cards/tariffs-and-charges/.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: au-cheq
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: CheQ
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/cheq-au-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: axis-cashback
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Cashback
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 40000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/cashback-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
