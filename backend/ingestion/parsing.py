@@ -143,6 +143,26 @@ _PER_POINTS = re.compile(
     r"(\d+(?:\.\d+)?)\s*(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)",
     re.IGNORECASE,
 )
+# "3% Reward Points" or "1.5% back as NeuCoins": that many points on 100 spent.
+_POINTS_PERCENT = re.compile(
+    r"(\d+(?:\.\d+)?)\s*%\s*(?:[a-z]+\s+){0,3}?"
+    r"(?:reward|(?:cash|neu)\s?)?(?:points?|miles?|coins?|rewards?)",
+    re.IGNORECASE,
+)
+# "Rewards points earned on every transaction 3% On Domestic Spends 2%": the last rate listed.
+_LISTED_PERCENT = re.compile(
+    r"(?:earn points on every spend|rewards? points earned on every transaction)"
+    r"(?:\s+\d+(?:\.\d+)?%\s+on\s+[a-z][a-z\s]*?)*?\s+(\d+(?:\.\d+)?)%",
+    re.IGNORECASE,
+)
+# "Earn Points on every ₹100 spend 4 On International Spend 2 On Domestic": the last rate listed.
+_LISTED_RATE = re.compile(
+    r"earn\s+(?:[a-z]+\s+){0,3}?(?:points|miles)\s+on every\s+"
+    rf"{_CURRENCY}\s*(\d[\d,]*)\s+spen[dt]"
+    r"(?:\s+\d+(?:\.\d+)?\s+on\s+[a-z&][a-z&\s]*?)*?"
+    r"\s+(\d+(?:\.\d+)?)\s+on\s+[a-z&][a-z&\s]*",
+    re.IGNORECASE,
+)
 # "400,000 Example Rewards (d 1,000)", where the new dirham sign comes out of a PDF as the letter d,
 # and "What can you do with 50,000 Example Rewards? 200 Cashback" on a bank's calculator.
 _WORTH_IN_DIRHAMS = re.compile(
@@ -189,8 +209,10 @@ def points_rate(raw: Any) -> tuple[int, int] | None:
     text = _text(raw)
     if match := _POINTS_PER.fullmatch(text):
         rate, spent = match[1], match[2]
-    elif match := _PER_POINTS.fullmatch(text):
+    elif match := _PER_POINTS.fullmatch(text) or _LISTED_RATE.fullmatch(text):
         rate, spent = match[2], match[1]
+    elif match := _POINTS_PERCENT.fullmatch(text) or _LISTED_PERCENT.fullmatch(text):
+        rate, spent = match[1], "100"
     else:
         return None
     points, blocks = _decimal(rate).as_integer_ratio()

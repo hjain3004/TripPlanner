@@ -198,3 +198,55 @@ def test_the_advanced_optimizer_converts_the_same_way() -> None:
         app.dependency_overrides.clear()
     assert answer["assignments"][0]["nominal_benefit_minor"] == 86_500
     assert any("earns in USD" in note for note in answer["optimizer_result"]["assumptions"])
+
+
+def test_a_card_with_no_known_fee_abroad_is_used_at_home_but_not_to_pay_abroad() -> None:
+    unknown = card("rupee", "INR", forex_markup_bp=None)
+    known = card(
+        "other",
+        "INR",
+        fee_bp=350,
+        base_earn=EarnRate(points=1, per_amount_minor=100_000, currency="INR"),
+    )
+    kb = facts(unknown, known)
+    abroad = trip(1_000_000, SpendCategory.DINING)
+    line = abroad.lines[0].model_copy(update={"available_channels": [Channel.POS_ABROAD]})
+    abroad = abroad.model_copy(update={"lines": [line]})
+    wallet = UserWallet(card_ids=["rupee", "other"], points_balances={})
+    result = optimize(abroad, wallet, kb)
+    assert [a.card_id for a in result.assignments] == ["other"]
+    home = trip(1_000_000, SpendCategory.DINING)
+    assert [a.card_id for a in optimize(home, wallet, kb).assignments] == ["rupee"]
+
+
+def test_the_plan_says_when_a_card_has_no_known_fee_abroad() -> None:
+    kb = facts(
+        card("rupee", "INR", forex_markup_bp=None), card("dollar", "USD", forex_markup_bp=None)
+    )
+    _, notes = in_home_currency(kb, "INR", ["rupee", "dollar"])
+    assert any("Rupee" in note and "abroad" in note for note in notes)
+    assert any("Dollar is not used" in note for note in notes)
+
+
+def test_a_rate_of_nothing_abroad_beats_the_cards_ordinary_rate() -> None:
+    nothing = RewardRule(
+        id="rupee-abroad",
+        card_id="rupee",
+        description="No points on all spending paid abroad",
+        earn=EarnRate(points=0, per_amount_minor=100, currency="INR"),
+        categories=list(SpendCategory),
+        channels=[Channel.POS_ABROAD],
+        provenance=SURE,
+    )
+    kb = KnowledgeBase.from_models(
+        cards=[card("rupee", "INR")],
+        reward_rules=[nothing],
+        offers=[],
+        point_valuations=[worth("rupee", "INR", 1_000_000)],
+        fx_rates=[],
+    )
+    planned = trip(1_000_000, SpendCategory.DINING)
+    line = planned.lines[0].model_copy(update={"available_channels": [Channel.POS_ABROAD]})
+    planned = planned.model_copy(update={"lines": [line]})
+    (paid,) = optimize(planned, UserWallet(card_ids=["rupee"]), kb).assignments
+    assert (paid.card_id, paid.points_earned) == ("rupee", 0)

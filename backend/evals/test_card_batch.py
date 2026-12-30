@@ -178,18 +178,21 @@ def _answer(root: Path, doc_id: str, reader: str, maker: str) -> None:
     (drafts / f"{doc_id}.{maker}.json").write_text(json.dumps(answer), encoding="utf-8")
 
 
-def test_only_cards_read_by_two_makers_go_on_to_the_checks(
-    tmp_path: Path, pages: list[Page]
-) -> None:
-    entries = _prepare(tmp_path, pages).entries
+def test_a_card_read_by_one_maker_goes_on_to_the_checks(tmp_path: Path, pages: list[Page]) -> None:
+    gold, *rest = _prepare(tmp_path, pages).entries
+    entries = [gold.model_copy(update={"shown_as": {"example-gold": "Visa Gold"}}), *rest]
     _answer(tmp_path, "example-gold", "gemini-4", "gemini")
     _answer(tmp_path, "example-gold", "gpt-6-codex", "codex")
     _answer(tmp_path, "example-silver", "gemini-4", "gemini")
     _answer(tmp_path, "example-silver", "gemini-4-pro", "gemini2")
     (tmp_path / "home" / "drafts" / "example-pearl.gemini.json").write_text("{oops")
     jobs, notes = ready_jobs(entries, home=tmp_path / "home", policies=POLICIES)
-    assert [list(job.cards) for job in jobs] == [["example-gold"]]
+    assert [(list(job.cards), job.second is None) for job in jobs] == [
+        (["example-gold"], False),
+        (["example-silver"], True),
+    ]
     assert jobs[0].issuer == "Example Bank"
+    assert jobs[0].shown_as == {"example-gold": "Visa Gold"}
     assert len(notes) == 1 and notes[0].startswith("example-pearl.gemini.json")
 
 

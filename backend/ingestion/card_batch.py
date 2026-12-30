@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Final, Literal, TypeVar
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ingestion.auto_facts import Job, draft_problems, maker_of, unreadable_values
 from ingestion.auto_transfers import (
@@ -103,6 +103,7 @@ class Entry(BaseModel):
     cards: dict[str, str]
     about: Literal["cards", "transfers"] = "cards"
     country: Country = "IN"
+    shown_as: dict[str, str] = Field(default_factory=dict)  # a fuller name than the document's
 
 
 @dataclass
@@ -432,10 +433,10 @@ def check_answers(
 _Draft = TypeVar("_Draft", CardDraft, TransferDraft)
 
 
-def _two_answers(
+def _answers_by_maker(
     entry: Entry, form: type[_Draft], *, home: Path, notes: list[str]
-) -> tuple[_Draft, _Draft] | None:
-    """The answers of two different makers for one document, when there are two."""
+) -> list[_Draft]:
+    """One answer from each maker that has read this document, two at most."""
     drafts: dict[str, _Draft] = {}
     for path in answers(home, entry.doc_id).values():
         try:
@@ -444,23 +445,20 @@ def _two_answers(
             notes.append(f"{path.name}: not a valid answer ({str(error).splitlines()[0]})")
             continue
         drafts.setdefault(maker_of(draft), draft)
-    if len(drafts) < 2:
-        return None
-    first, second = (drafts[name] for name in sorted(drafts)[:2])
-    return first, second
+    return [drafts[name] for name in sorted(drafts)[:2]]
 
 
 def ready_jobs(
     entries: Sequence[Entry], *, home: Path, policies: Mapping[str, SourcePolicyRecord]
 ) -> tuple[list[Job], list[str]]:
-    """Every card document that two makers have answered, and what is unreadable."""
+    """Every card document that has been read, and what is unreadable."""
     jobs: list[Job] = []
     notes: list[str] = []
     for entry in entries:
         if entry.about != "cards":
             continue
-        pair = _two_answers(entry, CardDraft, home=home, notes=notes)
-        if pair is not None:
+        read = _answers_by_maker(entry, CardDraft, home=home, notes=notes)
+        if read:
             jobs.append(
                 Job(
                     capture=home / entry.capture,
@@ -469,10 +467,11 @@ def ready_jobs(
                     document_class=entry.document_class,
                     captured_at=entry.captured_at,
                     cards=entry.cards,
-                    first=pair[0],
-                    second=pair[1],
+                    first=read[0],
+                    second=read[1] if len(read) > 1 else None,
                     issuer=entry.issuer,
                     country=entry.country,
+                    shown_as=entry.shown_as,
                 )
             )
     return jobs, notes
@@ -487,8 +486,8 @@ def ready_transfers(
     for entry in entries:
         if entry.about != "transfers":
             continue
-        pair = _two_answers(entry, TransferDraft, home=home, notes=notes)
-        if pair is not None:
+        pair = _answers_by_maker(entry, TransferDraft, home=home, notes=notes)
+        if len(pair) == 2:
             jobs.append(
                 TransferJob(
                     capture=home / entry.capture,
