@@ -1271,3 +1271,51 @@
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer.'
+- id: fab-du
+  issuer: First Abu Dhabi Bank
+  network: null
+  country: AE
+  name: du
+  annual_fee_minor: 0
+  fee_currency: AED
+  forex_markup_bp: 261
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/credit-cards/du-credit-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.bankfab.com/-/media/fabgroup/home/personal/charges-and-fees/fees-and-charges-first-abu-dhabi-bank.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: fab-rewards-indulge
+  issuer: First Abu Dhabi Bank
+  network: null
+  country: AE
+  name: Rewards Indulge
+  annual_fee_minor: 0
+  fee_currency: AED
+  forex_markup_bp: 261
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/credit-cards/fab-rewards-indulge-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.bankfab.com/-/media/fabgroup/home/personal/charges-and-fees/fees-and-charges-first-abu-dhabi-bank.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
