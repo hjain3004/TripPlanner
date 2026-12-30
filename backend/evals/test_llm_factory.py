@@ -124,3 +124,81 @@ def test_nonplan_roles_share_process_wide_dispatch_gate(monkeypatch: pytest.Monk
     assert i_llm.gate is not None
     assert p_llm.gate is not None
     assert i_llm.gate is p_llm.gate
+
+
+def _anthropic_env(tmp_path: Path, **extra: str) -> dict[str, str]:
+    base = {
+        "TRIPWISE_LLM_PROVIDER": "anthropic",
+        "TRIPWISE_DATA_DIR": str(tmp_path),
+        "TRIPWISE_LLM_CAP_PER_PLAN_MICRO_USD": "500000",
+        "TRIPWISE_LLM_CAP_PER_DAY_MICRO_USD": "5000000",
+        "TRIPWISE_LLM_CAP_PER_MONTH_MICRO_USD": "25000000",
+        "TRIPWISE_LLM_CAP_LIFETIME_MICRO_USD": "45000000",
+        "TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY": "5",
+        "TRIPWISE_ANTHROPIC_PREPAID_NO_OVERAGE_CONFIRMED": "1",
+        "ANTHROPIC_API_KEY": "test-key",
+    }
+    base.update(extra)
+    return base
+
+
+def test_factory_loads_per_step_config_from_yaml(tmp_path: Path) -> None:
+    client = build_llm_client("pipeline", user_id="u123", env=_anthropic_env(tmp_path))
+    assert isinstance(client, AnthropicMessagesClient)
+    assert client.node_settings["intake"].max_tokens == 2048
+    assert client.node_settings["intake"].effort == "medium"
+    assert client.node_settings["planner"].max_tokens == 4096
+    assert client.node_settings["planner"].effort == "high"
+    assert client.node_settings["critic"].max_tokens == 1024
+    assert client.node_settings["critic"].effort == "medium"
+    assert client.node_settings["explainer"].max_tokens == 2048
+    assert client.node_settings["explainer"].effort == "medium"
+
+
+def test_factory_raises_clearly_on_bad_anthropic_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken_loader() -> object:
+        raise ValueError("corrupt config.yaml")
+
+    monkeypatch.setattr("agents.llm_factory.load_agent_config", broken_loader)
+    with pytest.raises(ValueError, match="corrupt config.yaml"):
+        build_llm_client("pipeline", user_id="u123", env=_anthropic_env(tmp_path))
+
+
+def test_factory_supports_per_step_model_overrides(tmp_path: Path) -> None:
+    env = _anthropic_env(
+        tmp_path,
+        TRIPWISE_ANTHROPIC_MODEL="claude-sonnet-5-5",
+        TRIPWISE_ANTHROPIC_MODEL_INTAKE="claude-haiku-5-5",
+        TRIPWISE_ANTHROPIC_MODEL_PLANNER="claude-opus-5-6",
+        TRIPWISE_ANTHROPIC_MODEL_CRITIC="claude-sonnet-5-6",
+        TRIPWISE_ANTHROPIC_MODEL_EXPLAINER="claude-haiku-5-5",
+    )
+    client = build_llm_client("pipeline", user_id="u123", env=env)
+    assert isinstance(client, AnthropicMessagesClient)
+    assert client.model == "claude-sonnet-5-5"
+    assert client.model_for("intake") == "claude-haiku-5-5"
+    assert client.model_for("planner") == "claude-opus-5-6"
+    assert client.model_for("critic") == "claude-sonnet-5-6"
+    assert client.model_for("explainer") == "claude-haiku-5-5"
+
+
+def test_factory_rejects_unpriced_model_or_override(tmp_path: Path) -> None:
+    from agents.llm import LLMBudgetExceeded
+
+    with pytest.raises(LLMBudgetExceeded) as exc_base:
+        build_llm_client(
+            "pipeline",
+            user_id="u123",
+            env=_anthropic_env(tmp_path, TRIPWISE_ANTHROPIC_MODEL="claude-unknown-99"),
+        )
+    assert exc_base.value.scope == "unknown_model"
+
+    with pytest.raises(LLMBudgetExceeded) as exc_step:
+        build_llm_client(
+            "pipeline",
+            user_id="u123",
+            env=_anthropic_env(tmp_path, TRIPWISE_ANTHROPIC_MODEL_PLANNER="claude-unknown-99"),
+        )
+    assert exc_step.value.scope == "unknown_model"

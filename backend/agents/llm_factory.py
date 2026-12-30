@@ -19,7 +19,7 @@ from agents.claude_client import (
     DispatchGate,
     PlanBudget,
 )
-from agents.config import load_agent_config
+from agents.config import AnthropicNodeConfig, load_agent_config
 from agents.llm import (
     HostedFreeTier,
     LLMClient,
@@ -29,7 +29,7 @@ from agents.llm import (
     RefusalLLMClient,
     ScriptedLLMClient,
 )
-from agents.llm_budget import LLMSpendLedger, SpendCaps
+from agents.llm_budget import NODE_MODEL_ENV_VARS, LLMSpendLedger, SpendCaps, price_for
 from agents.no_model import DeterministicLLMClient
 
 LLMProvider = Literal[
@@ -150,21 +150,40 @@ def build_llm_client(
         spend_ledger = ledger or LLMSpendLedger(db_path, caps)
 
         model = env.get("TRIPWISE_ANTHROPIC_MODEL", "claude-sonnet-5-5").strip()
+        price_for(model)
+        node_models: dict[str, str] = {}
+        for node_name, env_var in NODE_MODEL_ENV_VARS.items():
+            override = env.get(env_var, "").strip()
+            if override:
+                price_for(override)
+                node_models[node_name] = override
         api_key = env.get("ANTHROPIC_API_KEY", "").strip()
         refusal_fallback = env.get("TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL", "").strip() or None
+        if refusal_fallback is not None:
+            price_for(refusal_fallback)
 
         node_settings: dict[str, AnthropicNodeSettings] = {}
-        try:
-            cfg = load_agent_config()
-            raw_anthropic = getattr(cfg, "anthropic", None)
-            if isinstance(raw_anthropic, dict):
-                for node_name, node_val in raw_anthropic.items():
-                    if isinstance(node_val, AnthropicNodeSettings):
-                        node_settings[node_name] = node_val
-                    elif isinstance(node_val, dict):
-                        node_settings[node_name] = AnthropicNodeSettings(**node_val)
-        except Exception:
-            pass
+        cfg = load_agent_config()
+        raw_anthropic = getattr(cfg, "anthropic", None)
+        if raw_anthropic is not None:
+            if not isinstance(raw_anthropic, dict):
+                raise ValueError("anthropic config section must be a mapping")
+            for node_name, node_val in raw_anthropic.items():
+                if isinstance(node_val, AnthropicNodeSettings):
+                    node_settings[node_name] = node_val
+                elif isinstance(node_val, AnthropicNodeConfig):
+                    node_settings[node_name] = AnthropicNodeSettings(
+                        max_tokens=node_val.max_tokens,
+                        effort=node_val.effort,
+                        thinking=node_val.thinking,
+                    )
+                elif isinstance(node_val, dict):
+                    node_settings[node_name] = AnthropicNodeSettings(**node_val)
+                else:
+                    raise TypeError(
+                        f"unsupported anthropic node config for {node_name!r}: "
+                        f"{type(node_val).__name__}"
+                    )
 
         return AnthropicMessagesClient(
             model=model,
@@ -175,6 +194,7 @@ def build_llm_client(
             user_id=user_id,
             role=role,
             node_settings=node_settings,
+            node_models=node_models,
             api_key=api_key,
             http_client=http_client,
             budget=budget,

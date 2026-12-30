@@ -427,3 +427,179 @@ def test_transport_errors_redact_secrets(tmp_path: Path, error_type: Any) -> Non
     assert token not in str(exc.value)
     with sqlite3.connect(db.path) as conn:
         assert conn.execute("SELECT state FROM reservations").fetchone() == ("uncertain",)
+
+
+def test_effort_and_max_tokens_sent_and_reserved_consistently(tmp_path: Path) -> None:
+    from agents.claude_client import AnthropicNodeSettings
+    from agents.llm_budget import input_token_upper_bound, price_for, reservation_micro_usd
+    from agents.llm_wire import to_wire_schema
+
+    seen_bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_eff",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 100, "output_tokens": 50},
+                "content": [{"type": "text", "text": json.dumps({"city": "SIN", "days": 3})}],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model="claude-sonnet-5-5",
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_eff",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        node_settings={"planner": AnthropicNodeSettings(max_tokens=4096, effort="high")},
+    )
+    client.complete_json(
+        node="planner",
+        system="sys",
+        user="usr",
+        schema=DummySchema,
+        max_tokens=1024,  # node_settings overrides this
+    )
+    assert seen_bodies[0]["max_tokens"] == 4096
+    assert seen_bodies[0]["output_config"]["effort"] == "high"
+
+    wire_json = json.dumps(
+        to_wire_schema(DummySchema), sort_keys=True, separators=(",", ":")
+    )
+    expected_reserved = reservation_micro_usd(
+        price_for("claude-sonnet-5-5"),
+        input_upper=input_token_upper_bound(
+            system="sys", user="usr", wire_schema_json=wire_json
+        ),
+        max_tokens=4096,
+    )
+    with sqlite3.connect(db.path) as conn:
+        row = conn.execute("SELECT reserved_micro_usd FROM reservations").fetchone()
+        assert row == (expected_reserved,)
+
+
+def test_per_step_model_reserves_and_settles_with_actual_model(tmp_path: Path) -> None:
+    from agents.llm_budget import input_token_upper_bound, price_for, reservation_micro_usd
+    from agents.llm_wire import to_wire_schema
+
+    seen_models: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_models.append(json.loads(request.content)["model"])
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_step",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 1000, "output_tokens": 500},
+                "content": [{"type": "text", "text": json.dumps({"city": "SIN", "days": 3})}],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model="claude-sonnet-5-5",
+        node_models={"intake": "claude-haiku-5-5"},
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_step",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    client.complete_json(node="intake", system="s", user="u", schema=DummySchema, max_tokens=1024)
+    assert seen_models == ["claude-haiku-5-5"]
+    # Haiku: 1000 * 0.1 + 500 * 0.5 = 100 + 250 = 350 micro-USD
+    assert db.plan_committed_micro_usd("p_step") == 350
+
+    wire_json = json.dumps(
+        to_wire_schema(DummySchema), sort_keys=True, separators=(",", ":")
+    )
+    expected_reserved = reservation_micro_usd(
+        price_for("claude-haiku-5-5"),
+        input_upper=input_token_upper_bound(system="s", user="u", wire_schema_json=wire_json),
+        max_tokens=1024,
+    )
+    with sqlite3.connect(db.path) as conn:
+        model_row = conn.execute(
+            "SELECT model, reserved_micro_usd FROM reservations"
+        ).fetchone()
+        assert model_row == ("claude-haiku-5-5", expected_reserved)
+
+
+@pytest.mark.parametrize(
+    ("model", "thinking_mode", "expected"),
+    [
+        ("claude-sonnet-5-5", "off", {"type": "between_tools"}),
+        ("claude-haiku-5-5", "off", {"type": "disabled"}),
+        ("claude-sonnet-5-6", "off", None),
+        ("claude-opus-5-6", "off", None),
+        ("claude-opus-5-5", "off", None),
+        ("claude-sonnet-5-6", "adaptive", {"type": "adaptive"}),
+        ("claude-opus-5-6", "adaptive", {"type": "adaptive"}),
+    ],
+)
+def test_thinking_setting_per_model(
+    tmp_path: Path, model: str, thinking_mode: str, expected: dict[str, str] | None
+) -> None:
+    from agents.claude_client import AnthropicNodeSettings
+
+    seen_bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_th",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 10, "output_tokens": 10},
+                "content": [{"type": "text", "text": json.dumps({"city": "SIN", "days": 3})}],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model=model,
+        node_settings={"intake": AnthropicNodeSettings(max_tokens=1024, thinking=thinking_mode)},  # type: ignore[arg-type]
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_th",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    client.complete_json(node="intake", system="s", user="u", schema=DummySchema)
+    assert seen_bodies[0].get("thinking") == expected
+
+
+def test_schema_enforcement_failed_settles_and_raises_typed_error(tmp_path: Path) -> None:
+    from agents.llm import LLMSchemaEnforcementFailed
+
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_sef",
+                "stop_reason": "schema_enforcement_failed",
+                "usage": {"input_tokens": 100, "output_tokens": 20},
+                "content": [],
+            },
+        )
+
+    client, db = make_client(tmp_path, handler)
+    with pytest.raises(LLMSchemaEnforcementFailed):
+        client.complete_json(node="intake", system="s", user="u", schema=DummySchema)
+    assert calls == 1
+    # Billed on Anthropic direct API: 100*2 + 20*10 = 400 micro-USD
+    assert db.plan_committed_micro_usd("p1") == 400

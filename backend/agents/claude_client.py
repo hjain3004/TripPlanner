@@ -25,6 +25,7 @@ from agents.llm import (
     LLMInvalidResponse,
     LLMProviderUnavailable,
     LLMRefusal,
+    LLMSchemaEnforcementFailed,
     LLMSchemaRejected,
     LLMTimeoutError,
     LLMTruncated,
@@ -102,6 +103,7 @@ class AnthropicMessagesClient:
         user_id: str | None = None,
         role: str = "pipeline",
         node_settings: Mapping[str, AnthropicNodeSettings] | None = None,
+        node_models: Mapping[str, str] | None = None,
         api_key: str | None = None,
         base_url: str = "https://api.anthropic.com",
         http_client: httpx.Client | None = None,
@@ -119,6 +121,7 @@ class AnthropicMessagesClient:
         self.user_id = user_id
         self.role = role
         self.node_settings = dict(node_settings or {})
+        self.node_models = dict(node_models or {})
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self._http_client = http_client
@@ -154,16 +157,21 @@ class AnthropicMessagesClient:
         )
         return redacted[:500]
 
+    def model_for(self, node: str) -> str:
+        return self.node_models.get(node) or self.model
+
     def _format_thinking(
         self, model: str, settings: AnthropicNodeSettings | None
     ) -> dict[str, Any] | None:
-        if settings is None or settings.thinking == "off":
-            if "sonnet" in model:
-                return {"type": "between_tools"}
-            if "haiku" in model:
-                return {"type": "disabled"}
-            return None
-        return {"type": "adaptive"}
+        if settings is not None and settings.thinking == "adaptive":
+            return {"type": "adaptive"}
+        # Only 5.5 Sonnet supports between_tools and only 5.5 Haiku supports disabled;
+        # 5.6 models (and Opus 5.5) use always-on adaptive thinking and reject both with HTTP 400.
+        if model.startswith("claude-sonnet-5-5"):
+            return {"type": "between_tools"}
+        if model.startswith("claude-haiku-5-5"):
+            return {"type": "disabled"}
+        return None
 
     def complete_json(
         self,
@@ -178,7 +186,9 @@ class AnthropicMessagesClient:
         tools: list[dict[str, Any]] | None = None,
     ) -> T | Any:
         settings = self.node_settings.get(node)
+        effective_model = self.model_for(node)
         effective_max_tokens = settings.max_tokens if settings else max_tokens
+        effective_effort = settings.effort if settings is not None else "medium"
 
         use_envelope = tools is not None or (
             node == "planner" and issubclass(schema, DraftItinerary)
@@ -188,7 +198,7 @@ class AnthropicMessagesClient:
         wire_schema = to_wire_schema(target_schema)
         wire_json = json.dumps(wire_schema, sort_keys=True, separators=(",", ":"))
         input_upper = input_token_upper_bound(system=system, user=user, wire_schema_json=wire_json)
-        model_price = price_for(self.model)
+        model_price = price_for(effective_model)
         reserve_amount = reservation_micro_usd(
             model_price, input_upper=input_upper, max_tokens=effective_max_tokens
         )
@@ -207,18 +217,19 @@ class AnthropicMessagesClient:
             headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
 
         payload: dict[str, Any] = {
-            "model": self.model,
+            "model": effective_model,
             "max_tokens": effective_max_tokens,
             "system": system,
             "messages": [{"role": "user", "content": user}],
             "output_config": {
+                "effort": effective_effort,
                 "format": {
                     "type": "json_schema",
                     "schema": wire_schema,
-                }
+                },
             },
         }
-        thinking_conf = self._format_thinking(self.model, settings)
+        thinking_conf = self._format_thinking(effective_model, settings)
         if thinking_conf is not None:
             payload["thinking"] = thinking_conf
         if self.refusal_fallback_model:
@@ -251,7 +262,7 @@ class AnthropicMessagesClient:
                     role=self.role,
                     user_id=self.user_id,
                     node=node,
-                    model=self.model,
+                    model=effective_model,
                     amount_micro_usd=reserve_amount,
                 )
 
@@ -323,6 +334,10 @@ class AnthropicMessagesClient:
                         raise LLMRefusal("model declined request")
                     if stop_reason == "max_tokens":
                         raise LLMTruncated("model reached max_tokens limit")
+                    if stop_reason == "schema_enforcement_failed":
+                        raise LLMSchemaEnforcementFailed(
+                            f"{node} response failed schema enforcement"
+                        )
 
                     content_blocks = data.get("content", [])
                     raw_text = ""
@@ -412,7 +427,8 @@ class AnthropicMessagesClient:
 
                 if status == 404:
                     raise LLMProviderUnavailable(
-                        f"model {self.model} not found: {error_msg}", reason="model_not_found"
+                        f"model {effective_model} not found: {error_msg}",
+                        reason="model_not_found",
                     )
 
                 if status in (500, 502, 503, 529):
