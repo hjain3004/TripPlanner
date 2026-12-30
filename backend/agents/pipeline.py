@@ -28,9 +28,9 @@ from agents.gateway_estimator import (
 from agents.intake import run_intake
 from agents.kernel import run_kernel
 from agents.llm import LLMClient
-from agents.models import PipelineStatus, PlanResponse, RegionCapability
-from agents.no_model import DeterministicLLMClient
-from agents.planner import run_planner
+from agents.models import PipelineStatus, PlannerResult, PlanResponse, RegionCapability
+from agents.no_model import DeterministicLLMClient, check_without_model
+from agents.planner import run_brief_planner, run_planner
 from agents.retrieval import (
     destinations_with_places,
     resolve_destination_city,
@@ -114,11 +114,14 @@ def run_pipeline(
     wallet_override: UserWallet | None = None,
     gateway_factories: GatewayProviderFactories | None = None,
     gateway_budget_db_path: Path | str | None = None,
+    two_call: bool = False,
 ) -> PlanResponse:
     trace_id = uuid4().hex
     trace = TraceRecorder(trace_id, trace_dir)
     without_model = isinstance(llm, DeterministicLLMClient)
     model_label = "rules" if without_model else "llm"
+    # Without a model both paths are the same rules, so there is nothing to choose.
+    two_call = two_call and not without_model
 
     if on_stage is not None:
         on_stage(1, "intake")
@@ -129,6 +132,7 @@ def run_pipeline(
         authority=confirmed_input.authority if confirmed_input is not None else authority,
         today=booking_date,
         wallet_supplied=wallet_override is not None,
+        skip_model_when_known=two_call,
     )
     trace.record("intake", intake, model=f"{model_label}:intake")
     if intake.runtime_error is not None:
@@ -194,12 +198,27 @@ def run_pipeline(
 
     region_cap = build_region_capability(spec.destination_city, Path("catalogs"))
 
-    retrieval = retrieve_candidates(spec, kb)
+    # Sorted so that two trips differing only in the order of their interests share one place list.
+    ranked_for = (
+        spec.model_copy(update={"interests": sorted(spec.interests, key=str.casefold)})
+        if two_call
+        else spec
+    )
+    retrieval = retrieve_candidates(ranked_for, kb)
     trace.record("retrieval", retrieval)
 
     if on_stage is not None:
         on_stage(2, "itinerary")
-    planner = run_planner(spec, retrieval, llm)
+    planner: PlannerResult
+    reuse: dict[str, str] = {}
+    if two_call:
+        planner = brief_result = run_brief_planner(spec, retrieval, llm)
+        reuse = {
+            "reuse_key": brief_result.reuse_key,
+            "prompt_version": brief_result.prompt_version,
+        }
+    else:
+        planner = run_planner(spec, retrieval, llm)
     trace.record(
         "planner",
         planner,
@@ -207,6 +226,7 @@ def run_pipeline(
         attributes={
             "used_fallback": planner.used_fallback,
             "repair_attempted": planner.repair_attempted,
+            **reuse,
         },
     )
     itinerary = planner.itinerary
@@ -251,7 +271,7 @@ def run_pipeline(
         estimate = estimate_costed_trip(spec, itinerary, kb, booking_date=booking_date)
     trace.record("estimator", estimate)
     if (
-        without_model
+        (without_model or two_call)
         and not estimate.costed_trip.lines
         and not any(day.items for day in itinerary.days)
     ):
@@ -284,11 +304,15 @@ def run_pipeline(
     for loop_index in range(MAX_CRITIC_REPLAN_LOOPS):
         if on_stage is not None:
             on_stage(5, "critic")
-        critic = run_critic(spec, itinerary, estimate, kb, llm, retrieval)
+        if two_call:
+            # The planner already repaired what these checks can find before anything was priced.
+            critic = check_without_model(spec, itinerary, estimate, retrieval)
+        else:
+            critic = run_critic(spec, itinerary, estimate, kb, llm, retrieval)
         trace.record(
             "critic",
             critic,
-            model=f"{model_label}:critic",
+            model="rules:critic" if two_call else f"{model_label}:critic",
             attributes={"loop_index": loop_index, "critic_skipped": critic.skipped},
         )
         critic_caveats.extend(critic.caveats)

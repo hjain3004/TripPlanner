@@ -55,6 +55,7 @@ class DispatchGate(Protocol):
 
 EXPLAINER_RESERVE_S = 30.0
 MIN_REPAIR_TIMEOUT_S = 45.0
+MIN_EXPLAINER_TIMEOUT_S = 15.0
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,10 @@ class AnthropicMessagesClient:
             if available_s < MIN_REPAIR_TIMEOUT_S:
                 return None
             return min(float(configured_timeout_s), available_s)
+        if node == "explainer":
+            if remaining_s < MIN_EXPLAINER_TIMEOUT_S:
+                return None
+            return min(float(configured_timeout_s), remaining_s)
         if remaining_s < configured_timeout_s:
             return None
         return float(configured_timeout_s)

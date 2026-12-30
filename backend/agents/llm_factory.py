@@ -77,6 +77,11 @@ def reset_dispatch_gate() -> None:
         _GLOBAL_GATE = None
 
 
+def two_call_planner_enabled(env: Mapping[str, str] = os.environ) -> bool:
+    """One planner call and code checks, no search loop or AI critic. Off unless set to on."""
+    return env.get("TRIPWISE_TWO_CALL_PLANNER", "").strip().lower() == "on"
+
+
 def build_no_cost_client() -> LLMClient:
     """The client for planning without a model: no network, no credential, no cost."""
     return DeterministicLLMClient()

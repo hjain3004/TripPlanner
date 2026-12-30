@@ -1,18 +1,37 @@
 from __future__ import annotations
 
+import json
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any
 
+from pydantic import ValidationError
+
 from agents.discovery.contracts import SearchIntent
-from agents.llm import LLMClient, ModelNotUsed
+from agents.llm import (
+    LLMCallError,
+    LLMClient,
+    LLMInvalidResponse,
+    LLMSchemaEnforcementFailed,
+    LLMTruncated,
+    ModelNotUsed,
+)
 from agents.models import (
     DraftItinerary,
+    ItineraryDay,
     PlannerResult,
     RetrievalContext,
     TripSpec,
 )
-from agents.no_model import plan_without_model
+from agents.no_model import check_without_model, plan_without_model, schedule_notes
+from agents.planner_brief import (
+    PROMPT_VERSION,
+    DayPlan,
+    PlannerBrief,
+    build_planner_brief,
+)
+from core.itinerary.balanced import timed_items
 from core.itinerary.compose import (
     ComposerResult,
     ScheduleWarning,
@@ -171,3 +190,197 @@ def run_planner(
             repair_attempted=True,
             caveats=[f"Planner fallback used: {exc}"] + [w.message for w in result.warnings],
         )
+
+
+# --------------------------------------------------------------------------------------------- #
+# The two-call plan (build plan 2026-12-30, step 3)                                              #
+# --------------------------------------------------------------------------------------------- #
+
+AI_PLAN_REJECTED = "The AI plan did not pass our checks, so fixed rules arranged the days."
+AI_PLANNER_UNAVAILABLE = "The AI planner was not available, so fixed rules arranged the days."
+
+# A reply we cannot use is worth one more try; a slow, refused or unpaid call is not.
+_UNUSABLE_REPLY = (
+    LLMInvalidResponse,
+    LLMTruncated,
+    LLMSchemaEnforcementFailed,
+    ValidationError,
+    json.JSONDecodeError,
+)
+_SLOT_ORDER = ("morning", "midday", "afternoon", "evening")
+_SLOT_START = {"morning": "09:30", "midday": "12:30", "afternoon": "14:30", "evening": "18:30"}
+_LATEST_END_MIN = 23 * 60
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+class BriefPlannerResult(PlannerResult):
+    reuse_key: str
+    prompt_version: str = PROMPT_VERSION
+
+
+def _day_problems(plan: DayPlan, brief: PlannerBrief, nights: int) -> list[str]:
+    """What is wrong with the reply itself, before any place or timetable is looked at."""
+    problems: list[str] = []
+    if plan.hotel_area not in brief.area_ids:
+        problems.append(f"{plan.hotel_area} is not an id in the area list.")
+    given = [day.day for day in plan.days]
+    for number in range(1, nights + 1):
+        if number not in given:
+            problems.append(f"Day {number} is missing.")
+        elif given.count(number) > 1:
+            problems.append(f"Day {number} is given more than once.")
+    for number in sorted(set(given) - set(range(1, nights + 1))):
+        problems.append(f"There is no day {number}: the trip has {nights} days.")
+    used = {stop.place for day in plan.days for stop in day.stops}
+    for place in sorted(used - brief.place_ids.keys()):
+        problems.append(f"{place} is not an id in the place list.")
+    if len(used) < len(brief.place_ids):
+        problems.extend(f"Day {day.day} has no places." for day in plan.days if not day.stops)
+    return problems
+
+
+def _to_itinerary(
+    plan: DayPlan, brief: PlannerBrief, spec: TripSpec, retrieval: RetrievalContext
+) -> ComposerResult:
+    """The reply with real ids, real dates and times set by code. Unknown ids are left out."""
+    pois = {poi.id: poi for poi in retrieval.pois}
+    by_number = {day.day: day for day in plan.days}
+    days: list[ItineraryDay] = []
+    for number in range(1, spec.nights + 1):
+        planned = by_number.get(number)
+        stops = [
+            stop for stop in (planned.stops if planned else []) if stop.place in brief.place_ids
+        ]
+        stops.sort(key=lambda stop: _SLOT_ORDER.index(stop.slot))
+        hints: list[str | None] = [
+            None if index and stops[index - 1].slot == stop.slot else _SLOT_START[stop.slot]
+            for index, stop in enumerate(stops)
+        ]
+        places = [pois[brief.place_ids[stop.place]] for stop in stops]
+        days.append(
+            ItineraryDay(
+                date=spec.start_date + timedelta(days=number - 1),
+                items=timed_items(places, hints),
+            )
+        )
+    draft = DraftItinerary(
+        hotel_area_id=brief.area_ids.get(plan.hotel_area, "unknown"),
+        days=days,
+        itinerary_quality="llm",
+    )
+    return build_final_schedule(draft, spec, retrieval)
+
+
+def _late_days(itinerary: DraftItinerary) -> list[str]:
+    late: list[str] = []
+    for number, day in enumerate(itinerary.days, start=1):
+        ends = [item.end_time for item in day.items if item.end_time]
+        if any(int(end[:2]) * 60 + int(end[3:]) > _LATEST_END_MIN for end in ends):
+            late.append(f"Day {number} runs too late: use fewer, shorter or earlier places.")
+    return late
+
+
+def _in_trip_days(message: str, spec: TripSpec) -> str:
+    """The checks speak in calendar dates; the model is only ever told trip days."""
+
+    def day_number(match: re.Match[str]) -> str:
+        return f"day {(date.fromisoformat(match.group()) - spec.start_date).days + 1}"
+
+    return _ISO_DATE.sub(day_number, message)
+
+
+def _problems(
+    plan: DayPlan,
+    result: ComposerResult,
+    brief: PlannerBrief,
+    spec: TripSpec,
+    retrieval: RetrievalContext,
+) -> list[str]:
+    # Interests in words we do not know were never sent, so the reply is not judged on them.
+    judged = spec.model_copy(update={"interests": brief.interests})
+    checks = check_without_model(judged, result.itinerary, None, retrieval, strict=True)
+    return [
+        *_day_problems(plan, brief, spec.nights),
+        *(_in_trip_days(issue.message, spec) for issue in checks.verdict.blocking_issues),
+        *_late_days(result.itinerary),
+    ]
+
+
+def _repair_prompt(brief: PlannerBrief, plan: DayPlan | None, problems: list[str]) -> str:
+    previous = (
+        f"<your_last_plan>\n{plan.model_dump_json()}\n</your_last_plan>\n" if plan else ""
+    )
+    listed = "\n".join(f"- {problem}" for problem in problems)
+    return (
+        f"{brief.user_prompt}\n{previous}<failed_checks>\n{listed}\n</failed_checks>\n"
+        "Return the whole corrected plan."
+    )
+
+
+def _model_and_effort(llm: LLMClient) -> tuple[str, str]:
+    model_for = getattr(llm, "model_for", None)
+    model = model_for("planner") if callable(model_for) else getattr(llm, "model", None)
+    settings = getattr(llm, "node_settings", {}).get("planner")
+    return str(model or "unknown"), str(getattr(settings, "effort", None) or "default")
+
+
+def run_brief_planner(
+    spec: TripSpec, retrieval: RetrievalContext, llm: LLMClient
+) -> BriefPlannerResult:
+    """One planner call, code checks, at most one repair, then the rule-based plan.
+
+    All of it happens before anything is priced, so a repair never repeats a price search.
+    """
+    # The model may only use, and is only judged on, the places it is shown.
+    brief = build_planner_brief(spec, retrieval)
+    shown = set(brief.place_ids.values())
+    retrieval = retrieval.model_copy(
+        update={"pois": [poi for poi in retrieval.pois if poi.id in shown]}
+    )
+    reuse_key = brief.reuse_key(*_model_and_effort(llm))
+    unmatched = (
+        [f"No listed place matches: {', '.join(brief.unmatched_interests)}."]
+        if brief.unmatched_interests
+        else []
+    )
+
+    reason = AI_PLANNER_UNAVAILABLE
+    repair_attempted = False
+    user = brief.user_prompt
+    for node in ("planner", "planner_repair") if brief.place_ids and brief.area_ids else ():
+        repair_attempted = node == "planner_repair"
+        plan: DayPlan | None = None
+        try:
+            plan = llm.complete_json(node=node, system=brief.system, user=user, schema=DayPlan)
+        except _UNUSABLE_REPLY as exc:
+            logger.warning("%s reply was unusable: %s", node, type(exc).__name__)
+            problems = ["The last reply was cut off or not in the required shape."]
+        except LLMCallError as exc:
+            logger.warning("%s call failed: %s", node, type(exc).__name__)
+            break
+        else:
+            assert plan is not None
+            result = _to_itinerary(plan, brief, spec, retrieval)
+            problems = _problems(plan, result, brief, spec, retrieval)
+            if not problems:
+                return BriefPlannerResult(
+                    itinerary=result.itinerary,
+                    repair_attempted=repair_attempted,
+                    caveats=[
+                        *schedule_notes(spec, result.itinerary, result.warnings, retrieval),
+                        *unmatched,
+                    ],
+                    reuse_key=reuse_key,
+                )
+            logger.info("%s plan failed %d checks", node, len(problems))
+        reason = AI_PLAN_REJECTED
+        user = _repair_prompt(brief, plan, problems)
+
+    rules = plan_without_model(spec, retrieval)
+    return BriefPlannerResult(
+        itinerary=rules.itinerary,
+        used_fallback=True,
+        repair_attempted=repair_attempted,
+        caveats=[reason, *rules.caveats, *unmatched],
+        reuse_key=reuse_key,
+    )

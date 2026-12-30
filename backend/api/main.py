@@ -26,7 +26,7 @@ from accounts.store import AccountStore, DuplicateEmailError
 from agents.claude_client import AnthropicMessagesClient
 from agents.confirmed_trip import ConfirmedTripInput
 from agents.llm import LLMCallError, LLMClient, RefusalLLMClient, llm_error_code
-from agents.llm_factory import build_llm_client
+from agents.llm_factory import build_llm_client, two_call_planner_enabled
 from agents.models import (
     FinalReport,
     PipelineStatus,
@@ -582,6 +582,7 @@ def _run_job(
             on_inventory=on_inventory,
             weather_service=weather_service,
             wallet_override=request.wallet,
+            two_call=two_call_planner_enabled(),
         )
         if result.status == PipelineStatus.NEEDS_CLARIFICATION:
             job_manager.complete(

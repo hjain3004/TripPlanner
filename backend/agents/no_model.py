@@ -138,11 +138,11 @@ def plan_without_model(spec: TripSpec, retrieval: RetrievalContext) -> PlannerRe
     return PlannerResult(
         itinerary=result.itinerary,
         used_fallback=True,
-        caveats=_schedule_notes(spec, result.itinerary, result.warnings, retrieval),
+        caveats=schedule_notes(spec, result.itinerary, result.warnings, retrieval),
     )
 
 
-def _schedule_notes(
+def schedule_notes(
     spec: TripSpec,
     itinerary: DraftItinerary,
     warnings: list[ScheduleWarning],
@@ -169,7 +169,7 @@ def _schedule_notes(
     return caveats
 
 
-# Every note that `_schedule_notes` and `check_without_model` write about one exact plan.
+# Every note that `schedule_notes` and `check_without_model` write about one exact plan.
 _PLAN_NOTE = re.compile(
     r"Opening hours are not known for |No price is known for |\d+ days? left open: "
     r"|\d{4}-\d\d-\d\d(?:: | has more stops )|.+ is closed on \d{4}-\d\d-\d\d\.$"
@@ -191,7 +191,7 @@ def notes_after_change(
     checks = check_without_model(spec, itinerary, estimate, retrieval)
     return [
         *kept,
-        *_schedule_notes(spec, itinerary, warnings, retrieval),
+        *schedule_notes(spec, itinerary, warnings, retrieval),
         *(warning.message for warning in warnings if warning.kind == "overlap"),
         RULE_CHECK_CAVEAT,
         # The traveler chose how full a changed day is, so its pace is not a finding.
@@ -248,7 +248,7 @@ def _check_dietary_strict(
 def check_without_model(
     spec: TripSpec,
     itinerary: DraftItinerary,
-    estimate: EstimatorResult,
+    estimate: EstimatorResult | None,
     retrieval: RetrievalContext | None,
     *,
     strict: bool = False,
@@ -258,7 +258,8 @@ def check_without_model(
     With ``strict=False`` (the default used for travelers today), findings are warnings and never
     blocking. With ``strict=True`` (used for golden-trip evaluation and repair gating), hard
     constraint failures carry ``severity="blocking"`` and extra checks run for areas per day,
-    interest coverage, duplicates, unknown POIs, and dietary conflicts.
+    interest coverage, duplicates, unknown POIs, and dietary conflicts. Without an ``estimate``
+    (a plan checked before it is costed) the budget and price checks are left out.
     """
     issues: list[CriticIssue] = []
 
@@ -336,8 +337,8 @@ def check_without_model(
                 severity=hard_sev,
             )
 
-    trip = estimate.costed_trip
-    if spec.budget_minor is not None:
+    trip = estimate.costed_trip if estimate is not None else None
+    if trip is not None and spec.budget_minor is not None:
         if spec.budget_currency != trip.home_currency:
             add(
                 "budget",
@@ -386,7 +387,7 @@ def check_without_model(
 
     unpriced = [
         line.label
-        for line in trip.lines
+        for line in (trip.lines if trip is not None else [])
         if line.id.startswith("poi:") and line.amount_minor == 0
     ]
     if unpriced:

@@ -128,7 +128,7 @@ class BalancedComposer:
                 remaining.remove(pick)
                 chosen.append(pick)
                 hints.append(_START[slot if chosen[:-1] or slot != "sight" else "first"])
-            days.append(ItineraryDay(date=visit_date, items=_timed(chosen, hints)))
+            days.append(ItineraryDay(date=visit_date, items=timed_items(chosen, hints)))
         return days
 
     @staticmethod
@@ -158,7 +158,7 @@ class BalancedComposer:
         return remaining[min(options)[-1]] if options else None
 
 
-def _timed(pois: list[POI], hints: list[str | None]) -> list[ItineraryItem]:
+def timed_items(pois: list[POI], hints: list[str | None]) -> list[ItineraryItem]:
     """Items with a start hint wherever the day so far leaves room for it."""
     items: list[ItineraryItem] = []
     clock = 0

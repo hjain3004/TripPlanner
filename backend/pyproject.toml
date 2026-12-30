@@ -45,7 +45,7 @@ packages = ["core", "core.optimizer", "core.transfer", "core.itinerary", "core.e
 [tool.setuptools.package-data]
 "core" = ["seeds/*.yaml"]
 "core.loyalty" = ["reference_catalog.yaml", "bank_transfer_rates.yaml"]
-"agents" = ["config.yaml"]
+"agents" = ["config.yaml", "prompts/*.md"]
 "welcome" = ["data/*.yaml"]
 "evals" = ["golden/*.yaml", "golden/*.txt"]
 "gateway.places" = ["fixtures/*.json"]

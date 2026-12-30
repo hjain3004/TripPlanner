@@ -402,7 +402,15 @@ def _is_diet(part: str) -> bool:
     return any(re.fullmatch(p, part, re.IGNORECASE) for p in _DIETS.values())
 
 
-def _is_wizard_text(text: str) -> bool:
+def known_diet(value: str) -> str | None:
+    """The diet a stored or typed value names, or None when it is not one we know."""
+    text = value.strip().replace("_", " ")
+    return next(
+        (name for name, pattern in _DIETS.items() if re.fullmatch(pattern, text, re.I)), None
+    )
+
+
+def is_form_text(text: str) -> bool:
     """"DEL to SIN, 2027-02-10 to 2027-02-15, ...": the shape composeRequest.ts produces."""
     parts = [part.strip() for part in text.split(",")]
     return (
@@ -414,7 +422,7 @@ def _is_wizard_text(text: str) -> bool:
 
 def _read_interests(text: str) -> list[str]:
     interests: dict[str, None] = {}
-    if _is_wizard_text(text):
+    if is_form_text(text):
         # Everything after the known fields is the traveler's own interest list.
         for part in (
             value.strip() for value in re.split(r",|\band\b|&", ",".join(text.split(",")[2:]))
@@ -555,7 +563,7 @@ def parse_trip_request(
         budget_minor=budget[0] if budget else None,
         budget_currency=budget[1] if budget else "INR",
         style=style or "balanced",
-        interests=_read_interests(text if _is_wizard_text(text) else without_dates),
+        interests=_read_interests(text if is_form_text(text) else without_dates),
         pace=pace or "moderate",
         dietary=[name for name, pattern in _DIETS.items() if re.search(pattern, text, re.I)],
         wallet=wallet,

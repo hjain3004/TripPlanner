@@ -72,6 +72,7 @@ kill switches. Summary:
 | `TRIPWISE_HTTP_PORT` | host loopback port of the proxy | optional (8080) |
 | `TRIPWISE_FRONTEND_API_MODE` | `live` (default) or `mock` build of the UI | optional, **build-time** |
 | `TRIPWISE_LLM_*`, `TRIPWISE_OLLAMA_*` | hosted/local LLM endpoint (`TRIPWISE_LLM_MAX_CALLS` is a ceiling per LLM client instance, i.e. per request) | optional; without them LLM planning fails honestly |
+| `TRIPWISE_TWO_CALL_PLANNER` | `on` plans with one AI planner call (one repair if code checks fail) and code checks instead of the AI critic | optional; **off** |
 | `TRIPWISE_ANONYMOUS_PLANNING` | `on` lets signed-out visitors plan and search, always with the no-cost planner | optional; **off** in production |
 | `TRIPWISE_MAX_PLANNING_JOBS`, `TRIPWISE_MAX_PLANNING_JOBS_PER_USER` | plans computed at once, in total and per person | optional (2 and 1, for a 2 GB server) |
 | `TRIPWISE_BEHIND_PROXY=1` | read the caller's address from the bundled nginx, for the rate limits | set by compose |

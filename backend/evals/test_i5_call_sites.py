@@ -8,7 +8,7 @@ TARGET_PLATFORM_CALLERS = {"interview_assistant", "post_plan_interpreter", "conc
 
 def test_exactly_four_llm_call_sites_exist() -> None:
     """CLAUDE.md non-negotiable 5, Tier F. search_places is a TOOL inside the
-    planner call site, never a fifth call site."""
+    planner call site, never a fifth call site; the one repair call is the planner's too."""
     callers = set()
     for path in sorted(AGENTS.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
