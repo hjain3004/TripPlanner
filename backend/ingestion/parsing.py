@@ -116,6 +116,13 @@ _CASHBACK = re.compile(
     r"|cash\s?-?back of (\d+(?:\.\d+)?)\s*%",
     re.IGNORECASE,
 )
+# "6% cashback on dining, 2% on groceries": the last rate of one list that opens with the word.
+_CASHBACK_LIST = re.compile(
+    r"\d+(?:\.\d+)?\s*%\s+cash\s?-?back\s+on\s+"
+    r"(?:(?!\.\s|points?\b|miles?\b|up\s+to\b|off\b|discount).)*?"
+    r"(?:,|\band)\s+(\d+(?:\.\d+)?)\s*%\s+on\s+[a-z][a-z\s]*",
+    re.IGNORECASE | re.DOTALL,
+)
 _WORTH = re.compile(
     r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
     r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
@@ -140,10 +147,13 @@ def cashback_rate(raw: Any) -> tuple[int, int] | None:
 
     A part percentage becomes whole points on a larger amount: 1.5% is 3 points per 200 rupees.
     """
-    match = None if isinstance(raw, int) or raw is None else _CASHBACK.fullmatch(_text(raw))
+    if isinstance(raw, int) or raw is None:
+        return None
+    text = _text(raw)
+    match = _CASHBACK.fullmatch(text) or _CASHBACK_LIST.fullmatch(text)
     if match is None:
         return None
-    bp = _scaled(Decimal(match[1] or match[2]), 100)
+    bp = _scaled(Decimal(match[match.lastindex or 1]), 100)
     if bp == 0:
         raise UnresolvedValueError("a cashback rate must be above zero")
     if bp % 100 == 0:

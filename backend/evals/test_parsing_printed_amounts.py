@@ -67,3 +67,30 @@ def test_dollars_and_dirhams_are_read_as_banks_print_them() -> None:
     assert parse_rate_micro("1 point = 1.25 cents") == parse_rate_micro("1.25¢ per point") == 12_500
     assert parse_rate_micro("1 fils") == 10_000
     assert cashback_rate("1.5% cash back") is not None
+
+
+def test_a_list_that_opens_with_cashback_lends_the_word_to_its_later_rates() -> None:
+    opening = "6% cashback on dining spends (max AED 90 per statement), "
+    assert cashback_rate(opening + "2% on grocery spends") == cashback_rate("2% cashback")
+    assert cashback_rate(opening + "3% on fuel and 0.5% on all other spends") == (1, 20_000)
+    broken = (
+        opening.replace("per statement", "per\nstatement")
+        + "3% on fuel\nand 0.5% on all\nother spends"
+    )
+    assert cashback_rate(broken) == (1, 20_000)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "0.5% on all other spends",  # says nothing about cashback
+        "6% cashback on dining. 2% on grocery spends",  # another sentence
+        "6% cashback on dining, up to 2% on grocery spends",
+        "up to 6% cashback on dining, 2% on grocery spends",
+        "6% cashback on dining, 2 points on fuel and 2% on grocery spends",
+        "6% cashback on dining, 10% off at hotels and 2% on grocery spends",
+        "6% cashback on dining, 2% on grocery spends (max AED 90)",
+    ],
+)
+def test_a_list_that_leaves_any_doubt_is_not_read_as_cashback(raw: str) -> None:
+    assert cashback_rate(raw) is None

@@ -1485,6 +1485,15 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - **Files:** `ingestion/{auto_facts,parsing,countries,insert_validation,staging,validation,review,reading_pack}.py`,
   `evals/test_cards_us_uae.py`.
 
+## 2026-12-29 — A bank's list of cashback rates may say the word once
+
+- **Question (spec 05):** some fee sheets print one list, "6% cashback on dining, 2% on groceries",
+  and a bare "2%" was refused because nothing said it was cashback.
+- **Decision:** the copied value may be the list from its first rate, which must say cashback, to the
+  rate wanted. A new sentence, points or miles, "up to" or a discount in between makes it unreadable,
+  so the bare percentage still stays out. Two readers must still agree on it.
+- **Files:** `ingestion/parsing.py`, `evals/test_parsing_printed_amounts.py`.
+
 ## 2026-12-29 — A limit on one US rate no longer keeps the card's other rates out
 
 - **Question (spec 05):** Freedom Flex limits only its rotating 5% categories, but that one limit kept
