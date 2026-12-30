@@ -743,3 +743,55 @@ def test_planner_repair_timeout_reserves_30s_for_explainer(
             client.complete_json(node="planner_repair", system="s", user="u", schema=DummySchema)
         assert seen_timeouts == []
         assert db.lifetime_committed_micro_usd() == 0
+
+
+@pytest.mark.parametrize(
+    ("elapsed_s", "expected_timeout_s"),
+    [
+        (100.0, 30.0),
+        (150.1, 29.9),  # after a slow repair: use what is left instead of refusing
+        (165.0, 15.0),
+        (166.0, None),
+    ],
+)
+def test_explainer_uses_the_time_that_is_left(
+    tmp_path: Path, elapsed_s: float, expected_timeout_s: float | None
+) -> None:
+    from agents.claude_client import AnthropicNodeSettings
+
+    seen: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.extensions["timeout"]["read"])
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_exp",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 50, "output_tokens": 20},
+                "content": [{"type": "text", "text": json.dumps({"city": "SIN", "days": 3})}],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model="claude-haiku-5-5",
+        node_settings={
+            "explainer": AnthropicNodeSettings(max_tokens=4096, effort="low", timeout_s=30)
+        },
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_exp",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        deadline=180.0,
+        clock=lambda: elapsed_s,
+    )
+    if expected_timeout_s is None:
+        with pytest.raises(LLMTimeoutError):
+            client.complete_json(node="explainer", system="s", user="u", schema=DummySchema)
+        assert seen == []
+    else:
+        client.complete_json(node="explainer", system="s", user="u", schema=DummySchema)
+        assert seen == [pytest.approx(expected_timeout_s)]

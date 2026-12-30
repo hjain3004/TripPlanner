@@ -141,7 +141,11 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
         if not (text.isascii() and text.isdigit()) or int(text) < 1:
             issues.append(ConfigIssue("TRIPWISE_LLM_MAX_CALLS", "must be a positive integer"))
 
-    for name in ("TRIPWISE_ANONYMOUS_PLANNING", "TRIPWISE_RATE_LIMITS"):
+    for name in (
+        "TRIPWISE_ANONYMOUS_PLANNING",
+        "TRIPWISE_RATE_LIMITS",
+        "TRIPWISE_TWO_CALL_PLANNER",
+    ):
         if source.get(name, "").strip().lower() not in {"", "on", "off"}:
             issues.append(ConfigIssue(name, "must be 'on' or 'off'"))
     if production and source.get("TRIPWISE_RATE_LIMITS", "").strip().lower() == "off":

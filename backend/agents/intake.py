@@ -13,7 +13,12 @@ from agents.llm import (
     llm_error_code,
 )
 from agents.models import TripSpec
-from agents.request_parser import ORIGIN_NAMES, parse_trip_request, supported_route_text
+from agents.request_parser import (
+    ORIGIN_NAMES,
+    is_form_text,
+    parse_trip_request,
+    supported_route_text,
+)
 from core.db import KnowledgeBase
 from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
 
@@ -124,7 +129,13 @@ def run_intake(
     authority: TripSpec | None = None,
     today: date | None = None,
     wallet_supplied: bool = False,
+    skip_model_when_known: bool = False,
 ) -> IntakeResult:
+    if skip_model_when_known and (
+        authority is not None or is_form_text(" ".join(raw_request.split()))
+    ):
+        # Confirmed facts and the trip form's own text need no interpretation.
+        return _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
     system = (
         "You convert a travel request into strict JSON conforming to TripSpec. "
         "Convert origin_city and destination_city to 3-letter uppercase IATA codes "

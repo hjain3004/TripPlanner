@@ -209,7 +209,7 @@ def get_catalog_poi(poi_id: str, destination_iata: str) -> POI | None:
     return None
 
 
-def _cell(text: str) -> str:
+def table_cell(text: str) -> str:
     """Outside text as one cell of a prompt table: it cannot start a column or a row."""
     return remove_instructions(text).replace("|", "/")
 
@@ -225,7 +225,7 @@ def _poi_row(poi: POI) -> str:
         f"confidence:{poi.provenance.confidence}"
     )
     return (
-        f"{poi.id} | {_cell(poi.name)} | {_cell(poi.area)} | {_cell(tags)} | "
+        f"{poi.id} | {table_cell(poi.name)} | {table_cell(poi.area)} | {table_cell(tags)} | "
         f"{poi.price_minor} {poi.currency} minor | {poi.typical_duration_min} min | "
         f"{poi.open_hours} | {trust_status}"
     )
