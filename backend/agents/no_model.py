@@ -42,7 +42,51 @@ from core.itinerary.compose import (
     check_poi_hours,
     validate_day_travel_budget,
 )
-from core.models import SpendCategory
+from core.models import POI, SpendCategory
+from core.travel_taxonomy import canonical_overlap, spend_category_for_tags
+
+MAX_AREAS_PER_DAY = 2
+BUDGET_BAND_TOLERANCE_NUM = 115
+BUDGET_BAND_TOLERANCE_DEN = 100
+_DIETARY_CONFLICTS: dict[str, tuple[str, ...]] = {
+    "vegetarian": (
+        "non-veg",
+        "nonveg",
+        "steakhouse",
+        "steak",
+        "pork",
+        "beef",
+        "bacon",
+        "ham",
+        "bbq",
+        "barbecue",
+        "seafood",
+        "butcher",
+    ),
+    "vegan": (
+        "non-veg",
+        "nonveg",
+        "steakhouse",
+        "steak",
+        "pork",
+        "beef",
+        "bacon",
+        "ham",
+        "bbq",
+        "barbecue",
+        "seafood",
+        "butcher",
+        "dairy",
+        "cheese",
+        "milk",
+    ),
+    "halal": ("pork", "bacon", "ham", "brewery", "winery", "pub", "liquor"),
+}
+_DIETARY_POSITIVE: dict[str, tuple[str, ...]] = {
+    "vegetarian": ("vegetarian", "veg", "vegan", "jain", "plant-based", "plant_based"),
+    "vegan": ("vegan", "plant-based", "plant_based"),
+    "halal": ("halal",),
+}
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -151,31 +195,132 @@ def notes_after_change(
     ]
 
 
+def _is_dining(poi: POI) -> bool:
+    return spend_category_for_tags(poi.tags) == SpendCategory.DINING or any(
+        tag.casefold() in {"food", "restaurant", "cafe", "dining", "food_court", "hawker"}
+        for tag in poi.tags
+    )
+
+
+def _check_dietary_strict(
+    spec: TripSpec,
+    scheduled_pois: list[POI],
+    add: Any,
+) -> None:
+    dining_pois = [poi for poi in scheduled_pois if _is_dining(poi)]
+    for raw_diet in spec.dietary:
+        diet = raw_diet.strip().casefold()
+        conflicts = _DIETARY_CONFLICTS.get(diet, ())
+        positives = _DIETARY_POSITIVE.get(diet, (diet,))
+        found_conflict = False
+        for poi in dining_pois:
+            tokens = {
+                word
+                for part in (poi.name, *poi.tags)
+                for word in re.split(r"[^a-z0-9-]+", part.casefold())
+                if word
+            }
+            if any(c in tokens for c in conflicts):
+                found_conflict = True
+                add(
+                    "dietary",
+                    f"{poi.name} conflicts with dietary need '{raw_diet}'.",
+                    poi.id,
+                    severity="blocking",
+                )
+        if not found_conflict:
+            matched = any(
+                any(pos in f"{poi.name} {' '.join(poi.tags)}".casefold() for pos in positives)
+                for poi in dining_pois
+            )
+            if not matched:
+                add(
+                    "dietary",
+                    f"No scheduled food place is confirmed suitable for: {raw_diet}.",
+                    severity="warning",
+                )
+
+
 def check_without_model(
     spec: TripSpec,
     itinerary: DraftItinerary,
     estimate: EstimatorResult,
     retrieval: RetrievalContext | None,
+    *,
+    strict: bool = False,
 ) -> CriticResult:
-    """The critic's checks that need no judgement. Findings are warnings, never blocking.
+    """The critic's checks that need no judgement.
 
-    A blocking issue asks the planner to try again; without a model it would return the same plan.
+    With ``strict=False`` (the default used for travelers today), findings are warnings and never
+    blocking. With ``strict=True`` (used for golden-trip evaluation and repair gating), hard
+    constraint failures carry ``severity="blocking"`` and extra checks run for areas per day,
+    interest coverage, duplicates, unknown POIs, and dietary conflicts.
     """
     issues: list[CriticIssue] = []
 
-    def add(kind: Any, message: str, poi_id: str | None = None) -> None:
-        issues.append(CriticIssue(severity="warning", kind=kind, message=message, poi_id=poi_id))
+    def add(
+        kind: Any,
+        message: str,
+        poi_id: str | None = None,
+        *,
+        severity: Any = "warning",
+    ) -> None:
+        issues.append(CriticIssue(severity=severity, kind=kind, message=message, poi_id=poi_id))
 
     pois = {poi.id: poi for poi in retrieval.pois} if retrieval is not None else {}
+    hard_sev = "blocking" if strict else "warning"
+    seen_ids: set[str] = set()
+    scheduled_pois: list[POI] = []
     for day in itinerary.days:
-        day_pois = [pois[item.poi_id] for item in day.items if item.poi_id in pois]
+        day_pois: list[POI] = []
+        for item in day.items:
+            if strict and retrieval is not None and item.poi_id not in pois:
+                add(
+                    "unsupported_claim",
+                    f"{day.date.isoformat()}: '{item.poi_id}' is not in the candidate place list.",
+                    item.poi_id,
+                    severity="blocking",
+                )
+                continue
+            if strict:
+                if item.poi_id in seen_ids:
+                    name = pois[item.poi_id].name if item.poi_id in pois else item.poi_id
+                    add(
+                        "pace",
+                        f"{day.date.isoformat()}: '{name}' is scheduled more than once.",
+                        item.poi_id,
+                        severity="blocking",
+                    )
+                seen_ids.add(item.poi_id)
+            if item.poi_id in pois:
+                poi = pois[item.poi_id]
+                day_pois.append(poi)
+                scheduled_pois.append(poi)
         for poi in day_pois:
             if check_poi_hours(poi, day.date) == "closed":
-                add("hours", f"{poi.name} is closed on {day.date.isoformat()}.", poi.id)
+                add(
+                    "hours",
+                    f"{poi.name} is closed on {day.date.isoformat()}.",
+                    poi.id,
+                    severity=hard_sev,
+                )
         for warning in validate_day_travel_budget(day_pois, DAILY_TRAVEL_BUDGET_MIN[spec.pace]):
-            add("geography", f"{day.date.isoformat()}: {warning.message}")
+            add("geography", f"{day.date.isoformat()}: {warning.message}", severity=hard_sev)
+        if strict:
+            areas = {poi.area for poi in day_pois if poi.area and poi.area != "Unknown"}
+            if len(areas) > MAX_AREAS_PER_DAY:
+                add(
+                    "geography",
+                    f"{day.date.isoformat()} spans {len(areas)} areas "
+                    f"(max {MAX_AREAS_PER_DAY}): {', '.join(sorted(areas))}.",
+                    severity="blocking",
+                )
         if len(day.items) > STOPS_PER_DAY[spec.pace]:
-            add("pace", f"{day.date.isoformat()} has more stops than a {spec.pace} pace allows.")
+            add(
+                "pace",
+                f"{day.date.isoformat()} has more stops than a {spec.pace} pace allows.",
+                severity=hard_sev,
+            )
 
     trip = estimate.costed_trip
     if spec.budget_minor is not None:
@@ -185,10 +330,46 @@ def check_without_model(
                 f"Your budget is in {spec.budget_currency} and prices are in "
                 f"{trip.home_currency}, so they were not compared.",
             )
-        elif sum(line.amount_minor for line in trip.lines) > spec.budget_minor:
-            add("budget", "The estimated cost before discounts is above the budget you stated.")
+        else:
+            gross_minor = sum(line.amount_minor for line in trip.lines)
+            if gross_minor > spec.budget_minor:
+                over_band = (
+                    strict
+                    and gross_minor * BUDGET_BAND_TOLERANCE_DEN
+                    > spec.budget_minor * BUDGET_BAND_TOLERANCE_NUM
+                )
+                add(
+                    "budget",
+                    "The estimated cost before discounts is above the budget you stated.",
+                    severity="blocking" if over_band else "warning",
+                )
+
+    if strict and spec.interests:
+        scheduled_tags = [tag for poi in scheduled_pois for tag in poi.tags]
+        available_tags = [tag for poi in pois.values() for tag in poi.tags]
+        missing_interests = [
+            interest
+            for interest in spec.interests
+            if canonical_overlap(scheduled_tags, [interest]) == 0
+        ]
+        covered = len(spec.interests) - len(missing_interests)
+        if covered * 5 < len(spec.interests) * 4:  # < 80%
+            for interest in missing_interests:
+                available = canonical_overlap(available_tags, [interest]) > 0
+                sev = "blocking" if available else "warning"
+                msg = (
+                    f"Interest '{interest}' is not covered even though matching places exist."
+                    if available
+                    else f"Interest '{interest}' has no matching places in the candidate list."
+                )
+                add("unsupported_claim", msg, severity=sev)
+
     if spec.dietary:
-        add("dietary", f"Food places were not checked for: {', '.join(spec.dietary)}.")
+        if strict:
+            _check_dietary_strict(spec, scheduled_pois, add)
+        else:
+            add("dietary", f"Food places were not checked for: {', '.join(spec.dietary)}.")
+
     unpriced = [
         line.label
         for line in trip.lines
@@ -199,8 +380,11 @@ def check_without_model(
             "unsupported_claim",
             f"No price is known for {_some(unpriced)}; these count as zero in the total.",
         )
+    passed = (
+        not any(issue.severity == "blocking" for issue in issues) if strict else not issues
+    )
     return CriticResult(
-        verdict=CriticVerdict(passed=not issues, issues=issues),
+        verdict=CriticVerdict(passed=passed, issues=issues),
         caveats=[RULE_CHECK_CAVEAT, *(issue.message for issue in issues)],
         skipped=True,
     )
