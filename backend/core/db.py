@@ -54,6 +54,7 @@ from core.models import (
 from core.runtime_paths import state_path
 
 SEEDS_DIR = Path(__file__).parent / "seeds"
+REFERENCE_FX_PATH = Path(__file__).parent / "reference_fx_rates.yaml"
 DB_PATH = state_path("tripwise.sqlite", Path(__file__).parent / "tripwise.sqlite")
 
 # --------------------------------------------------------------------------- #
@@ -370,6 +371,12 @@ class KnowledgeBase:
     def fx_rate(self, base: str, quote: str) -> FxRate | None:
         return self._fx.get((base, quote))
 
+    def with_fx_rates(self, fx_rates: Collection[FxRate]) -> KnowledgeBase:
+        """A copy of this knowledge base with ``fx_rates`` replacing its stored rates."""
+        changed = copy.copy(self)
+        changed._fx = {(f.base, f.quote): f for f in fx_rates}
+        return changed
+
     # -- transfer facts ----------------------------------------------------- #
 
     def programs(self) -> list[LoyaltyProgram]:
@@ -485,15 +492,28 @@ def _is_seeded(db_path: Path) -> bool:
 _SEED_LOCK = threading.Lock()
 
 
+def load_reference_fx_rates(path: Path | None = None) -> list[FxRate]:
+    """Load the Frankfurter v2 reference FX snapshot (UNVERIFIED, dated provenance)."""
+    return _load(path or REFERENCE_FX_PATH, FxRate)
+
+
 def load_seeded_kb(db_path: Path = DB_PATH) -> KnowledgeBase:
     """Load the reference data, first creating it if it is missing, empty or unreadable.
 
     Data that is already there is never replaced here; ``python -m core.db seed`` does that.
+    Overlays real loyalty programs/edges from ``core.loyalty`` and reference Frankfurter FX
+    rates so the running app never serves fictional programs or July 2026 sample FX rates.
     """
     with _SEED_LOCK:
         if not _is_seeded(db_path):
             seed_database(db_path=db_path)
-    return load_kb(db_path)
+    from core.loyalty.catalog_loader import load_loyalty_overlay_kb
+
+    kb = load_kb(db_path)
+    ref_fx = load_reference_fx_rates()
+    if ref_fx:
+        kb = kb.with_fx_rates(ref_fx)
+    return load_loyalty_overlay_kb(kb)
 
 
 def _build_database(seeds_dir: Path, db_path: Path) -> dict[str, int]:

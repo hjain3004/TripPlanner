@@ -150,8 +150,15 @@ def test_complete_report_is_honest_and_in_plain_words(
 def test_a_recommended_transfer_keeps_the_blocking_check_first(
     kb: KnowledgeBase, tmp_path: Path
 ) -> None:
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
     wallet = UserWallet(card_ids=["hdfc-infinia"], points_balances={"voyager-prime": 400_000})
-    report = plan(kb, tmp_path, "DEL to SIN, 2027-02-10 to 2027-02-14", wallet).report
+    report = plan(
+        with_legacy_transfer_seeds(kb),
+        tmp_path,
+        "DEL to SIN, 2027-02-10 to 2027-02-14",
+        wallet,
+    ).report
     assert report is not None and report.transfer_advice is not None
     advice = report.transfer_advice.model_copy(deep=True)
     advice.recommendation.plan_id = advice.plans[0].id

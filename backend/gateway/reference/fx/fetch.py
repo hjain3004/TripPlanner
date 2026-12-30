@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 ALLOWED_HOST = "api.frankfurter.dev"
-FX_URL = "https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,INR,SGD"
+FX_URL = "https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD"
 
 
 def fetch(out_path: Path) -> None:

@@ -5,13 +5,10 @@ from datetime import date
 from agents.models import EstimatorResult, KernelResult, TripSpec
 from core.db import KnowledgeBase
 from core.home_currency import in_home_currency
-from core.models import AwardTarget, RecommendationKind
+from core.loyalty.catalog_loader import kb_with_current_transfer_rates
+from core.models import AwardTarget, Recommendation, RecommendationKind, TransferAdvice
 from core.optimizer import optimize
 from core.transfer.pathfinder import find_transfer_plans
-
-DEFAULT_BASELINE_VALUATIONS: dict[str, int] = {
-    "voyager-prime": 1_000_000,
-}
 
 
 def _flight_cash_price_minor(estimate: EstimatorResult) -> int:
@@ -32,12 +29,18 @@ def _award_target(spec: TripSpec, home_currency: str) -> AwardTarget:
     )
 
 
-def _baseline_valuations(spec: TripSpec) -> dict[str, int]:
-    return {
-        currency_id: DEFAULT_BASELINE_VALUATIONS[currency_id]
-        for currency_id in spec.wallet.points_balances
-        if currency_id in DEFAULT_BASELINE_VALUATIONS
-    }
+def _baseline_valuations(
+    spec: TripSpec, kb: KnowledgeBase
+) -> tuple[dict[str, int], list[str]]:
+    valuations: dict[str, int] = {}
+    missing: list[str] = []
+    for currency_id in sorted(spec.wallet.points_balances):
+        best = kb.best_valuation_obj(currency_id)
+        if best is not None and best.provenance.source_url:
+            valuations[currency_id] = best.value_micro_major_per_point
+        else:
+            missing.append(currency_id)
+    return valuations, missing
 
 
 def run_kernel(
@@ -47,6 +50,7 @@ def run_kernel(
     *,
     booking_date: date,
 ) -> KernelResult:
+    kb = kb_with_current_transfer_rates(kb, booking_date)
     kb, notes = in_home_currency(kb, estimate.costed_trip.home_currency, spec.wallet.card_ids)
     optimizer_result = optimize(
         estimate.costed_trip,
@@ -54,16 +58,41 @@ def run_kernel(
         kb,
         spec.optimization,
     )
-    if notes:
-        optimizer_result = optimizer_result.model_copy(
-            update={"assumptions": [*optimizer_result.assumptions, *notes]}
+    baseline, missing_valuations = _baseline_valuations(spec, kb)
+    extra_notes = list(notes)
+    if spec.wallet.points_balances and missing_valuations and baseline:
+        extra_notes.append(
+            "No sourced baseline value for "
+            + ", ".join(missing_valuations)
+            + "; excluded from transfer comparison."
         )
-    baseline = _baseline_valuations(spec)
+    if extra_notes:
+        optimizer_result = optimizer_result.model_copy(
+            update={"assumptions": [*optimizer_result.assumptions, *extra_notes]}
+        )
+
     cash_price = _flight_cash_price_minor(estimate)
-    if not spec.wallet.points_balances or not baseline or cash_price <= 0:
+    if not spec.wallet.points_balances or cash_price <= 0:
         return KernelResult(
             optimizer_result=optimizer_result,
             transfer_advice=None,
+        )
+    if not baseline:
+        reason = (
+            "No transfer advice: no sourced baseline value for "
+            + ", ".join(missing_valuations)
+            + "."
+        )
+        return KernelResult(
+            optimizer_result=optimizer_result,
+            transfer_advice=TransferAdvice(
+                plans=[],
+                infeasible=[],
+                recommendation=Recommendation(
+                    kind=RecommendationKind.NO_DATA,
+                    reason=reason,
+                ),
+            ),
         )
 
     transfer_advice = find_transfer_plans(
@@ -74,6 +103,4 @@ def run_kernel(
         cash_price,
         booking_date,
     )
-    if transfer_advice.recommendation.kind == RecommendationKind.NO_DATA:
-        return KernelResult(optimizer_result=optimizer_result, transfer_advice=transfer_advice)
     return KernelResult(optimizer_result=optimizer_result, transfer_advice=transfer_advice)
