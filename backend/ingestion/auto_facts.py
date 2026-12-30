@@ -57,6 +57,7 @@ _TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations", "offers")
 _DATES: Final = ("valid_from", "valid_to")
 _SET_BY_CODE: Final = ("cards", "forex_markup_tax_bp")  # national law; see ``countries``
 _OPTIONAL: Final = ("lounge_intl_visits_per_year", "network")
+_MAY_BE_MISSING: Final = ("annual_fee_minor", "forex_markup_bp")  # not every bank prints them
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
 # Words a reader chooses. They are never compared, and never copied into the app.
@@ -71,7 +72,7 @@ class AutoFactsError(RuntimeError):
 
 @dataclass(frozen=True)
 class Job:
-    """One saved copy of a bank's page, and what two readers took from it."""
+    """One saved copy of a bank's page, and what one or two readers took from it."""
 
     capture: Path
     url: str
@@ -80,9 +81,10 @@ class Job:
     captured_at: datetime
     cards: Mapping[str, str]
     first: CardDraft
-    second: CardDraft
+    second: CardDraft | None = None
     issuer: str | None = None  # the bank's name as the app writes it
     country: Country = "IN"
+    shown_as: Mapping[str, str] = field(default_factory=dict)  # card -> a fuller name to show
 
 
 @dataclass
@@ -100,6 +102,7 @@ class _Read:
     records: dict[str, ExtractionRecord]
     insert: InsertRow | None
     borrowed: Mapping[str, str] = field(default_factory=dict)  # path -> the other document
+    by: str = ""
 
     @property
     def flat(self) -> dict[str, Any]:
@@ -113,7 +116,8 @@ class _Plan:
     row: dict[str, Any]
     records: tuple[ExtractionRecord, ...]
     insert: InsertRow | None
-    quoted_by_second: tuple[ExtractionRecord, ...]
+    quoted_by_second: tuple[ExtractionRecord, ...]  # empty when one reader gave the fact
+    readers: tuple[str, ...]
 
     @property
     def name(self) -> str:
@@ -147,13 +151,14 @@ def _parse(table: str, record: ExtractionRecord, country: Country = "IN") -> Any
 
 @dataclass(frozen=True)
 class _Elsewhere:
-    """A card fact that both readers found in a document other than the card's page.
+    """A card fact found in a document other than the card's page.
 
     ``value`` is None when that document leaves it in doubt, so nothing more general is used.
     """
 
     value: Any
     url: str
+    disputed: bool = False  # two readings or two documents differ, so the card must wait
 
 
 def _lookup(elsewhere: Mapping[Key, _Elsewhere], card_id: str) -> dict[str, _Elsewhere]:
@@ -163,7 +168,7 @@ def _lookup(elsewhere: Mapping[Key, _Elsewhere], card_id: str) -> dict[str, _Els
         for (subject, path), fact in elsewhere.items():
             if subject == card_id if own else _covers(subject, card_id):
                 found[path] = fact
-    return {path: fact for path, fact in found.items() if fact.value is not None}
+    return found
 
 
 def _covers(subject: str, card_id: str) -> bool:
@@ -176,7 +181,7 @@ def _elsewhere(
     current: Mapping[Key, dict[str, Any]],
     out: Result,
 ) -> dict[Key, _Elsewhere]:
-    """Card facts given without the card itself, when both readers gave the same value."""
+    """Card facts given without the card itself, unless two readers gave different values."""
     reads: list[dict[Key, tuple[Any, ExtractionRecord]]] = []
     for extraction in extractions:
         whole = {row.id for row in extraction.inserts if row.table == "cards"}
@@ -192,16 +197,16 @@ def _elsewhere(
             except ValueError as error:
                 out.left_out.append(f"cards/{record.id} {record.field_path}: {_short(error)}")
         reads.append(found)
-    first, second = reads
     agreed: dict[Key, _Elsewhere] = {}
-    for key in sorted(first.keys() | second.keys()):
-        if key not in first or key not in second or first[key][0] != second[key][0]:
+    for key in sorted({key for found in reads for key in found}):
+        given = [found[key] for found in reads if key in found]
+        if any(value != given[0][0] for value, _ in given):
             out.left_out.append(f"cards/{key[0]} {key[1]}: the readers disagree")
-            agreed[key] = _Elsewhere(None, job.url)
-        elif _best_case(first[key][1]) or _best_case(second[key][1]):
+            agreed[key] = _Elsewhere(None, job.url, disputed=True)
+        elif any(_best_case(record) for _, record in given):
             agreed[key] = _Elsewhere(None, job.url)
         else:
-            agreed[key] = _Elsewhere(first[key][0], job.url)
+            agreed[key] = _Elsewhere(given[0][0], job.url)
     return agreed
 
 
@@ -229,6 +234,7 @@ def _read(
     job: Job,
     current: Mapping[Key, dict[str, Any]],
     elsewhere: Mapping[Key, _Elsewhere],
+    by: str,
 ) -> tuple[dict[Key, _Read], list[str]]:
     """Every row one reader gave, with its quoted numbers read by the shared parser."""
     inserts = {(row.table, row.id): row for row in extraction.inserts}
@@ -258,10 +264,20 @@ def _read(
         if table == "cards" and insert is not None:
             row.setdefault("network", None)
             row["issuer"] = job.issuer or row.get("issuer")
+            for path in _MAY_BE_MISSING:
+                row.setdefault(path, None)
+            doubts = []
             for path, fact in _lookup(elsewhere, row_id).items():
-                if path not in found:
+                if path in found:
+                    continue
+                if fact.disputed:
+                    doubts.append(path)
+                elif fact.value is not None:
                     _put(row, path, fact.value)
                     borrowed[path] = fact.url
+            if doubts:
+                problems.append(f"{table}/{row_id}: two readings differ on {', '.join(doubts)}")
+                continue
         try:
             for path, record in found.items():
                 value = _parse(table, record, job.country)
@@ -280,7 +296,7 @@ def _read(
         except (ValidationError, ValueError) as error:
             problems.append(f"{table}/{row_id}: {_short(error)}")
             continue
-        rows[key] = _Read(typed.model_dump(mode="json"), found, insert, borrowed)
+        rows[key] = _Read(typed.model_dump(mode="json"), found, insert, borrowed, by)
     return rows, problems
 
 
@@ -413,7 +429,7 @@ def _terms_without_limit(job: Job, pack: ReadingPack) -> tuple[str, ...]:
 
 
 def _rate_is_in(terms: Sequence[str], one: _Read, two: _Read) -> bool:
-    """Both readers took this rate from the same part of the earning terms."""
+    """Each reader took this rate from the same part of the earning terms."""
     quotes = [
         " ".join(read.records["earn.points"].quote.split())
         for read in (one, two)
@@ -431,7 +447,7 @@ def _unfit(
     *,
     limit_known: bool = False,
 ) -> str | None:
-    """Why this row may not go in although both readers gave the same facts."""
+    """Why this row may not go in although it was read and nothing contradicts it."""
     table, flat = key[0], first.flat
     for path in paths:
         value = flat.get(path)
@@ -440,11 +456,15 @@ def _unfit(
         if path in first.borrowed and path in second.borrowed:
             continue
         if path not in first.records or path not in second.records:
-            return f"{path} has no quote from both readers"
+            return f"{path} has no quote from the page"
         if _best_case(first.records[path]) or _best_case(second.records[path]):
             return f'the bank only says "up to" for {path}'
     if table == "reward_rules" and first.row["earn"]["points"] == 0:
-        return "a rate of nothing cannot be stored"
+        return None if first.row.get("cap") is None else "a rate of nothing has no limit"
+    if table == "reward_rules":
+        quotes = " ".join(r.records["earn.points"].quote for r in (first, second))
+        if wide := _too_wide(first.row, quotes):
+            return wide
     if (
         table == "reward_rules"
         and first.row.get("cap") is None
@@ -457,11 +477,25 @@ def _unfit(
     return None
 
 
+def _too_wide(row: Mapping[str, Any], quote: str) -> str | None:
+    """Why the stored rate would cover more spending than the bank's own words do."""
+    if row["categories"] == ["other"]:
+        return "the app has no kind of spending for this rate"
+    only_online = re.search(r"\bonline\b", quote, re.I) and not re.search(
+        r"\boffline\b", quote, re.I
+    )
+    if only_online and "shopping" in row["categories"] and not row.get("channels"):
+        return "it is only for online shopping, which the app cannot tell apart"
+    return None
+
+
 def _unfit_offer(first: _Read, second: _Read, job: Job) -> str | None:
     row = first.row
+    if first.by == second.by:
+        return "an offer needs two matching readings"
     for path in ("merchant", "promo_code"):
         if row.get(path) and not (path in first.records and path in second.records):
-            return f"{path} has no quote from both readers"
+            return f"{path} has no quote from the page"
     if row["kind"] not in ("instant_discount", "cashback_later"):
         return "only a discount or money back can be added"
     if (row.get("discount_bp") is None) == (row.get("discount_flat_minor") is None):
@@ -539,6 +573,8 @@ def _describe(row: Mapping[str, Any]) -> str:
     major, minor = divmod(earn["per_amount_minor"], 100)
     amount = f"{major:,}" + (f".{minor:02d}" if minor else "")
     text = f"{earn['points']} points per {earn['currency']} {amount} on "
+    if earn["points"] == 0:
+        text = "No points on "
     if set(row["categories"]) == set(SpendCategory):
         text += "all spending"
     else:
@@ -569,12 +605,19 @@ def _offer_title(row: Mapping[str, Any]) -> str:
 
 
 def _label(
-    job: Job, now: datetime, typed_in: Sequence[str], borrowed: Mapping[str, str] | None = None
+    job: Job,
+    now: datetime,
+    typed_in: Sequence[str],
+    borrowed: Mapping[str, str] | None = None,
+    *,
+    readers: Sequence[str],
 ) -> dict[str, Any]:
-    note = (
-        f"Added automatically on {now.date().isoformat()}: two separate AI readings of the "
-        "bank's own page agreed. Not checked by a person."
+    how = (
+        "two separate AI readings of the bank's own page agreed"
+        if len(readers) > 1
+        else "from one AI reading of the bank's own page"
     )
+    note = f"Added automatically on {now.date().isoformat()}: {how}. Not checked by a person."
     if borrowed:
         where = "; ".join(f"{path} from {url}" for path, url in sorted(borrowed.items()))
         note += f" Also read in the bank's other terms: {where}."
@@ -592,15 +635,28 @@ def _label(
 
 
 _NO_LIMIT_NOTE: Final = " The earning terms printed on the page give no limit for this rate."
+_NO_FEE_NOTE: Final = (
+    " Its fee on payments abroad was not found, so the app does not use it for those."
+)
+_NO_YEARLY_FEE_NOTE: Final = " Its yearly fee was not found."
+_NO_WORTH_NOTE: Final = (
+    " No worth for its points was found, so the app counts them as worth nothing."
+)
 
 
 def _finish(
-    job: Job, key: Key, read: _Read, now: datetime, *, no_limit: bool = False
+    job: Job,
+    key: Key,
+    read: _Read,
+    now: datetime,
+    *,
+    readers: Sequence[str],
+    no_limit: bool = False,
 ) -> dict[str, Any]:
     """The row as the app will hold it: agreed facts, our own wording and the honest label."""
     table, row = key[0], copy.deepcopy(read.row)
     if table == "cards":
-        row["name"] = job.cards[key[1]]
+        row["name"] = job.shown_as.get(key[1], job.cards[key[1]])
     if table == "reward_rules":
         row["description"] = _describe(row)
     if table == "offers":
@@ -616,7 +672,13 @@ def _finish(
         and path not in (*_WORDING, "card_id")
         and not path.startswith("provenance.")
     ]
-    row["provenance"] = _label(job, now, sorted(typed_in) if read.insert else [], read.borrowed)
+    row["provenance"] = _label(
+        job, now, sorted(typed_in) if read.insert else [], read.borrowed, readers=readers
+    )
+    if table == "cards" and row.get("forex_markup_bp") is None:
+        row["provenance"]["notes"] += _NO_FEE_NOTE
+    if table == "cards" and row.get("annual_fee_minor") is None:
+        row["provenance"]["notes"] += _NO_YEARLY_FEE_NOTE
     if no_limit:
         row["provenance"]["notes"] += _NO_LIMIT_NOTE
     return row
@@ -633,6 +695,20 @@ def _narrowed(one: _Read, two: _Read) -> tuple[_Read, _Read]:
     )
 
 
+def _limited(one: _Read, two: _Read) -> tuple[_Read, _Read]:
+    """When only one reader saw the limit on the same rate, that reading is the one to use."""
+    if (one.row.get("cap") is None) == (two.row.get("cap") is None):
+        return one, two
+    bare = [
+        {path: value for path, value in _facts(read.flat).items() if not path.startswith("cap.")}
+        for read in (one, two)
+    ]
+    if bare[0] != bare[1]:
+        return one, two
+    full = two if one.row.get("cap") is None else one
+    return full, full
+
+
 def _cautious(one: _Read, two: _Read) -> _Read:
     """A condition that either reader saw is mentioned."""
     conditions = one.row.get("conditions") or two.row.get("conditions")
@@ -640,7 +716,10 @@ def _cautious(one: _Read, two: _Read) -> _Read:
 
 
 def _match(first: dict[Key, _Read], second: dict[Key, _Read]) -> list[tuple[Key, _Read, _Read]]:
-    """Pair the readers' rows: by id, or by the same facts when they chose different ids."""
+    """Pair the readers' rows: by id, or by the same facts when they chose different ids.
+
+    A row that only one reader gave is paired with itself.
+    """
     pairs: list[tuple[Key, _Read, _Read]] = []
     spare = dict(second)
     for key, read in first.items():
@@ -650,7 +729,7 @@ def _match(first: dict[Key, _Read], second: dict[Key, _Read]) -> list[tuple[Key,
                 continue
             one, two = read, spare[other]
             if table == "reward_rules":
-                one, two = _narrowed(one, two)
+                one, two = _limited(*_narrowed(one, two))
             same = _facts(one.flat) == _facts(two.flat)
             if same or (other == key and found is None):
                 found = (other, one, two)
@@ -660,7 +739,9 @@ def _match(first: dict[Key, _Read], second: dict[Key, _Read]) -> list[tuple[Key,
             other, one, two = found
             del spare[other]
             pairs.append((key, _cautious(one, two) if table == "point_valuations" else one, two))
-    return pairs
+        else:
+            pairs.append((key, read, read))
+    return pairs + [(key, read, read) for key, read in spare.items()]
 
 
 def draft_problems(
@@ -674,32 +755,48 @@ def draft_problems(
     return (None if problems else check.extraction), problems
 
 
-def _checked(job: Job, out: Result) -> tuple[list[CuratorExtraction], tuple[str, ...]]:
-    """Both readers' answers when every quote is on the page, otherwise nothing.
+def _filled(one: CuratorExtraction, two: CuratorExtraction) -> CuratorExtraction:
+    """One reader's answer with the quoted facts about its new cards that only the other gave."""
+    cards = {row.id for row in one.inserts if row.table == "cards"}
+    cards &= {row.id for row in two.inserts if row.table == "cards"}
+    held = {(record.id, record.field_path) for record in one.records if record.table == "cards"}
+    more = tuple(
+        record
+        for record in two.records
+        if record.table == "cards"
+        and record.id in cards
+        and (record.id, record.field_path) not in held
+    )
+    return one.model_copy(update={"records": (*one.records, *more)})
+
+
+def _checked(job: Job, out: Result) -> tuple[list[tuple[str, CuratorExtraction]], tuple[str, ...]]:
+    """Each reader's answer whose every quote is on the page.
 
     With them, the paragraphs that show a higher rate has no limit.
     """
     where = job.capture.name
-    if maker_of(job.first) == maker_of(job.second):
-        out.left_out.append(
-            f"{where}: needs two different readers, not {maker_of(job.first)} twice"
-        )
-        return [], ()
+    drafts = [job.first]
+    if job.second is not None and maker_of(job.first) != maker_of(job.second):
+        drafts.append(job.second)
     pack = pack_capture(
         job.capture, policy=job.policy, document_class=job.document_class, cards=job.cards
     )
-    answers: list[CuratorExtraction] = []
-    for draft in (job.first, job.second):
+    answers: list[tuple[str, CuratorExtraction]] = []
+    for draft in drafts:
         extraction, problems = draft_problems(draft, pack)
         if extraction is not None:
-            answers.append(extraction)
+            answers.append((draft.drafted_by, extraction))
         out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
-    return (answers if len(answers) == 2 else []), _terms_without_limit(job, pack)
+    if len(answers) == 2:
+        (who, one), (other, two) = answers
+        answers = [(who, _filled(one, two)), (other, _filled(two, one))]
+    return answers, _terms_without_limit(job, pack)
 
 
 def _agree(
     job: Job,
-    answers: Sequence[CuratorExtraction],
+    answers: Sequence[tuple[str, CuratorExtraction]],
     terms: Sequence[str],
     current: Mapping[Key, dict[str, Any]],
     elsewhere: Mapping[Key, _Elsewhere],
@@ -708,24 +805,12 @@ def _agree(
 ) -> list[_Plan]:
     where = job.capture.name
     reads: list[dict[Key, _Read]] = []
-    for draft, answer in zip((job.first, job.second), answers, strict=True):
-        rows, problems = _read(answer, job, current, elsewhere)
-        out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
+    for who, answer in answers:
+        rows, problems = _read(answer, job, current, elsewhere, who)
+        out.left_out += [f"{where} ({who}): {text}" for text in problems]
         reads.append(rows)
-    first, second = reads
-    pairs = _match(first, second)
-    paired = {key for key, _, _ in pairs}
-    out.left_out += [
-        f"{'/'.join(key)}: only {job.first.drafted_by} gave these facts"
-        for key in first
-        if key not in paired
-    ]
-    matched = {id(other.records) for _, _, other in pairs}
-    out.left_out += [
-        f"{'/'.join(key)}: only {job.second.drafted_by} gave these facts"
-        for key, read in second.items()
-        if id(read.records) not in matched
-    ]
+    pairs = _match(reads[0], reads[1] if len(reads) > 1 else {})
+    given = {key: one for key, one, _ in pairs}
     plans = []
     for key, one, two in pairs:
         plan = _plan(
@@ -737,18 +822,18 @@ def _agree(
             now,
             out,
             # A rate below the ordinary one can only lower what the app promises.
-            slower=_slower(key, one, first, current),
+            slower=_slower(key, one, given, current),
             no_limit=_rate_is_in(terms, one, two),
         )
         if plan is not None:
             plans.append(plan)
     # Without its lower rate abroad a new card would look better on a trip than it is.
-    agreed = {str(plan.row["card_id"]) for plan in plans if _is_slow_abroad(plan, first, current)}
+    agreed = {str(plan.row["card_id"]) for plan in plans if _is_slow_abroad(plan, given, current)}
     waiting = {
         str(read.row["card_id"])
         for rows in reads
         for key, read in rows.items()
-        if _slower(key, read, rows, current) and _abroad(read.row)
+        if _slower(key, read, given, current) and _abroad(read.row)
     } - agreed
     for card_id in sorted(waiting):
         if ("cards", card_id) in current:
@@ -764,6 +849,10 @@ def _is_slow_abroad(
     if plan.key[0] != "reward_rules" or not _abroad(plan.row):
         return False
     return _slower(plan.key, _Read(plan.row, {}, None, {}), rows, current)
+
+
+def _readers(one: _Read, two: _Read) -> tuple[str, ...]:
+    return tuple(dict.fromkeys((one.by, two.by)))
 
 
 def _plan(
@@ -798,9 +887,9 @@ def _plan(
         reason = "the readers disagree" if path in optional else None
         if reason is None and row.get(path) is not None:
             reason = _unfit(key, one, two, [path], job)
-            quoted = path in one.records and path in two.records
+            quoted = all(path in read.records or path in read.borrowed for read in (one, two))
             if reason is None and not quoted and path not in _TYPED:
-                reason = "it has no quote from both readers"
+                reason = "it has no quote from the page"
         if reason is not None:
             out.left_out.append(f"{name} {path}: {reason}")
             row[path] = None
@@ -808,9 +897,10 @@ def _plan(
             typed.pop(path, None)
     if key[0] == "cards":
         typed |= {"network": row["network"], "issuer": row["issuer"]}
+        typed |= {path: None for path in _MAY_BE_MISSING if row[path] is None}
         for path in one.borrowed:
             _put(typed, path, one.flat[path])
-    read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed)
+    read = _Read(row, records, insert.model_copy(update={"row": typed}), one.borrowed, one.by)
     reason = _unfit(key, read, two, read.flat, job, limit_known=slower or no_limit)
     if reason is None and key[0] == "offers" and row["valid_to"] < now.date().isoformat():
         reason = "it has ended"
@@ -818,12 +908,14 @@ def _plan(
         out.left_out.append(f"{name}: {reason}")
         return None
     no_limit = no_limit and key[0] == "reward_rules" and row.get("cap") is None
-    final = _finish(job, key, read, now, no_limit=no_limit)
+    readers = _readers(one, two)
+    final = _finish(job, key, read, now, readers=readers, no_limit=no_limit)
     wording = {k: final[k] for k in ("name", "description", "conditions", "title") if final.get(k)}
     for path in wording:
         records.pop(path, None)
     insert = insert.model_copy(update={"row": {**typed, **wording}})
-    return _Plan(job, key, final, tuple(records.values()), insert, tuple(two.records.values()))
+    second = tuple(two.records.values()) if len(readers) > 1 else ()
+    return _Plan(job, key, final, tuple(records.values()), insert, second, readers)
 
 
 def _plan_update(
@@ -838,7 +930,7 @@ def _plan_update(
     *,
     no_limit: bool = False,
 ) -> _Plan | None:
-    """Change only the quoted numbers that both readers agree on; everything else stays."""
+    """Change only the quoted numbers that no reader contradicts; everything else stays."""
     name, before = "/".join(key), flatten_row(held)
     if key[0] != "cards":
         typed = [
@@ -880,12 +972,13 @@ def _plan_update(
         row["description"] = _describe(row)
     if key[0] == "offers":
         row["title"] = _offer_title(row)
-    row["provenance"] = _label(job, now, [])
+    readers = _readers(one, two)
+    row["provenance"] = _label(job, now, [], readers=readers)
     row["provenance"]["notes"] += f" Changed: {', '.join(changed)}. The rest is older."
     if no_limit and key[0] == "reward_rules" and row.get("cap") is None:
         row["provenance"]["notes"] += _NO_LIMIT_NOTE
-    quoted = tuple(two.records[path] for path in changed)
-    return _Plan(job, key, row, tuple(changed.values()), None, quoted)
+    quoted = tuple(two.records[path] for path in changed) if len(readers) > 1 else ()
+    return _Plan(job, key, row, tuple(changed.values()), None, quoted, readers)
 
 
 _ONE_TIMES = re.compile(
@@ -962,7 +1055,8 @@ def _moved(plan: _Plan, row_id: str, row: dict[str, Any]) -> _Plan:
     typed = {key: row[key] for key in ("card_id", "currency", "path", "conditions") if row.get(key)}
     insert = InsertRow(table="point_valuations", id=row_id, row=typed)
     records, second = retag(plan.records), retag(plan.quoted_by_second)
-    return _Plan(plan.job, ("point_valuations", row_id), row, records, insert, second)
+    key = ("point_valuations", row_id)
+    return _Plan(plan.job, key, row, records, insert, second, plan.readers)
 
 
 def _with_worths(
@@ -971,7 +1065,7 @@ def _with_worths(
     """Give each new card the worth of its points when its own page did not state one.
 
     Cashback is worth its amount in money. A worth the bank states for all its cards is used
-    only when both readers' quote of the card's rate names that kind of point.
+    only when a quote of the card's rate names that kind of point.
     """
     general = [p for p in plans if str(p.row.get("card_id", "")).endswith(_ALL)]
     kept = [plan for plan in plans if plan not in general]
@@ -1014,7 +1108,7 @@ def _with_worths(
                 "currency": money.currency,
                 "min_points": None,
                 "conditions": f"Cashback is stored as points of one {money.cashback_point} each.",
-                "provenance": _label(card.job, now, []),
+                "provenance": _label(card.job, now, [], readers=card.readers),
             }
             source = replace(
                 card,
@@ -1028,9 +1122,10 @@ def _with_worths(
         for plan in general:
             subject = str(plan.row["card_id"])
             kind = " ".join(plan.job.cards[subject].split()).casefold()
-            if not _covers(subject, card_id) or not all(
+            if not _covers(subject, card_id) or not any(
                 kind in _quotes(side, "base_earn.points")
                 for side in (card.records, card.quoted_by_second)
+                if side
             ):
                 continue
             row_id = card_id + plan.key[1].removeprefix(subject)
@@ -1091,20 +1186,18 @@ def _without_clashes(
 def _usable(
     plans: Sequence[_Plan], current: Mapping[Key, dict[str, Any]], out: Result
 ) -> list[_Plan]:
-    """Keep a new card only with a value for its points, and other facts only with their card.
-
-    Without a value the app would count the card's points as worth nothing.
-    """
+    """Keep other facts only with their card, and say so when a new card's points have no worth."""
     valued = {plan.row["card_id"] for plan in plans if plan.key[0] == "point_valuations"}
     cards = {key[1] for key in current if key[0] == "cards"}
     kept: list[_Plan] = []
     for plan in plans:
         table, row_id = plan.key
         if table == "cards" and row_id not in cards:
-            if row_id not in valued:
-                out.left_out.append(f"{plan.name}: no agreed value for its points")
-                continue
             cards.add(row_id)
+            label = plan.row["provenance"]
+            if row_id not in valued and _NO_WORTH_NOTE not in label["notes"]:
+                label = {**label, "notes": label["notes"] + _NO_WORTH_NOTE}
+                plan = replace(plan, row={**plan.row, "provenance": label})
         elif table != "cards" and _owner(plan.row) not in cards:
             out.left_out.append(f"{plan.name}: its card is not in the app")
             continue
@@ -1145,8 +1238,8 @@ def _record(
         extraction=CuratorExtraction(
             schema_version="tripwise.curator-extraction/v1",
             curator_id=AUTO_ID,
-            drafted_by=job.first.drafted_by,
-            change_summary=f"{job.first.drafted_by} and {job.second.drafted_by} agreed",
+            drafted_by=plan.readers[0],
+            change_summary=f"Read by {' and '.join(plan.readers)}",
             records=plan.records,
             inserts=(plan.insert,) if plan.insert else (),
         ),
@@ -1164,7 +1257,7 @@ def _record(
         DecisionRequest(
             proposal_id=proposal.proposal_id,
             action="approve",
-            reason="Two separate AI readings agreed; no person checked this fact.",
+            reason="Read by AI from the bank's own page; no person checked this fact.",
             expected_version=proposal.version,
             client_event_id=uuid.uuid4().hex,
             curator_confidence=CONFIDENCE,
@@ -1174,7 +1267,7 @@ def _record(
     stored = store.get_proposal(proposal.proposal_id)
     want = _facts(flatten_row(plan.row))
     if stored is None or _facts(flatten_row(stored.proposed_row)) != want:
-        raise AutoFactsError("the checked fact is not the fact that was agreed")
+        raise AutoFactsError("the checked fact is not the fact that was read")
 
 
 def _yaml_row(row: Mapping[str, Any]) -> str:
@@ -1257,10 +1350,10 @@ def add_facts(
     answers = [(job, found, terms) for job, found, terms in checked if found]
     elsewhere: dict[Key, _Elsewhere] = {}
     for job, found, _ in answers:
-        for key, fact in _elsewhere(job, found, current, out).items():
+        for key, fact in _elsewhere(job, [one for _, one in found], current, out).items():
             if key in elsewhere and elsewhere[key].value != fact.value:
                 out.left_out.append(f"cards/{key[0]} {key[1]}: two documents say different things")
-                fact = _Elsewhere(None, fact.url)
+                fact = _Elsewhere(None, fact.url, disputed=True)
             elsewhere[key] = fact
     plans = [
         plan
@@ -1322,7 +1415,7 @@ def add_facts(
                 "apply_id": run_id,
                 "fact": plan.name,
                 "url": plan.job.url,
-                "readers": [plan.job.first.drafted_by, plan.job.second.drafted_by],
+                "readers": list(plan.readers),
                 "first": {r.field_path: [str(r.raw_value), r.quote] for r in plan.records},
                 "second": {
                     r.field_path: [str(r.raw_value), r.quote] for r in plan.quoted_by_second

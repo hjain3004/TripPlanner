@@ -153,11 +153,11 @@ def compute_option(
         value_micro, path = val
     pv = points_value_minor(earn.total_points, value_micro, line.currency)
 
-    fee = (
-        forex_fee_minor(post, card.forex_markup_bp, card.forex_markup_tax_bp)
-        if channel == Channel.POS_ABROAD
-        else 0
-    )
+    fee = 0
+    if channel == Channel.POS_ABROAD:
+        if card.forex_markup_bp is None:
+            raise ValueError(f"{card_id} has no known fee on payments abroad")
+        fee = forex_fee_minor(post, card.forex_markup_bp, card.forex_markup_tax_bp)
     surcharge = line.channel_surcharge_minor.get(channel, 0)
     benefit = discount + pv - fee - surcharge
 
@@ -239,6 +239,8 @@ def _line_options(
         if not kb.has_card(card_id):
             continue
         for channel in line.available_channels:
+            if channel == Channel.POS_ABROAD and kb.card(card_id).forex_markup_bp is None:
+                continue  # what it would cost is not known, so it is never recommended
             on_date = on_date_fn(channel)
             eligible = [
                 o

@@ -15,13 +15,39 @@ programs:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: axis-indianoil-premium
+  kind: card_currency
+  name: Axis Bank IndianOil Axis Bank Premium points
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: &id004 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
 - id: axis-rewards
   kind: card_currency
   name: Axis Bank Rewards points
   provenance:
     source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
     source_type: official_page
-    last_verified: &id004 2026-12-29
+    last_verified: &id005 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: axis-select
+  kind: card_currency
+  name: Axis Bank Select points
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: &id006 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -34,20 +60,59 @@ programs:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: &id005 2026-12-29
+    last_verified: &id007 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the transfer
       time; the app uses a cautious guess.'
+- id: rbl-iglobe
+  kind: card_currency
+  name: RBL Bank iGlobe points
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: &id008 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: rbl-insignia-preferred-banking
+  kind: card_currency
+  name: RBL Bank Insignia Preferred points
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: &id009 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: rbl-nova
+  kind: card_currency
+  name: RBL Bank Nova points
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: &id010 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
 - id: rbl-world-safari-plus
   kind: card_currency
   name: RBL Bank World Safari Plus points
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id006 2026-12-29
+    last_verified: &id011 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -999,6 +1064,310 @@ transfer_edges:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-accor-all
+  from_id: axis-indianoil-premium
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-aeroplan
+  from_id: axis-indianoil-premium
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-ba-avios
+  from_id: axis-indianoil-premium
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-cathay-asia-miles
+  from_id: axis-indianoil-premium
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-flying-blue
+  from_id: axis-indianoil-premium
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-hilton-honors
+  from_id: axis-indianoil-premium
+  to_id: hilton-honors
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-ihg-one-rewards
+  from_id: axis-indianoil-premium
+  to_id: ihg-one-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-jal-mileage-bank
+  from_id: axis-indianoil-premium
+  to_id: jal-mileage-bank
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-krisflyer
+  from_id: axis-indianoil-premium
+  to_id: krisflyer
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-maharaja-club
+  from_id: axis-indianoil-premium
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-qantas-ff
+  from_id: axis-indianoil-premium
+  to_id: qantas-ff
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-qatar-avios
+  from_id: axis-indianoil-premium
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-radisson-rewards
+  from_id: axis-indianoil-premium
+  to_id: radisson-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-turkish-miles-and-smiles
+  from_id: axis-indianoil-premium
+  to_id: turkish-miles-and-smiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-united-mileageplus
+  from_id: axis-indianoil-premium
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-indianoil-premium-wyndham-rewards
+  from_id: axis-indianoil-premium
+  to_id: wyndham-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: *id004
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
 - id: bank-axis-magnus-accor-all
   from_id: axis-magnus
   to_id: accor-all
@@ -1600,7 +1969,311 @@ transfer_edges:
   provenance:
     source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
     source_type: official_page
-    last_verified: *id004
+    last_verified: *id005
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-accor-all
+  from_id: axis-select
+  to_id: accor-all
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-aeroplan
+  from_id: axis-select
+  to_id: aeroplan
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-ba-avios
+  from_id: axis-select
+  to_id: ba-avios
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-cathay-asia-miles
+  from_id: axis-select
+  to_id: cathay-asia-miles
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-flying-blue
+  from_id: axis-select
+  to_id: flying-blue
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-hilton-honors
+  from_id: axis-select
+  to_id: hilton-honors
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-ihg-one-rewards
+  from_id: axis-select
+  to_id: ihg-one-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-jal-mileage-bank
+  from_id: axis-select
+  to_id: jal-mileage-bank
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-krisflyer
+  from_id: axis-select
+  to_id: krisflyer
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-maharaja-club
+  from_id: axis-select
+  to_id: maharaja-club
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-qantas-ff
+  from_id: axis-select
+  to_id: qantas-ff
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-qatar-avios
+  from_id: axis-select
+  to_id: qatar-avios
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-radisson-rewards
+  from_id: axis-select
+  to_id: radisson-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-turkish-miles-and-smiles
+  from_id: axis-select
+  to_id: turkish-miles-and-smiles
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-united-mileageplus
+  from_id: axis-select
+  to_id: united-mileageplus
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-axis-select-wyndham-rewards
+  from_id: axis-select
+  to_id: wyndham-rewards
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://traveledge.axis.bank.in/travel/common/termsandcondition
+    source_type: official_page
+    last_verified: *id006
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -1657,13 +2330,241 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: *id005
+    last_verified: *id007
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the transfer
       time; the app uses a cautious guess.'
+- id: bank-rbl-iglobe-club-itc
+  from_id: rbl-iglobe
+  to_id: club-itc
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-iglobe-maharaja-club
+  from_id: rbl-iglobe
+  to_id: maharaja-club
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-iglobe-qatar-avios
+  from_id: rbl-iglobe
+  to_id: qatar-avios
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-iglobe-radisson-rewards
+  from_id: rbl-iglobe
+  to_id: radisson-rewards
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: *id008
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-insignia-preferred-banking-club-itc
+  from_id: rbl-insignia-preferred-banking
+  to_id: club-itc
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-insignia-preferred-banking-maharaja-club
+  from_id: rbl-insignia-preferred-banking
+  to_id: maharaja-club
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-insignia-preferred-banking-qatar-avios
+  from_id: rbl-insignia-preferred-banking
+  to_id: qatar-avios
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-insignia-preferred-banking-radisson-rewards
+  from_id: rbl-insignia-preferred-banking
+  to_id: radisson-rewards
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: *id009
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-nova-club-itc
+  from_id: rbl-nova
+  to_id: club-itc
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-nova-maharaja-club
+  from_id: rbl-nova
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-nova-qatar-avios
+  from_id: rbl-nova
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
+- id: bank-rbl-nova-radisson-rewards
+  from_id: rbl-nova
+  to_id: radisson-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
+    source_type: tnc_pdf
+    last_verified: *id010
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
+      by a person: confirm the rate with the bank before you move points. The page does not give the smallest
+      transfer, transfer time; the app uses a cautious guess.'
 - id: bank-rbl-world-safari-plus-club-itc
   from_id: rbl-world-safari-plus
   to_id: club-itc
@@ -1733,7 +2634,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id006
+    last_verified: *id011
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5

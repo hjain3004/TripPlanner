@@ -56,14 +56,25 @@ def in_home_currency(
         card = kb.card(card_id)
         held_rules, held_values = kb.rules_for_card(card_id), kb.valuations_for_card(card_id)
         found = _currencies(card, held_rules, held_values)
-        if found == {home_currency}:
-            continue
         name = f"{card.issuer} {card.name}"
+        if found == {home_currency}:
+            if card.forex_markup_bp is None:
+                notes.append(
+                    f"{name} is not used to pay abroad: its fee on those payments was not found."
+                )
+            continue
         if len(found) > 1:
             notes.append(f"{name} is not used: its facts are in more than one currency.")
             left_out.add(card_id)
             continue
         own = next(iter(found))
+        if card.forex_markup_bp is None:
+            notes.append(
+                f"{name} is not used: it is a card in {own}, and its fee on payments in "
+                f"{home_currency} was not found."
+            )
+            left_out.add(card_id)
+            continue
         if card.forex_markup_bp > 0:
             notes.append(
                 f"{name} is not used: it is a card in {own} that charges a fee on payments in "

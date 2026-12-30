@@ -168,7 +168,7 @@ def _sanity_findings(
             )
     if table == "cards":
         markup = row.get("forex_markup_bp")
-        if not isinstance(markup, int) or not 0 <= markup <= 500:
+        if markup is not None and (not isinstance(markup, int) or not 0 <= markup <= 500):
             findings.append(
                 ValidationFinding(
                     code="implausible_forex_markup",
@@ -210,7 +210,9 @@ def _sanity_findings(
         # Banks print rates per INR 100 or so, but per single dollar or dirham.
         large_unit = isinstance(earn, dict) and earn.get("currency") in ("USD", "AED")
         most_per = 100 if large_unit else 10_000
-        if points <= 0 or per_amount <= 0:
+        # A bank may print that some spending earns nothing; a limit on nothing means nothing.
+        nothing = points == 0 and per_amount > 0 and row.get("cap") is None
+        if (points <= 0 and not nothing) or per_amount <= 0:
             findings.append(
                 ValidationFinding(
                     code="non_positive_rate",
@@ -219,7 +221,7 @@ def _sanity_findings(
                     field_path="earn",
                 )
             )
-        elif points * 100_000 < per_amount or points * most_per > per_amount * 35:
+        elif not nothing and (points * 100_000 < per_amount or points * most_per > per_amount * 35):
             findings.append(
                 ValidationFinding(
                     code="implausible_rate",

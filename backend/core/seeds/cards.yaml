@@ -419,7 +419,7 @@
     points: 4
     per_amount_minor: 20000
     currency: INR
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: 6
   provenance:
     source_url: https://www.hdfc.bank.in/credit-cards/regalia-credit-card
     source_type: official_page
@@ -427,9 +427,8 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer.'
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
 - id: idfc-classic
   issuer: IDFC FIRST Bank
   network: null
@@ -851,7 +850,7 @@
     points: 2
     per_amount_minor: 10000
     currency: INR
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: 6
   provenance:
     source_url: https://www.sbicard.com/en/personal/credit-cards/sbi-card-elite.html
     source_type: official_page
@@ -859,9 +858,8 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer.'
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
 - id: sbi-miles
   issuer: SBI Card
   network: null
@@ -1020,7 +1018,7 @@
     points: 5
     per_amount_minor: 15000
     currency: INR
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: unlimited
   provenance:
     source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-credit-card
     source_type: official_page
@@ -1028,9 +1026,8 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network.'
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
 - id: hdfc-hog-diners-club
   issuer: HDFC Bank
   network: diners
@@ -1044,7 +1041,7 @@
     points: 5
     per_amount_minor: 15000
     currency: INR
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: unlimited
   provenance:
     source_url: https://www.hdfc.bank.in/credit-cards/hog-diners-club-credit-card
     source_type: official_page
@@ -1052,9 +1049,8 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-29: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network.'
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
 - id: rbl-indianoil
   issuer: RBL Bank
   network: null
@@ -1260,7 +1256,7 @@
     points: 5
     per_amount_minor: 20000
     currency: INR
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: 6
   provenance:
     source_url: https://www.hdfc.bank.in/credit-cards/regalia-gold-credit-card
     source_type: official_page
@@ -1269,8 +1265,7 @@
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer.'
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
 - id: fab-du
   issuer: First Abu Dhabi Bank
   network: null
@@ -1308,7 +1303,7 @@
     points: 1
     per_amount_minor: 100
     currency: AED
-  lounge_intl_visits_per_year: null
+  lounge_intl_visits_per_year: 4
   provenance:
     source_url: https://www.bankfab.com/en-ae/personal/credit-cards/fab-rewards-indulge-card
     source_type: official_page
@@ -1317,5 +1312,4691 @@
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.bankfab.com/-/media/fabgroup/home/personal/charges-and-fees/fees-and-charges-first-abu-dhabi-bank.pdf.
+      Not checked by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
+- id: au-altura
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Altura
+  annual_fee_minor: 19900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/altura-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: au-altura-plus
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Altura Plus
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/altura-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-ananta
+  issuer: AU Small Finance Bank
+  network: visa
+  country: IN
+  name: Ananta
+  annual_fee_minor: 200000
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/ananta-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-cs
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: CS
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/au-cs-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-laksya
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Laksya
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/laksya-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-prathama
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Prathama
+  annual_fee_minor: 10000
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/prathama-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-tejas
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Tejas
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/tejas-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-traverse
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Traverse
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: 99
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/premium-banking/credit-cards/traverse-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-vetta
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Vetta
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/vetta-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-xcite
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Xcite
+  annual_fee_minor: 24900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/swipeup-program/xcite-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-xcite-ultra
+  issuer: AU Small Finance Bank
+  network: rupay
+  country: IN
+  name: Xcite Ultra
+  annual_fee_minor: 74900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/swipeup-program/xcite-ultra-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.au.bank.in/pdf/credit-card/Schedule-of-Charges-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: au-zenith
+  issuer: AU Small Finance Bank
+  network: null
+  country: IN
+  name: Zenith
+  annual_fee_minor: 799900
+  fee_currency: INR
+  forex_markup_bp: 349
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 8
+  provenance:
+    source_url: https://www.au.bank.in/personal-banking/credit-cards/zenith-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-aura
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Aura
+  annual_fee_minor: 74900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-aura-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-freecharge-plus
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Freecharge Plus
+  annual_fee_minor: 35000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-freecharge-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: axis-google-pay-flex
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Google Pay Flex
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 50000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/google-pay-flex-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found.'
+- id: axis-indianoil
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: IndianOil
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indianoil-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-indianoil-premium
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: IndianOil Premium
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indianoil-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-indigo
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: IndiGo
+  annual_fee_minor: 79900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-indigo-premium
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: IndiGo Premium
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 250
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-kwik
+  issuer: Axis Bank
+  network: rupay
+  country: IN
+  name: Kwik
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-kwik-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-magnus
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Magnus
+  annual_fee_minor: 1250000
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 12
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-magnus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-my-wings
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: My Wings
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/my-wings-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-my-zone
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: My Zone
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-my-zone-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found. No worth for its points was found, so the app counts them
+      as worth nothing.'
+- id: axis-my-zone-easy
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: MY Zone Easy
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/my-zone-easy-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-neo
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Neo
+  annual_fee_minor: 25000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-neo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-platinum
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Platinum
+  annual_fee_minor: 20000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 6
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/platinum-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-pride-platinum
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Pride Platinum
+  annual_fee_minor: 25000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/pride-platinum-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-pride-signature
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Pride Signature
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 8
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/pride-signature-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-privilege-easy
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Privilege Easy
+  annual_fee_minor: 150000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 10
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/privilege-easy-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: axis-scapia
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Scapia
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/scapia-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: axis-select
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Select
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 10
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 6
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-select-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: lounge_intl_visits_per_year from
+      https://www.axis.bank.in/docs/default-source/default-document-library/accounts/terms-and-conditions-select-credit-card.pdf?sfvrsn=a4c5ac10_4.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: axis-titanium-smart-traveler
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Titanium Smart Traveler
+  annual_fee_minor: 10000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/titanium-smart-traveler-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-vistara
+  issuer: Axis Bank
+  network: visa
+  country: IN
+  name: Vistara
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-vistara-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found. No worth for its points was found, so the app counts
+      them as worth nothing.'
+- id: axis-vistara-infinite
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Vistara Infinite
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 6
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-vistara-infinite-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found. No worth for its points was found, so the app counts them
+      as worth nothing.'
+- id: axis-vistara-signature
+  issuer: Axis Bank
+  network: visa
+  country: IN
+  name: Vistara Signature
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-vistara-signature-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found. No worth for its points was found, so the app counts
+      them as worth nothing.'
+- id: bobcard-cashback
+  issuer: BOBCARD
+  network: mastercard
+  country: IN
+  name: Cashback
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/bobcard-cashback
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-easy
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: Easy
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/easy
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-etihad-guest
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: Etihad Guest
+  annual_fee_minor: 250000
+  fee_currency: INR
+  forex_markup_bp: 100
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/bobcard-etihad-guest
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: bobcard-etihad-guest-premium
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: Etihad Guest Premium
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 8
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/bobcard-etihad-guest-premium
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: bobcard-indian-army-yoddha
+  issuer: BOBCARD
+  network: rupay
+  country: IN
+  name: Indian Army YODDHA
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/indian-army-yoddha
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-indian-coast-guard-rakshamah
+  issuer: BOBCARD
+  network: rupay
+  country: IN
+  name: Indian Coast Guard RAKSHAMAH
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/indian-coast-guard-rakshamah
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-indian-navy-varunah
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: Indian Navy VARUNAH
+  annual_fee_minor: 249900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/indian-navy-varunah
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-premier
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: PREMIER
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/premier
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-prime
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: PRIME
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/prime
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-select
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: SELECT
+  annual_fee_minor: 75000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/select
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-ujjivan-sfb-elite
+  issuer: BOBCARD
+  network: rupay
+  country: IN
+  name: Ujjivan SFB Elite
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/ujjivan-sfb-elite
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: bobcard-vikram
+  issuer: BOBCARD
+  network: null
+  country: IN
+  name: Vikram
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/vikram
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: chase-freedom-unlimited
+  issuer: Chase
+  network: null
+  country: US
+  name: Freedom Unlimited
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: enbd-go4it-gold
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Go4it Gold
+  annual_fee_minor: 10395
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 40000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/en/cards/credit-cards/go4it-gold-credit-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.emiratesnbd.com/en/kfs/credit-card;
+      forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card. Not quoted from the page: base_earn.currency,
+      country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-go4it-platinum
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Go4it Platinum
+  annual_fee_minor: 20895
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/en/cards/credit-cards/go4it-platinum-credit-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.emiratesnbd.com/en/kfs/credit-card;
+      forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card. Not quoted from the page: base_earn.currency,
+      country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-mastercard-platinum
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Mastercard Platinum
+  annual_fee_minor: 70000
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/-/media/enbd/files/cards/value-charts/mc-platinum-card-value-chart.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-mastercard-titanium
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Mastercard Titanium
+  annual_fee_minor: 40000
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/-/media/enbd/files/cards/value-charts/mc-titanium-credit-card-value-chart.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-visa-flexi
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Visa Flexi
+  annual_fee_minor: 73500
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/en/cards/credit-cards/visa-flexi-credit-card
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.emiratesnbd.com/en/kfs/credit-card;
+      forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card. Not quoted from the page: base_earn.currency,
+      country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-visa-infinite
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Visa Infinite
+  annual_fee_minor: 150000
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: AED
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.emiratesnbd.com/-/media/enbd/files/cards/value-charts/generic-infinite-value-chart.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card;
+      lounge_intl_visits_per_year from https://www.emiratesnbd.com/-/media/enbd/files/cards/value-charts/generic-infinite-value-chart.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: enbd-visa-platinum
+  issuer: Emirates NBD
+  network: null
+  country: AE
+  name: Visa Platinum
+  annual_fee_minor: 70000
+  fee_currency: AED
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.emiratesnbd.com/-/media/enbd/files/cards/value-charts/visa-platinum-card-value-chart.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.emiratesnbd.com/en/kfs/credit-card.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: fab-elite
+  issuer: First Abu Dhabi Bank
+  network: null
+  country: AE
+  name: Elite
+  annual_fee_minor: 120000
+  fee_currency: AED
+  forex_markup_bp: 261
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 5
+    per_amount_minor: 100
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankfab.com/-/media/fab-uds/personal/terms-and-conditions-consolidated/fab-reward-programmes/fab-rewards-terms-and-conditions-en.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.bankfab.com/en-ae/personal/credit-cards/fab-elite-credit-card;
+      forex_markup_bp from https://www.bankfab.com/-/media/fabgroup/home/personal/charges-and-fees/fees-and-charges-first-abu-dhabi-bank.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: fab-gems-world
+  issuer: First Abu Dhabi Bank
+  network: null
+  country: AE
+  name: GEMS World
+  annual_fee_minor: 39900
+  fee_currency: AED
+  forex_markup_bp: 261
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 7
+    per_amount_minor: 200
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankfab.com/en-ae/personal/rewards/fab-rewards/program
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.bankfab.com/en-ae/personal/credit-cards/gems-world;
+      forex_markup_bp from https://www.bankfab.com/-/media/fabgroup/home/personal/charges-and-fees/fees-and-charges-first-abu-dhabi-bank.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: hdfc-6e-rewards-indigo
+  issuer: HDFC Bank
+  network: mastercard
+  country: IN
+  name: 6E Rewards IndiGo
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/6e-rewards-indigo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found.'
+- id: hdfc-diners-club-black-metal-edition
+  issuer: HDFC Bank
+  network: diners
+  country: IN
+  name: Diners Club Black Metal Edition
+  annual_fee_minor: 1000000
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-black-metal-edition-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/diners-club-black-metal-edition-credit-card/diners-club-metal-tandc.pdf;
+      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/diners-club-black-metal-edition-credit-card/diners-club-metal-tandc.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
+- id: hdfc-diners-club-miles
+  issuer: HDFC Bank
+  network: diners
+  country: IN
+  name: Diners Club Miles
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-miles-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-freedom
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Freedom
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/freedom-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-intermiles-diners-club
+  issuer: HDFC Bank
+  network: diners
+  country: IN
+  name: InterMiles Diners Club
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 8
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/intermiles-diners-club-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: hdfc-intermiles-signature
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: InterMiles Signature
+  annual_fee_minor: 250000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 6
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/intermiles-signature-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-irctc
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: IRCTC
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/irctc-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-jetprivilege-titanium
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: JetPrivilege Titanium
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/jetprivilege-titanium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-marriott-bonvoy
+  issuer: HDFC Bank
+  network: diners
+  country: IN
+  name: Marriott Bonvoy
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: 12
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/marriott-bonvoy-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/marriott-bonvoy-credit/product-feature-related-queries.pdf;
+      lounge_intl_visits_per_year from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/marriott-bonvoy-credit/product-feature-related-queries.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-maruti-suzuki-nexa-allmiles
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Maruti Suzuki NEXA AllMiles
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/maruti-suzuki-nexa-allmiles-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-millennia
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Millennia
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/millennia-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-money-back
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: MoneyBack
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/money-back-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf;
+      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-moneyback-plus
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: MoneyBack Plus
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/moneyback-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-paytm-digital
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Paytm Digital
+  annual_fee_minor: 14900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/paytm-digital-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-paytm-mobile
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Paytm Mobile
+  annual_fee_minor: 14900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/paytm-mobile-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-paytm-select
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Paytm Select
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/paytm-select-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-pine-labs
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Pine Labs
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/pine-labs-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-pine-labs-pro
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Pine Labs Pro
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/pine-labs-pro-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-pixel-go
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: PIXEL Go
+  annual_fee_minor: 25000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/pixel-go-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/MITC-PIXEL-Credit-Card-12Aug-26-1.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: hdfc-pixel-play
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: PIXEL Play
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/pixel-play-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: hdfc-pixel-times
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: PIXEL TIMES
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/pixel-times-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
+      fee was not found.'
+- id: hdfc-platinum-edge
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Platinum Edge
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/platinum-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
+      fee was not found. No worth for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-platinum-times
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Platinum Times
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/platinum-times-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-regalia-activ
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Regalia Activ
+  annual_fee_minor: 250000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-activ-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-regalia-first
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Regalia First
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/regalia-first-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf;
+      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: hdfc-retailio
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Retailio
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/retailio-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-shoppers-stop
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Shoppers Stop
+  annual_fee_minor: 29900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/shoppers-stop-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-shoppers-stop-black
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Shoppers Stop Black
+  annual_fee_minor: 450000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 8
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/shoppers-stop-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-solitaire
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Solitaire
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/solitaire-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-superia
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Superia
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/superia-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-swiggy
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Swiggy
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-hdfc-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-swiggy-blck
+  issuer: HDFC Bank
+  network: mastercard
+  country: IN
+  name: Swiggy BLCK
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-blck-hdfc-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-swiggy-ornge
+  issuer: HDFC Bank
+  network: mastercard
+  country: IN
+  name: Swiggy Ornge
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-ornge-hdfc-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-tata-neu-infinity
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Tata Neu Infinity
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-tata-neu-plus
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Tata Neu Plus
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/tata-neu-plus-hdfc-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-teachers-platinum
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Teachers Platinum
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/teachers-platinum-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf;
+      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its fee on payments abroad was not found, so the app does not use it for those. No worth for its
+      points was found, so the app counts them as worth nothing.'
+- id: hdfc-titanium-edge
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Titanium Edge
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
+      fee was not found.'
+- id: hdfc-titanium-times
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Titanium Times
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-times-card-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-upi-rupay
+  issuer: HDFC Bank
+  network: rupay
+  country: IN
+  name: UPI RuPay
+  annual_fee_minor: 9900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/hdfc-bank-upi-rupay-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: hdfc-visa-signature
+  issuer: HDFC Bank
+  network: visa
+  country: IN
+  name: Visa Signature
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/visa-signature-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: hdfc-world-mastercard
+  issuer: HDFC Bank
+  network: mastercard
+  country: IN
+  name: World MasterCard
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/world-mastercard-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: hsbc-ae-cash-plus
+  issuer: HSBC UAE
+  network: null
+  country: AE
+  name: Cash+
+  annual_fee_minor: 100000
+  fee_currency: AED
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: AED
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hsbc.ae/content/dam/hsbc/ae/docs/en/cards/kfs-credit-cards.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: hsbc-ae-live-plus
+  issuer: HSBC UAE
+  network: null
+  country: AE
+  name: Live+
+  annual_fee_minor: 29900
+  fee_currency: AED
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 500
+  base_earn:
+    points: 1
+    per_amount_minor: 200
+    currency: AED
+  lounge_intl_visits_per_year: 12
+  provenance:
+    source_url: https://www.hsbc.ae/content/dam/hsbc/ae/docs/en/cards/kfs-credit-cards.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: icici-1838-reserve
+  issuer: ICICI Bank
+  network: visa
+  country: IN
+  name: 1838 Reserve
+  annual_fee_minor: 17500000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/1838-reserve-icici-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-amazon-pay
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Amazon Pay
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/amazon-pay-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-coral
+  issuer: ICICI Bank
+  network: rupay
+  country: IN
+  name: Coral
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/coral-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-emirates-emeralde
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Emirates Emeralde
+  annual_fee_minor: 1000000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/emirates-skywards/emirates-emeralde
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: icici-emirates-sapphiro
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Emirates Sapphiro
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/emirates-skywards/emirates-sapphiro
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: icici-expressions
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Expressions
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/expressions-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: icici-hpcl-coral
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: HPCL Coral
+  annual_fee_minor: 19900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/hpcl-coral-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-hpcl-super-saver
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: HPCL Super Saver
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/hpcl-super-saver
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-makemytrip
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: MakeMyTrip
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 1
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/makemytrip/makemytrip-icici-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-platinum-chip
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Platinum Chip
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/platinum-chip-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-rubyx
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Rubyx
+  annual_fee_minor: 200000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/rubyx-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-sapphiro
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Sapphiro
+  annual_fee_minor: 350000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/sapphiro-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-signature
+  issuer: ICICI Bank
+  network: null
+  country: IN
+  name: Signature
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/adani-icici-credit-card/signature-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: icici-times-black
+  issuer: ICICI Bank
+  network: visa
+  country: IN
+  name: Times Black
+  annual_fee_minor: 2000000
+  fee_currency: INR
+  forex_markup_bp: 149
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.icici.bank.in/personal-banking/cards/credit-card/times-black-icici-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network.'
+- id: idfc-diamond-reserve
+  issuer: IDFC FIRST Bank
+  network: null
+  country: IN
+  name: Diamond Reserve
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/diamond-reserve-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: idfc-indigo
+  issuer: IDFC FIRST Bank
+  network: null
+  country: IN
+  name: IndiGo
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/indigo-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: idfc-quantum-plus
+  issuer: IDFC FIRST Bank
+  network: rupay
+  country: IN
+  name: Quantum Plus
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/quantum-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network.'
+- id: idfc-vistara
+  issuer: IDFC FIRST Bank
+  network: mastercard
+  country: IN
+  name: Vistara
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 6
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.idfcfirst.bank.in/credit-card/vistara-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: kotak-811
+  issuer: Kotak Mahindra Bank
+  network: visa
+  country: IN
+  name: '811'
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-811-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: kotak-essentia-platinum
+  issuer: Kotak Mahindra Bank
+  network: visa
+  country: IN
+  name: Essentia Platinum
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 25000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/essentia-platinum-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. Its yearly fee was not found.'
+- id: kotak-indigo
+  issuer: Kotak Mahindra Bank
+  network: rupay
+  country: IN
+  name: IndiGo
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indigo-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. Its yearly fee was not found. No worth for its points was found, so the app counts them
+      as worth nothing.'
+- id: kotak-indigo-xl
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Indigo XL
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indigo-xl-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: kotak-league-platinum
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: League Platinum
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/league-platinum-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: kotak-mojo-platinum
+  issuer: Kotak Mahindra Bank
+  network: visa
+  country: IN
+  name: Mojo Platinum
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/mojo-platinum-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. Its yearly fee was not found. No worth for its points was found, so the app counts them
+      as worth nothing.'
+- id: kotak-privy-league-signature
+  issuer: Kotak Mahindra Bank
+  network: visa
+  country: IN
+  name: Privy League Signature
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/privy-league-signature-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. Its yearly fee was not found.'
+- id: kotak-royale-signature
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Royale Signature
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/royale-signature-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: kotak-solitaire
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Solitaire
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: kotak-zen-signature
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Zen Signature
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: 3
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/zen-signature-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: rbl-apex
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Apex
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/apex-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-bankbazaar-savemax
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Bankbazaar SaveMax
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-bankbazaar-savemax-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-blockbuster
+  issuer: RBL Bank
+  network: mastercard
+  country: IN
+  name: Blockbuster
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-blockbuster-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-cookies
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Cookies
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/cookies-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: rbl-dmi
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: DMI
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/dmi-finance-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-easysaver
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: EasySaver
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 40000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/easysaver-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-icon
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Icon
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/icon-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-iglobe
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: iGlobe
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 150
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 6
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/iglobe-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-insignia-preferred-banking
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Insignia Preferred Banking
+  annual_fee_minor: 700000
+  fee_currency: INR
+  forex_markup_bp: 150
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 6
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/insignia-preferred-banking-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-mocash
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: MoCash
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/mocash-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-moneytap
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: MoneyTap
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/moneytap-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-moneytap-black
+  issuer: RBL Bank
+  network: mastercard
+  country: IN
+  name: MoneyTap Black
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/moneytap-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-monthly-treats
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Monthly Treats
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/monthly-treats-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: rbl-movies-and-more
+  issuer: RBL Bank
+  network: mastercard
+  country: IN
+  name: Movies and More
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-movies-and-more-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-myfirst
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: MyFirst
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 40000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/myfirst-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-nova
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: NOVA
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/nova-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found.'
+- id: rbl-paisabazaar-duet
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Paisabazaar Duet
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-paisabazaar-duet-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-paisabazaar-duet-plus
+  issuer: RBL Bank
+  network: mastercard
+  country: IN
+  name: Paisabazaar Duet Plus
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-paisabazaar-duet-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
+- id: rbl-patanjali-swarn
+  issuer: RBL Bank
+  network: rupay
+  country: IN
+  name: Patanjali Swarn
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-patanjali-swarn-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-patanjali-vishisht
+  issuer: RBL Bank
+  network: rupay
+  country: IN
+  name: Patanjali Vishisht
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-patanjali-vishisht-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-advantage
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Advantage
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-advantage-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-choice
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Choice
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-classic
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Classic
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-classic-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-delight
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Delight
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-delight-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-edge
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Edge
+  annual_fee_minor: 199900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-max
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Max
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-max-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-maxima
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Maxima
+  annual_fee_minor: 200000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-maxima-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-maxima-plus
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Maxima Plus
+  annual_fee_minor: 250000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-maxima-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-plus
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Plus
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-prime
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Prime
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-prime-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-platinum-shopgain
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Platinum Shopgain
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-shopgain-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-salaryse-up
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: SalarySe UP
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/salaryse-up-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-shoppers-stop-black
+  issuer: RBL Bank
+  network: visa
+  country: IN
+  name: Shoppers Stop Black
+  annual_fee_minor: 1000000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-shoppers-stop-black-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
+- id: rbl-shoppers-stop-gold
+  issuer: RBL Bank
+  network: visa
+  country: IN
+  name: Shoppers Stop Gold
+  annual_fee_minor: 100000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-shoppers-stop-gold-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
+- id: rbl-shoppers-stop-platinum
+  issuer: RBL Bank
+  network: visa
+  country: IN
+  name: Shoppers Stop Platinum
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-shoppers-stop-platinum-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
+- id: rbl-shoprite
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Shoprite
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/shoprite-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-titanium-delight
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: Titanium Delight
+  annual_fee_minor: 75000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/titanium-delight-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-tvs
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: TVS
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/tvs-credit-rbl-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: rbl-world-max
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: World Max
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-max-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-world-plus
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: World Plus
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-world-prime
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: World Prime
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-prime-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: rbl-world-safari
+  issuer: RBL Bank
+  network: null
+  country: IN
+  name: World Safari
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/world-safari-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: sbi-apollo
+  issuer: SBI Card
+  network: mastercard
+  country: IN
+  name: Apollo
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/apollo-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-bom-simplysave
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: BOM SimplySAVE
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/bom-simplysave-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-club-vistara
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: Club Vistara
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/club-vistara-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: sbi-doctors
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: Doctors
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/doctors-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-eternal
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: Eternal
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/eternal-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-flipkart
+  issuer: SBI Card
+  network: visa
+  country: IN
+  name: Flipkart
+  annual_fee_minor: 50000
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/flipkart-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-indigo
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: IndiGo
+  annual_fee_minor: 149900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: sbi-indigo-elite
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: Indigo Elite
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 6
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card-elite.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: sbi-krisflyer
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: KrisFlyer
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/krisflyer-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
+      for its points was found, so the app counts them as worth nothing.'
+- id: sbi-landmark
+  issuer: SBI Card
+  network: visa
+  country: IN
+  name: Landmark
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/landmark-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-paytm
+  issuer: SBI Card
+  network: visa
+  country: IN
+  name: Paytm
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/paytm-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-psb-simplysave
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: PSB SimplySAVE
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/psb-simplysave-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sbi-reliance
+  issuer: SBI Card
+  network: null
+  country: IN
+  name: Reliance
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/reliance-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: sc-platinum-rewards
+  issuer: Standard Chartered India
+  network: visa
+  country: IN
+  name: Platinum Rewards
+  annual_fee_minor: 25000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/platinum-rewards
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.sc.bank.in/credit-cards/tariffs-and-charges/.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: sc-priority-banking-visa-infinite
+  issuer: Standard Chartered India
+  network: visa
+  country: IN
+  name: Priority Visa Infinite
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/priority-banking-visa-infinite
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.sc.bank.in/credit-cards/tariffs-and-charges/.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: sc-super-value-titanium
+  issuer: Standard Chartered India
+  network: mastercard
+  country: IN
+  name: Super Value Titanium
+  annual_fee_minor: 75000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.sc.bank.in/credit-cards/super-value-titanium
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: wells-fargo-autograph
+  issuer: Wells Fargo
+  network: visa
+  country: US
+  name: Autograph
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: wells-fargo-autograph-journey
+  issuer: Wells Fargo
+  network: visa
+  country: US
+  name: Autograph Journey
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/
+    source_type: official_page
+    last_verified: 2026-11-26
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
+      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+- id: hdfc-platinum-plus
+  issuer: HDFC Bank
+  network: null
+  country: IN
+  name: Platinum Plus
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/platinum-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
+      fee was not found. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-miles-more-world
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Miles & More World
+  annual_fee_minor: 350000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/miles-more-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+- id: axis-miles-more-world-select
+  issuer: Axis Bank
+  network: null
+  country: IN
+  name: Miles & More World Select
+  annual_fee_minor: 450000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 6
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/miles-more-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. No worth for its points was found, so the app counts them as worth nothing.'

@@ -1,4 +1,4 @@
-"""Prepare the saved cards for two AI readers, then add what both agree on.
+"""Prepare the saved cards for an AI reader, then add what was read.
 
     python -m scripts.card_batch prepare --config WATCH.yaml --policies POLICIES.yaml --home DIR
     python -m scripts.card_batch next    --home DIR --maker gemini [--count 10]

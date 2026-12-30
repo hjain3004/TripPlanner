@@ -1,4 +1,4 @@
-"""Card facts added without a person: two readings, the bank's own words, always labelled.
+"""Card facts added without a person: read by AI, the bank's own words, always labelled.
 
 Execution mode: real staging, evidence checks, decision log, seed files (a scratch copy) and undo.
 No model, no network. "Example Bank" and its page are made up.
@@ -132,7 +132,7 @@ class Bench:
             }
         )
 
-    def add(self, first: CardDraft, second: CardDraft, **over: Any) -> Any:
+    def add(self, first: CardDraft, second: CardDraft | None = None, **over: Any) -> Any:
         job = Job(
             capture=self.capture,
             url=URL,
@@ -142,6 +142,7 @@ class Bench:
             cards={CARD: "Example Gold"},
             first=first,
             second=second,
+            shown_as=over.pop("shown_as", {}),
         )
         return add_facts([job], seeds_dir=self.seeds, data_dir=self.root / "data", now=lambda: NOW)
 
@@ -180,12 +181,42 @@ def test_adding_can_be_undone_exactly(bench: Bench) -> None:
     assert bench.bytes() == before
 
 
-def test_the_same_reader_twice_is_not_two_readings(bench: Bench) -> None:
-    before = bench.bytes()
-    result = bench.add(bench.draft("one"), bench.draft("one"))
-    assert (result.added, result.apply_id) == ([], None)
-    assert "two different readers" in result.left_out[0]
-    assert bench.bytes() == before
+def test_one_reading_adds_a_card_and_says_so(bench: Bench) -> None:
+    result = bench.add(bench.draft("one"))
+    assert result.added == BOTH
+    label = bench.rows("cards.yaml")[CARD]["provenance"]
+    assert (label["verified_by"], label["needs_verification"]) == ("UNVERIFIED", True)
+    assert "one AI reading" in label["notes"] and "Not checked by a person" in label["notes"]
+    assert "agreed" not in label["notes"]
+
+
+def test_the_same_reader_twice_counts_as_one_reading(bench: Bench) -> None:
+    assert bench.add(bench.draft("one"), bench.draft("one")).added == BOTH
+    assert "one AI reading" in bench.rows("cards.yaml")[CARD]["provenance"]["notes"]
+
+
+def test_a_card_only_one_reader_named_goes_in_from_that_reader(bench: Bench) -> None:
+    for drafts in (
+        (bench.draft("one"), bench.draft("two", CARD_RECORDS, [])),
+        (bench.draft("two", CARD_RECORDS, []), bench.draft("one")),
+    ):
+        result = bench.add(*drafts)
+        assert result.added == BOTH
+        undo(result.apply_id, data_dir=bench.root / "data", now=lambda: NOW)
+
+
+def test_one_reader_fills_a_fact_the_other_missed(bench: Bench) -> None:
+    no_fee = [r for r in ALL_RECORDS if r["field_path"] != "annual_fee_minor"]
+    assert bench.add(bench.draft("one", no_fee), bench.draft("two")).added == BOTH
+    assert bench.rows("cards.yaml")[CARD]["annual_fee_minor"] == 300000
+
+
+def test_a_reader_without_the_card_can_still_contradict_it(bench: Bench) -> None:
+    other = copy.deepcopy(CARD_RECORDS)
+    other[2] |= {"raw_value": "5", "quote": FAST}
+    result = bench.add(bench.draft("one"), bench.draft("two", other, []))
+    assert result.added == []
+    assert any("says something different" in line for line in result.left_out)
 
 
 def test_a_required_value_the_readers_disagree_on_keeps_the_card_out(bench: Bench) -> None:
@@ -207,9 +238,11 @@ def test_the_same_value_written_differently_is_agreement(bench: Bench) -> None:
 def test_a_quote_that_is_not_on_the_page_refuses_the_reading(bench: Bench) -> None:
     other = copy.deepcopy(ALL_RECORDS)
     other[0]["quote"] = "Annual fee: INR 3,000 for ever."
-    result = bench.add(bench.draft("one"), bench.draft("two", other))
+    bad = bench.draft("two", other)
+    result = bench.add(bad)
     assert result.added == []
     assert any("not in the document" in line for line in result.left_out)
+    assert bench.add(bench.draft("one"), bad).added == BOTH  # the good reading is enough
 
 
 def test_a_limited_rate_is_matched_even_when_readers_name_it_differently(bench: Bench) -> None:
@@ -226,14 +259,15 @@ def test_a_limited_rate_is_matched_even_when_readers_name_it_differently(bench: 
     assert bench.rows("reward_rules.yaml")[f"{CARD}-air"]["cap"]["max_points"] == 9000
 
 
-def test_a_limit_only_one_reader_saw_keeps_the_rate_out(bench: Bench) -> None:
+def test_a_limit_only_one_reader_saw_is_kept_with_the_rate(bench: Bench) -> None:
     drafts = []
     for who, cap in (("one", None), ("two", "9,000")):
         records, insert = rule(f"{CARD}-air", FAST, "5", "flights", cap)
         drafts.append(bench.draft(who, ALL_RECORDS + records, [*ALL_INSERTS, insert]))
-    result = bench.add(*drafts)
-    assert result.added == BOTH
-    assert any(f"{CARD}-air" in line for line in result.left_out)
+    for first, second in (drafts, drafts[::-1]):
+        result = bench.add(first, second)
+        assert bench.rows("reward_rules.yaml")[f"{CARD}-air"]["cap"]["max_points"] == 9000
+        undo(result.apply_id, data_dir=bench.root / "data", now=lambda: NOW)
 
 
 def test_a_rate_with_no_stated_limit_on_a_card_page_is_left_out(bench: Bench) -> None:
@@ -270,25 +304,38 @@ def test_a_lower_rate_abroad_needs_no_stated_limit(bench: Bench) -> None:
     assert row["description"] == "1 points per INR 100 on all spending paid abroad"
 
 
-def test_a_card_that_earns_nothing_abroad_stays_out(bench: Bench) -> None:
-    before = bench.bytes()
+def test_a_card_that_earns_nothing_abroad_is_stored_as_earning_nothing(bench: Bench) -> None:
     records, insert = abroad("No reward points", NOTHING)
-    drafts = [
-        bench.draft(who, ALL_RECORDS + records, [*ALL_INSERTS, insert]) for who in ("one", "two")
-    ]
-    result = bench.add(*drafts)
-    assert result.added == [] and bench.bytes() == before
-    assert any("earns less abroad" in line for line in result.left_out)
+    result = bench.add(bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert]))
+    assert f"reward_rules/{CARD}-abroad" in result.added, result.left_out
+    row = bench.rows("reward_rules.yaml")[f"{CARD}-abroad"]
+    assert row["earn"]["points"] == 0
+    assert row["description"] == "No points on all spending paid abroad"
 
 
-def test_a_card_waits_when_only_one_reader_saw_the_lower_rate_abroad(bench: Bench) -> None:
-    before = bench.bytes()
+def test_a_card_whose_page_prints_no_yearly_fee_says_so(bench: Bench) -> None:
+    records = [r for r in ALL_RECORDS if r["field_path"] != "annual_fee_minor"]
+    result = bench.add(bench.draft("one", records))
+    assert result.added == BOTH, result.left_out
+    row = bench.rows("cards.yaml")[CARD]
+    assert row["annual_fee_minor"] is None
+    assert "yearly fee was not found" in row["provenance"]["notes"]
+
+
+def test_a_lounge_count_without_a_quote_is_dropped_and_the_card_kept(bench: Bench) -> None:
+    typed = {**CARD_INSERT, "row": {**CARD_ROW, "lounge_intl_visits_per_year": 6}}
+    result = bench.add(bench.draft("one", inserts=[typed, WORTH_INSERT]))
+    assert result.added == BOTH, result.left_out
+    assert bench.rows("cards.yaml")[CARD]["lounge_intl_visits_per_year"] is None
+
+
+def test_a_lower_rate_abroad_goes_in_when_only_one_reader_saw_it(bench: Bench) -> None:
     records, insert = abroad("1", ABROAD)
     careful = bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert])
     for drafts in ((careful, bench.draft("two")), (bench.draft("two"), careful)):
         result = bench.add(*drafts)
-        assert result.added == [] and bench.bytes() == before
-        assert any("earns less abroad" in line for line in result.left_out)
+        assert f"reward_rules/{CARD}-abroad" in result.added
+        undo(result.apply_id, data_dir=bench.root / "data", now=lambda: NOW)
 
 
 def test_a_value_the_page_only_promises_up_to_is_left_out(bench: Bench) -> None:
@@ -355,9 +402,9 @@ def test_a_second_rate_for_the_same_payment_is_left_out(bench: Bench) -> None:
     assert any("overlaps" in line for line in result.left_out)
 
 
-def test_two_models_from_one_maker_are_not_two_readers(bench: Bench) -> None:
-    result = bench.add(bench.draft("one-small"), bench.draft("one-4-large"))
-    assert result.added == []
+def test_two_models_from_one_maker_count_as_one_reading(bench: Bench) -> None:
+    assert bench.add(bench.draft("gemini-4"), bench.draft("gemini-4-pro")).added == BOTH
+    assert "one AI reading" in bench.rows("cards.yaml")[CARD]["provenance"]["notes"]
 
 
 def test_undo_refuses_to_lose_a_later_change(bench: Bench) -> None:
@@ -458,10 +505,23 @@ def test_the_command_adds_then_undoes(bench: Bench, capsys: pytest.CaptureFixtur
     assert bench.bytes() == before
 
 
-def test_a_card_with_no_agreed_value_for_its_points_is_left_out(bench: Bench) -> None:
-    drafts = [bench.draft(who, CARD_RECORDS, [CARD_INSERT]) for who in ("one", "two")]
-    result = bench.add(*drafts)
-    assert result.added == [] and "no agreed value" in result.left_out[0]
+def test_a_card_whose_bank_gives_no_worth_for_its_points_says_so(bench: Bench) -> None:
+    result = bench.add(bench.draft("one", CARD_RECORDS, [CARD_INSERT]))
+    assert result.added == [f"cards/{CARD}"]
+    assert not [
+        row for row in bench.rows("point_valuations.yaml").values() if row["card_id"] == CARD
+    ]
+    notes = bench.rows("cards.yaml")[CARD]["provenance"]["notes"]
+    assert "No worth for its points was found" in notes
+
+
+def test_a_card_whose_bank_prints_no_foreign_fee_says_so(bench: Bench) -> None:
+    records = [r for r in ALL_RECORDS if r["field_path"] != "forex_markup_bp"]
+    result = bench.add(bench.draft("one", records))
+    assert result.added == BOTH, result.left_out
+    row = bench.rows("cards.yaml")[CARD]
+    assert row["forex_markup_bp"] is None
+    assert "fee on payments abroad was not found" in row["provenance"]["notes"]
 
 
 def test_only_the_spending_both_readers_named_gets_the_rate(bench: Bench) -> None:
@@ -552,15 +612,28 @@ EVERY = "example-all"
 
 
 def _with_terms(
-    bench: Bench, *, kind: str = "point", second_fee: str = "3.5%", exception: Sequence[str] = ()
+    bench: Bench,
+    *,
+    kind: str = "point",
+    second_fee: str = "3.5%",
+    exception: Sequence[str] = (),
+    lounge: bool = False,
+    second_rate: str | None = None,
 ) -> Any:
     """The card's page has no foreign currency fee and no worth; the bank's terms state both."""
     records = [r for r in CARD_RECORDS if r["field_path"] != "forex_markup_bp"]
-    page = [bench.draft(who, records, [CARD_INSERT]) for who in ("gemini-4", "claude-opus")]
+    short = [
+        {**r, "quote": second_rate} if second_rate and "base_earn" in r["field_path"] else r
+        for r in records
+    ]
+    page = [
+        bench.draft("gemini-4", records, [CARD_INSERT]),
+        bench.draft("claude-opus", short, [CARD_INSERT]),
+    ]
     terms = bench.root / "terms.html"
     named = {EVERY: kind, CARD: "Example Gold"}
     terms.write_text(
-        TERMS.replace("3.5%.", f"3.5%. Prepaid cards: {second_fee}x. {EXCEPTION}"), "utf-8"
+        TERMS.replace("3.5%.", f"3.5%. Prepaid cards: {second_fee}x. {EXCEPTION} {VISITS}"), "utf-8"
     )
     pack = pack_capture(terms, policy=bench.policy, document_class=PageKind.CARD_PAGE, cards=named)
     worth = f"{EVERY}-travel-val"
@@ -586,6 +659,7 @@ def _with_terms(
                         "point_valuations",
                         worth,
                     ),
+                    *([rec("lounge_intl_visits_per_year", "6", VISITS)] if lounge else []),
                 ],
                 "inserts": [
                     {
@@ -619,6 +693,7 @@ def _with_terms(
 
 
 EXCEPTION = "Example Gold: 1%"
+VISITS = "Example Gold lounge visits abroad: 6"
 TERMS_FEE = "Foreign currency mark-up on all credit cards: 3.5%"
 
 
@@ -633,11 +708,24 @@ def test_the_banks_general_terms_fill_what_the_card_page_leaves_out(bench: Bench
     assert worth["provenance"]["source_url"] == f"{URL}/terms"
 
 
+def test_a_lounge_count_from_the_banks_terms_is_kept_with_the_card(bench: Bench) -> None:
+    result = _with_terms(bench, lounge=True)
+    assert f"cards/{CARD}" in result.added, result.left_out
+    card = bench.rows("cards.yaml")[CARD]
+    assert card["lounge_intl_visits_per_year"] == 6
+    assert "lounge_intl_visits_per_year from" in card["provenance"]["notes"]
+
+
 def test_a_general_worth_is_not_used_for_another_kind_of_point(bench: Bench) -> None:
-    before = bench.bytes()
     result = _with_terms(bench, kind="Example Bank")
-    assert result.added == [] and bench.bytes() == before
-    assert any("no agreed value for its points" in line for line in result.left_out)
+    assert result.added == [f"cards/{CARD}"]
+    notes = bench.rows("cards.yaml")[CARD]["provenance"]["notes"]
+    assert "No worth for its points was found" in notes
+
+
+def test_one_reader_naming_the_kind_of_point_is_enough_for_a_general_worth(bench: Bench) -> None:
+    result = _with_terms(bench, kind="on", second_rate="2 points for every INR 100")
+    assert f"point_valuations/{CARD}-travel-val" in result.added, result.left_out
 
 
 def test_readers_who_disagree_on_the_general_terms_fill_nothing(bench: Bench) -> None:
@@ -659,10 +747,9 @@ def test_a_named_exception_wins_over_the_fee_for_all_cards(bench: Bench) -> None
     assert bench.rows("cards.yaml")[CARD]["forex_markup_bp"] == 100
 
 
-def test_an_exception_only_one_reader_saw_stops_the_general_fee(bench: Bench) -> None:
-    before = bench.bytes()
-    result = _with_terms(bench, exception=("gemini-4",))
-    assert result.added == [] and bench.bytes() == before
+def test_an_exception_only_one_reader_saw_wins_over_the_general_fee(bench: Bench) -> None:
+    _with_terms(bench, exception=("gemini-4",))
+    assert bench.rows("cards.yaml")[CARD]["forex_markup_bp"] == 100
 
 
 @pytest.mark.parametrize("typed", ["3X", "3"])
@@ -795,3 +882,37 @@ def test_an_offer_the_readers_date_differently_stays_out(bench: Bench) -> None:
     result = with_offer(bench, line, offer(line), offer(line, valid_to="1 March 2027"))
     assert OFFER not in bench.rows("offers.yaml")
     assert any("disagree on valid_to" in text for text in result.left_out)
+
+
+@pytest.mark.parametrize(
+    ("text", "category", "ok"),
+    [
+        ("Earn 5 points for every INR 100 on online spends", "shopping", False),
+        ("Earn 5 points for every INR 100 on online and offline shopping", "shopping", True),
+        ("Earn 5 points for every INR 100 on utility bills", "other", False),
+        ("Earn 5 points for every INR 100 on department stores", "shopping", True),
+    ],
+)
+def test_a_rate_wider_than_the_bank_prints_is_left_out(
+    bench: Bench, text: str, category: str, ok: bool
+) -> None:
+    quote = f"{text}, limited to 500 points a month."
+    bench.capture.write_text(PAGE.replace("</body>", f"<p>{quote}</p></body>"))
+    more, insert = rule(f"{CARD}-extra", quote, "5", category, "500")
+    result = bench.add(bench.draft("one", [*ALL_RECORDS, *more], [*ALL_INSERTS, insert]))
+    assert (f"reward_rules/{CARD}-extra" in result.added) is ok, result.left_out
+
+
+def test_an_offer_only_one_reader_gave_stays_out(bench: Bench) -> None:
+    records, insert = offer()
+    bench.capture.write_text(PAGE.replace("</body>", f"<p>{DEAL}</p></body>"), encoding="utf-8")
+    result = bench.add(bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert]))
+    assert OFFER not in bench.rows("offers.yaml")
+    assert f"cards/{CARD}" in result.added
+    assert any("two matching readings" in line for line in result.left_out), result.left_out
+
+
+def test_a_card_can_be_shown_by_a_fuller_name_than_the_document_uses(bench: Bench) -> None:
+    result = bench.add(bench.draft("one"), shown_as={CARD: "Example Visa Gold"})
+    assert f"cards/{CARD}" in result.added, result.left_out
+    assert bench.rows("cards.yaml")[CARD]["name"] == "Example Visa Gold"

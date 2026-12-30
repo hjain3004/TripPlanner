@@ -187,3 +187,38 @@ def test_a_reader_is_told_about_values_in_the_cards_own_currency() -> None:
     )
     assert unreadable_values(extraction, "AE") == []
     assert unreadable_values(extraction, "IN")
+
+
+@pytest.mark.parametrize(
+    ("raw", "rate"),
+    [
+        ("3% Reward Points", (3, 10_000)),
+        ("1.5% back as NeuCoins", (3, 20_000)),
+        ("1% CashPoint", (1, 10_000)),
+        ("10% rewards", (10, 10_000)),
+        ("2% ICICI Bank reward points", (2, 10_000)),
+        ("Rewards points earned on every transaction\n3%", (3, 10_000)),
+        ("Earn Points on every spend 2.5% On International Spend 2%", (2, 10_000)),
+        ("Earn Points on every ₹100 spend 4 On International Spend 2 On Domestic", (2, 10_000)),
+        (
+            "Earn Emirates Skywards miles on every ₹100 spend\n1.5\nOn International Spend\n"
+            "1.5\nOn Domestic",
+            (3, 20_000),
+        ),
+    ],
+)
+def test_a_rate_printed_as_a_percentage_or_in_a_list_is_read(
+    raw: str, rate: tuple[int, int]
+) -> None:
+    points = parse_field_value("base_earn.points", raw, expected=0)
+    amount = parse_field_value("base_earn.per_amount_minor", raw, expected=0)
+    assert (points, amount) == rate
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["up to 3% Reward Points", "3%", "3% off", "Earn Points on every ₹100 spend 2", "0% points"],
+)
+def test_a_percentage_that_is_not_plainly_a_points_rate_is_refused(raw: str) -> None:
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value("base_earn.points", raw, expected=0)

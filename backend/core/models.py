@@ -99,9 +99,10 @@ class Card(BaseModel):
     network: Literal["visa", "mastercard", "amex", "rupay", "diners"] | None
     country: Literal["IN", "AE", "US"]
     name: str
-    annual_fee_minor: int
+    annual_fee_minor: int | None  # None when the bank's page does not print it
     fee_currency: str
-    forex_markup_bp: int  # 200 = 2.00%
+    # 200 = 2.00%. None when it was not found; the card is then never used to pay abroad.
+    forex_markup_bp: int | None
     forex_markup_tax_bp: int  # tax ON the markup; IN GST 1800 = 18%
     base_earn: EarnRate
     # report color; not optimized

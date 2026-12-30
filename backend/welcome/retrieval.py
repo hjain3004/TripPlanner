@@ -612,6 +612,8 @@ def _line_card_benefit_ub(
     touched_capped = False
 
     for channel in line.available_channels:
+        if channel == Channel.POS_ABROAD and card.forex_markup_bp is None:
+            continue  # as in the optimizer: never used where its fee is not known
         on_date = on_date_by_channel[channel]
         all_rules = matching_rules(kb, line, card, channel, on_date)
         if any(r.cap is not None for r in all_rules):
@@ -644,7 +646,7 @@ def _line_card_benefit_ub(
             pv_ub = points_value_minor(pts_ub, value_micro, line.currency)
             fee = (
                 forex_fee_minor(post, card.forex_markup_bp, card.forex_markup_tax_bp)
-                if channel == Channel.POS_ABROAD
+                if channel == Channel.POS_ABROAD and card.forex_markup_bp is not None
                 else 0
             )
             benefit = discount + pv_ub - fee - line.channel_surcharge_minor.get(channel, 0)
