@@ -360,8 +360,10 @@ def test_transfer_edge_case_fixture(case: dict[str, object]) -> None:
 
 
 def test_transfer_seed_round_trip(tmp_path: Path) -> None:
+    from evals.fixtures.legacy_arithmetic_seeds import LEGACY_SEEDS_DIR
+
     db_path = tmp_path / "tripwise.sqlite"
-    counts = seed_database(db_path=db_path)
+    counts = seed_database(seeds_dir=LEGACY_SEEDS_DIR, db_path=db_path)
     kb = load_kb(db_path)
     assert counts["loyalty_programs"] == 3
     assert counts["transfer_edges"] == 4

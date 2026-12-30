@@ -9,9 +9,11 @@ from core.models import Channel, SpendCategory, UserWallet
 
 
 def _kb(tmp_path):
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
     db_path = tmp_path / "tripwise.sqlite"
     seed_database(SEEDS_DIR, db_path)
-    return load_kb(db_path)
+    return with_legacy_transfer_seeds(load_kb(db_path))
 
 
 def _spec() -> TripSpec:

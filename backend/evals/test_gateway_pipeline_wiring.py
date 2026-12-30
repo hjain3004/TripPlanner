@@ -104,7 +104,14 @@ def _seeded_kb(
     kb = load_kb(db_path)
     if not with_live_award_edges:
         return kb
-    extra_vals = [val for cid in (c.id for c in kb.cards()) for val in kb.valuations_for_card(cid)]
+    from evals.fixtures.legacy_arithmetic_seeds import with_legacy_transfer_seeds
+
+    kb = with_legacy_transfer_seeds(kb)
+    extra_vals = [
+        val
+        for cid in (c.id for c in kb.cards())
+        for val in kb.valuations_for_card(cid)
+    ]
     if voyager_val_micro is not None:
         extra_vals.append(
             PointValuation(
@@ -115,9 +122,14 @@ def _seeded_kb(
                 currency="INR",
                 min_points=1000,
                 conditions="test baseline",
-                provenance=PROV,
+                provenance=PROV.model_copy(
+                    update={"source_url": "https://example.test/voyager-override"}
+                ),
             )
         )
+    else:
+        for val in kb.valuations_for_card("voyager-prime"):
+            extra_vals.append(val)
     return KnowledgeBase.from_models(
         cards=kb.cards(),
         reward_rules=kb.rules_for_cards([c.id for c in kb.cards()]),

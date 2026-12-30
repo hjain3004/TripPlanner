@@ -1,0 +1,6645 @@
+# Official place facts for all 173 scheduled places in the 30 golden trips.
+# Every non-unknown quote was code-verified verbatim against the fetched page text on 2026-12-30.
+# Every fact is marked verified_by: UNVERIFIED / needs_verification: true (not checked by a person).
+# No Google Maps, no Tripadvisor, no workarounds for refused/blocked sites.
+date_read: '2026-12-30'
+verified_by_human: false
+places:
+- poi_id: pl_81f6a0d3db4bfbee
+  city: BOM
+  name: Gateway of India
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_2f9874e97b3dfb1a
+  city: BOM
+  name: Juhu Beach
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_8bf5ecea47470e0e
+  city: BOM
+  name: Shivaji Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_7a1f16dce53d276f
+  city: BOM
+  name: Chhatrapati Shivaji Maharaj Vastu Sangrahalaya
+  kind: sight
+  match_basis: official_url + csmvs.in (JS-rendered homepage)
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: csmvs.in homepage returned only JS shell + 2026 Diwali notice
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.csmvs.in/
+    date_read: '2026-12-30'
+    quote: The museum will remain closed to visitors on Sunday, November 08, 2026,
+      on the occasion of Diwali.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: f7e43bc82489
+    note: Diwali 2026 notice only; 2027 holidays not published yet.
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: booking.csmvs.in returned minimal JS shell (745 chars)
+- poi_id: pl_7fab9d9a03162a59
+  city: BOM
+  name: Girgaon Chowpatty
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_b65d7753f2d4338b
+  city: BOM
+  name: Nehru Science Centre Mumbai
+  kind: sight
+  match_basis: official_url + nehrusciencecentre.gov.in
+  catalog_issue: null
+  opening_hours:
+    value: daily 09:30-18:00 (ticket counter 09:30-17:30); closed Diwali and Holi
+    status: found
+    official_url: https://nehrusciencecentre.gov.in/opening-hours/
+    date_read: '2026-12-30'
+    quote: 'Opening Hours: 09:30 AM to 06:00 PM Ticket Counter Timing: 09:30 AM to
+      05:30 PM Note: The Centre remains closed on Diwali and Holi .'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 503ae6dc5add
+    regular_hours:
+      0:
+      - 09:30-18:00
+      1:
+      - 09:30-18:00
+      2:
+      - 09:30-18:00
+      3:
+      - 09:30-18:00
+      4:
+      - 09:30-18:00
+      5:
+      - 09:30-18:00
+      6:
+      - 09:30-18:00
+  closed_dates_in_trips:
+    value:
+    - Holi (check 2027 date — BOM trips run 2027-02-12..2027-03-15)
+    status: found
+    official_url: https://nehrusciencecentre.gov.in/opening-hours/
+    date_read: '2026-12-30'
+    quote: The Centre remains closed on Diwali and Holi .
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 503ae6dc5add
+  ticket_price:
+    value: INR 100 (general entry ticket to Science Centre)
+    status: found
+    official_url: https://nehrusciencecentre.gov.in/ticket-rates/
+    date_read: '2026-12-30'
+    quote: Entry Ticket to Science Centre ₹ 100/-
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 5fbbcab9a3df
+    amount_minor: 10000
+    currency: INR
+- poi_id: pl_5d2cc9866c69f07e
+  city: BOM
+  name: Snow Kingdom
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_20c6b100ea1354bd
+  city: BOM
+  name: Versova Beach
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_2a07f2e4c02a7862
+  city: BOM
+  name: Amarsons Garden
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_38bb7bcc18090156
+  city: BOM
+  name: Kamala Nehru Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_aa4f3bb60166efbc
+  city: BOM
+  name: Marine Drive Mumbai
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_141d0cd4e7cea317
+  city: BOM
+  name: Mazgaon Garden
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_604c595a042ad39a
+  city: BOM
+  name: Nariman House
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_ae484c2654958aed
+  city: BOM
+  name: National Gallery of Modern Art
+  kind: sight
+  match_basis: official ngmaindia.gov.in attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://ngmaindia.gov.in/ngma_mumbai.asp
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_503); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://ngmaindia.gov.in/ngma_mumbai.asp
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_503); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://ngmaindia.gov.in/ngma_mumbai.asp
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_503); no workaround attempted
+- poi_id: pl_dd617d30128b9af1
+  city: BOM
+  name: Snow World
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9345286fd1ef0ddb
+  city: BOM
+  name: Chahwalla & Sons
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_c1fc1dc27a279ba7
+  city: BOM
+  name: Gokul Pure Veg
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_cdecd8804fe8e3c9
+  city: BOM
+  name: Pancharatna Restaurant And Bar
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_60e7a6ff0387928f
+  city: BOM
+  name: Shree Thaker Bhojanalay
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_c30a2d797359f28b
+  city: BOM
+  name: Kyani and Co
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_177fed08825c6fb1
+  city: BOM
+  name: Punjab Grill Fort, Kala Ghoda
+  kind: food
+  match_basis: official_url punjabgrill.in (brand-wide page)
+  catalog_issue: null
+  opening_hours:
+    value: daily 12:00-23:30 (brand site)
+    status: found
+    official_url: https://www.punjabgrill.in/
+    date_read: '2026-12-30'
+    quote: Opening Times Monday To Sunday 12 Noon to 11:30pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 39b25b209656
+    regular_hours:
+      0:
+      - 12:00-23:30
+      1:
+      - 12:00-23:30
+      2:
+      - 12:00-23:30
+      3:
+      - 12:00-23:30
+      4:
+      - 12:00-23:30
+      5:
+      - 12:00-23:30
+      6:
+      - 12:00-23:30
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no closure dates listed on brand homepage
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: brand homepage does not list downloadable full menu
+- poi_id: pl_cd01e21da3fa1f15
+  city: BOM
+  name: Gajalee Coastal Food
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: gajalee.com appears to be a generic guide site, not restaurant's official
+      site — ignored
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no verified official restaurant menu found
+- poi_id: pl_212399d06a743edd
+  city: BOM
+  name: Shamiana
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_7d9e952163e2b30c
+  city: BOM
+  name: The Lobby Lounge
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9c3908b887dafd9d
+  city: BOM
+  name: Wasabi by Morimoto
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_5e9df09bfb6994ad
+  city: BOM
+  name: Zen Cafe
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_e5524d27eff153fe
+  city: LON
+  name: Holborn Foodhub
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'misclassified_tag: food court (''Holborn Foodhub'') tagged as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_d19309cf166a70d0
+  city: LON
+  name: Kensington Palace
+  kind: sight
+  match_basis: official hrp.org.uk attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/kensington-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/kensington-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/kensington-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_2f1e0566397d7683
+  city: LON
+  name: St James's Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_413177568a49a328
+  city: LON
+  name: Hampton Court Palace
+  kind: sight
+  match_basis: official hrp.org.uk attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/hampton-court-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/hampton-court-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.hrp.org.uk/hampton-court-palace/visit/tickets-and-prices/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_c82ae314faaf1b08
+  city: LON
+  name: The British Museum
+  kind: sight
+  match_basis: official britishmuseum.org attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.britishmuseum.org/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.britishmuseum.org/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.britishmuseum.org/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_11940a7bf9fd93dd
+  city: LON
+  name: Westminster Bridge
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9521496ca92c03eb
+  city: LON
+  name: Family Leisure
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_49179e0e2b260a59
+  city: LON
+  name: Lambeth Palace
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_765e9d08173167a8
+  city: LON
+  name: Primrose Hill
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_d76f1ef7b52c91dd
+  city: LON
+  name: Sladmore Gallery
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_fe7249234bc0cc56
+  city: LON
+  name: Tower Bridge
+  kind: sight
+  match_basis: official_url towerbridge.org.uk
+  catalog_issue: null
+  opening_hours:
+    value: daily 09:30-18:00 (last entry 17:00)
+    status: found
+    official_url: https://www.towerbridge.org.uk/plan-your-visit
+    date_read: '2026-12-30'
+    quote: 'Open daily: 09:30 to 18:00 Last entry is 17:00.'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 5b0f223a870a
+    regular_hours:
+      0:
+      - 09:30-18:00
+      1:
+      - 09:30-18:00
+      2:
+      - 09:30-18:00
+      3:
+      - 09:30-18:00
+      4:
+      - 09:30-18:00
+      5:
+      - 09:30-18:00
+      6:
+      - 09:30-18:00
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.towerbridge.org.uk/plan-your-visit
+    date_read: '2026-12-30'
+    quote: Closed on 25 December (Christmas Day) every year Closed on 26 December
+      (Boxing Day) every year
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 5b0f223a870a
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket prices rendered on separate book-tickets JS page
+- poi_id: pl_378285ded41d6c0d
+  city: LON
+  name: UCL Art Museum
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_3b54c585ab369a67
+  city: LON
+  name: Waterloo Bridge
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_4e3389ce670dce96
+  city: LON
+  name: Atlantic Amusements
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_ff80242de2daea03
+  city: LON
+  name: Buckingham Palace
+  kind: sight
+  match_basis: official_url rct.uk + London
+  catalog_issue: null
+  opening_hours:
+    value: 'State Rooms open summer only: 2027-07-08 to 2027-09-26 (CLOSED during
+      May-Jun 2027 test trips)'
+    status: found
+    official_url: https://www.rct.uk/visit/buckingham-palace
+    date_read: '2026-12-30'
+    quote: In 2027, the Palace will be open from 8 July to 26 September.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 9d49d8d7c638
+  closed_dates_in_trips:
+    value:
+    - 2027-05-15..2027-06-25 (all LON test trips fall outside 8 July - 26 September
+      2027 summer opening)
+    status: found
+    official_url: https://www.rct.uk/visit/buckingham-palace
+    date_read: '2026-12-30'
+    quote: In 2027, the Palace will be open from 8 July to 26 September.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 9d49d8d7c638
+    blocks_all_trip_dates: true
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: 2027 State Rooms ticket page not yet published
+- poi_id: pl_2f1e857e7265f52b
+  city: LON
+  name: Chelsea Bridge
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9fabc202852b27ff
+  city: LON
+  name: Grosvenor Gardens
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_2d81b9fab83c85ee
+  city: LON
+  name: Hyde Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_00a8dd40df93529a
+  city: LON
+  name: Londres Soho
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'not_a_sight: generic district label (''Londres Soho'') tagged as
+    sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_6cadec0ca931dcfd
+  city: LON
+  name: Natural History Museum
+  kind: sight
+  match_basis: official_url nhm.ac.uk + Cromwell Road, London SW7 5BD
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-17:50 (last entry 17:30)
+    status: found
+    official_url: https://www.nhm.ac.uk/visit.html
+    date_read: '2026-12-30'
+    quote: Open daily 10:00–17:50 (last entry 17:30)
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: d7896b67b4f5
+    regular_hours:
+      0:
+      - 10:00-17:50
+      1:
+      - 10:00-17:50
+      2:
+      - 10:00-17:50
+      3:
+      - 10:00-17:50
+      4:
+      - 10:00-17:50
+      5:
+      - 10:00-17:50
+      6:
+      - 10:00-17:50
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.nhm.ac.uk/visit.html
+    date_read: '2026-12-30'
+    quote: Closed 24–26 December 2026 and 10 February 2027
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: d7896b67b4f5
+    note: Closed dates are before LON trips (May-Jun 2027).
+  ticket_price:
+    value: free
+    status: found
+    official_url: https://www.nhm.ac.uk/visit.html
+    date_read: '2026-12-30'
+    quote: Get your free ticket
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: d7896b67b4f5
+    amount_minor: 0
+    currency: GBP
+- poi_id: pl_53d4f13f993fd16d
+  city: LON
+  name: Tate Modern
+  kind: sight
+  match_basis: official_url tate.org.uk + London
+  catalog_issue: null
+  opening_hours:
+    value: Sun-Thu 10:00-18:00; Fri-Sat 10:00-22:00 (truncated in snippet)
+    status: found
+    official_url: https://www.tate.org.uk/visit/tate-modern
+    date_read: '2026-12-30'
+    quote: Opening times Sunday to Thursday 10.00–18.00 Friday to Saturday 10.00
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 55c935ce9a1f
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.tate.org.uk/visit/tate-modern
+    date_read: '2026-12-30'
+    quote: Closed 24, 25 and 26 December
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 55c935ce9a1f
+  ticket_price:
+    value: free
+    status: found
+    official_url: https://www.tate.org.uk/visit/tate-modern
+    date_read: '2026-12-30'
+    quote: Free Tate Modern Free admission
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 55c935ce9a1f
+    amount_minor: 0
+    currency: GBP
+- poi_id: pl_6bb32f1a8ebe56c3
+  city: LON
+  name: Trocadero London
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'redeveloped_closed_attraction: historic Trocadero arcade permanently
+    closed; site being redeveloped into hotel/casino (planned Oct 2027)'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_790962419ff32208
+  city: LON
+  name: Victoria Tower
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_f70ef04cfb85b285
+  city: LON
+  name: Arcade Food Hall and Bar
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_6840ecedb9e070e8
+  city: LON
+  name: International Food Market
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_8a49ea2e18ea2357
+  city: LON
+  name: Grato
+  kind: food
+  match_basis: official_url gratolondon.com Winter 2026 PDF menu + 9 Kensington Square
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: homepage did not surface static hours text
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not listed on food menu PDF
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://www.gratolondon.com/s/Website-Grato-WINTER-2026-Food-Menu.pdf
+    date_read: '2026-12-30'
+    quote: Handmade Spinach Malfatti ricotta di bufala, san marzano sugo, pesto, crema
+      di piemonte 23.50 v n gf
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 4a6ebe3389f9
+    note: Also lists Wild Mushroom Risotto 24.50 v gf and Handmade Pumpkin Ravioli
+      20.50 v n.
+- poi_id: pl_405b1316238065f4
+  city: LON
+  name: Stick & Bowl
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_00cc9c0b76abb7e3
+  city: LON
+  name: Dumplings' Legend
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_58dedb346435f8f8
+  city: LON
+  name: Locanda Ottoemezzo 🇮🇹
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_c252f38140ab519d
+  city: LON
+  name: Montparnasse Cafe
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_0aab3b829b4ef698
+  city: LON
+  name: Arirang Korean Restaurant
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_1509ed16e1c439f2
+  city: LON
+  name: The Kati Roll Company
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_503663ae2b778001
+  city: MIL
+  name: Basilica di Sant'Ambrogio
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_82edb260612dbe69
+  city: MIL
+  name: Il TORO di Milano - Galleria Vittorio Emanuele II
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'minor_feature: floor mosaic inside Galleria Vittorio Emanuele II
+    (''Il TORO di Milano'') tagged as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_5cc93eb82f8f5448
+  city: MIL
+  name: Parco Sempione
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_793270228983a1e5
+  city: MIL
+  name: BAM - Biblioteca degli Alberi Milano
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_e20750fa9bb961fa
+  city: MIL
+  name: Giardini Pubblici Indro Montanelli
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_672aae5eee94e38f
+  city: MIL
+  name: Naviglio Grande
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_51054603cb3f7963
+  city: MIL
+  name: Acquario Civico Milano
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_7ef8d72d633b70df
+  city: MIL
+  name: Arco della Pace
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_13e9ed81b72868d4
+  city: MIL
+  name: Basilica di Santa Maria delle Grazie
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_24434ce9f7a48552
+  city: MIL
+  name: Parco Nord Milano
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_233a07e366cb4630
+  city: MIL
+  name: Rooftop Duomo Milan
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_92849010d55ff0ad
+  city: MIL
+  name: Basilica di San Lorenzo Maggiore
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_2b48cd8fc81aab2e
+  city: MIL
+  name: Castello Sforzesco
+  kind: sight
+  match_basis: official milanocastello.it attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.milanocastello.it/en/content/hours-and-admission
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.milanocastello.it/en/content/hours-and-admission
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.milanocastello.it/en/content/hours-and-admission
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_828b1068e3a6ef8c
+  city: MIL
+  name: FAI - Villa Necchi Campiglio
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_401abd2e4ff24f12
+  city: MIL
+  name: Leonardo da Vinci Museum of Science and Technology
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_47bfc2c2ea797487
+  city: MIL
+  name: Milan Natural History Museum
+  kind: sight
+  match_basis: official museodistorianaturalemilano.it attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://museodistorianaturalemilano.it/en/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://museodistorianaturalemilano.it/en/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://museodistorianaturalemilano.it/en/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_06db5c79e81bf59c
+  city: MIL
+  name: Museo del Cenacolo Vinciano
+  kind: sight
+  match_basis: official_url cenacolovinciano.org
+  catalog_issue: null
+  opening_hours:
+    value: 08:15-19:00 (live banner checked Tuesday 29 Dec 2026)
+    status: found
+    official_url: https://cenacolovinciano.org/en/
+    date_read: '2026-12-30'
+    quote: Today the Museum is open. 8.15 am –7 pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 9eaee47c317f
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: full 2027 closure schedule on separate page (404)
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket subpage returned HTTP 404
+- poi_id: pl_deff064eec16aceb
+  city: MIL
+  name: Museo di Brera
+  kind: sight
+  match_basis: official_url pinacotecabrera.org
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: pinacotecabrera.org/en/visit/opening-hours-and-tickets/ returned HTTP 404
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not stated on homepage snippet
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: tickets subpage URL changed (404)
+- poi_id: pl_483711b66a06ee98
+  city: MIL
+  name: MySmileLab
+  kind: sight
+  match_basis: official_url mysmilelab.app (children's play/activity center)
+  catalog_issue: 'not_a_tourist_sight: children''s play center/ludoteca (''MySmileLab'')
+    tagged as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9baa20aaba829ddd
+  city: MIL
+  name: Parco delle Cave
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_e9d72eb9a3deb813
+  city: MIL
+  name: Pinacoteca Ambrosiana
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_3aa7c5956e3ef674
+  city: MIL
+  name: Panzerotti Luini
+  kind: food
+  match_basis: official luini.it attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.luini.it/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_999); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.luini.it/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_999); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: bakery/takeaway
+  vegetarian_mains:
+    value: unknown
+    status: refused
+    official_url: https://www.luini.it/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_999); no workaround attempted
+- poi_id: pl_a6df901c22aaf789
+  city: MIL
+  name: Terrazza Triennale
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_bd6f9a6a7584ccad
+  city: MIL
+  name: Trattoria Trippa
+  kind: food
+  match_basis: official trippamilano.it (404 page returned on /en/ and /)
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: trippamilano.it returned 404/minimal page; no structured hours
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not stated
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official site does not publish a fixed daily menu (changes daily by seasonality);
+      verify with restaurant
+- poi_id: pl_8db02a1e0ff8bb3f
+  city: MIL
+  name: Bistrot Pedol — Mercato Centrale Milano
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_a4548301249c7322
+  city: MIL
+  name: Pasticceria Marchesi
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_279b0ea4695d15ce
+  city: MIL
+  name: Bice Restaurant
+  kind: food
+  match_basis: official_url bicemilano.it + Milan
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: menu page did not include opening hours
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not stated on menu page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://bicemilano.it/it/menu/
+    date_read: '2026-12-30'
+    quote: Risotto mantecato con funghi porcini trifolati 30€
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 482009a95113
+    note: Primi/Risotti section lists several vegetarian dishes including Risotto
+      Giallo alla milanese and Risotto al gorgonzola dolce; Secondi are meat/fish.
+- poi_id: pl_6b0f7255fd08a85b
+  city: MIL
+  name: Biancolatte
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_4390665e7471ced4
+  city: MIL
+  name: Cittamani
+  kind: food
+  match_basis: official_url cittamani.com + Milan
+  catalog_issue: null
+  opening_hours:
+    value: Mon-Fri 12:30-15:00 & 19:00-23:00; closed Sun (Sat hours not stated in
+      snippet)
+    status: found
+    official_url: https://www.cittamani.com/it/
+    date_read: '2026-12-30'
+    quote: Lunedì – Venerdì 12:30 – 15:00 | servizio pranzo 19:00 – 23:00 | servizio
+      cena
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 755093aeb7e1
+  closed_dates_in_trips:
+    value:
+    - Sundays
+    status: found
+    official_url: https://www.cittamani.com/en/menu/
+    date_read: '2026-12-30'
+    quote: Sunday CLOSED
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: a6424d156e61
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: cittamani.com/en/menu/ loads menu items dynamically via JS/PDF links
+- poi_id: pl_71d95d4fcef6fb1e
+  city: MIL
+  name: Ristorante Le 5 Terre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_723f0ea480dd52ba
+  city: MIL
+  name: Sadler Restaurant
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9891d4e35853f45b
+  city: PAR
+  name: Jardin des Plantes
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_742535beb669b11c
+  city: PAR
+  name: Panthéon
+  kind: sight
+  match_basis: official_url paris-pantheon.fr + Place du Panthéon 75005 Paris
+  catalog_issue: null
+  opening_hours:
+    value: Apr-Sep 10:00-18:30; Oct-Mar 10:00-18:00 (last entry 45 min before close;
+      1st working Mon opens 12:00)
+    status: found
+    official_url: https://www.paris-pantheon.fr/en/visit/practical-information
+    date_read: '2026-12-30'
+    quote: 1 April to 30 September 10am - 6.30pm 1 October to 31 March 10am - 6pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 051cb77c7fd8
+    regular_hours:
+      0:
+      - 10:00-18:30
+      1:
+      - 10:00-18:30
+      2:
+      - 10:00-18:30
+      3:
+      - 10:00-18:30
+      4:
+      - 10:00-18:30
+      5:
+      - 10:00-18:30
+      6:
+      - 10:00-18:30
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.paris-pantheon.fr/en/visit/practical-information
+    date_read: '2026-12-30'
+    quote: 'Annual closures: 1 January 1 May 25 December'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 051cb77c7fd8
+    note: PAR trips start 2027-05-05, after 1 May annual closure. Check 1st working
+      Monday late opening (12:00) on 2027-06-07? (outside June 8-12).
+  ticket_price:
+    value: EUR 16 (published peak rate from 2025-06-02 to 2025-09-30; off-peak EUR
+      13)
+    status: found
+    official_url: https://www.paris-pantheon.fr/en/visit/practical-information
+    date_read: '2026-12-30'
+    quote: 'From 2 June 2025 to 30 September 2025 Individual ticket : €16'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 051cb77c7fd8
+    amount_minor: 1600
+    currency: EUR
+    note: Official page still displayed 2025/early-2026 rate dates when read on 2026-12-30.
+- poi_id: pl_f5758d59a25c3156
+  city: PAR
+  name: Trocadéro
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_93efcece41770f3f
+  city: PAR
+  name: Château de Vincennes
+  kind: sight
+  match_basis: official_url chateau-de-vincennes.fr
+  catalog_issue: null
+  opening_hours:
+    value: 21 May-21 Sep 10:00-18:00; 22 Sep-20 May 10:00-17:00
+    status: found
+    official_url: https://www.chateau-de-vincennes.fr/en/visit/practical-information
+    date_read: '2026-12-30'
+    quote: From 21 May to 21 September 10 am – 6 pm From 22 September to 20 May 10
+      am – 5 pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: e87b8580cd41
+    regular_hours:
+      0:
+      - 10:00-17:00
+      1:
+      - 10:00-17:00
+      2:
+      - 10:00-17:00
+      3:
+      - 10:00-17:00
+      4:
+      - 10:00-17:00
+      5:
+      - 10:00-17:00
+      6:
+      - 10:00-17:00
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.chateau-de-vincennes.fr/en/visit/practical-information
+    date_read: '2026-12-30'
+    quote: Open every day except 1 January, 1 May and 25 December
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: e87b8580cd41
+    note: PAR trips start 2027-05-05, after 1 May closure.
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket fares not listed in static practical-information text
+- poi_id: pl_567aabaf4b781a53
+  city: PAR
+  name: Parc De Tuileries
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_b5ccff79577395ba
+  city: PAR
+  name: Eiffel Tower
+  kind: sight
+  match_basis: official_url toureiffel.paris + Paris
+  catalog_issue: 'wrong_position_slight: catalog lat/lon (48.84924, 2.298412) is south
+    of Champ de Mars (~1 km south of Tower at 48.8584, 2.2945)'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: interactive calendar on toureiffel.paris requires clicking dates
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: interactive calendar not readable via static HTML
+  ticket_price:
+    value: EUR 36.70 (summit by elevator, adult) / EUR 23.50 (2nd floor by elevator,
+      adult)
+    status: found
+    official_url: https://www.toureiffel.paris/en/rates-opening-times
+    date_read: '2026-12-30'
+    quote: The top Ticket with elevator access Adult Rate Youth Rate (aged 12-24)
+      Child Rate (1) (aged 4-11) Disabled (1) Child under 4 Rate (2) (under 4) 36,70€
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: ce38ffd09217
+    amount_minor: 3670
+    currency: EUR
+    note: Official page notes new 2027 fares apply from 2027-01-11.
+- poi_id: pl_a9178049f05baabd
+  city: PAR
+  name: Jardin des Batignolles
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_5981d77c9f713f2b
+  city: PAR
+  name: Le Louvre
+  kind: sight
+  match_basis: official_url louvre.fr + Paris
+  catalog_issue: 'wrong_position_slight: catalog lat/lon (48.85921, 2.34948) is ~1
+    km east of Louvre Pyramid (~48.8606, 2.3376) in area ''marais'''
+  opening_hours:
+    value: Mon/Thu/Sat/Sun 09:00-18:00; Wed/Fri 09:00-21:00; closed Tue
+    status: found
+    official_url: https://www.louvre.fr/en/visit/hours-admission
+    date_read: '2026-12-30'
+    quote: 9:00 a.m. to 6:00 p.m. Monday, Thursday, Saturday and Sunday 9:00 a.m.
+      to 9:00 p.m. Wednesday and Friday Closed Tuesday
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: c1384deec3f5
+    regular_hours:
+      0:
+      - 09:00-18:00
+      1: []
+      2:
+      - 09:00-21:00
+      3:
+      - 09:00-18:00
+      4:
+      - 09:00-21:00
+      5:
+      - 09:00-18:00
+      6:
+      - 09:00-18:00
+  closed_dates_in_trips:
+    value:
+    - Tuesdays
+    status: found
+    official_url: https://www.louvre.fr/en/visit/hours-admission
+    date_read: '2026-12-30'
+    quote: Closed Tuesday
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: c1384deec3f5
+  ticket_price:
+    value: EUR 32.00 (Non-EEA visitor adult rate; EEA rate EUR 22.00)
+    status: found
+    official_url: https://www.louvre.fr/en/visit/hours-admission
+    date_read: '2026-12-30'
+    quote: Non-EEA visitor rate For non-residents and non-citizens of the European
+      Economic Area (EEA) €32.00
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: c1384deec3f5
+    amount_minor: 3200
+    currency: EUR
+- poi_id: pl_a564d10fe070e8fb
+  city: PAR
+  name: Parc Monceau
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_a0c36d2592ec1e8e
+  city: PAR
+  name: Pont de Saint-Cloud
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_50884cb12ff41457
+  city: PAR
+  name: Arts et Métiers
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_bf2c8b6bad57e732
+  city: PAR
+  name: Jardin d'Acclimatation
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_23b0b1d595bc4891
+  city: PAR
+  name: Museé D'orsay
+  kind: sight
+  match_basis: official musee-orsay.fr attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.musee-orsay.fr/en/visit/opening-times
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.musee-orsay.fr/en/visit/opening-times
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.musee-orsay.fr/en/visit/opening-times
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_093569d4f8f1cf9d
+  city: PAR
+  name: Musée du Luxembourg
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_0c5e0afdc9f0c717
+  city: PAR
+  name: Muséum national d'Histoire naturelle
+  kind: sight
+  match_basis: official mnhn.fr attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.mnhn.fr/en/practical-information
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.mnhn.fr/en/practical-information
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.mnhn.fr/en/practical-information
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_5001342bdb2fab43
+  city: PAR
+  name: Pont Notre-Dame
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_f07d4ffec88007e3
+  city: PAR
+  name: Pont Saint-Louis
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_995edac0ef39b758
+  city: PAR
+  name: Square Jules Ferry
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_56e0744d668789c1
+  city: PAR
+  name: Église de la Madeleine
+  kind: sight
+  match_basis: official_url lamadeleineparis.fr
+  catalog_issue: null
+  opening_hours:
+    value: daily 09:30-19:00
+    status: found
+    official_url: https://lamadeleineparis.fr/
+    date_read: '2026-12-30'
+    quote: L’église est ouverte tous les jours de 9h30 à 19h
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 672ee6ab47a4
+    regular_hours:
+      0:
+      - 09:30-19:00
+      1:
+      - 09:30-19:00
+      2:
+      - 09:30-19:00
+      3:
+      - 09:30-19:00
+      4:
+      - 09:30-19:00
+      5:
+      - 09:30-19:00
+      6:
+      - 09:30-19:00
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no annual closure dates listed on homepage
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: parish church — no admission fee stated on homepage
+- poi_id: pl_03fd65443a33c279
+  city: PAR
+  name: Cafe Pere et Fils
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_10a4db7ae66d7bec
+  city: PAR
+  name: Le Bistrot des Halles
+  kind: food
+  match_basis: official lebistrotdeshalles.fr attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.lebistrotdeshalles.fr/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: refused
+    official_url: https://www.lebistrotdeshalles.fr/
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_068ccd4d1f1b4461
+  city: PAR
+  name: Le Bougainville
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_0aea6b4af38bd948
+  city: PAR
+  name: Restaurant Saudade
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_127d4f04e9050e23
+  city: PAR
+  name: La Mazane
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_171e9c27a0977515
+  city: PAR
+  name: Café Compagnon
+  kind: food
+  match_basis: official_url cafecompagnon.com + 22-26 rue Léopold Bellan, 2e Paris
+  catalog_issue: null
+  opening_hours:
+    value: Mon-Fri lunch 12:00-14:30, Sat-Sun 12:00-15:00; Sun-Tue dinner 19:00-22:30,
+      Wed-Sat 19:00-23:00
+    status: found
+    official_url: https://cafecompagnon.com/
+    date_read: '2026-12-30'
+    quote: 'Déjeuner Lundi à vendredi : 12h – 14h30 Samedi et dimanche : 12h – 15h'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: bc3bddd44182
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 closure dates stated
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://cafecompagnon.com/
+    date_read: '2026-12-30'
+    quote: Chou farci végétarien, boulgour, carottes, céleri, shiitake 22€
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: bc3bddd44182
+- poi_id: pl_22585d609a1d5dd5
+  city: PAR
+  name: Le Paris-Halles café
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_139167cfdb10c873
+  city: PAR
+  name: Miss Banh Mi
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_31849ff4493478a4
+  city: PAR
+  name: Le Mimosa
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_2bef68ab6076dc86
+  city: PAR
+  name: Maafim
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: sg-gardens-by-the-bay
+  city: SIN
+  name: Gardens by the Bay
+  kind: sight
+  match_basis: official_url + name + Marina Bay Singapore
+  catalog_issue: null
+  opening_hours:
+    value: daily 09:00-21:00 (conservatories); outdoor gardens daily 05:00-02:00
+    status: found
+    official_url: https://www.gardensbythebay.com.sg/en/plan-your-visit/opening-hours.html
+    date_read: '2026-12-30'
+    quote: Opening Hours & Closures
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 1d5c5e5bd968
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.gardensbythebay.com.sg/en/plan-your-visit/opening-hours.html
+    date_read: '2026-12-30'
+    quote: From 27 Nov 2026 to 3 Jan 2027, Supertree Grove and Meadow will be closed
+      to the public from 5.30pm to 11.00pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 1d5c5e5bd968
+    note: Festive closure listed ends 2027-01-03, before SIN trips starting 2027-03-15.
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: multiple conservatory/bundle prices; single standard non-resident adult
+      price not parsed from opening-hours page
+- poi_id: sg-marina-bay-sands-skypark
+  city: SIN
+  name: Marina Bay Sands SkyPark
+  kind: sight
+  match_basis: official_url + Hotel Tower 3 Level 56
+  catalog_issue: null
+  opening_hours:
+    value: daily 09:30-22:00 (non-peak 09:30-16:30, peak 17:00-22:00; last entry 21:30)
+    status: found
+    official_url: https://www.marinabaysands.com/attractions/skypark-observation-deck.html
+    date_read: '2026-12-30'
+    quote: 'Daily: 9.30am – 10pm*'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: f99f449dafff
+    regular_hours:
+      0:
+      - 09:30-22:00
+      1:
+      - 09:30-22:00
+      2:
+      - 09:30-22:00
+      3:
+      - 09:30-22:00
+      4:
+      - 09:30-22:00
+      5:
+      - 09:30-22:00
+      6:
+      - 09:30-22:00
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: check date-specific blackout/private event notices before visit
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket rates hosted on booking portal; not stated on observation deck overview
+      page
+- poi_id: pl_f1067cfd6805f584
+  city: SIN
+  name: East Coast Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_364dc0cfadb071cd
+  city: SIN
+  name: Peranakan Museum Singapore
+  kind: sight
+  match_basis: official_url + nhb.gov.sg
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-19:00; Fri 10:00-21:00
+    status: found
+    official_url: https://www.peranakanmuseum.nhb.gov.sg/visit/plan-your-visit
+    date_read: '2026-12-30'
+    quote: 'DAILY: 10am - 7pm FRIDAYS: 10am - 9pm'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 35c6f9fcfd41
+    regular_hours:
+      0:
+      - 10:00-19:00
+      1:
+      - 10:00-19:00
+      2:
+      - 10:00-19:00
+      3:
+      - 10:00-19:00
+      4:
+      - 10:00-21:00
+      5:
+      - 10:00-19:00
+      6:
+      - 10:00-19:00
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 closure dates stated on plan-your-visit page
+  ticket_price:
+    value: SGD 18 (Foreign Residents / Tourists; Singaporeans & PRs free for permanent
+      galleries)
+    status: found
+    official_url: https://www.peranakanmuseum.nhb.gov.sg/visit/plan-your-visit
+    date_read: '2026-12-30'
+    quote: 'Foreign Residents / Tourists) Exceptional/Everyday: New Acquisitions,
+      New Perspectives Adults $18'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 35c6f9fcfd41
+    amount_minor: 1800
+    currency: SGD
+- poi_id: sg-sentosa-skyline-luge
+  city: SIN
+  name: Skyline Luge Sentosa
+  kind: sight
+  match_basis: official_url + Sentosa Singapore
+  catalog_issue: null
+  opening_hours:
+    value: 10:00-21:30 (last entry 1h before close; Night Luge 19:00-21:30)
+    status: found
+    official_url: https://sentosa.skylineluge.com/plan-your-visit/opening-hours/
+    date_read: '2026-12-30'
+    quote: Luge Open 10:00am - 9:30pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 76e3a10b7764
+    regular_hours:
+      0:
+      - 10:00-21:30
+      1:
+      - 10:00-21:30
+      2:
+      - 10:00-21:30
+      3:
+      - 10:00-21:30
+      4:
+      - 10:00-21:30
+      5:
+      - 10:00-21:30
+      6:
+      - 10:00-21:30
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no full-year closure list on opening-hours page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: pricing on separate packages page not yet read
+- poi_id: pl_7a158185c867af1f
+  city: SIN
+  name: South Beach
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'not_a_sight: commercial mixed-use complex (''South Beach'') tagged
+    as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_9f6d1948198a57cf
+  city: SIN
+  name: Farrer Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_1ff13e7e2fbf103d
+  city: SIN
+  name: Slingshot Singapore
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_04a071d0f91a97a4
+  city: SIN
+  name: Beach Road
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'not_a_sight: street/road name (''Beach Road'') tagged as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_cee5d4ef00131645
+  city: SIN
+  name: Botanic Gardens
+  kind: sight
+  match_basis: official nparks.gov.sg URL attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.nparks.gov.sg/sbg/visit-us/opening-hours
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.nparks.gov.sg/sbg/visit-us/opening-hours
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.nparks.gov.sg/sbg/visit-us/opening-hours
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_cea1b8f5cb8c9e60
+  city: SIN
+  name: Chinatown Heritage Centre
+  kind: sight
+  match_basis: official_url + 48 Pagoda Street, Singapore 059207
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-20:00 (last entry 19:15)
+    status: found
+    official_url: https://www.chinatownheritagecentre.com.sg/
+    date_read: '2026-12-30'
+    quote: 'Open Daily: 10:00 AM – 8:00 PM Last Entry: 7:15 PM'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 0ac7fd8ca770
+    regular_hours:
+      0:
+      - 10:00-20:00
+      1:
+      - 10:00-20:00
+      2:
+      - 10:00-20:00
+      3:
+      - 10:00-20:00
+      4:
+      - 10:00-20:00
+      5:
+      - 10:00-20:00
+      6:
+      - 10:00-20:00
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.chinatownheritagecentre.com.sg/
+    date_read: '2026-12-30'
+    quote: 'CLOSURE DATES (FOR MAINTENANCE): 12 January 2027'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 0ac7fd8ca770
+    note: Maintenance closure 2027-01-12 is before SIN trips starting 2027-03-15.
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket prices rendered inside booking widget not present in HTML
+- poi_id: pl_43f1614106fbe355
+  city: SIN
+  name: Jubilee Bridge
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_4ec9b734ea8ac7ad
+  city: SIN
+  name: Malay Heritage Centre
+  kind: sight
+  match_basis: official_url + 85 Sultan Gate, Singapore 198501
+  catalog_issue: null
+  opening_hours:
+    value: Tue-Sun 10:00-18:00 (last admission 17:30); closed Mon
+    status: found
+    official_url: https://www.malayheritage.gov.sg/plan-your-visit/location-and-opening-hours
+    date_read: '2026-12-30'
+    quote: Tuesdays to Sundays 10am to 6pm (Last admission at 5:30pm) Closed on Mondays
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 14e174507d29
+    regular_hours:
+      0: []
+      1:
+      - 10:00-18:00
+      2:
+      - 10:00-18:00
+      3:
+      - 10:00-18:00
+      4:
+      - 10:00-18:00
+      5:
+      - 10:00-18:00
+      6:
+      - 10:00-18:00
+  closed_dates_in_trips:
+    value:
+    - Mondays
+    status: found
+    official_url: https://www.malayheritage.gov.sg/plan-your-visit/location-and-opening-hours
+    date_read: '2026-12-30'
+    quote: Closed on Mondays
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 14e174507d29
+  ticket_price:
+    value: SGD 10 (Foreign Residents & Tourists adult; Singaporeans & PRs free)
+    status: found
+    official_url: https://www.malayheritage.gov.sg/plan-your-visit/location-and-opening-hours
+    date_read: '2026-12-30'
+    quote: Foreign Residents & Tourists Adults S$10.00
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 14e174507d29
+    amount_minor: 1000
+    currency: SGD
+- poi_id: pl_22ede1c3f5e47ad4
+  city: SIN
+  name: National Gallery Singapore
+  kind: sight
+  match_basis: official_url + City Hall Singapore
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-19:00 (last admission 18:30)
+    status: found
+    official_url: https://www.nationalgallery.sg/sg/en/visit/visitor-information.html
+    date_read: '2026-12-30'
+    quote: 'Opening hours Daily, 10am – 7pm Last admission: 6.30pm'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 6a66ffce0f2a
+    regular_hours:
+      0:
+      - 10:00-19:00
+      1:
+      - 10:00-19:00
+      2:
+      - 10:00-19:00
+      3:
+      - 10:00-19:00
+      4:
+      - 10:00-19:00
+      5:
+      - 10:00-19:00
+      6:
+      - 10:00-19:00
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.nationalgallery.sg/sg/en/visit/visitor-information.html
+    date_read: '2026-12-30'
+    quote: The UOB Southeast Asia Gallery is temporarily closed and will reopen in
+      late 2027.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 6a66ffce0f2a
+    note: Main gallery open; UOB Southeast Asia Gallery closed until late 2027 (overlaps
+      all SIN trips).
+  ticket_price:
+    value: SGD 20 (Standard – Other Nationalities; Singaporeans & PRs free)
+    status: found
+    official_url: https://www.nationalgallery.sg/sg/en/visit/visitor-information.html
+    date_read: '2026-12-30'
+    quote: 'Standard – Other Nationalities: $20'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 6a66ffce0f2a
+    amount_minor: 2000
+    currency: SGD
+- poi_id: pl_d3f569af9c8ca4af
+  city: SIN
+  name: Palawan Beach
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_eaddec41cfd43c17
+  city: SIN
+  name: Parkview Museum
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_7a8a002de85d9bcc
+  city: SIN
+  name: Pasir Ris Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_34f033dc40e6c86d
+  city: SIN
+  name: Robertson Bridge
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_0a7bf84b470abe92
+  city: SIN
+  name: Science Centre Singapore
+  kind: sight
+  match_basis: official_url + 15 Science Centre Road, Singapore 609081
+  catalog_issue: null
+  opening_hours:
+    value: Tue-Sun 10:00-17:00 (last entry 16:15); closed Mon except PH/school holidays
+    status: found
+    official_url: https://www.science.edu.sg/visit-us/opening-hours
+    date_read: '2026-12-30'
+    quote: 'Tuesday - Sunday: 10am – 5pm Last admission at 4.15pm'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 45bdeca2b65c
+    regular_hours:
+      0: []
+      1:
+      - 10:00-17:00
+      2:
+      - 10:00-17:00
+      3:
+      - 10:00-17:00
+      4:
+      - 10:00-17:00
+      5:
+      - 10:00-17:00
+      6:
+      - 10:00-17:00
+  closed_dates_in_trips:
+    value:
+    - Mondays (except Public Holidays and gazetted school holidays)
+    status: found
+    official_url: https://www.science.edu.sg/visit-us/opening-hours
+    date_read: '2026-12-30'
+    quote: 'Monday: Closed (except for Public Holidays and the gazetted school holidays)'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 45bdeca2b65c
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: separate ticket-prices page not fetched
+- poi_id: pl_f76dd1320a902ca9
+  city: SIN
+  name: War Memorial Park
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_e5bf25426896ea9b
+  city: SIN
+  name: Chinatown Complex Market and Food Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_ff1963452568bc3b
+  city: SIN
+  name: Hawker Chan
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'duplicate_brand_branch: restaurant chain branch vs original Chinatown
+    Complex stall pl_1a92e2fb54f8575e (Liao Fan Hawker Chan)'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: sg-hawker-maxwell
+  city: SIN
+  name: Maxwell Food Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_95108f0c4c9782aa
+  city: SIN
+  name: Albert Centre Market & Food Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_1224aecf6e081b73
+  city: SIN
+  name: Berseh Food Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_1a92e2fb54f8575e
+  city: SIN
+  name: Liao Fan Hawker Chan
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'wrong_position_or_branch: coords 1.291206, 103.849948 are near City
+    Hall/Clarke Quay, not original Chinatown Complex #02-126 (1.2826, 103.8432); duplicates
+    brand with pl_ff1963452568bc3b'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_32975dd2ea389c33
+  city: SIN
+  name: Market Street Hawker Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_5a938e6f54f1665e
+  city: SIN
+  name: Shing Boon Hwa Food Centre
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_f5795d6bf9ea6ba0
+  city: SIN
+  name: Friendship Food Court
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_fea0b830126852f0
+  city: SIN
+  name: Shenton Food Hall
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_32ae7c58ff8979f9
+  city: VIE
+  name: St. Stephen's Cathedral South Tower
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_0a6cf193f9a4f7c6
+  city: VIE
+  name: Vienna Schonbrunn Garden
+  kind: sight
+  match_basis: official_url schoenbrunn.at (Palace Park)
+  catalog_issue: null
+  opening_hours:
+    value: daily 06:30-17:30 (Jan-Feb), 06:30-19:00 (Mar), 06:30-20:00 (Apr); Palace
+      08:30-17:30 (Apr-Jun)
+    status: found
+    official_url: https://www.schoenbrunn.at/en/visitor-information/opening-times
+    date_read: '2026-12-30'
+    quote: The park gates are opened at 6:30 am. You can enter the Palace Park free
+      of charge during opening hours.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 89dc16609826
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.schoenbrunn.at/en/visitor-information/opening-times
+    date_read: '2026-12-30'
+    quote: Schönbrunn Palace is open daily, including public holidays!
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 89dc16609826
+  ticket_price:
+    value: free (Palace Park general entry; Palace tour EUR 42)
+    status: found
+    official_url: https://www.schoenbrunn.at/en/visitor-information/opening-times
+    date_read: '2026-12-30'
+    quote: You can enter the Palace Park free of charge during opening hours.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 89dc16609826
+    amount_minor: 0
+    currency: EUR
+- poi_id: pl_c6ec7380f8224e1a
+  city: VIE
+  name: Zoo Vienna Schönbrunn
+  kind: sight
+  match_basis: official_url zoovienna.at
+  catalog_issue: null
+  opening_hours:
+    value: daily from 09:00, closing 16:30-18:30 by season (last entry 30 min before
+      close)
+    status: found
+    official_url: https://www.zoovienna.at/en/zoo-and-visitors/visitor-information/
+    date_read: '2026-12-30'
+    quote: Open daily from 9 a.m. – 365 days a year – also on public holidays.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: dbe68872c196
+  closed_dates_in_trips:
+    value: []
+    status: found
+    official_url: https://www.zoovienna.at/en/zoo-and-visitors/visitor-information/
+    date_read: '2026-12-30'
+    quote: Open daily from 9 a.m. – 365 days a year – also on public holidays.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: dbe68872c196
+  ticket_price:
+    value: EUR 30.00 (adult day ticket)
+    status: found
+    official_url: https://www.zoovienna.at/en/zoo-and-visitors/visitor-information/
+    date_read: '2026-12-30'
+    quote: Adults €30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: dbe68872c196
+    amount_minor: 3000
+    currency: EUR
+- poi_id: pl_4bd38be38d1b680a
+  city: VIE
+  name: Rathauspark
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_faaaf038c0dfc859
+  city: VIE
+  name: Kaiserliche Schatzkammer
+  kind: sight
+  match_basis: official_url kaiserliche-schatzkammer.at
+  catalog_issue: null
+  opening_hours:
+    value: Wed-Mon 09:00-17:30; closed Tue
+    status: found
+    official_url: https://www.kaiserliche-schatzkammer.at/en/visit/visitors-information/entrance-fees/
+    date_read: '2026-12-30'
+    quote: Open daily, except for Tuesday, from 9 a.m. – 5:30 p.m.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 90ed6f6d1e1e
+    regular_hours:
+      0:
+      - 09:00-17:30
+      1: []
+      2:
+      - 09:00-17:30
+      3:
+      - 09:00-17:30
+      4:
+      - 09:00-17:30
+      5:
+      - 09:00-17:30
+      6:
+      - 09:00-17:30
+  closed_dates_in_trips:
+    value:
+    - Tuesdays
+    status: found
+    official_url: https://www.kaiserliche-schatzkammer.at/en/visit/visitors-information/entrance-fees/
+    date_read: '2026-12-30'
+    quote: Open daily, except for Tuesday, from 9 a.m. – 5:30 p.m.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 90ed6f6d1e1e
+  ticket_price:
+    value: EUR 16 online / EUR 18 on site (adult)
+    status: found
+    official_url: https://www.kaiserliche-schatzkammer.at/en/visit/visitors-information/entrance-fees/
+    date_read: '2026-12-30'
+    quote: Adult 16 € online instead of 18 € on site
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 90ed6f6d1e1e
+    amount_minor: 1600
+    currency: EUR
+- poi_id: pl_7e9960746c293ee2
+  city: VIE
+  name: Palmenhaus
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_978d3eb53eecc42c
+  city: VIE
+  name: Spanische Hofreitschule
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_d77d6be0d3316411
+  city: VIE
+  name: Albertina
+  kind: sight
+  match_basis: official_url albertina.at
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-18:00; Wed & Fri 10:00-21:00
+    status: found
+    official_url: https://www.albertina.at/en/visit/
+    date_read: '2026-12-30'
+    quote: The ALBERTINA Museum Daily | 10 a.m. to 6 p.m. Wednesday & Friday | 10
+      a.m. to 9 p.m.
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 6d87a1e54e41
+    regular_hours:
+      0:
+      - 10:00-18:00
+      1:
+      - 10:00-18:00
+      2:
+      - 10:00-21:00
+      3:
+      - 10:00-18:00
+      4:
+      - 10:00-21:00
+      5:
+      - 10:00-18:00
+      6:
+      - 10:00-18:00
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 holiday closures stated on visit landing page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: ticket prices on separate tickets subpage not fetched
+- poi_id: pl_25cd9b97053504b6
+  city: VIE
+  name: Karlskirche
+  kind: sight
+  match_basis: official_url karlskirche.at
+  catalog_issue: null
+  opening_hours:
+    value: Mon-Sat 09:00-18:00; Sun & public holidays 11:45-19:15
+    status: found
+    official_url: https://www.karlskirche.at/
+    date_read: '2026-12-30'
+    quote: Montag – Samstag 9:00 – 18:00 Uhr Sonntag & Feiertage 11:45 – 19:15 U
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 25965c630ad6
+    regular_hours:
+      0:
+      - 09:00-18:00
+      1:
+      - 09:00-18:00
+      2:
+      - 09:00-18:00
+      3:
+      - 09:00-18:00
+      4:
+      - 09:00-18:00
+      5:
+      - 09:00-18:00
+      6:
+      - 11:45-19:15
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 special closures listed on homepage
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: karlskirche.at/tickets returned HTTP 404
+- poi_id: pl_860ed77055a14a8f
+  city: VIE
+  name: Kunsthistorisches Museum Wien
+  kind: sight
+  match_basis: official_url khm.at + Maria-Theresien-Platz, 1010 Vienna
+  catalog_issue: null
+  opening_hours:
+    value: daily 10:00-18:00; Thu 10:00-21:00
+    status: found
+    official_url: https://www.khm.at/en/visit/
+    date_read: '2026-12-30'
+    quote: Open daily, 10 a.m. - 6 p.m. Thu until 9 pm
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 5438931dc8d9
+    regular_hours:
+      0:
+      - 10:00-18:00
+      1:
+      - 10:00-18:00
+      2:
+      - 10:00-18:00
+      3:
+      - 10:00-21:00
+      4:
+      - 10:00-18:00
+      5:
+      - 10:00-18:00
+      6:
+      - 10:00-18:00
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 holiday closures stated on visit page
+  ticket_price:
+    value: EUR 22 online / EUR 24 on site (adult)
+    status: found
+    official_url: https://www.khm.at/en/visit/
+    date_read: '2026-12-30'
+    quote: Adults online €22 on site €24
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 5438931dc8d9
+    amount_minor: 2200
+    currency: EUR
+- poi_id: pl_75bd968b8c2dcfc2
+  city: VIE
+  name: Praterzug (riesenradplatz)
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: 'minor_ride: miniature park train stop (''Praterzug (riesenradplatz)'')
+    tagged as sight'
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_4e62fd87396cffa3
+  city: VIE
+  name: TMW - Technisches Museum Wien
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_75b7d145664c6c0f
+  city: VIE
+  name: Türkenschanzpark
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_354f9a9004edf7dc
+  city: VIE
+  name: Vienna, Volksgarten
+  kind: sight
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_7a61bc09275b5405
+  city: VIE
+  name: Österreichische Galerie Belvedere
+  kind: sight
+  match_basis: official belvedere.at attempted
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: refused
+    official_url: https://www.belvedere.at/en/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  closed_dates_in_trips:
+    value: unknown
+    status: refused
+    official_url: https://www.belvedere.at/en/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+  ticket_price:
+    value: unknown
+    status: refused
+    official_url: https://www.belvedere.at/en/visit
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: official page refused automated reading (http_403); no workaround attempted
+- poi_id: pl_ac21114617d3eb0e
+  city: VIE
+  name: Café Central Wien
+  kind: food
+  match_basis: official_url cafecentral.wien PDF menu
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: homepage did not surface static opening-hours string
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not listed in menu PDF
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://cafecentral.wien/wp-content/uploads/cafe-central-menu.pdf
+    date_read: '2026-12-30'
+    quote: Veganer gebratener Karfiol 19,50 Vegetarische Käsespätzle 18,50
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: d0ae7af1a31f
+- poi_id: pl_21525fcb7723533c
+  city: VIE
+  name: Café Hawelka
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_f75e1ff256d16b71
+  city: VIE
+  name: Figlmüller
+  kind: food
+  match_basis: official_url figlmueller.at + Wollzeile 5, 1010 Vienna
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: menu page does not list opening hours; main location URL returned 404
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not stated on menu page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://www.figlmueller.at/en/wollzeile/menu/
+    date_read: '2026-12-30'
+    quote: Vegetable lentils with roasted brioche dumpling CGALMO 14.9
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 7116ad8564a9
+    note: Official Wollzeile Main dishes section also lists Emmentaler pan-fried sauce
+      Tartare 13.9.
+- poi_id: pl_8600a82d4bddb8c2
+  city: VIE
+  name: Plachutta Wollzeile
+  kind: food
+  match_basis: official_url plachutta.at + Wollzeile 38, 1010 Vienna
+  catalog_issue: null
+  opening_hours:
+    value: daily 11:30-23:30
+    status: found
+    official_url: https://www.plachutta.at/en/restaurant/wollzeile/
+    date_read: '2026-12-30'
+    quote: 'OPENING HOURS: Daily from 11:30 AM to 11:30 PM'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 2a642ee770bb
+    regular_hours:
+      0:
+      - 11:30-23:30
+      1:
+      - 11:30-23:30
+      2:
+      - 11:30-23:30
+      3:
+      - 11:30-23:30
+      4:
+      - 11:30-23:30
+      5:
+      - 11:30-23:30
+      6:
+      - 11:30-23:30
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 closure dates stated
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: true
+    status: found
+    official_url: https://www.plachutta.at/en/menu-wollzeile/
+    date_read: '2026-12-30'
+    quote: 'Mushroom goulash L The following allergens are included: L Celery of fine
+      mushrooms with potatoes Price 26,80'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: 4be3fbe13b13
+    note: Listed under the official Vegan section alongside Asparagus vegan.
+- poi_id: pl_42aaf87ae98ac297
+  city: VIE
+  name: Café Sperl
+  kind: food
+  match_basis: official_url cafesperl.at
+  catalog_issue: null
+  opening_hours:
+    value: Mon-Sat 07:00-22:00 (Sunday hours truncated in snippet)
+    status: found
+    official_url: https://www.cafesperl.at/
+    date_read: '2026-12-30'
+    quote: Mo 07:00 bis 22:00 Di 07:00 bis 22:00 Mi 07:00 bis 22:00 Do 07:00 bis 22:00
+      Fr 07:00 bis 22:00 Sa
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: b5173e2e5356
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no May-Jun 2027 closure listed on homepage
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: menu PDF link not extracted from homepage
+- poi_id: pl_1865be66be80cb29
+  city: VIE
+  name: Georg am Naschmarkt
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_a2dc9c39a2a9c76c
+  city: VIE
+  name: Biergartl Im Stadtpark
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_8981b932905c4bb1
+  city: VIE
+  name: Café Bar Demel
+  kind: food
+  match_basis: official_url demel.com + Kohlmarkt 14, 1010 Vienna
+  catalog_issue: null
+  opening_hours:
+    value: 10:00-19:00
+    status: found
+    official_url: https://www.demel.com/en/pages/cafe
+    date_read: '2026-12-30'
+    quote: OPENING HOURS 10:00 - 19:00
+    verified_by: UNVERIFIED
+    needs_verification: true
+    text_sha256: e264c4c0ecd5
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: no 2027 closure dates stated
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: cafe/patisserie
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: menu snippet shows cafe bites/pastries; no savory veg main explicitly confirmed
+- poi_id: pl_42d67022f0ff675d
+  city: VIE
+  name: Nihonbashi
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+- poi_id: pl_101921415f47890a
+  city: VIE
+  name: Saigon Restaurant
+  kind: food
+  match_basis: catalog_only_no_official_page_read
+  catalog_issue: null
+  opening_hours:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  closed_dates_in_trips:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page
+  ticket_price:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: restaurant
+  vegetarian_mains:
+    value: unknown
+    status: unknown
+    official_url: null
+    date_read: '2026-12-30'
+    quote: null
+    verified_by: UNVERIFIED
+    needs_verification: true
+    note: not found on a readable official page

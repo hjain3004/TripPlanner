@@ -1,0 +1,123 @@
+# Reference FX rates built with backend/gateway/reference/fx/ from Frankfurter v2.
+# Not checked by a person (UNVERIFIED, needs_verification: true).
+- base: AED
+  quote: INR
+  rate_micro: 25448604
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate\
+      \ data from Frankfurter (frankfurter.dev). Derived cross-rate: USD/INR \xF7\
+      \ USD/AED."
+- base: EUR
+  quote: INR
+  rate_micro: 99670467
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate\
+      \ data from Frankfurter (frankfurter.dev). Derived cross-rate: USD/INR \xF7\
+      \ USD/EUR."
+- base: GBP
+  quote: INR
+  rate_micro: 119361430
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate\
+      \ data from Frankfurter (frankfurter.dev). Derived cross-rate: USD/INR \xF7\
+      \ USD/GBP."
+- base: SGD
+  quote: INR
+  rate_micro: 71892308
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate\
+      \ data from Frankfurter (frankfurter.dev). Derived cross-rate: USD/INR \xF7\
+      \ USD/SGD."
+- base: USD
+  quote: AED
+  rate_micro: 3672500
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: 'Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate
+      data from Frankfurter (frankfurter.dev).'
+- base: USD
+  quote: EUR
+  rate_micro: 937690
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: 'Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate
+      data from Frankfurter (frankfurter.dev).'
+- base: USD
+  quote: GBP
+  rate_micro: 783000
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: 'Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate
+      data from Frankfurter (frankfurter.dev).'
+- base: USD
+  quote: INR
+  rate_micro: 93460000
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: 'Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate
+      data from Frankfurter (frankfurter.dev).'
+- base: USD
+  quote: SGD
+  rate_micro: 1300000
+  as_of: '2026-12-30'
+  provenance:
+    source_url: https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED,EUR,GBP,INR,SGD
+    source_type: official_page
+    last_verified: '2026-12-30'
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: 'Frankfurter v2 snapshot (sha256:f450248aabee); attribution: Exchange rate
+      data from Frankfurter (frankfurter.dev).'
