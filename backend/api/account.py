@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from accounts.models import User, UserExport
+from accounts.passwords import check_new_password
 from accounts.store import AccountStore
 from agents.llm_budget import forget_user_spend
 from api.access import limited
@@ -22,7 +23,6 @@ from api.auth import (
     clear_session_cookies,
     current_user,
     get_store,
-    new_csrf_token,
     now_utc,
     require_csrf,
     set_session_cookies,
@@ -30,6 +30,7 @@ from api.auth import (
 from api.job_manager import job_manager
 from api.limits import RATE_LIMIT_RESPONSES
 from api.saved_trips import AuthErrorResponse
+from core.strict import WholeNumbers
 
 router = APIRouter(
     prefix="/account", tags=["account"], dependencies=[Depends(limited("credentials"))]
@@ -59,14 +60,19 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
-class ChangePasswordIn(BaseModel):
+class ChangePasswordIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     current_password: str = Field(min_length=1, max_length=MAX_PASSWORD)
     new_password: str = Field(min_length=MIN_PASSWORD, max_length=MAX_PASSWORD)
 
+    @field_validator("new_password")
+    @classmethod
+    def _typeable_password(cls, value: str) -> str:
+        return check_new_password(value)
 
-class DeleteAccountIn(BaseModel):
+
+class DeleteAccountIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     password: str = Field(min_length=1, max_length=MAX_PASSWORD)
@@ -119,7 +125,7 @@ def change_password(
     store.set_password(user.id, body.new_password, now=now)
     session, token = store.create_session(user.id, now=now)
     response = Response(status_code=204)
-    set_session_cookies(response, token, new_csrf_token(), session.expires_at)
+    set_session_cookies(response, token, session.expires_at)
     return response
 
 

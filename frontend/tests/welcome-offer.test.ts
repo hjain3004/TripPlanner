@@ -98,5 +98,8 @@ describe("when it can’t be answered", () => {
   it("only links to web addresses", () => {
     expect(webLink("https://bank.example/terms")).toBe("https://bank.example/terms");
     expect(webLink("javascript:alert(1)")).toBeNull();
+    for (const bad of ["http://bank.example/", "https://@bank.example/", "https://user:pass@bank.example/", "https://bank.example\\@evil.test/", "https://bank.exam\u200bple/", "https://bank.example/\u202egpj", "https://", "//bank.example/"]) {
+      expect(webLink(bad), JSON.stringify(bad)).toBeNull();
+    }
   });
 });

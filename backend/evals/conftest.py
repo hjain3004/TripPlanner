@@ -27,6 +27,14 @@ def _fresh_request_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TRIPWISE_MAX_PLANNING_JOBS_PER_USER", "100")
 
 
+@pytest.fixture(autouse=True)
+def _answers_come_before_the_test_trips(monkeypatch: pytest.MonkeyPatch) -> None:
+    from api import conversation
+    from evals.answer_day import typed_answer
+
+    monkeypatch.setattr(conversation, "_typed_answer", typed_answer)
+
+
 @pytest.fixture
 def source_a() -> Source:
     return Source(

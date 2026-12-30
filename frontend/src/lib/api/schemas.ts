@@ -43,6 +43,16 @@ const priceScopeSchema = z.object({
   rooms: z.number().int().positive().optional().nullable(),
 });
 
+// The hotel chain's own points program. Nobody has checked it, so a verified one is refused.
+const hotelLoyaltySchema = z.object({
+  program_id: z.string(), program_name: z.string(), matched_brand: z.string(),
+  direct_points: z.number().int().nonnegative().optional().nullable(),
+  message: z.string(),
+  source_url: z.string().url().startsWith("https://").optional().nullable(),
+  last_verified: z.string(), confidence: z.number(),
+  needs_verification: z.literal(true).optional(),
+});
+
 const inventoryQuoteSchema = z.object({
   domain: z.enum(["flight", "hotel"]),
   quote_id: z.string(),
@@ -70,6 +80,7 @@ const inventoryQuoteSchema = z.object({
   selected: z.boolean(),
   alternative: z.boolean(),
   limitations: z.array(z.string()),
+  hotel_loyalty: hotelLoyaltySchema.optional().nullable(),
 }).superRefine((quote, ctx) => {
   if (quote.provider_id.startsWith("sample_") && quote.status === "live") {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Sample evidence cannot claim live status" });
@@ -103,6 +114,20 @@ const flightObservationSchema = z.object({
 });
 
 // Award seats seen earlier: reference only, so a "live" or verified row is refused.
+const pointRouteSchema = z.object({
+  source_id: z.string(), source_name: z.string(),
+  points_needed: z.number().int().positive(),
+  balance: z.number().int().nonnegative().optional().nullable(),
+  enough: z.boolean().optional().nullable(),
+  already_there: z.number().int().nonnegative().optional(),
+  via_name: z.string().optional().nullable(),
+  rate_last_day: z.string().optional().nullable(),
+  provenance: z.array(z.object({
+    source_url: z.string().optional().nullable(), source_type: z.string(), last_verified: z.string(),
+    verified_by: z.string(), needs_verification: z.boolean(), confidence: z.number(), notes: z.string().optional().nullable(),
+  })).optional(),
+});
+
 const awardSightingSchema = z.object({
   sighting_id: z.string(), provider_id: z.string(),
   program_id: z.string(), program_name: z.string(),
@@ -114,6 +139,13 @@ const awardSightingSchema = z.object({
   fees_minor: z.number().int().nonnegative().optional().nullable(),
   fees_currency: z.string().length(3).optional().nullable(),
   stops: z.number().int().nonnegative().optional().nullable(),
+  flight_numbers: z.string().optional().nullable(),
+  departs_local: z.string().optional().nullable(),
+  arrives_local: z.string().optional().nullable(),
+  total_minutes: z.number().int().positive().optional().nullable(),
+  long_layover_airport: z.string().optional().nullable(),
+  long_layover_minutes: z.number().int().positive().optional().nullable(),
+  point_routes: z.array(pointRouteSchema).optional().nullable(),
   last_seen_at: z.string(), retrieved_at: z.string(),
   status: z.enum(["cached", "stale"]),
   needs_verification: z.literal(true),
@@ -135,7 +167,7 @@ const travelInventorySchema = z.object({
     currency: z.string().nullable().optional(), source_url: z.string().url().nullable().optional(),
     check_in: z.string(), check_out: z.string(),
     travelers: z.object({ adults: z.number().int().nonnegative(), children: z.number().int().nonnegative(), infants: z.number().int().nonnegative() }),
-    retrieved_at: z.string(), origin: z.enum(["synthetic_fixture", "openbnb_stdio_live"]),
+    retrieved_at: z.string(), origin: z.enum(["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]),
     limitations: z.array(z.string()),
   })).optional(),
   award_sightings: z.array(awardSightingSchema).optional(),

@@ -216,6 +216,9 @@ _LENGTH = re.compile(rf"\b{_NUMBER}[\s-]*(nights?|days?)\b", re.IGNORECASE)
 _WEEK = re.compile(r"\b(?:a|one|1)[\s-]week\b", re.IGNORECASE)
 
 
+_NO_ADULTS = re.compile(r"\b(?:(?:0|zero)\s+adults?|no\s+adults)\b", re.IGNORECASE)
+
+
 def _number(text: str) -> int:
     return _WORD_NUMBERS.get(text.casefold()) or int(text)
 
@@ -510,6 +513,8 @@ def parse_trip_request(
     travelers = _read_travelers(without_dates)
     if travelers == 0 or (travelers or 1) > 20:
         problems.append("the number of travelers must be between 1 and 20")
+    elif _NO_ADULTS.search(without_dates):
+        problems.append("at least one adult must be traveling")
     budget = _read_budget(without_dates)
 
     if problems or origin is None or destination is None or start is None or end is None:

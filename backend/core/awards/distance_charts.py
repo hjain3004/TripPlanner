@@ -527,7 +527,7 @@ DEFAULT_OPERATIONAL_RULES: dict[str, ProgramOperationalRules] = {
         phone_booking_recommended=False,
         typical_transfer_lag_hours_us=24,
         typical_transfer_lag_hours_in=72,
-        cancel_fee_minor=310_000,
+        cancel_fee_minor=3_100,
         cancel_fee_currency="JPY",
         hard_expiry_months=36,
         cross_check_programs=["etihad-guest", "flying-blue", "virgin-atlantic"],
@@ -615,6 +615,8 @@ DEFAULT_OPERATIONAL_RULES: dict[str, ProgramOperationalRules] = {
         cross_check_programs=["finnair-avios", "ba-avios", "jetblue-trueblue"],
         caveats=[
             "Supports instant 1:1 Avios bridge between Finnair Plus, BA, and Qatar.",
+            "Booking for someone on My List needs an account at least 30 days old; booking for "
+            "yourself does not.",
             "Confirm Qsuites equipment on exact flight number (aircraft swaps remain possible).",
         ],
         provenance=_unverified_prov(

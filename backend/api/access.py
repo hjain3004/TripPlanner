@@ -27,14 +27,15 @@ from collections.abc import AsyncIterator, Callable
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from accounts.models import User
 from accounts.store import AccountStore
 from agents.claude_client import AnthropicMessagesClient
 from agents.llm import HostedFreeTier, LLMClient, RefusalLLMClient
 from agents.llm_factory import build_no_cost_client
-from api.auth import SESSION_COOKIE, get_store, now_utc
+from api.auth import SESSION_COOKIE, get_store, now_utc, require_csrf
 from api.limits import (
     PLANNING_LIMIT_RESPONSES,
     RATE_LIMIT_RESPONSES,
@@ -81,6 +82,13 @@ def sign_in_required(message: str = "Sign in to use this.") -> HTTPException:
     )
 
 
+def unprocessable(exc: ValueError | OverflowError) -> Exception:
+    """A 422 for a refused calculation, without a model's name or the values sent."""
+    if isinstance(exc, ValidationError):
+        return RequestValidationError(exc.errors(include_input=False, include_url=False))
+    return HTTPException(status_code=422, detail=str(exc))
+
+
 def optional_user(
     request: Request, store: Annotated[AccountStore, Depends(get_store)]
 ) -> User | None:
@@ -120,6 +128,8 @@ def open_route(policy: str | None, *, max_items: int = 200) -> Callable[..., Any
             enforce_rate(request, policy, user_id=user.id if user else None)
         if user is None and not anonymous_planning_allowed():
             raise sign_in_required()
+        if user is not None:  # the session cookie changes what the route may read and spend
+            require_csrf(request)
         try:
             _check_shape(json.loads(await request.body() or b"null"), max_items)
         except (ValueError, RecursionError) as exc:

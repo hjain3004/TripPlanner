@@ -53,7 +53,9 @@ def eligible_offers(
     ``uses_per_card`` is *not* enforced here — that is a stateful allocation
     concern handled in ``allocate.py``.
     """
-    candidates = kb.offers_matching(line.merchant_hint, channel, line.category, on_date)
+    candidates = kb.offers_matching(
+        line.merchant_hint, channel, line.category, on_date, line.currency
+    )
     out: list[Offer] = []
     for o in candidates:
         if o.kind != OfferKind.INSTANT_DISCOUNT:

@@ -2,7 +2,11 @@ import { http, HttpResponse, passthrough, type JsonBodyType } from "msw";
 import type {
   ApiErrorBody,
   AwardSeatSighting,
+  ChecklistIn,
+  ChecklistOut,
   CredentialsIn,
+  RegistrationIn,
+  RentalDiscovery,
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
@@ -25,6 +29,8 @@ import type {
   AdvisorDealsResponse,
   AwardRoadmapResponse,
   HotelArbitrageResponse,
+  HotelLoyaltyNote,
+  ReverseEngineerRequest,
   ReverseEngineerResponse,
   WalletAuditResponse,
   WelcomeStatusApiErrorBody,
@@ -37,6 +43,16 @@ import { priceChoiceHandlers } from "./areas/price-choice";
 import { tripsHandlers } from "./areas/trips";
 import { mswSessionReport, workspaceHandlers } from "./areas/workspace";
 import { createJapanVisualReport } from "./japan-visual-fixture";
+
+/** Synthetic discovery fixture; no live listing is embedded in mocks. */
+export const RENTAL_DISCOVERY_FIXTURE: RentalDiscovery = {
+  provider_id: "openbnb", listing_id: "12345678", title: "Synthetic rental",
+  reason: "price_nightly_only", advertised_nightly_minor: 15000, currency: "USD",
+  source_url: "https://www.airbnb.com/rooms/12345678", check_in: "2027-03-17",
+  check_out: "2027-03-21", travelers: { adults: 2, children: 0, infants: 0 },
+  retrieved_at: "2026-12-29T12:00:00Z", origin: "synthetic_fixture",
+  limitations: ["Synthetic test data; price and availability are not verified."],
+};
 
 const SPEED_MULTIPLIER = 1;
 
@@ -57,12 +73,33 @@ export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
   fees_minor: 4000,
   fees_currency: "USD",
   stops: 1,
+  flight_numbers: "XX324, XX401",
+  departs_local: "2026-12-27T11:00",
+  arrives_local: "2026-12-27T22:20",
+  total_minutes: 530,
+  point_routes: [{
+    source_id: "sample_card", source_name: "Sample Card Points", points_needed: 66000, balance: 100000, enough: true, already_there: 0,
+    provenance: [{ source_url: null, source_type: "manual_curation", last_verified: "2026-11-01", verified_by: "UNVERIFIED", needs_verification: true, confidence: 0.5 }],
+  }],
   last_seen_at: "2026-11-30T22:00:00Z",
   retrieved_at: "2026-12-01T00:00:00Z",
   status: "cached",
   needs_verification: true,
   source_url: null,
   attribution: "TripWise sample fixture data (not a real sighting)",
+};
+
+/** Invented: the points program behind a hotel's name. */
+export const HOTEL_LOYALTY_NOTE_FIXTURE: HotelLoyaltyNote = {
+  program_id: "sample_hotel_program",
+  program_name: "Sample Hotel Rewards",
+  matched_brand: "sample grand",
+  direct_points: 1200,
+  message: "A stay booked on another site usually earns none of these points. At the same price on the hotel's own site, you would earn about 1,200 points.",
+  source_url: null,
+  last_verified: "2026-08-01",
+  confidence: 0.5,
+  needs_verification: true,
 };
 
 export const GONDOLA_FLIGHT_OBSERVATION_FIXTURE: FlightPriceObservation = {
@@ -267,7 +304,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
   };
 }
 
-function createHappyReport(): FinalReport {
+export function createHappyReport(): FinalReport {
   return {
     ...baseReport(),
     trace_id: "msw-happy-001",
@@ -324,6 +361,10 @@ function createHappyReport(): FinalReport {
       itinerary_quality: "llm",
     },
     summary: "A well-balanced 4-night trip to Singapore with solid savings.",
+    booking_checklist: [
+      "VERIFY (blocking): check that the price and seats are still there",
+      "Book the flight, then the hotel",
+    ],
     itinerary_overview: "Explore Marina Bay with a nature-focused itinerary.",
     payment_overview: "Use HDFC Infinia for flights and attractions to maximize savings.",
     footer: "All prices are sample data. Verify before booking.",
@@ -556,10 +597,10 @@ type MswWalletEntry = {
 };
 
 const MSW_CARD_PRODUCTS = [
-  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", is_eligible: true },
-  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", is_eligible: true },
-  { card_id: "icici-emeralde", display_name: "Emeralde Private Metal", issuer: "ICICI Bank", is_eligible: true },
-  { card_id: "sbi-cashback", display_name: "Cashback", issuer: "SBI Card", is_eligible: true },
+  { card_id: "axis-atlas", display_name: "Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
+  { card_id: "hdfc-infinia", display_name: "Infinia Metal", issuer: "HDFC Bank", country: "IN", is_eligible: true },
+  { card_id: "icici-emeralde", display_name: "Emeralde Private Metal", issuer: "ICICI Bank", country: "IN", is_eligible: true },
+  { card_id: "sbi-cashback", display_name: "Cashback", issuer: "SBI Card", country: "IN", is_eligible: true },
 ];
 
 let mswWallet: MswWalletEntry[] = [];
@@ -616,6 +657,8 @@ interface MswTripRecord {
   summary: TripSummaryOut;
   revisions: RevisionOut[];
   sessionId: string;
+  /** Ticked checklist steps by version. */
+  ticks: Map<number, number[]>;
 }
 
 interface MswRerun {
@@ -969,8 +1012,8 @@ const PLAN_OPTIONS: PlanOptionsOut = {
     { code: "PAR", name: "Paris", country_code: "FR", airports: ["CDG", "ORY"], available: false, prices_available: false },
   ],
   cards: [
-    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", is_eligible: true },
-    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", is_eligible: true },
+    { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
+    { card_id: "hdfc-infinia", display_name: "HDFC Infinia", issuer: "HDFC Bank", country: "IN", is_eligible: true },
   ],
   points_programs: [
     { program_id: "voyager-prime", display_name: "Voyager Prime", needs_verification: true },
@@ -990,7 +1033,11 @@ export const handlers = [
   http.get("*/planning/sessions", () => HttpResponse.json([])),
 
   http.post("*/auth/register", async ({ request }) => {
-    const body = (await request.json()) as CredentialsIn;
+    const body = (await request.json()) as RegistrationIn;
+    if (!body.password.trim()) {
+      const detail = [{ type: "value_error", loc: ["body", "password"], msg: "Value error, password must not be only spaces" }];
+      return HttpResponse.json({ detail }, { status: 422 });
+    }
     const user: UserOut = {
       id: "msw-user-001",
       email: body.email.trim().toLowerCase(),
@@ -1233,7 +1280,11 @@ export const handlers = [
     return HttpResponse.json({ ...conversationSession, version: body.expected_version + 1, assistance_status: "degraded", assistance_diagnostics: ["unavailable"], interview_llm_calls: 1 });
   }),
   http.post("*/planning/sessions/:sessionId/answers", async ({ request }) => {
-    const body = (await request.json()) as { client_event_id?: string };
+    const body = (await request.json()) as { client_event_id?: string; payload?: { start_date?: string } };
+    const start = body.payload?.start_date;
+    if (start && start < new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10)) {
+      return HttpResponse.json({ detail: { code: "INVALID_ANSWER", message: `The start date ${start} has already passed.` } }, { status: 422 });
+    }
     return HttpResponse.json({ ...conversationSession, version: 1, answers: {}, events: [...conversationSession.events, { id: `msw-answer-${body.client_event_id ?? "1"}`, kind: "user_answer", text: "Answer recorded.", created_at: new Date().toISOString() }] });
   }),
   http.post("*/planning/sessions/:sessionId/skip", () => HttpResponse.json({ ...conversationSession, version: 1 })),
@@ -1553,6 +1604,7 @@ export const handlers = [
       },
       revisions: [revision],
       sessionId: body.session_id,
+      ticks: new Map(),
     };
     mswTrips.push(record);
     const created = { trip: record.summary, revision };
@@ -1613,6 +1665,29 @@ export const handlers = [
     return found === undefined
       ? tripError(404, "REVISION_NOT_FOUND", "No such revision.")
       : HttpResponse.json(found);
+  }),
+
+  http.get("*/account/trips/:tripId/revisions/:revision/checklist", ({ params }) => {
+    const record = mswTrips.find((t) => t.summary.id === params.tripId);
+    if (record === undefined) return tripNotFound();
+    const revision = Number(params.revision);
+    if (!record.revisions.some((r) => r.revision === revision)) return tripError(404, "REVISION_NOT_FOUND", "No such revision.");
+    const kept: ChecklistOut = { revision, done: record.ticks.get(revision) ?? [] };
+    return HttpResponse.json(kept);
+  }),
+
+  http.put("*/account/trips/:tripId/revisions/:revision/checklist", async ({ params, request }) => {
+    const record = mswTrips.find((t) => t.summary.id === params.tripId);
+    if (record === undefined) return tripNotFound();
+    const revision = Number(params.revision);
+    const found = record.revisions.find((r) => r.revision === revision);
+    if (found === undefined) return tripError(404, "REVISION_NOT_FOUND", "No such revision.");
+    const done = [...new Set(((await request.json()) as ChecklistIn).done)].sort((a, b) => a - b);
+    const steps = (found.report as { booking_checklist?: string[] }).booking_checklist ?? [];
+    if (done.some((step) => step >= steps.length)) return tripError(422, "SAVED_TRIP_INVALID", "That saved-trip request is not valid.");
+    record.ticks.set(revision, done);
+    const kept: ChecklistOut = { revision, done };
+    return HttpResponse.json(kept);
   }),
 
   http.post("*/account/trips/:tripId/reruns", async ({ params, request }) => {
@@ -1887,7 +1962,11 @@ export const handlers = [
     return HttpResponse.json(res, { status: 200 });
   }),
 
-  http.post("*/advisor/reverse-engineer", async () => {
+  http.post("*/advisor/reverse-engineer", async ({ request }) => {
+    const input = await request.json() as ReverseEngineerRequest;
+    if (input.passenger_ages != null && !Array.isArray(input.passenger_ages)) {
+      return HttpResponse.json({ detail: "Invalid passenger ages" }, { status: 422 });
+    }
     const res: ReverseEngineerResponse = {
       card_bank_active: false,
       explanation: {

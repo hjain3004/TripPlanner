@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CELL_INPUT } from "@/components/ui/field-cell";
 import { longDay, readDay } from "@/lib/plan/calendar";
+import { opensCalendar, type DayDraft } from "@/lib/plan/calendar-keys";
 import { today } from "@/lib/plan/dates";
 
 export const UNREADABLE = "Type a day like 1 Aug 2027, or pick one.";
@@ -15,7 +16,7 @@ export function DayInput({ id, value, onChange, onUnreadable, open, onOpen, onEn
   onUnreadable: (unreadable: boolean) => void;
   open: boolean;
   onOpen: () => void;
-  /** The arrow key that moves from the box into the calendar. */
+  /** The key that moves from the box into the calendar. */
   onEnter: () => void;
   controls: string;
   invalid?: boolean;
@@ -24,7 +25,7 @@ export function DayInput({ id, value, onChange, onUnreadable, open, onOpen, onEn
   placeholder?: string;
 }) {
   // While someone is typing, their own words stay in the box.
-  const [draft, setDraft] = useState<{ text: string; made: string } | null>(null);
+  const [draft, setDraft] = useState<DayDraft | null>(null);
   // A day picked in the calendar replaces half-typed words.
   const text = draft && draft.made === value ? draft.text : value ? longDay(value) : "";
   return (
@@ -54,7 +55,7 @@ export function DayInput({ id, value, onChange, onUnreadable, open, onOpen, onEn
         else setDraft(null);
       }}
       onKeyDown={(event) => {
-        if (event.key !== "ArrowDown") return;
+        if (event.nativeEvent.isComposing || !opensCalendar(event.key, draft)) return;
         event.preventDefault();
         onEnter();
       }}

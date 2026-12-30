@@ -145,6 +145,7 @@ def test_no_table_in_the_schema_keeps_a_deleted_users_rows(tmp_path: Path) -> No
         client_event_id="wal-1",
     )
     trip_id = saved.trip.id
+    store.set_checklist_ticks("u-alice", trip_id, 1, [], now=NOW)
 
     store.delete_user("u-alice")
 

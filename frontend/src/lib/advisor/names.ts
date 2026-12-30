@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/plan/money";
 
 /** What people call the programs the advisor knows. The API sends most of them as codes. */
 const PROGRAMS: Record<string, string> = {
-  "accor-all": "Accor ALL", "adcb-touchpoints": "ADCB TouchPoints", "aer-lingus-avios": "Aer Lingus Avios", aeroplan: "Air Canada Aeroplan",
+  "aa-aadvantage": "American AAdvantage", "accor-all": "Accor ALL", "adcb-touchpoints": "ADCB TouchPoints", "aer-lingus-avios": "Aer Lingus Avios", aeroplan: "Air Canada Aeroplan",
   "alaska-mileage-plan": "Alaska Atmos Rewards", "amex-mr-in": "Amex Membership Rewards (India)", "amex-mr-us": "Amex Membership Rewards (US)",
   "ana-mileage-club": "ANA Mileage Club", "avianca-lifemiles": "Avianca LifeMiles", "axis-atlas": "Axis Atlas", "axis-magnus": "Axis Magnus",
   "ba-avios": "British Airways Avios", "bilt-rewards": "Bilt Rewards", "capital-one-miles": "Capital One Miles", "cathay-asia-miles": "Cathay Asia Miles",
@@ -22,7 +22,7 @@ const PROGRAMS: Record<string, string> = {
 export const BANK_POINTS = new Set(["adcb-touchpoints", "amex-mr-in", "amex-mr-us", "axis-magnus", "bilt-rewards", "capital-one-miles", "chase-ur", "citi-typ", "emirates-nbd", "fab-rewards"]);
 
 export function programName(id: string): string {
-  return PROGRAMS[id] ?? id.replaceAll("-", " ").replace(/\b(?:hdfc|icici|sbi|idfc|rbl|hsbc)\b|\b\w/g, (part) => part.toUpperCase());
+  return PROGRAMS[id] ?? id.replaceAll("-", " ").replace(/\b(?:hdfc|icici|sbi|idfc|rbl|hsbc|bobcard|ace|irctc|lic|nri|wow)\b|\b\w/g, (part) => part.toUpperCase());
 }
 
 export function sourceName(id: string, options?: PlanOptionsOut): string {

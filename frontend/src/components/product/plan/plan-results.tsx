@@ -99,14 +99,15 @@ export function ResultsView({ report: initialReport, source, onReload, onRetry }
             {report.freshness?.prose === "stale" && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="stale-prose-marker">
                 <TrustChip variant="needs-verification" label="Written before your last edit" />
-                <button
+                {/* Once another price is chosen the server can no longer rewrite the words, so it is not offered. */}
+                {report.flight_selection || report.hotel_selection ? null : <button
                   type="button"
                   onClick={handleRefreshProse}
                   disabled={isRefreshingProse || isRecomputing}
                   className="min-h-11 cursor-pointer text-[15px] font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
                 >
                   {isRefreshingProse ? "Refreshing explanation..." : "Refresh explanation"}
-                </button>
+                </button>}
               </div>
             )}
             {proseError ? <ChangeProblem problem={proseError} source={source} onAgain={handleRefreshProse} onReload={loadLatest} /> : null}

@@ -12,7 +12,6 @@ from core.awards.buy_points import (
     FX_RATE_MICRO,
     _convert_minor,
     evaluate_buy_points_path,
-    minor_units_per_major,
 )
 from core.awards.contracts import (
     BuyPointsOffer,
@@ -20,6 +19,7 @@ from core.awards.contracts import (
     PartnerAwardChart,
     ProgramOperationalRules,
 )
+from core.awards.default_values import default_point_value_micro
 from core.awards.distance_charts import lookup_partner_award_band
 from core.awards.global_charts import (
     GLOBAL_OPERATIONAL_RULES,
@@ -37,6 +37,7 @@ from core.awards.reality_profiles import (
     get_award_reality_profiles,
 )
 from core.awards.roadmap import _UK_APD_AIRPORTS, _min_source_for_miles
+from core.currency import minor_units_per_major
 from core.db import KnowledgeBase
 from core.loyalty.program_aliases import AVIOS_BRIDGE_EDGES
 from core.models import AwardChartEntry, AwardTarget, LoyaltyProgram, TransferEdge, UserWallet
@@ -51,6 +52,24 @@ def _yield_micro_per_point(cash_saved_minor: int, points_used: int, home_ccy: st
     if points_used <= 0 or cash_saved_minor <= 0:
         return None
     return (cash_saved_minor * FX_RATE_MICRO) // (points_used * minor_units_per_major(home_ccy))
+
+
+def check_party(travelers: int, children: int, ages: Sequence[int] | None) -> None:
+    """Refuse a party that contradicts itself or has no adult in it."""
+    if children > travelers:
+        raise ValueError("child_travelers_2_to_11 cannot exceed total travelers")
+    if ages is None:
+        if children == travelers:
+            raise ValueError("at least one adult must be traveling")
+        return
+    if len(ages) != travelers:
+        raise ValueError("len(passenger_ages) must equal travelers when passenger_ages is supplied")
+    if any(age < 0 or age > 120 for age in ages):
+        raise ValueError("passenger_ages values must be between 0 and 120")
+    if not any(age >= 18 for age in ages):
+        raise ValueError("at least one adult must be traveling")
+    if children and children != sum(2 <= age <= 11 for age in ages):
+        raise ValueError("child_travelers_2_to_11 does not match passenger_ages")
 
 
 class DealFinderRequest(BaseModel):
@@ -88,6 +107,13 @@ class DealFinderRequest(BaseModel):
                 )
         return v
 
+    @field_validator("wallet_balances")
+    @classmethod
+    def _validate_non_negative_balances(cls, v: dict[str, int]) -> dict[str, int]:
+        if any(points < 0 for points in v.values()):
+            raise ValueError("wallet_balances must be nonnegative")
+        return v
+
     @field_validator("passenger_ages")
     @classmethod
     def _validate_passenger_ages(cls, v: list[int] | None) -> list[int] | None:
@@ -102,14 +128,7 @@ class DealFinderRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_child_travelers(self) -> DealFinderRequest:
-        if self.child_travelers_2_to_11 > self.travelers:
-            raise ValueError(
-                "child_travelers_2_to_11 cannot exceed total travelers"
-            )
-        if self.passenger_ages is not None and len(self.passenger_ages) != self.travelers:
-            raise ValueError(
-                "len(passenger_ages) must equal travelers when passenger_ages is supplied"
-            )
+        check_party(self.travelers, self.child_travelers_2_to_11, self.passenger_ages)
         return self
 
 
@@ -251,6 +270,21 @@ def _kb_fx_map(
     return merged
 
 
+def _onward_edges(
+    edges: Mapping[tuple[str, str], TransferEdge], source_id: str, from_id: str, to_id: str
+) -> tuple[TransferEdge, ...]:
+    """One transfer from ``from_id`` to ``to_id``, or two when Avios must pass through BA."""
+    direct = edges.get((from_id, to_id))
+    if direct is not None:
+        return (direct,)
+    avios = {(e.from_id, e.to_id): e for e in AVIOS_BRIDGE_EDGES}
+    for (start, hub), first in avios.items():
+        second = avios.get((hub, to_id))
+        if start == from_id and second is not None and source_id not in (hub, to_id):
+            return (first, second)
+    return ()
+
+
 def _build_steps(
     *,
     program_id: str,
@@ -287,13 +321,14 @@ def _build_steps(
         )
         return (step1, step2)
     if funding_mode == "TWO_HOP_BRIDGE":
-        src_id, mid_id, tgt_id = funding_path[0], funding_path[1], funding_path[2]
+        src_id, mid_id = funding_path[0], funding_path[1]
         pts = source_points_used.get(src_id, 0)
         return (
             step1,
             f"Transfer {pts:,} points from {src_id} -> {mid_id}, wait for settlement.",
             (
-                f"Bridge {mid_id} -> {tgt_id} (1:1 instant for Avios; confirm timing otherwise), "
+                f"Bridge {' -> '.join(funding_path[1:])} "
+                "(1:1 instant for Avios; confirm timing otherwise), "
                 f"then book (+ {yq_minor} {home_ccy} minor YQ)."
             ),
         )
@@ -344,6 +379,12 @@ def find_best_point_deals(
         offers: Sequence[BuyPointsOffer] = GLOBAL_BUY_POINTS_OFFERS
     else:
         offers = buy_points_offers
+
+    def value_of(currency_id: str) -> int:
+        given = request.baseline_valuations_micro.get(currency_id)
+        if given is not None:
+            return given
+        return default_point_value_micro(currency_id, home_ccy, fx_map)
 
     kb_edges: Sequence[TransferEdge] = getattr(kb, "_transfer_edges", ())
     kb_programs = {p.id: p for p in kb.programs()}
@@ -459,7 +500,7 @@ def find_best_point_deals(
 
                 # A. Existing balance in target program
                 if wallet.get(prog_id, 0) >= miles_req and (budget is None or miles_req <= budget):
-                    val_micro = request.baseline_valuations_micro.get(prog_id, 10_000)
+                    val_micro = value_of(prog_id)
                     opp_cost = _points_opp_cost_minor(miles_req, val_micro, home_ccy)
                     prog_options.append(
                         (
@@ -504,7 +545,7 @@ def find_best_point_deals(
                         increment=edge.increment,
                     )
                     if src_needed <= bal and (budget is None or src_needed <= budget):
-                        val_micro = request.baseline_valuations_micro.get(edge.from_id, 10_000)
+                        val_micro = value_of(edge.from_id)
                         opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                         edge_warns: tuple[str, ...] = (
                             (f"transfer_edge:{edge.id}:needs_verification", *b_warns)
@@ -521,41 +562,41 @@ def find_best_point_deals(
                             edge_warns,
                         )
 
-                # C. 2-hop transfers (e.g. hdfc-infinia -> finnair-avios -> qatar-avios/ba-avios)
+                # C. Transfers through another program (e.g. hdfc-infinia -> finnair-avios ->
+                # ba-avios). Between two Avios programs the points pass through British Airways,
+                # so reaching qatar-avios takes one step more.
                 for src_id, first_edges in sorted(edges_from_wallet.items()):
                     bal = wallet.get(src_id, 0)
                     if bal <= 0:
                         continue
                     for first_e in sorted(first_edges, key=lambda e: e.id):
-                        second_e = all_edges_by_pair.get((first_e.to_id, prog_id))
-                        if second_e is None or first_e.to_id == prog_id:
+                        if first_e.to_id == prog_id:
                             continue
-                        b1, b1_warns = _bonus_info_for_edge(kb, first_e.id, check_date)
-                        b2, b2_warns = _bonus_info_for_edge(kb, second_e.id, check_date)
-                        mid_needed = _apply_min_transfer(
-                            _min_source_for_miles(
-                                miles_req,
-                                ratio_from=second_e.ratio_from,
-                                ratio_to=second_e.ratio_to,
-                                bonus_bp=b2,
-                                increment=second_e.increment,
-                            ),
-                            min_transfer=second_e.min_transfer,
-                            increment=second_e.increment,
-                        )
-                        src_needed = _apply_min_transfer(
-                            _min_source_for_miles(
-                                mid_needed,
-                                ratio_from=first_e.ratio_from,
-                                ratio_to=first_e.ratio_to,
-                                bonus_bp=b1,
-                                increment=first_e.increment,
-                            ),
-                            min_transfer=first_e.min_transfer,
-                            increment=first_e.increment,
-                        )
+                        onward = _onward_edges(all_edges_by_pair, src_id, first_e.to_id, prog_id)
+                        if not onward:
+                            continue
+                        chain = (first_e, *onward)
+                        src_needed = miles_req
+                        first_bonus_bp = 0
+                        chain_warns: list[str] = []
+                        for leg in reversed(chain):
+                            first_bonus_bp, leg_warns = _bonus_info_for_edge(
+                                kb, leg.id, check_date
+                            )
+                            chain_warns = [*leg_warns, *chain_warns]
+                            src_needed = _apply_min_transfer(
+                                _min_source_for_miles(
+                                    src_needed,
+                                    ratio_from=leg.ratio_from,
+                                    ratio_to=leg.ratio_to,
+                                    bonus_bp=first_bonus_bp,
+                                    increment=leg.increment,
+                                ),
+                                min_transfer=leg.min_transfer,
+                                increment=leg.increment,
+                            )
                         if src_needed <= bal and (budget is None or src_needed <= budget):
-                            val_micro = request.baseline_valuations_micro.get(src_id, 10_000)
+                            val_micro = value_of(src_id)
                             opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                             existing = best_per_source.get(src_id)
                             if existing is None or (opp_cost, src_needed) < (
@@ -563,21 +604,18 @@ def find_best_point_deals(
                                 existing[2],
                             ):
                                 edge_bridge_warns = [
-                                    f"transfer_edge:{eid}:needs_verification"
-                                    for eid, p in (
-                                        (first_e.id, first_e.provenance),
-                                        (second_e.id, second_e.provenance),
-                                    )
-                                    if p.needs_verification
+                                    f"transfer_edge:{leg.id}:needs_verification"
+                                    for leg in chain
+                                    if leg.provenance.needs_verification
                                 ]
                                 bridge_warns = tuple(
-                                    dict.fromkeys([*edge_bridge_warns, *b1_warns, *b2_warns])
+                                    dict.fromkeys([*edge_bridge_warns, *chain_warns])
                                 )
                                 best_per_source[src_id] = (
                                     "TWO_HOP_BRIDGE",
-                                    (src_id, first_e.to_id, prog_id),
+                                    (src_id, *(leg.to_id for leg in chain)),
                                     src_needed,
-                                    b1,
+                                    first_bonus_bp,
                                     opp_cost,
                                     bridge_warns,
                                 )
@@ -621,10 +659,7 @@ def find_best_point_deals(
                             e for e in all_edges if e.to_id == prog_id or e.from_id in wallet
                         ]
                         # Ensure every wallet key has a baseline valuation for OPT-2.
-                        baselines = {
-                            cid: request.baseline_valuations_micro.get(cid, 10_000)
-                            for cid in wallet
-                        }
+                        baselines = {cid: value_of(cid) for cid in wallet}
                         fallback_cash = (
                             request.cash_benchmark_minor
                             if request.cash_benchmark_minor is not None
@@ -720,8 +755,8 @@ def find_best_point_deals(
 
                     cached_buy = buy_cache[buy_key]
                     if cached_buy is not None:
-                        chain, buy_cash, _, buy_warns = cached_buy
-                        path_tuple = (f"buy:{chain[0]}", *chain[1:])
+                        buy_path, buy_cash, _, buy_warns = cached_buy
+                        path_tuple = (f"buy:{buy_path[0]}", *buy_path[1:])
                         prog_options.append(
                             ("BUY_POINTS", path_tuple, {}, 0, 0, buy_cash, tuple(buy_warns))
                         )
@@ -753,6 +788,12 @@ def find_best_point_deals(
                     extra_gotchas: list[str] = [*gotchas, *trap_check.warnings]
                     if child_eval.note:
                         extra_gotchas.append(child_eval.note)
+                    if any(age < 2 for age in request.passenger_ages or ()):
+                        extra_gotchas.append(
+                            "A child under 2 is counted here at the full adult price in miles and "
+                            "fees. Programs often charge less for a child on an adult's lap, so "
+                            "ask the program for its price before you transfer."
+                        )
                     deal_gotchas = tuple(dict.fromkeys(extra_gotchas))
                     deal_clarifications = tuple(
                         dict.fromkeys(

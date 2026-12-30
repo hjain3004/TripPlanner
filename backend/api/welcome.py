@@ -33,6 +33,7 @@ from api.auth import current_user, get_store, now_utc, require_csrf
 from api.saved_trips import AuthErrorResponse, RequestValidationErrorResponse
 from api.wallet import get_kb
 from core.db import KnowledgeBase
+from core.strict import WholeNumbers
 from welcome.catalog import OfferCatalog, OfferCatalogError, shipped_offer_catalog
 from welcome.models import WelcomeWindowReport
 from welcome.status import StoredPlanUnreadableError, compute_welcome_status, parse_stored_plan
@@ -77,7 +78,7 @@ def _error(status_code: int, code: WelcomeStatusErrorCode, message: str) -> HTTP
     return HTTPException(status_code=status_code, detail={"code": code, "message": message})
 
 
-class WelcomeStatusIn(BaseModel):
+class WelcomeStatusIn(WholeNumbers):
     """Which owned trip result to read, and the one optional figure only the user knows."""
 
     model_config = ConfigDict(extra="forbid")

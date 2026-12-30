@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 
-from gateway.travel.adapters.seats_aero.normalize import PROVIDER_ID, normalize_seats_aero_awards
+from gateway.travel.adapters.seats_aero.normalize import (
+    PROVIDER_ID,
+    AwardLayover,
+    normalize_seats_aero_awards,
+    normalize_seats_aero_layovers,
+)
 from gateway.travel.adapters.seats_aero.tool_policy import (
     ALLOWED_HOSTS,
     ALLOWED_PATHS,
@@ -33,6 +38,7 @@ from gateway.travel.mcp_readonly import (
 from gateway.travel.protocol import AdapterCapabilities
 
 ANONYMOUS_MAX_ADVANCE_DAYS = 60
+CALENDAR_MAX_RESULTS = 50  # the most the service gives for one search
 
 
 class SeatsAeroTransport(Protocol):
@@ -129,16 +135,64 @@ class SeatsAeroAdapter:
             raw = await self._transport.call_tool("get_flights", args)
             return normalize_seats_aero_awards(raw, request, now=now)
 
-        quotes: list[AwardQuote] = await call_with_guard_and_retry(
+        quotes: list[AwardQuote] = await self._guarded(_action)
+        self.last_diagnostic = "ok" if quotes else "no_matching_awards"
+        return quotes
+
+    async def search_award_calendar(
+        self, request: AwardSearchRequest, *, first_date: date, last_date: date
+    ) -> list[AwardQuote]:
+        """Seats seen on any day of a range, in one search. Days out of reach are left out."""
+        if request.return_date is not None or last_date < first_date:
+            raise TravelGatewayError(
+                "unsupported_domain", "seats_aero calendars cover one direction, first day first"
+            )
+        now = self._now()
+        first = max(first_date, now.date())
+        last = min(last_date, now.date() + timedelta(days=ANONYMOUS_MAX_ADVANCE_DAYS))
+        if last < first:
+            return []
+        args = {
+            **self._build_get_flights_args(request),
+            "start_date": first.isoformat(),
+            "end_date": last.isoformat(),
+            "max_results": CALENDAR_MAX_RESULTS,
+        }
+
+        async def _action() -> list[AwardQuote]:
+            raw = await self._transport.call_tool("get_flights", args)
+            return normalize_seats_aero_awards(
+                raw, request, now=now, first_date=first, last_date=last
+            )
+
+        quotes: list[AwardQuote] = await self._guarded(_action)
+        return sorted(quotes, key=lambda q: (q.depart_date, q.miles_total, q.id))
+
+    async def get_layovers(self, quote: AwardQuote) -> list[AwardLayover]:
+        """The waits between the flights of one award that was already found."""
+        flight_ref = quote.evidence.provider_quote_id
+        if quote.evidence.provider_id != PROVIDER_ID or not flight_ref:
+            raise TravelGatewayError("invalid_response", "not a seats_aero award")
+        party = max(1, quote.travelers.adults + quote.travelers.children)
+
+        async def _action() -> list[AwardLayover]:
+            raw = await self._transport.call_tool(
+                "get_flight_details", {"flight_ref": flight_ref, "seats": party}
+            )
+            return normalize_seats_aero_layovers(raw, flight_ref)
+
+        layovers: list[AwardLayover] = await self._guarded(_action)
+        return layovers
+
+    async def _guarded(self, action: Callable[[], Any]) -> Any:
+        return await call_with_guard_and_retry(
             provider_id=PROVIDER_ID,
             live_enabled=self._live_enabled,
             circuit_breaker=self._circuit_breaker,
             budget=self._budget,
             plan_id=self._plan_id,
-            action=_action,
+            action=action,
         )
-        self.last_diagnostic = "ok" if quotes else "no_matching_awards"
-        return quotes
 
     async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
         raise TravelGatewayError("unsupported_domain", f"{PROVIDER_ID} does not support flight")

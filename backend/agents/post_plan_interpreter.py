@@ -34,6 +34,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agents.llm import LLMClient
+from gateway.untrusted import drop_unsafe_markup, strip_invisible
 from planning.post_plan import (
     _SECTION_ATTR,
     MAX_COMMAND_CHARS,
@@ -102,7 +103,7 @@ def sanitize_command_text(text: str) -> str:
     """
     if len(text) > MAX_COMMAND_CHARS:
         raise PostPlanInputError(f"a request is limited to {MAX_COMMAND_CHARS} characters")
-    cleaned = unicodedata.normalize("NFKC", text).strip()
+    cleaned = drop_unsafe_markup(strip_invisible(unicodedata.normalize("NFKC", text))).strip()
     if not cleaned:
         raise PostPlanInputError("a request cannot be empty")
     if _PAYMENT.search(cleaned):

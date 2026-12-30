@@ -45,6 +45,7 @@ from gateway.travel.contracts import (
     HotelSearchRequest,
     TravelerMix,
 )
+from gateway.travel.live_orchestrator import _default_budget_db
 from gateway.travel.mcp_readonly import FixtureMcpTransport, McpCallBudget
 from gateway.travel.registry import get_default_travel_registry
 
@@ -301,27 +302,30 @@ async def run_smoke(*, live: bool, work_dir: Path) -> dict[str, object]:
     registry = get_default_travel_registry()
     if live:
         live_now = datetime.now(UTC)
+        # The app's own count, so this script cannot get around the daily limit or a pause.
+        ledger = _default_budget_db(None)
+        run_id = f"live-smoke-{live_now.isoformat()}"
         depart_date = live_now.date() + timedelta(days=30)
         checkout_date = depart_date + timedelta(days=3)
         award_date = depart_date + timedelta(days=1)
         seats = SeatsAeroAdapter(
             transport=build_live_seats_aero_transport(),
-            budget=McpCallBudget(provider_id="seats_aero"),
-            plan_id="live-smoke-free-mcp",
+            budget=McpCallBudget(ledger, provider_id="seats_aero"),
+            plan_id=run_id,
             now=lambda: live_now,
             live_enabled=True,
         )
         trivago = TrivagoAdapter(
             transport=build_live_trivago_transport(),
-            budget=McpCallBudget(provider_id="trivago"),
-            plan_id="live-smoke-free-mcp",
+            budget=McpCallBudget(ledger, provider_id="trivago"),
+            plan_id=run_id,
             now=lambda: live_now,
             live_enabled=True,
         )
         kiwi = KiwiAdapter(
             transport=build_live_kiwi_transport(),
-            budget=McpCallBudget(provider_id="kiwi"),
-            plan_id="live-smoke-free-mcp",
+            budget=McpCallBudget(ledger, provider_id="kiwi"),
+            plan_id=run_id,
             now=lambda: live_now,
             live_enabled=True,
         )

@@ -88,6 +88,18 @@ programs:
       needs_verification: true
       confidence: 0.65
       notes: India issuer currency; Group A/B annual transfer caps apply.
+  - id: axis-magnus-burgundy
+    kind: card_currency
+    name: Axis Bank EDGE Rewards (Magnus for Burgundy)
+    booking_url: https://www.axisbank.com/retail/cards/credit-card
+    provenance:
+      source_url: https://www.axisbank.com/retail/cards/credit-card
+      source_type: manual_curation
+      last_verified: 2026-11-27
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.65
+      notes: India issuer currency; Group A/B annual transfer caps apply.
   - id: axis-atlas
     kind: card_currency
     name: Axis Bank EDGE Miles (Atlas)
@@ -246,7 +258,7 @@ programs:
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.8
-  - id: turkish-miles-smiles
+  - id: turkish-miles-and-smiles
     kind: airline
     name: Turkish Airlines Miles&Smiles
     alliance: Star Alliance
@@ -692,7 +704,7 @@ transfer_edges:
       confidence: 0.7
   - id: ref-cap1-turkish
     from_id: capital-one-miles
-    to_id: turkish-miles-smiles
+    to_id: turkish-miles-and-smiles
     ratio_from: 1
     ratio_to: 1
     min_transfer: 1000
@@ -860,6 +872,22 @@ transfer_edges:
     from_id: axis-magnus
     to_id: krisflyer
     ratio_from: 5
+    ratio_to: 2
+    min_transfer: 500
+    increment: 100
+    transfer_time_hours_typical: 24
+    transfer_time_hours_max: 72
+    provenance:
+      source_url: https://www.axisbank.com/retail/cards/credit-card
+      source_type: manual_curation
+      last_verified: 2026-11-27
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.65
+  - id: ref-axis-magnus-burgundy-krisflyer
+    from_id: axis-magnus-burgundy
+    to_id: krisflyer
+    ratio_from: 5
     ratio_to: 4
     min_transfer: 500
     increment: 100
@@ -874,6 +902,22 @@ transfer_edges:
       confidence: 0.65
   - id: ref-axis-magnus-accor
     from_id: axis-magnus
+    to_id: accor-all
+    ratio_from: 5
+    ratio_to: 2
+    min_transfer: 500
+    increment: 100
+    transfer_time_hours_typical: 24
+    transfer_time_hours_max: 72
+    provenance:
+      source_url: https://www.axisbank.com/retail/cards/credit-card
+      source_type: manual_curation
+      last_verified: 2026-11-27
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.65
+  - id: ref-axis-magnus-burgundy-accor
+    from_id: axis-magnus-burgundy
     to_id: accor-all
     ratio_from: 5
     ratio_to: 4
@@ -1565,7 +1609,7 @@ alliance_partner_edges:
       confidence: 0.8
   - operating_carrier_iata: LH
     operating_carrier_name: Lufthansa
-    booking_program_id: turkish-miles-smiles
+    booking_program_id: turkish-miles-and-smiles
     alliance_or_bilateral: Star Alliance
     provenance:
       source_url: https://www.turkishairlines.com/en-int/miles-and-smiles/

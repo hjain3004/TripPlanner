@@ -26,6 +26,7 @@ from typing import Any, Literal
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, Field
 
+from core.currency import micro_per_minor
 from core.db import KnowledgeBase
 from core.models import (
     Channel,
@@ -46,7 +47,6 @@ from core.optimizer.offers import eligible_offers, offer_subsets
 from core.optimizer.rules import POS_CHANNELS, pool_key
 from core.transfer.arithmetic import BASIS_POINTS
 
-MICRO_MAJOR_PER_MINOR = 10_000
 MICRO_MAJOR_PER_MAJOR = 1_000_000
 # Conservative int64 safe ceiling for individual CP-SAT variable/RHS bounds so
 # multi-term sums stay well under 2^63 - 1 (~9.22e18).
@@ -409,7 +409,8 @@ def _build_cap_ledger(
 
     entries: list[CapPoolLedgerEntry] = []
     for key in sorted(pool_meta):
-        card_id, initial_pts = pool_meta[key]
+        card_id, max_pts = pool_meta[key]
+        initial_pts = max(0, max_pts - wallet.prior_pool_usage_points.get(key, 0))
         remaining = result.cap_pools_final.get(key, initial_pts)
         consumed = max(0, initial_pts - remaining)
         affected_lines = sorted(
@@ -734,6 +735,7 @@ def _shared_currency_breakeven(
     cash_net_chosen: int,
     pts_runner: int,
     cash_net_runner: int,
+    micro_minor: int,
 ) -> tuple[bool, Literal["above", "below", "unreachable"], int | None]:
     """Find threshold V for shared valuation where runner strictly beats chosen."""
     if pts_runner > pts_chosen:
@@ -743,14 +745,14 @@ def _shared_currency_breakeven(
         diff_pts = pts_runner - pts_chosen
         # Proof: floor(pts_runner * V / D) - floor(pts_chosen * V / D) >= cash_gap + 1
         # holds whenever (pts_runner - pts_chosen) * V >= (cash_gap + 1) * D.
-        v_bound = ((cash_gap + 1) * MICRO_MAJOR_PER_MINOR + diff_pts - 1) // diff_pts
+        v_bound = ((cash_gap + 1) * micro_minor + diff_pts - 1) // diff_pts
         return True, "above", v_bound
     if pts_runner < pts_chosen and cash_net_runner > cash_net_chosen:
         # Runner has higher non-point cash gain; beats chosen only below valuation ceiling.
         cash_adv = cash_net_runner - cash_net_chosen
         diff_pts = pts_chosen - pts_runner
         # Need floor(pts_chosen * V / D) - floor(pts_runner * V / D) < cash_adv
-        v_ceil = max(0, (cash_adv * MICRO_MAJOR_PER_MINOR - 1) // diff_pts)
+        v_ceil = max(0, (cash_adv * micro_minor - 1) // diff_pts)
         return True, "below", v_ceil
     return False, "unreachable", None
 
@@ -759,11 +761,12 @@ def _independent_breakeven(
     chosen_benefit_minor: int,
     runner_points: int,
     runner_cash_net_minor: int,
+    micro_minor: int,
 ) -> tuple[bool, Literal["above", "below", "unreachable"], int | None]:
     """Exact Forel single-shot valuation breakeven holding chosen valuation fixed.
 
     Finds the smallest integer ``V >= 0`` (in micro-major per point) such that:
-    ``runner_cash_net_minor + (runner_points * V) // 10_000 > chosen_benefit_minor``.
+    ``runner_cash_net_minor + (runner_points * V) // micro_minor > chosen_benefit_minor``.
     """
     if runner_points <= 0:
         if runner_cash_net_minor > chosen_benefit_minor:
@@ -772,7 +775,7 @@ def _independent_breakeven(
     required_pv = chosen_benefit_minor - runner_cash_net_minor
     if required_pv < 0:
         return True, "above", 0
-    v_star = ((required_pv + 1) * MICRO_MAJOR_PER_MINOR + runner_points - 1) // runner_points
+    v_star = ((required_pv + 1) * micro_minor + runner_points - 1) // runner_points
     return True, "above", v_star
 
 
@@ -789,7 +792,7 @@ def _build_valuation_breakevens(
         chosen_val = kb.best_valuation_obj(a.card_id) if kb.has_card(a.card_id) else None
         chosen_val_micro = chosen_val.value_micro_major_per_point if chosen_val is not None else 0
         chosen_discount = sum(o.discount_minor for o in a.offers_applied)
-        chosen_cash_net = chosen_discount - a.forex_fee_minor
+        chosen_cash_net = chosen_discount - a.forex_fee_minor - a.surcharge_minor
 
         runner_opt: Option | None = (
             alloc.runner_ups.get(a.line.id) if alloc is not None else None
@@ -817,21 +820,22 @@ def _build_valuation_breakevens(
 
         if runner_opt is not None:
             runner_points = runner_opt.points
-            runner_cash_net = runner_opt.discount_minor - runner_opt.forex_fee_minor
+            runner_cash_net = runner_opt.cash_net_minor
             runner_benefit = runner_opt.benefit_minor
         else:
             runner_points = 0
             runner_cash_net = a.runner_up.benefit_minor
             runner_benefit = a.runner_up.benefit_minor
 
+        micro_minor = micro_per_minor(a.line.currency)
         shared_currency = a.card_id == a.runner_up.card_id
         if shared_currency:
             reachable, direction, breakeven = _shared_currency_breakeven(
-                a.points_earned, chosen_cash_net, runner_points, runner_cash_net
+                a.points_earned, chosen_cash_net, runner_points, runner_cash_net, micro_minor
             )
         else:
             reachable, direction, breakeven = _independent_breakeven(
-                a.benefit_minor, runner_points, runner_cash_net
+                a.benefit_minor, runner_points, runner_cash_net, micro_minor
             )
 
         delta_vs_current = (
@@ -1232,6 +1236,12 @@ def explain_transfer_infeasibility(
     transfer caps, per-edge minimums, booking deadline, and max transfer count.
     """
     _validate_int64_bound(required_miles, "required_miles")
+    for limit, label in (
+        (max_transfers, "max_transfers"),
+        (max_transfer_hours, "max_transfer_hours"),
+    ):
+        if limit is not None:
+            _validate_int64_bound(limit, label)
     # Collect all transfer edges from KB programs/balances.
     all_program_ids = [p.id for p in kb.programs()]
     raw_edges = kb.edges_from(all_program_ids)
@@ -1837,7 +1847,7 @@ def _collect_rule_provenance(
                     seen.setdefault(("reward_rule", r.id), (r.provenance, r))
             for app in a.offers_applied:
                 matched = kb.offers_matching(
-                    a.line.merchant_hint, a.channel, a.line.category, on_date
+                    a.line.merchant_hint, a.channel, a.line.category, on_date, a.line.currency
                 )
                 for off in matched:
                     if off.id == app.offer_id:

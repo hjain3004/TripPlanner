@@ -31,7 +31,7 @@ from core.awards.reality_profiles import (
     canonical_award_profile_sha256,
 )
 from ingestion.artifacts import ContentAddressedStore
-from ingestion.contracts import ProposalStatus, ReviewDecisionStatus
+from ingestion.contracts import ChangeProposal, ProposalStatus, ReviewDecision, ReviewDecisionStatus
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.seed_writer import SeedWriteError, SeedWriter, sha256_file
 from ingestion.storage import FinancialIngestionStore
@@ -128,8 +128,13 @@ def init_award_profile_catalog(
         raise PublicationRefused("catalog_exists", f"{path} already exists")
     resolved.mkdir(parents=True, exist_ok=True)
     initial_bytes = (_HEADER + "[]\n").encode("utf-8")
-    path.write_bytes(initial_bytes)
-    manifest_path.write_bytes(_render_manifest(initial_bytes, {}))
+    try:
+        path.write_bytes(initial_bytes)
+        manifest_path.write_bytes(_render_manifest(initial_bytes, {}))
+    except BaseException:
+        for written in (path, manifest_path):  # neither existed a moment ago
+            written.unlink(missing_ok=True)
+        raise
     return path
 
 
@@ -143,7 +148,11 @@ def read_award_profile_rows(catalog_dir: Path) -> dict[str, dict[str, Any]]:
     path = catalog_dir / CATALOG_FILE
     if not path.is_file():
         return {}
-    raw = yaml.safe_load(path.read_bytes()) or []
+    return _parse_rows(path.read_bytes())
+
+
+def _parse_rows(content: bytes) -> dict[str, dict[str, Any]]:
+    raw = yaml.safe_load(content) or []
     rows: dict[str, dict[str, Any]] = {}
     for item in raw:
         typed = AwardRealityProfile.model_validate(item)
@@ -217,6 +226,13 @@ class AwardProfilePublisher:
             )
 
         catalog_dir = self._check_destination()
+        publication_id = (
+            "pub-awp-"
+            + hashlib.sha256(f"{proposal_id}:{decision.decision_id}".encode()).hexdigest()[:18]
+        )
+        unrecorded = self._finish_unrecorded(publication_id, proposal, decision)
+        if unrecorded is not None:
+            return unrecorded
         rows = read_award_profile_rows(catalog_dir)
         manifest_entries = _read_manifest_entries(catalog_dir)
         before_sha = sha256_file(catalog_dir / CATALOG_FILE)
@@ -292,10 +308,6 @@ class AwardProfilePublisher:
             ) from error
         rows[program_id] = typed.model_dump(mode="json")
         content = _render([rows[key] for key in sorted(rows)])
-        publication_id = (
-            "pub-awp-"
-            + hashlib.sha256(f"{proposal_id}:{decision.decision_id}".encode()).hexdigest()[:18]
-        )
         manifest_entries[program_id] = {
             "publication_id": publication_id,
             "proposal_id": proposal_id,
@@ -345,6 +357,54 @@ class AwardProfilePublisher:
         )
         return record
 
+    def _finish_unrecorded(
+        self, publication_id: str, proposal: ChangeProposal, decision: ReviewDecision
+    ) -> AwardProfilePublicationRecord | None:
+        """Record a publication whose files were written but whose event was not.
+
+        The disk can fill, or the process can die, between the two writes. The approved row is
+        then live but has no history and no way back; running publish again completes it.
+        """
+        found = self.writer.finished(publication_id)
+        if found is None or found[0].state != "committed":
+            return None
+        summary, before = found
+        if any(e["publication_id"] == publication_id for e in self.history()):
+            return None
+        files = {change.filename: change for change in summary.files}
+        rows = read_award_profile_rows(self.catalog_dir)
+        row = rows.get(proposal.target_id)
+        source = f"published from {proposal.proposal_id} after approval {decision.decision_id};"
+        if row is None or not str(row["provenance"].get("notes") or "").startswith(source):
+            raise PublicationRefused(
+                "catalog_changed", "the catalog changed after this unfinished publication"
+            )
+        record = AwardProfilePublicationRecord(
+            publication_id=publication_id,
+            proposal_id=proposal.proposal_id,
+            program_id=proposal.target_id,
+            intent=proposal.intent,
+            curator_id=decision.reviewer_id,
+            needs_verification=bool(row["provenance"]["needs_verification"]),
+            catalog_sha256_before=files[CATALOG_FILE].prior_sha256,
+            catalog_sha256_after=files[CATALOG_FILE].new_sha256,
+        )
+        self.store.record_publication_event(
+            publication_id=publication_id,
+            event_type="published",
+            entity_type=PUBLICATION_ENTITY_TYPE,
+            payload={
+                **record.to_dict(),
+                "manifest_sha256_before": files[MANIFEST_FILE].prior_sha256,
+                "manifest_sha256_after": files[MANIFEST_FILE].new_sha256,
+                "decision_id": decision.decision_id,
+                "published_at": self.now().isoformat(),
+                "row": row,
+                "prior_row": _parse_rows(before[CATALOG_FILE]).get(proposal.target_id),
+            },
+        )
+        return record
+
     def _published(self, proposal_id: str) -> dict[str, Any] | None:
         events = self.store.list_publication_events(entity_type=PUBLICATION_ENTITY_TYPE)
         rolled_back = {e["publication_id"] for e in events if e["event_type"] == "rolled_back"}
@@ -383,19 +443,22 @@ class AwardProfilePublisher:
         ):
             raise PublicationRefused("already_rolled_back", "this publication was rolled back")
         catalog_dir = self._check_destination()
-        expected_manifest_after = published.get("manifest_sha256_after")
-        if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"] or (
-            isinstance(expected_manifest_after, str)
-            and sha256_file(catalog_dir / MANIFEST_FILE) != expected_manifest_after
-        ):
-            raise PublicationRefused(
-                "catalog_changed",
-                "the catalog changed after this publication; roll back later ones first",
-            )
-        try:
-            self.writer.rollback(apply_id=publication_id)
-        except SeedWriteError as error:
-            raise PublicationRefused(error.code, str(error)) from error
+        done = self.writer.finished(publication_id)
+        # Restored already, but the process stopped before recording it: only record it now.
+        if done is None or done[0].state != "rolled_back":
+            expected_manifest_after = published.get("manifest_sha256_after")
+            if sha256_file(catalog_dir / CATALOG_FILE) != published["catalog_sha256_after"] or (
+                isinstance(expected_manifest_after, str)
+                and sha256_file(catalog_dir / MANIFEST_FILE) != expected_manifest_after
+            ):
+                raise PublicationRefused(
+                    "catalog_changed",
+                    "the catalog changed after this publication; roll back later ones first",
+                )
+            try:
+                self.writer.rollback(apply_id=publication_id)
+            except SeedWriteError as error:
+                raise PublicationRefused(error.code, str(error)) from error
         restored = sha256_file(catalog_dir / CATALOG_FILE)
         self.store.record_publication_event(
             publication_id=publication_id,

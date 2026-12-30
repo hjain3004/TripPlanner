@@ -52,6 +52,7 @@ ROWS = [
 class _Transport:
     def __init__(self, rows: list[dict[str, Any]] | None = None, fail: str | None = None) -> None:
         self.rows, self.fail = rows, fail
+        self.details: str | None = None
         self.calls: list[dict[str, Any]] = []
 
     async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> RawMcpToolResponse:
@@ -60,6 +61,10 @@ class _Transport:
             await asyncio.sleep(60)
         if self.fail is not None:
             raise TravelGatewayError(self.fail, "simulated")  # type: ignore[arg-type]
+        if tool_name == "get_flight_details" and self.details is not None:
+            return RawMcpToolResponse(
+                provider_id="seats_aero", tool_name=tool_name, text_blocks=[self.details]
+            )
         return RawMcpToolResponse(
             provider_id="seats_aero",
             tool_name=tool_name,
@@ -74,6 +79,7 @@ def _plan(
     *,
     flags: tuple[str, ...] = ("TRIPWISE_GATEWAY_LIVE_ENABLED", *CASH_FLAGS, AWARD_FLAG),
     now: datetime = NOW,
+    balances: dict[str, int] | None = None,
 ) -> tuple[TestClient, dict[str, Any], dict[str, Any]]:
     """Interview, confirm and finish one real job with saved-answer transports."""
     import api.confirmed_planning as planning_api
@@ -101,12 +107,15 @@ def _plan(
     )
     builder = _REAL_BUILDER or planning_api.build_travel_service
 
-    def replay(kb: object, *, plan_id: str, now: object, country: str = "IN") -> object:
+    def replay(
+        kb: object, *, plan_id: str, now: object, country: str = "IN", user_id: str | None = None
+    ) -> object:
         return builder(
             kb,
             plan_id=plan_id,
             now=lambda: instant,
             country=country,
+            user_id=user_id,
             gateway_factories=factories,
             gateway_budget_db_path=tmp_path / "budget.sqlite",
         )
@@ -134,7 +143,7 @@ def _plan(
         json={
             "card_id": "hdfc-infinia",
             "nickname": "Main",
-            "points_balances": {"voyager-prime": 900_000},
+            "points_balances": balances or {"voyager-prime": 900_000},
         },
     )
     assert added.status_code == 201, added.text
@@ -179,7 +188,9 @@ def test_seen_award_seats_reach_the_plan_without_touching_money_or_transfer_advi
     transport = _Transport(ROWS)
     _, _, report = _plan(monkeypatch, tmp_path / "on", transport)
 
-    assert off.calls == [] and len(transport.calls) == 1
+    # One search, then one question about the waits of the cheapest award that changes planes.
+    assert off.calls == [] and len(transport.calls) == 2
+    assert transport.calls[1] == {"flight_ref": "inventedC", "seats": 1}
     assert "award_sightings" not in plain["travel_inventory"]
     rows = report["travel_inventory"]["award_sightings"]
     # Cheapest first; the other date and the other cabin are left out.
@@ -242,7 +253,7 @@ def test_switched_off_never_searches_and_adds_nothing(
     [
         (_Transport(fail="rate_limited"), 1, "could not be checked"),
         (_Transport(fail="hangs"), 1, "could not be checked"),
-        (_Transport([]), 1, "No award seats were seen"),
+        (_Transport([]), 2, "No award seats were seen"),
     ],
 )
 def test_a_failed_or_empty_award_search_leaves_the_cash_plan_alone(
@@ -304,7 +315,7 @@ def test_saving_reopening_and_editing_keep_the_award_note_without_searching_agai
     reopened = client.get(f"/account/trips/{saved.json()['trip']['id']}/revisions/1")
     assert reopened.status_code == 200, reopened.text
     assert reopened.json()["report"]["travel_inventory"]["award_sightings"] == seen
-    assert len(transport.calls) == 1
+    assert len(transport.calls) == 2
 
 
 def test_a_refreshed_report_drops_seats_seen_for_another_date() -> None:
@@ -315,14 +326,28 @@ def test_a_refreshed_report_drops_seats_seen_for_another_date() -> None:
     from gateway.travel.product import AwardSeatSighting, TravelInventorySummary
 
     row = AwardSeatSighting(
-        sighting_id="s", provider_id="seats_aero", program_id="united", program_name="United",
-        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27), cabin="economy",
-        travelers=1, points_total=9000, last_seen_at=NOW, retrieved_at=NOW, status="cached",
+        sighting_id="s",
+        provider_id="seats_aero",
+        program_id="united",
+        program_name="United",
+        origin="DEL",
+        destination="SIN",
+        depart_date=date(2026, 12, 27),
+        cabin="economy",
+        travelers=1,
+        points_total=9000,
+        last_seen_at=NOW,
+        retrieved_at=NOW,
+        status="cached",
     )
     before: Any = SimpleNamespace(travel_inventory=TravelInventorySummary(award_sightings=[row]))
     same = FlightSearchRequest(
-        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27),
-        return_date=date(2026, 12, 30), travelers=TravelerMix(adults=1), cabin="economy",
+        origin="DEL",
+        destination="SIN",
+        depart_date=date(2026, 12, 27),
+        return_date=date(2026, 12, 30),
+        travelers=TravelerMix(adults=1),
+        cabin="economy",
         currency="INR",
     )
     moved = same.model_copy(update={"depart_date": date(2026, 12, 28)})
@@ -331,3 +356,146 @@ def test_a_refreshed_report_drops_seats_seen_for_another_date() -> None:
     dropped = _keep_award_note(before, TravelInventorySummary(), moved)
     assert dropped.award_sightings == []
     assert dropped.limitations == ["Award seats were not checked again after your change."]
+
+
+def test_nearby_days_with_seats_are_named_when_the_day_has_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    rows = [
+        _row(f"ref-{day}", "united", 41000, departs_at=f"{day} 09:00")
+        for day in ("2026-12-29", "2027-01-02", "2026-12-24", "2026-12-26")
+    ]
+    transport = _Transport(rows)
+    _, _, report = _plan(monkeypatch, tmp_path, transport)
+    assert "award_sightings" not in report["travel_inventory"]
+    (note,) = [n for n in report["travel_inventory"]["limitations"] if n.startswith("No award")]
+    assert "24 December, 26 December, 29 December" in note
+    assert len(transport.calls) == 2
+
+
+def test_a_long_wait_between_flights_is_shown_on_that_award_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    transport = _Transport(ROWS)
+    transport.details = json.dumps(
+        {
+            "flight": {"flight_ref": "inventedC"},
+            "segments": [
+                {
+                    "origin": "DEL",
+                    "destination": "BOM",
+                    "departs_at": "2026-12-27 09:00",
+                    "arrives_at": "2026-12-27 11:00",
+                },
+                {
+                    "origin": "BOM",
+                    "destination": "SIN",
+                    "departs_at": "2026-12-27 16:20",
+                    "arrives_at": "2026-12-28 00:30",
+                },
+            ],
+        }
+    )
+    _, _, report = _plan(monkeypatch, tmp_path, transport)
+    waits = {
+        row["program_id"]: (row.get("long_layover_airport"), row.get("long_layover_minutes"))
+        for row in report["travel_inventory"]["award_sightings"]
+    }
+    assert waits == {
+        "aeroplan": (None, None),
+        "singapore": ("BOM", 320),
+        "united": (None, None),
+    }
+
+
+def _tied(ref: str, **over: Any) -> dict[str, Any]:
+    return _row(ref, "aeroplan", 40000, **over)
+
+
+def test_among_equal_points_the_easier_flight_comes_first_and_is_named(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    long_ones = [
+        _tied(f"long{n}", flights=f"AI1{n}, SQ2{n}", duration_minutes=1200 + n) for n in range(8)
+    ]
+    nonstop = _tied(
+        "nonstop",
+        stops=0,
+        flights="AI2115",
+        departs_at="2026-12-27 03:40",
+        arrives_at="2026-12-27 12:10",
+        duration_minutes=360,
+    )
+    quick = _tied("quick", flights="AI2355, SQ709", duration_minutes=515)
+    unknown = _tied("unknown", stops=None)
+    transport = _Transport([*long_ones, unknown, quick, nonstop])
+    transport.details = "not json"
+    _, _, report = _plan(monkeypatch, tmp_path, transport)
+
+    rows = report["travel_inventory"]["award_sightings"]
+    assert [row.get("total_minutes") for row in rows] == [360, 515, 1200, 1201, 1202, 1203]
+    assert rows[0]["flight_numbers"] == "AI2115"
+    assert rows[0]["departs_local"] == "2026-12-27T03:40"
+    assert rows[0]["arrives_local"] == "2026-12-27T12:10"
+    # The one question about waits goes to the easiest connection, not a random one.
+    assert transport.calls[1]["flight_ref"] == "quick"
+
+
+def test_flight_details_the_source_left_out_or_garbled_stay_out(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    garbled = _row(
+        "garbled", "lifemiles", 29000, stops=0, arrives_at="soon", duration_minutes="long"
+    )
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport([garbled]))
+    (row,) = report["travel_inventory"]["award_sightings"]
+    assert row["program_name"] == "LifeMiles"
+    assert row["departs_local"] == "2026-12-27T09:00"
+    assert not {"flight_numbers", "arrives_local", "total_minutes"} & set(row)
+
+
+def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from gateway.travel.product import TravelInventorySummary, refresh_inventory_freshness
+
+    held = {"hdfc-infinia": 36_000, "axis-atlas": 10_000}
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport(ROWS), balances=held)
+    rows = {row["program_id"]: row for row in report["travel_inventory"]["award_sightings"]}
+    # The source calls KrisFlyer "singapore". The Atlas rate is 1 to 2 and has a last day.
+    assert rows["singapore"]["program_name"] == "KrisFlyer"
+    infinia, atlas = rows["singapore"]["point_routes"]
+    assert (infinia["source_id"], infinia["points_needed"], infinia["enough"]) == (
+        "hdfc-infinia",
+        36_000,
+        True,
+    )
+    assert (atlas["source_id"], atlas["points_needed"], atlas["enough"]) == (
+        "axis-atlas",
+        18_000,
+        False,
+    )
+    assert atlas["rate_last_day"] == "2026-12-31"
+    assert all(mark["needs_verification"] for r in (infinia, atlas) for mark in r["provenance"])
+    # Axis's own list has these two for Atlas. No rate is stored for Infinia, so it is not named.
+    for program, needed in (("united", 20_500), ("aeroplan", 16_500)):
+        (route,) = rows[program]["point_routes"]
+        assert (route["source_id"], route["points_needed"]) == ("axis-atlas", needed)
+    # Reopened after the rate ended, the old rate is gone and the other one stays.
+    later = refresh_inventory_freshness(
+        TravelInventorySummary.model_validate(report["travel_inventory"]),
+        now=datetime(2027, 1, 1, 12, tzinfo=UTC),
+    )
+    (kept,) = [row for row in later.award_sightings if row.program_id == "singapore"]
+    assert [route.source_id for route in kept.point_routes or []] == ["hdfc-infinia"]
+
+
+def test_a_seat_the_traveler_can_reach_is_not_pushed_out_by_cheaper_ones(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cheap = [_row(f"cheap{n}", "lifemiles", 20_000 + n, stops=0) for n in range(8)]
+    rows = [*cheap, _row("reach", "singapore", 50_000, stops=0)]
+    _, _, report = _plan(monkeypatch, tmp_path, _Transport(rows), balances={"hdfc-infinia": 60_000})
+    shown = report["travel_inventory"]["award_sightings"]
+    assert len(shown) == 6
+    assert [row["points_total"] for row in shown[:3]] == [50_000, 20_000, 20_001]

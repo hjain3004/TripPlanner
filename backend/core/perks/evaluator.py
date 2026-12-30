@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from core.currency import micro_per_minor
 from core.models import Channel, Provenance, SpendCategory
 from core.perks.contracts import (
     CardGrantedStatus,
@@ -19,7 +20,6 @@ from core.perks.contracts import (
 )
 
 FX_RATE_MICRO = 1_000_000
-MICRO_MAJOR_PER_MINOR = 10_000
 BASIS_POINTS_SQUARE = 100_000_000
 
 _COUNTRY_ALIASES: dict[str, frozenset[str]] = {
@@ -323,7 +323,7 @@ def evaluate_rental_car_cards(
                 fx_rates,
             )
             pts = (earn_base // cand.earn_rate.per_amount_minor) * cand.earn_rate.points
-            pts_val_home = (pts * cand.point_value_micro) // MICRO_MAJOR_PER_MINOR
+            pts_val_home = (pts * cand.point_value_micro) // micro_per_minor(norm_home_ccy)
         else:
             pts_val_home = 0
         notes.append(f"Card earn value: {pts_val_home} {norm_home_ccy} minor.")

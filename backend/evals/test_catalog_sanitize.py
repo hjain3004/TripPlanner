@@ -51,9 +51,9 @@ def test_control_characters_are_removed() -> None:
     assert "‮" not in sanitize_text("caf‮e")  # RTL override
 
 
-@pytest.mark.parametrize("raw", ["https://example.org/a", "http://example.org/a"])
-def test_http_urls_are_allowed(raw: str) -> None:
-    assert sanitize_url(raw) == raw
+def test_only_secure_web_addresses_are_allowed() -> None:
+    assert sanitize_url("https://example.org/a") == "https://example.org/a"
+    assert sanitize_url("http://example.org/a") is None
 
 
 @pytest.mark.parametrize(

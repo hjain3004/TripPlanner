@@ -54,6 +54,8 @@ EXPECTED_ROUTES = {
     ("DELETE", "/account/trips/{trip_id}"),
     ("POST", "/account/trips/{trip_id}/revisions"),
     ("GET", "/account/trips/{trip_id}/revisions/{revision}"),
+    ("GET", "/account/trips/{trip_id}/revisions/{revision}/checklist"),
+    ("PUT", "/account/trips/{trip_id}/revisions/{revision}/checklist"),
     ("POST", "/account/trips/{trip_id}/reruns"),
     ("GET", "/account/trips/{trip_id}/reruns/{job_id}"),
 }
@@ -79,6 +81,7 @@ VALID_BODIES = {
     "/account/trips": {"session_id": "s", "client_event_id": "e"},
     "/account/trips/{trip_id}/revisions": {"session_id": "s", "client_event_id": "e"},
     "/account/trips/{trip_id}/reruns": {"client_event_id": "e"},
+    "/account/trips/{trip_id}/revisions/{revision}/checklist": {"done": []},
 }
 
 
@@ -130,8 +133,8 @@ def test_every_route_requires_authentication() -> None:
 
 def test_every_mutating_route_requires_csrf(tmp_path: Path) -> None:
     client, _store = signed_in_client(tmp_path)
-    mutating = sorted(r for r in EXPECTED_ROUTES if r[0] in {"POST", "DELETE"})
-    assert len(mutating) == 4
+    mutating = sorted(r for r in EXPECTED_ROUTES if r[0] in {"POST", "PUT", "DELETE"})
+    assert len(mutating) == 5
     for method, path in mutating:
         # A valid body, because CSRF is checked by the handler after validation.
         response = client.request(method, _url(path), json=VALID_BODIES.get(path))
@@ -335,6 +338,12 @@ DECLARED_ERRORS: dict[tuple[str, str], set[str]] = {
         "401", "403", "404", "409", "410", "413", "422", "503",
     },
     ("GET", "/account/trips/{trip_id}/revisions/{revision}"): {"401", "404", "422", "503"},
+    ("GET", "/account/trips/{trip_id}/revisions/{revision}/checklist"): {
+        "401", "404", "422", "503",
+    },  # fmt: skip
+    ("PUT", "/account/trips/{trip_id}/revisions/{revision}/checklist"): {
+        "401", "403", "404", "422", "503",
+    },  # fmt: skip
     ("POST", "/account/trips/{trip_id}/reruns"): {
         "401", "403", "404", "409", "422", "429", "503",
     },

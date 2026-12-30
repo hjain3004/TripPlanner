@@ -120,3 +120,9 @@ export const DAYS: readonly Day[] = [
 
 export const lengthOf = ({ stops }: Day): number => stops[stops.length - 1]?.at ?? 0;
 export const folderOf = (id: string) => `/journey/day/${id}`;
+
+/** The first page of the site is the plane window over this city. */
+export const HOME = { id: "london", href: "/", title: "TripWise | Where to next?" };
+/** The day an address shows, or undefined when it is not the address of a day. */
+export const dayAt = (path: string | null): Day | undefined => DAYS.find(({ id }) => (path === HOME.href ? id === HOME.id : folderOf(id) === path));
+export const titleAt = (path: string | null, { place }: Day): string => (path === HOME.href ? HOME.title : `${place} in one day | TripWise`);

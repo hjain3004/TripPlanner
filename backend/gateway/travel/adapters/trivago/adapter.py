@@ -71,6 +71,7 @@ class TrivagoAdapter:
         circuit_breaker: McpCircuitBreaker | None = None,
         market_country: str = "IN",
         language: str = "EN_IN",
+        area_center: Callable[[str], tuple[float, float] | None] | None = None,
     ) -> None:
         self._transport = transport
         self._budget = budget
@@ -80,6 +81,7 @@ class TrivagoAdapter:
         self._circuit_breaker = circuit_breaker or McpCircuitBreaker()
         self._market_country = market_country
         self._language = language
+        self._area_center = area_center
 
     def _build_search_args(self, request: HotelSearchRequest) -> dict[str, Any]:
         args: dict[str, Any] = {
@@ -92,16 +94,41 @@ class TrivagoAdapter:
             "currency": request.currency,
             "language": self._language,
         }
-        if request.travelers.children > 0:
-            args["children"] = request.travelers.children
+        minors = request.travelers.children + request.travelers.infants
+        if minors > 0:
+            args["children"] = minors
+        if request.children_ages:
+            args["children_ages"] = "-".join(str(age) for age in request.children_ages)
         return args
 
-    async def search_hotels(self, request: HotelSearchRequest) -> list[HotelQuote]:
-        now = self._now()
+    def _build_near_args(self, request: HotelSearchRequest) -> dict[str, Any] | None:
+        """The same search around a place. The published inputs swap the city for coordinates."""
+        if self._area_center is None or len(request.area_ids) != 1:
+            return None
+        center = self._area_center(request.area_ids[0])
+        if center is None:
+            return None
         args = self._build_search_args(request)
+        del args["query"]
+        return {"latitude": center[0], "longitude": center[1], **args}
+
+    async def search_hotels(self, request: HotelSearchRequest) -> list[HotelQuote]:
+        """Search the city, then once around the planned area if the city gave nothing."""
+        quotes = await self._search(
+            "trivago-accommodation-search", self._build_search_args(request), request
+        )
+        near = None if quotes else self._build_near_args(request)
+        if near is None:
+            return quotes
+        return await self._search("trivago-accommodation-radius-search", near, request)
+
+    async def _search(
+        self, tool_name: str, args: dict[str, Any], request: HotelSearchRequest
+    ) -> list[HotelQuote]:
+        now = self._now()
 
         async def _action() -> list[HotelQuote]:
-            raw = await self._transport.call_tool("trivago-accommodation-search", args)
+            raw = await self._transport.call_tool(tool_name, args)
             return normalize_trivago_hotels(raw, request, now=now)
 
         quotes: list[HotelQuote] = await call_with_guard_and_retry(

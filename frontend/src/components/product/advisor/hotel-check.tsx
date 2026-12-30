@@ -55,8 +55,8 @@ export function HotelCheck({ hotel, onHotel, held, options }: { hotel: HotelId; 
     <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <form noValidate onSubmit={submit} className="space-y-5">
         <div>
-          <label htmlFor="hotel-chain" className={LABEL}>Hotel group</label>
-          <Picker id="hotel-chain" value={hotel} onChange={(chosen) => { const next = HOTELS.find(({ id }) => id === chosen); if (next) onHotel(next.id); }} options={HOTELS.map(({ id }) => ({ value: id, label: programName(id) }))} />
+          <label id="hotel-chain-label" htmlFor="hotel-chain" className={LABEL}>Hotel group</label>
+          <Picker id="hotel-chain" aria-labelledby="hotel-chain-label hotel-chain" value={hotel} onChange={(chosen) => { const next = HOTELS.find(({ id }) => id === chosen); if (next) onHotel(next.id); }} options={HOTELS.map(({ id }) => ({ value: id, label: programName(id) }))} />
         </div>
         <Field id="hotel-nights" label="Nights" value={form.nights} onChange={set("nights")} error={errors.nights} placeholder="5" />
         <Field id="hotel-cash" label="Price per night in rupees, with taxes" value={form.cash} onChange={set("cash")} error={errors.cash} placeholder="18,000" />

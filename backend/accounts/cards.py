@@ -14,6 +14,8 @@ to do reward math, which the project forbids.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
 
 from core.db import KnowledgeBase
@@ -31,6 +33,7 @@ class CardProductOut(BaseModel):
     card_id: str
     display_name: str
     issuer: str
+    country: Literal["IN", "AE", "US"]
     is_eligible: bool
 
 
@@ -57,6 +60,7 @@ def list_card_products(kb: KnowledgeBase) -> list[CardProductOut]:
             card_id=card.id,
             display_name=card.name,
             issuer=card.issuer,
+            country=card.country,
             is_eligible=_is_costable(kb, card.id),
         )
         for card in kb.cards()

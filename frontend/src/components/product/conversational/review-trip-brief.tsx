@@ -5,6 +5,7 @@ import { Check, CircleAlert, Pencil } from "lucide-react";
 import { CardChip } from "@/components/product/card-face";
 import { Button } from "@/components/ui/button";
 import { balanceSummary } from "@/components/product/wallet/wallet-policy";
+import { programName } from "@/lib/advisor/names";
 import type { UserWallet } from "@/lib/api";
 import { answerSourceLabel, type AnswerSource, type PendingProfileChange, type TripBriefPresentation } from "./conversational-types";
 
@@ -135,7 +136,7 @@ export function ReviewTripBrief({
             <>
               <div className="mt-3 flex flex-wrap gap-1.5">{wallet.card_ids.map((id) => <CardChip key={id} cardId={id} />)}</div>
               <p className="mt-2 text-[15px] leading-[1.6] text-text" data-testid="session-wallet-cards">{wallet.card_ids.map((id) => cardNames[id] ?? "A saved card").join(", ")}</p>
-              <p className="mt-1 text-[14px] text-text-muted" data-testid="session-wallet-points">{balanceSummary(wallet.points_balances ?? {})}</p>
+              <p className="mt-1 text-[14px] text-text-muted" data-testid="session-wallet-points">{balanceSummary(wallet.points_balances ?? {}, programName)}</p>
               <Link href="/wallet" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline underline-offset-4">Manage your wallet</Link>
             </>
           )}

@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { apiClient, csrfHeaders } from "@/lib/api/client-config";
 import { failureFrom, unwrap } from "@/lib/api/failure";
+import { CABINS } from "@/lib/plan/linked-answers";
 import type { WizardData } from "@/lib/wizard/types";
 
 /** Whether the visitor named something the plan must work around. The server never assumes this answer. */
@@ -17,6 +18,8 @@ export type MustPlanAround = "nothing" | "something";
 /** Where the visitor goes next: to the plan, or to the guided questions when those need them. */
 export type QuickStart = { sessionId: string; next: "plan" | "questions" };
 
+export const rentalChoiceVisible = (signedIn: boolean, flag: string | undefined) => signedIn && flag === "1";
+
 /** What the quick form knows about one guided question; `null` leaves it to the planner. */
 export function quickAnswer(question: QuestionId, wizard: WizardData): AnswerRequest["payload"] {
   switch (question) {
@@ -24,6 +27,10 @@ export function quickAnswer(question: QuestionId, wizard: WizardData): AnswerReq
       return { origin: wizard.origin, destination: wizard.destination, start_date: wizard.startDate, end_date: wizard.endDate, travelers: wizard.travelers ?? 1 };
     case "budget_and_objective":
       return { budget_minor: null, currency: "INR", travel_style: wizard.budgetStyle, objective: "balanced", points_priority: "best_value" };
+    case "flight_preferences":
+      return wizard.cabin ? { cabin: CABINS[wizard.cabin].asked, schedule: "no_preference", seat: "window" } : null;
+    case "stay_preferences":
+      return wizard.stay === "rental" ? { lodging_styles: ["vacation_rental"], neighborhood_priorities: [], room_count: 1, room_needs: [], location_price_tradeoff: "no_preference" } : null;
     case "daily_rhythm":
       return { pace: wizard.pace, day_start: "no_preference", evening_style: "no_preference", day_trip_appetite: "no_preference" };
     case "experiences_and_food":

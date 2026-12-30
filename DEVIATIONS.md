@@ -1230,3 +1230,360 @@ Decision: require explicit stars (budget ≥1, balanced ≥3, luxury 5); never s
 - Question: what does "lighter" do to a day? Decision: it keeps some of that day's own stops (a sight first, then a meal), one fewer than before and at most two, and never empties a day. Any other change of days uses the same day planner as the original plan; the older one gave a relaxed day one stop. File: `backend/agents/post_plan_execution.py`.
 - Question: what happens to the plan's notes after a change? Decision: with no AI model, the fixed checks run again and their notes are replaced, so none names a stop or date that is gone. Notes written by an AI model stay, because they cannot be rewritten without it. File: `backend/agents/no_model.py`.
 - Open: `make gate` stops before testing on this code, because it requires the Dubai and New York place lists, which are switched off on purpose. The guard was not changed. The same steps were run without it.
+
+## Hotel and flight swaps, tested with made-up prices (2026-12-27)
+
+- Question: what does a plan say about a flight or hotel chosen later? Decision: the same plain notes and names as anywhere else in the plan, never a provider's internal codes, and the notes about the replaced choice leave with it. Files: `backend/api/post_plan.py`, `backend/agents/post_plan_execution.py`, `backend/agents/gateway_estimator.py`.
+- Question: what is a found price called when nobody confirmed it covers the whole group? Decision: the page says that is not confirmed and that the price cannot be chosen. The rule on which prices count is unchanged. Files: `frontend/src/lib/plan/price-choice.ts`, `frontend/src/components/product/travel-inventory.tsx`.
+- Question: what if a chosen flight lands after the plan's first day? Decision: warn before Apply and leave the days alone; the traveler moves them. File: `frontend/src/lib/plan/price-choice.ts`.
+- Question: should "Refresh explanation" stay after a swap? Decision: no. The server always refuses it then, so the page no longer offers it. File: `frontend/src/components/product/plan/plan-results.tsx`.
+- Question: who decides that a found price has run out? Decision: the server, by the clock, both at preview and at Apply. Before, it trusted the status saved with a hotel price, so one could still be applied after it expired. A refusal leaves the plan as it was. File: `backend/api/post_plan.py`.
+
+## Hotel prices for couples (2026-12-27)
+
+- Question: which found hotel prices may a group use? Decision: one adult as before, and now two adults sharing one room, but only when the offer's own Trivago link says it was priced for one room and two adults. Every offer in the saved two-adult answer says so. Three or more adults, children, and two rooms stay on a sample price until a real answer shows how those are priced. Files: `backend/gateway/travel/price_scope.py`, `backend/gateway/travel/adapters/trivago/normalize.py`.
+- Question: what if an offer's link names someone else? Decision: leave that offer out and keep the others. An offer whose link cannot be read stays on show but cannot be chosen by a couple. File: `backend/gateway/travel/adapters/trivago/normalize.py`.
+- Question: may a couple use a found flight price? Decision: not yet. Kiwi repeats the passenger count but does not say whether its price is per person or for everyone. File: `backend/gateway/travel/price_scope.py`.
+- Question: where is this decided? Decision: in one file used by the signed-in planner, the quick planner and swaps, which each had rules of their own. A found price is used exactly as given and never multiplied. Files: `backend/gateway/travel/price_scope.py`, `backend/gateway/travel/service.py`, `backend/agents/gateway_estimator.py`.
+- Question: how does a group learn why found prices were not used? Decision: the plan says so in plain words, and says when the budget has no flight or hotel in it. A refused price no longer also claims to be priced for the group. File: `backend/agents/gateway_estimator.py`.
+- Question: how are children searched? Decision: hotels get each child's age; flights count anyone 12 or older as an adult, the usual airline cut-off, which Kiwi's own wording has not confirmed. Family plans saved before this must be made again before their hotel can be swapped. Files: `backend/agents/confirmed_trip.py`, `backend/gateway/travel/contracts.py`, `backend/gateway/travel/adapters/trivago/adapter.py`.
+- Question: existing tests replayed the two-adult Trivago answer for one traveler, and used stand-in hotels with no booking channel. Decision: the replay now names the travelers being tested and the stand-ins carry a channel, as real offers do; what those tests check is unchanged. Files: `backend/evals/test_gateway_pipeline_wiring.py`, `backend/evals/test_live_price_search.py`.
+
+## Flights for groups and hotels for a family, after six real searches (2026-12-27)
+
+The owner approved six free searches; each was sent once, for Delhi to Singapore and back, 17 to 21 March 2027. Results are in `reports/live_price_search.md`. This replaces three answers in the section above: group flights are allowed, one child is allowed in a couple's room, and Kiwi's own wording confirms 12 as the adult age and 2 to 11 for children.
+
+- Question: does Kiwi's price cover the whole group? Decision: yes, for adults and children of two or older. The same flights cost twice as much for two adults as for one, and about one and a half times that with a child. A child under two stays refused, because no such answer has been seen. File: `backend/gateway/travel/price_scope.py`.
+- Question: may a family use a found hotel price? Decision: only two adults with one child of two or older in one room, and only when the offer's link names the same age. An offer naming another age, or no child, is left out. How two children are written has not been seen, so those stay refused. Files: `backend/gateway/travel/price_scope.py`, `backend/gateway/travel/adapters/trivago/normalize.py`.
+- Question: may two rooms use a found hotel price? Decision: not yet, although the plan's own test passed. Every link names two rooms and the usual price is double, but at three hotels one booking site asks almost exactly half of what another asks on the same terms, as if for one room. None of the three could be compared with a one-room price, and the planner picks the cheapest offer. File: `backend/gateway/travel/price_scope.py`.
+- Question: whose bags does Kiwi count? Decision: everyone's together, as its own notes say, so the plan now says so for a group. File: `backend/agents/gateway_estimator.py`.
+
+## Hotel questions without a price (2026-12-27)
+
+- Question: what does the card advisor answer when a hotel question gives no nightly cash price or points price? Decision: it asks for them. It used to fill in its own: 45,000 was meant as US cents but was also used as paise, so a night "cost" ₹450. A free night certificate, a resort fee and Amex hotel perks that nobody mentioned are no longer added either. The website never showed those answers; the API and `backend/scripts/ask_tripwise.py` did. File: `backend/agents/concierge.py`.
+- Question: how is a price read? Decision: rupees as ₹, INR, Rs or "rupees", dollars as $, US$, USD or "dollars", with k and lakh; "S$" and other currencies are not taken for US dollars. A total for the whole stay is not treated as a nightly price, and the visitor is asked for one night. An amount keeps its own currency even when the question also mentions rupees. With no number of nights, one night is compared.
+- Question: what is a hotel point worth in that comparison? Decision: the same reference values as before (1.8 US cents, ₹1.50), now stated in the answer as an assumption. A split stay is only worked out in rupees, because the portal's earning rates are per rupee.
+- Question: is "a Marriott in India" a route? Decision: no. A single place counts as a route only in a question about flying; it used to fail as an unknown airport.
+- Question: two tests replay saved answers for a trip starting 2026-12-27 and began failing once that date passed. Decision: those tests now set the clock to that day. The app is unchanged. File: `backend/evals/test_gateway_pipeline_wiring.py`.
+
+## Wrong advice found by the red-team review (2026-12-27)
+
+- Question: how do Avios move between airlines? Decision: only to and from British Airways. The app offered Finnair to Qatar directly, although its own buy-points rules already went through British Airways and the project's research notes say the direct link does not exist. Iberia and Aer Lingus follow the same rule, as the careful choice. A card that moves points to Finnair can still reach Qatar, with British Airways shown as a step. This rests on the project's notes; the airlines' pages were not read again. Files: `backend/core/loyalty/program_aliases.py`, `backend/core/awards/deal_finder.py`, `backend/core/loyalty/wallet_audit.py`.
+- Question: what if one program has two names? Decision: American AAdvantage and Turkish Miles&Smiles now use the name their award charts use, and the old names still work. Files: `backend/core/loyalty/program_aliases.py`, `backend/core/loyalty/reference_catalog.yaml`, `frontend/src/lib/advisor/names.ts`.
+- Question: what does an award plan do when the program or airline asked about has no listed price? Decision: ask for the miles. It used to answer about another airline. Files: `backend/core/awards/roadmap.py`, `backend/agents/concierge.py`.
+- Question: what if the traveler does not have enough points? Decision: say how many are missing and use the cash fare. Miles already in the program are counted first. File: `backend/core/awards/roadmap.py`.
+- Question: is a free hotel night that needs status or a card promised? Decision: only when the caller says the traveler qualifies. The published default stays "true", so the contract is unchanged, but a value nobody sent counts as unknown and the answer says the night was left out. Files: `backend/core/loyalty/hotel_arbitrage.py`, `backend/api/advisor.py`.
+- Question: does a stay that uses a free night certificate also get the 5th (or 4th) night free? Decision: no, whatever its length, because the hotel terms in the project's notes give that night only to stays paid with points alone. Resort fees are now warned about there too. File: `backend/core/loyalty/hotel_arbitrage.py`.
+- Question: which figures in AI-written text are checked? Decision: more than before, never fewer. The card advisor also reads amounts joined to letters, amounts such as "500k" or "5 lakh", and minus signs. The trip summary also checks other currencies, "INR" and "Rs", points and percentages. If the text leaves out a "VERIFY (blocking)" step, the step is put back. Files: `backend/agents/concierge.py`, `backend/agents/explainer.py`.
+- Question: what does a huge transfer limit do? Decision: it is refused with a clear message instead of a server error. Files: `backend/core/explain/audit.py`, `backend/api/opt_v2.py`.
+- Existing tests that expected the direct Finnair to Qatar link, or the old Turkish name, were changed to the corrected behavior. Files: `backend/evals/test_card_bank_and_wallet_advisor.py`, `backend/evals/test_deal_finder_engine.py`, `backend/evals/test_loyalty_ecosystem.py`.
+
+## Phase-one reliability and estimates (2026-12-28)
+
+- Reuse a bounded, synchronized account-engine cache by database path; enable SQLite WAL and the existing secure-delete setting, with a finite busy timeout. Database operational failures at the API boundary return a generic retryable 503 without exposing SQL or lock details.
+- A group sample-hotel estimate still uses the existing one-room sample amount; it now explicitly warns that capacity is unknown and the group total may be higher. No room capacity, provider price, or seed fact is invented. Guided planning lets the traveler specify room count and warns about unverified infant fares.
+- Award-funding comparisons include the value of consumed target miles, using the caller-supplied source-points baseline as a disclosed proxy because no separate target valuation is provided. Hybrid transfers use whole permitted increments, and ties with cash favor cash. These are calculation assumptions, not approval of financial facts.
+- A carrier-only award claim can match a partner booking program, so a named booking program is now an optional explicit filter. Carrier-only matches retain their reference status and disclose that the carrier and booking program can differ; a partner match is not presented as proof of a particular airline program's price.
+- WAL permits consistent reads while another connection holds a writer lock. The contention regressions now require those reads to succeed, still require genuinely blocked writes to return a typed 503, and verify rerun idempotency. Engine disposal invalidates its cache entry; readiness uses a read-only immutable snapshot only when no WAL is present and refuses a concurrent WAL appearance.
+- Question: is a claimed award price false when it matches a partner program but not the airline's own program? Decision: no. The answer names the matching program and lists what the other programs charge for the same route, so a 70,000-mile Qatar claim is shown as an American AAdvantage price next to Qatar's own 85,000. Files: `backend/core/awards/roadmap.py`.
+- Question: what if nobody named an airline? Decision: the plan still uses the cheapest chart, but says TripWise has not checked that the airline flies the route. No route network data exists here, and none is invented. The advisor question box now uses the full chart list too. Files: `backend/core/awards/roadmap.py`, `backend/agents/concierge.py`.
+- A transfer is never planned below the program's own minimum. Files: `backend/core/awards/roadmap.py`, `backend/agents/concierge.py`, `backend/api/advisor.py`.
+- Question: where does the one-room hotel warning go? Decision: at the top of the plan, under the first total, and no longer inside the closed list of assumptions. Files: `frontend/src/components/product/plan/price-warnings.tsx`, `plan-body.tsx`, `assumptions-footer.tsx`.
+
+## Phase-two money, currency and date fixes (2026-12-28)
+
+- Question: how many decimals does a currency have? Decision: one list in the kernel, used everywhere, so yen and Kuwaiti dinar amounts are no longer read as if they had two. The rupee results are unchanged. If a caller sends its own `minor_per_major`, it must match the currency. Files: `backend/core/currency.py`, `backend/core/transfer/arithmetic.py`, `backend/core/transfer/pooling.py`, `backend/core/awards/roadmap.py`, `backend/core/loyalty/hotel_arbitrage.py`, `backend/core/perks/evaluator.py`, `backend/core/explain/audit.py`.
+- Question: what does the optimizer do with lines in two currencies? Decision: refuse the trip and ask for one currency, instead of adding the amounts as they are. An offer in another currency never applies. Files: `backend/core/models.py`, `backend/core/db.py`, `backend/core/optimizer/offers.py`.
+- Question: may the second-best choice be worked out again after the improvement sweep? Decision: yes, only when the sweep changed something, and it is never the chosen option itself. The choices, their order and the golden results are unchanged. File: `backend/core/optimizer/allocate.py`.
+- Question: what does the milestone solver say when more than eight lines share one limit? Decision: `heuristic_order`, not `optimal`, because it no longer tries every order. A milestone already reached before the trip adds nothing to the trip. Files: `backend/core/optimizer/milp_solver.py`, `backend/api/opt_v2.py`.
+- Question: must a transfer divide evenly? Decision: no. The bank's own step is used and the miles are rounded down, so 2,000 points at 3 to 1 give 666 miles instead of "not possible". File: `backend/core/transfer/pooling.py`.
+- Question: what is a point worth when the traveler gives values for only some programs? Decision: the existing default for that program, which now lives in the kernel. For a currency other than rupees and dollars the dollar default is converted when a rate is known. The default values themselves are unchanged and still unverified. Files: `backend/core/awards/default_values.py`, `backend/core/awards/deal_finder.py`.
+- Question: how is a baby priced in award deals? Decision: still as an adult, now with a note saying so and to ask the program before transferring. No infant price is invented. A group with no adult, or whose number of children contradicts its ages, is refused. Files: `backend/core/awards/deal_finder.py`, `backend/api/advisor.py`, `backend/agents/request_parser.py`.
+- Question: is first class on an unnamed airline bookable through Miles & More or Aeroplan? Decision: unknown until the airline is named. File: `backend/core/awards/reality_profiles.py`.
+- Question: when is a start date in the past? Decision: when it is before the date twelve hours before the answer, so that "today" still works in every time zone. File: `backend/planning/answers.py`.
+- Question: when does a connecting flight match the request? Decision: when its legs join up from the origin to the destination, every leg has the asked cabin, and the way home starts on the return date, even if it lands or connects the day after. Files: `backend/gateway/travel/service.py`, `backend/api/post_plan.py`.
+- Question: what happens to a chosen hotel when flights are searched again? Decision: it is kept, as a chosen flight already was. With nothing kept from the last search, the sample hotel is looked up again too. Editing the days also ages the shown prices, so an expired one is no longer called live. File: `backend/agents/post_plan_execution.py`.
+
+## 2026-12-28 — Red-team fixes, phase 3: accounts, API limits, advice, outside text, failures
+
+- Question: does sign-up still say that an address is taken? Decision: yes, with a 409, because the project sends no email and a person could not otherwise tell why sign-up failed. The answer now takes the same time either way. File: `backend/api/main.py`.
+- Question: are repeated confirmations a retry or a new request? Decision: the same event id always answers with the job it started. A new confirmation starts a new job when the earlier one died. File: `backend/api/conversation.py`.
+- Question: what happens to an `http` link in a place catalog or a provider answer? Decision: it is dropped. Only plain `https` addresses without a sign-in part or odd characters become links. Files: `backend/gateway/untrusted.py`, `backend/gateway/catalog/sanitize.py`, `frontend/src/lib/wallet/welcome.ts`.
+- Question: how is a publication completed when the disk fills after the files were written? Decision: publishing the same approved proposal again records it, if the catalog still holds exactly that row. Nothing is published that was not approved. Files: `backend/ingestion/welcome_publication.py`, `backend/ingestion/award_profile_publication.py`.
+- Question: what does the advisor do with a city it does not know? Decision: it asks for the two cities (422) instead of answering for New York to London. A question that names only a destination still assumes the traveler's home region. File: `backend/agents/concierge.py`.
+- Question: which rate applies to Axis Magnus? Decision: 5 to 2 for the ordinary card and 5 to 4 for Burgundy, as separate programs. Both stay `UNVERIFIED` and wait for human approval. File: `backend/core/loyalty/reference_catalog.yaml`.
+- Question: how is a bank row that reads "1:1 or 4:3" used? Decision: the worse rate, because the row does not say which card gets which. File: `backend/core/loyalty/card_bank_loader.py`.
+- Question: are ANA round trips and the Qatar 30-day rule settled? Decision: the notes now agree with the project's other records and still say to check. Files: `backend/core/awards/global_charts.py`, `backend/core/awards/distance_charts.py`.
+- Question: when is spending at a counter abroad paid? Decision: by the last day of the trip. If a welcome offer closes earlier, that spending does not earn it. File: `backend/welcome/retrieval.py`.
+- Question: may a traveler enter their own hotel or flight total when no prices were kept, or for two rooms? Decision: yes. The total is added as its own line and is marked as theirs. A currency without a rate is refused. Files: `backend/api/post_plan.py`, `backend/agents/post_plan_execution.py`.
+- Question: how is place search made faster? Decision: each catalog is prepared once in memory, for as many catalogs as the loader already keeps. Results and their order are unchanged. File: `backend/agents/search.py`.
+- Question: what does an unreadable call ledger mean? Decision: that no calls are left, so nothing is sent. Files: `backend/gateway/travel/adapters/gondola/budget.py`, `backend/gateway/travel/mcp_readonly.py`, `backend/gateway/weather/budget.py`.
+
+## 2026-12-28 — Red-team fixes, phase 4: what a traveler sees and presses
+
+- Question: what does the interview say when the party does not match the number of travelers? Decision: a 422 with the code `PARTY_MISMATCH` and one sentence that names both numbers. "Who is going" starts from the number already given. Files: `backend/planning/policy.py`, `backend/api/conversation.py`, `frontend/src/app/plan/conversation/page.tsx`.
+- Question: is a sample flight price one way or round trip? Decision: round trip for each traveler, as the seed file says. The note also says that the flight home is not proven. A real one-way price says that it covers one way only. File: `backend/agents/gateway_estimator.py`.
+- Question: how are whole rupees shown? Decision: paise are dropped everywhere, the way the backend writes the summary. Tables that show paise keep both digits. File: `frontend/src/lib/plan/money.ts`.
+- Question: what happens on a double press? Decision: the second press of "Make my plan" is ignored while the first is running, and a second press on "Save trip" does not close the box it opened. File: `frontend/src/lib/ui/double-press.ts`.
+- Question: where does a new step open? Decision: at the top, with the focus on its heading. File: `frontend/src/lib/ui/arrive.ts`.
+- Question: when does the main menu become a button? Decision: below 1120 pixels, where the full menu no longer fits on one line. File: `frontend/src/components/product/site-header.tsx`.
+- Question: how does one page give way to the next? Decision: the old page fades out before the new one appears. On "How it works", the words of each part fade before the next picture covers them. Files: `frontend/src/themes/base.css`, `frontend/src/themes/story.module.css`.
+
+## 2026-12-28 — Red-team fixes, phase 5: finished parts that were not connected
+
+- Question: how is a reward limit that is already partly used given to the optimizer? Decision: `prior_pool_usage_points`, keyed like `cap_pools_final`. It is optional and leaves no trace while empty. File: `backend/core/models.py`.
+- Question: where does a booking site's fee go? Decision: `channel_surcharge_minor` on the spend line, by channel. It lowers that channel's benefit, adds to the cost, and has its own row only when it is not zero. Files: `backend/core/models.py`, `backend/core/optimizer/`.
+- Question: what does a hotel's points program say about points? Decision: a number only for a total that covers the whole stay, and otherwise words alone. It is always marked as not checked. File: `backend/agents/hotel_loyalty.py`.
+- Question: where are checklist ticks kept? Decision: in their own table, for each saved version, and in the export and the delete. The saved plan is not changed. A plan that is not saved keeps no ticks. Files: `backend/accounts/store.py`, `backend/api/saved_trips.py`.
+- Question: which hold and stopover rules are stored? Decision: seven programs, read on their own pages, all `UNVERIFIED`. What a page does not say is "unknown". The seat letters X, I and O are given only for Star Alliance airlines, as something to ask the agent. File: `backend/core/awards/hold_policies.py`.
+- Question: where does the wider airport list come from? Decision: a compact file that an offline command builds from OurAirports. The file is not in the repository yet, so the hand-checked airports are used alone. Only those are read out of loose text, because words such as "FOR" are airport codes too. Files: `backend/core/awards/airport_lookup.py`, `backend/gateway/reference/airports/compact.py`.
+- Question: when is a stored fact too old? Decision: after 90 days for offers and bonuses, and 365 days for the rest. Age only warns. A missing, unreadable or future date fails. File: `backend/scripts/check_data_freshness.py`.
+- Question: when does the hotel search look around an area? Decision: once, when the city search finds nothing and the planned area has places on the map. The input names come from a third party's copy of Trivago's tool list, so they need a check before the source is switched on. File: `backend/gateway/travel/adapters/trivago/adapter.py`.
+- Question: how are the award calendar and the flight details used? Decision: the plan makes at most one extra search. It looks seven days either side when the day has no seats, or asks about the cheapest award that changes planes. A wait longer than three hours is shown. Both share the first search's time limit. File: `backend/gateway/travel/service.py`.
+- Question: may Kiwi, Trivago and seats.aero be switched on in production? Decision: no. They join the sources that stop a production start, and all stay off by default. File: `backend/api/runtime_config.py`.
+
+## 2026-12-28 — AI reads bank pages, a person approves
+
+- Question: what may an AI read and hand back? Decision: the exact text of the pages that name the card, with instructions and an answer format. It may draft cards, reward rules and point values only, for the cards asked about. Nothing is sent by the app: the pack is a local file. Files: `backend/ingestion/reading_pack.py`, `backend/ingestion/review_server.py`.
+- Question: how close must a quote be? Decision: every letter and digit must match, and only the spacing between words may differ. The stored text replaces the quote, and its position is kept. File: `backend/ingestion/reading_pack.py`.
+- Question: what about pages that did not extract well? Decision: unreadable pages and pages that repeat earlier ones are left out and listed in the pack. A document whose only pages naming the card are unreadable is refused. File: `backend/ingestion/reading_pack.py`.
+- Question: how does the reviewer know an AI wrote a draft? Decision: "AI-drafted by … submitted by …" is in the summary and the row's notes. The summary also says when a quoted page does not name the card and what was left out. A curator's own file keeps its wording. Files: `backend/ingestion/staging.py`, `backend/ingestion/insert_validation.py`.
+- Question: how is AI reading judged? Decision: on cards whose values a person already checked, as right, blank, wrong or extra. File: `backend/evals/card_reading_score.py`.
+- Question: what if a drafted higher rate has no limit? Decision: the reviewer is told to look for one in the card's terms, because one page can state a rate and leave its limit to another document. File: `backend/ingestion/reading_pack.py`.
+- Question: how are lounge visits read? Decision: as a whole number, or "unlimited" however it is capitalized. Before, a count on a new card stayed text. File: `backend/ingestion/parsing.py`.
+
+## 2026-12-29 — Bank card pages are collected on a schedule
+
+- Question: how does a scheduled run reach Firecrawl without a stored key? Decision: it starts the owner's own signed-in `firecrawl` program. Only an operator script may start programs, so `ingestion/` receives the connection. The app never does this at request time. Files: `backend/scripts/card_watch.py`, `backend/ingestion/card_watch.py`.
+- Question: which banks may be collected? Decision: only a bank with an owner-approved source record that allows it, and only while its robots.txt does too. Hard credit limits apply, with the record's pause between requests. File: `backend/ingestion/card_watch.py`.
+- Question: what does a run change? Decision: saved copies and a report of new cards, missing cards and changed numbers. It never drafts, proposes or approves a fact. A line that changes on three or more pages is listed once as a menu or advert. File: `backend/ingestion/card_watch.py`.
+- Question: what may a newsletter tip do? Decision: it makes the bank's own listed page be checked early, once, or asks for a fresh list of cards. Links in a tip are never followed, and its text is never a fact. Tips about banks that are not watched go in the report. At most ten pages a run are checked because of tips. Files: `backend/ingestion/card_watch_tips.py`, `backend/ingestion/card_watch.py`.
+- Question: how are several banks collected in one run? Decision: they take turns, and each bank still gets its own full pause between requests. A bank whose site terms forbid copying, or that refuses robots, is not added. File: `backend/ingestion/card_watch.py`.
+- Question: how is robots.txt read? Decision: as RFC 9309 says. A blank line does not end a group, groups with the same name are read together, and a ban applies to us only when our name starts with the banned one. The watcher also obeys rules for Firecrawl's own name. Before, some rules after a blank line were missed. Files: `backend/ingestion/preflight.py`, `backend/ingestion/card_watch.py`.
+- Question: when is a page a "prove you are human" wall? Decision: when its title says so, or when it has little text and such a widget. A full card page with an enquiry form is a page. File: `backend/ingestion/firecrawl_backend.py`.
+- Question: what if a bank keeps a card's fees on a separate page? Decision: that page is saved too, named after its card. Files: `backend/ingestion/card_watch.py`, `backend/ingestion/card_watch_tips.py`.
+- Question: what if the same news arrives again in another newsletter or on the next day? Decision: a tip makes a page, or a bank's list, be fetched at most once in three days. The normal schedule is not affected. File: `backend/ingestion/card_watch.py`.
+
+## 2026-12-29 — SCOPE+ (owner decision): card facts can go in without a person
+
+- Question: who approves a card fact read by AI? The rule was "agents propose, humans approve" (spec 05, CLAUDE.md). The owner said they will not review card facts, and chose "Add automatically: facts that pass every check go in, labelled as not checked by a person". This replaces the rule for `cards`, `reward_rules` and `point_valuations` only. Offers, transfer rates and award prices still need a person. File: `backend/ingestion/auto_facts.py`.
+- Question: what are the checks? Decision: two readers from different makers read the same saved bank page; each quote is on that page and holds the number; both give the same number, limits and scope. Anything else is left out with its reason. Newsletters and blogs are never a source.
+- Question: what does the label say? Decision: `verified_by: UNVERIFIED`, `needs_verification: true`, confidence 0.5, and a note that no person checked it. The note lists what was not quoted (for example the card network). The decision log names `auto-two-readings`, never a person. The screen now says "not checked by a person".
+- Question: what if only part of a reading agrees? Decision: a rate keeps only the kinds of spending both readers named. A condition that either reader saw is mentioned. A rate with no limit is accepted from the card's terms, not from its advertising page. A number the bank gives as "up to" is left out. A new card needs an agreed value for its points, because the app would otherwise count them as worth nothing.
+- Question: what about facts already in the app? Decision: a fact a person checked is never replaced, nor is one newer than the saved page. A rate that overlaps another rate on the same card is left out.
+- Question: controlled apply refuses to write inside the repository. Does this change that? Decision: no, that guard is untouched. The new path writes the seed files itself, after proving that no other row changes and that the app can load them. Each run can be undone exactly. The result is an ordinary commit. File: `backend/scripts/card_facts.py`.
+- Question: a web table read as text gives "Annual Fee3000". Decision: an amount directly after a small letter counts as quoted, as percentages and points already did. File: `backend/ingestion/validation.py`.
+
+## 2026-12-29 — Reading many cards at once
+
+- Question: how is a percentage of cash back stored? Decision: as points of one rupee each, as SBI Cashback already is. Readers copy "5% cashback" and code turns it into whole points and an amount; no reader does arithmetic. Points and cash back are never mixed on one card. Files: `backend/ingestion/parsing.py`, `backend/ingestion/auto_facts.py`.
+- Question: which other printed forms count as a number? Decision: "Nil", "Free" and "Lifetime free" are a zero fee ("waived" is not, because it has a condition); "25 paise" and "4 points = INR 1" are a point's worth, rounded down; "3X" counts only when the amount is quoted from the line that says what 1X is. File: `backend/ingestion/parsing.py`.
+- Question: what if a card's own page leaves out the foreign currency fee or a point's worth? Decision: the bank's shared schedule may supply it, under the same two-reader rule, and the card's note names that document. A fee given for one card wins over the fee for all cards. If only one reader saw such an exception, the shared fee is not used for that card. File: `backend/ingestion/auto_facts.py`.
+- Question: what if the card network is unclear? Decision: it is left empty. An offer limited to one network then never applies to that card. Files: `backend/core/models.py`, `backend/ingestion/auto_facts.py`.
+- Question: what does a reader see? Decision: the page without the menus that repeat on the bank's other pages, unless a line could state a fact. Quotes are still checked against the full saved page, and a page that someone has already read is not swapped for a newer copy. File: `backend/ingestion/card_batch.py`.
+- Question: how are terms PDFs collected? Decision: only from bank hosts with a recorded permission, with robots.txt read first and 30 seconds between requests. A site that refuses, or that answers the robots request with an error page, is left alone. Files: `backend/ingestion/card_documents.py`, `backend/scripts/card_documents.py`.
+- Question: what if a bank's card list fails to load? Decision: it is tried once more after a minute. File: `backend/ingestion/card_watch.py`.
+- Question: what if two of the bank's own documents give one card different numbers? Decision: the card is held back and the reason names the document. Some card pages still show rates that a later notice changed. File: `backend/ingestion/auto_facts.py`.
+- Question: which fee is the foreign currency fee? Decision: the mark-up on foreign currency payments. A fee for paying abroad in rupees is not used for it unless the bank gives one fee for both. File: `backend/ingestion/reading_pack.py`.
+
+## 2026-12-29 — SCOPE+ (owner decision): offers and transfer rates can go in without a person
+
+- Question: may offers and points-transfer rates follow the card rule above? The owner chose "Same as cards: two AIs must agree; labelled unchecked; an offer also needs an end date". This replaces "offers, transfer rates … still need a person" above. Award prices and transfer bonuses still need a person. Files: `backend/ingestion/auto_facts.py`, `backend/ingestion/auto_transfers.py`.
+- Question: what must an offer have? Decision: a shop or airline name, a percentage or an amount, and a last day, each quoted by both readers. An offer that has ended, is only "up to" a percentage, or gives a percentage without a limit on an advertising page is left out. Code writes its title and marks it as a bank offer, which never adds up with another bank offer. File: `backend/ingestion/auto_facts.py`.
+- Question: where do real transfer rates go? Decision: in their own file, because `transfer_edges.yaml` is made-up test data and `reference_catalog.yaml` was typed by hand. Once a card's rates were read from its bank's own list, that list replaces all older rates for the card. A partner that the bank dropped disappears. File: `backend/core/loyalty/bank_transfer_rates.yaml`, `backend/core/loyalty/catalog_loader.py`.
+- Question: what if a bank announces new rates by partner group and lists the groups elsewhere? Decision: the two pages of the same bank are joined. The old rate ends the day before the change, and a partner in no group has no rate after it. File: `backend/ingestion/auto_transfers.py`.
+- Question: what if the bank does not print the smallest transfer or how long it takes? Decision: the values already in the app for that pair, otherwise one step of the ratio and two weeks. The note says that these are guesses. Yearly limits are not applied. File: `backend/ingestion/auto_transfers.py`.
+- Question: what about a likely misprint? Decision: a rate more than twice as good as every other partner of the same card is left out. File: `backend/ingestion/auto_transfers.py`.
+- Question: table cells ran together when a web page was read as text, so "1:2" beside "5:4" became "1:25:4". Decision: a space now separates cells. No other character changes. Answers already written from such text are read again, not edited. File: `backend/ingestion/canonical.py`.
+
+## 2026-12-29 — Limits on live price searches (live prices stay off)
+
+- Question: how many live searches may the app send? Decision: 20 in any 24 hours, over every site and every trip together, on top of the existing limit of two per site for one plan. A second try counts. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: what happens when a site refuses (HTTP 401, 403 or 429, a redirect, or "too many requests" inside an answer)? Decision: that site is left alone for 24 hours for every trip, and the plan uses labelled sample prices. Timeouts and unreadable answers are not refusals. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: how is a refusal recognised? Decision: from the status number of the site's reply. The installed MCP client reports every failed request with the same words, so refusals and server faults were both read as an unreadable answer. File: `backend/gateway/travel/mcp_readonly.py`.
+- Question: where is the count kept? Decision: in the existing ledger file, now always beside the backend or in `TRIPWISE_DATA_DIR`, not in the folder the app was started from. The manual search script uses the same file. Files: `backend/gateway/travel/live_orchestrator.py`, `backend/gateway/travel/scripts/smoke_free_mcps.py`.
+- Gondola and OpenBnB keep their own separate limits. No live search was sent for this change.
+
+## 2026-12-29 — Which award seats are shown, after one live test
+
+- Question: when several award seats cost the same points, which six are shown? Decision: fewest stops first, then the shortest journey; a flight with unknown stops or length comes last. Before, ties were broken by a random code, and the only nonstop flight was left out. The one question about waits now goes to the easiest of the cheapest connections. File: `backend/gateway/travel/product.py`.
+- Question: how does a traveler tell the seats apart? Decision: each one names its flights, its local times and the whole journey time, when the source gave them. A detail that is missing or unreadable is left out, and the seat is still shown. Files: `backend/gateway/travel/adapters/seats_aero/normalize.py`, `frontend/src/components/product/travel-inventory.tsx`.
+- The page's own check of a finished plan was removing the hotel points note and the long wait, because it did not list them. It now lists them, and a test compares the whole prices section before and after the check. File: `frontend/src/lib/api/schemas.ts`.
+
+## 2026-12-29 — Which of the traveler's points reach an award seat (specs 07, 09)
+
+- Question: can the app say which card points reach a seat it shows? Decision: yes, as display help only. `core/awards/seat_reach.py` works out the whole points needed from the stored transfer rates with the existing transfer arithmetic. The budget, the card plan and the transfer advice do not change. Files: `backend/core/awards/seat_reach.py`, `backend/agents/gateway_estimator.py`, `backend/gateway/travel/product.py`.
+- Question: what if no rate is stored? Decision: say that no rate is known, never that the transfer is impossible. A card held without a balance gives the points needed and no verdict. One stop in another program is used only when there is no direct rate, and the stop is named.
+- Question: which rates count? Decision: the same list the card advisor uses, for the day of booking. All of it is unchecked, so the seat is marked "Transfer rate not checked". The last day of a rate is shown, and the rate drops off a reopened plan after that day. Bonuses and yearly limits are not applied.
+- Question: which six seats are shown? Decision: seats the points already cover, then seats with a known rate, then the rest, each in the earlier order. Without this, cheaper seats with no known rate could push out one within reach.
+
+## 2026-12-29 — Amounts printed in ordinary bank wording
+
+- Question: which printed forms count as a yearly fee of nothing, a cashback rate or a point's worth? Decision: also "lifetime-free", "Zero annual fee", "no Joining/ Membership/ Annual fee", "1%* cashback", "cashback of 0.75%", "25p/point" and "1 Travel Credit = Rs. 0.50". A fee is nothing only when the yearly fee itself is named; "Zero joining fee" is still refused, and so is anything "up to". File: `backend/ingestion/parsing.py`.
+- Question: when does a reader learn that a value cannot be read? Decision: in the `check` step, so it can be copied again. Before, the answer passed and the card was left out later. Files: `backend/ingestion/card_batch.py`, `backend/ingestion/auto_facts.py`.
+
+## 2026-12-29 — First 35 cards and Axis, Kotak and RBL transfer rates added from two readings
+
+- Question: which facts went in? Decision: only those that two AIs from different makers read the same way on the bank's own page. No person checked them, and each one says so. A card with no agreed fee, foreign fee, earning rate or point value stays out. Files: `backend/core/seeds/*.yaml`, `backend/core/loyalty/bank_transfer_rates.yaml`.
+- Question: Axis's own list differs from the older hand-typed Atlas rates. Which one counts? Decision: the bank's list, as already decided for any card that has one. Accor now needs 2 points for 1, Marriott is not offered, and the rates from 1 January 2027 are known. The tests for "an old rate ends and nothing follows" now leave the bank's list out, and new tests cover the list itself. File: `backend/evals/test_atlas_transfer_rate_end.py`.
+- Question: how does a traveler find a card in a long list? Decision: the planner groups cards by bank, and shows a search box above 12 cards. File: `frontend/src/lib/plan/card-groups.ts`.
+
+## 2026-12-29 — Cards that earn less abroad
+
+- **Doc:** spec 05 (financial facts), spec 06 §2.
+- **Question:** some banks pay fewer points, or none, on spending abroad. The checker refused such a
+  rate because the page stated no limit, so the card would earn its ordinary rate on a trip.
+- **Decision:** a rate below the ordinary one needs no stated limit, because it can only lower what
+  the app promises. A new card waits when either reader saw a lower rate abroad and that rate is not
+  going in with it. The existing check that an earn rate must be above zero is unchanged, so cards
+  that earn nothing abroad stay out. Six more cards were added under the owner's standing rule.
+- **Rationale:** the app plans trips abroad; a missing card is better than one that looks too good.
+- **Open:** IDFC Gaj and IDFC Ashva are already in the app with their ordinary rate only. Their lower
+  rate abroad goes in once a second reader confirms it.
+- **Files:** `backend/ingestion/{auto_facts,parsing,reading_pack}.py`, `backend/core/seeds/`,
+  `backend/evals/test_auto_facts.py`.
+
+## 2026-12-29 — Cards from the US and the UAE
+
+- **Question (spec 01 §2, spec 02 §3):** the card model allows IN, AE and US, but the optimizer reads
+  a card's rate as if it were in the trip's currency. A USD card in an INR trip would have earned
+  about 86 times too many points.
+- **Decision:** `core/home_currency.py` restates a card's rates and point values in the trip's
+  currency before the optimizer runs; the frozen arithmetic is unchanged. Every rounding lowers the
+  reward, and the converted facts carry the exchange rate's trust label. A card is left out, with a
+  note in the plan, when there is no exchange rate, when its facts mix currencies, or when it charges
+  a fee on foreign payments: the optimizer charges that fee only on spending abroad, so it would miss
+  it on payments in the traveler's own currency.
+- **Reading bank pages:** the bank's entry sets the country, and code (not a reader) sets the
+  currency and the tax on the foreign fee: 18% IN, 5% AE, 0% US. An amount printed in another
+  country's currency keeps the fact out. The upper limit on a misread rate stays 35 points per INR 100
+  and is 35 points per 1 for USD and AED, because those banks print rates per single dollar or dirham.
+- **Contract:** `CardProductOut` gains `country`, so the planner can list cards by country. The test
+  that kept `country` private predates cards from more than one country; rates and fees stay private.
+- **Limits:** no real US or UAE card is in the app. There is no AED exchange rate, and trips can
+  start only in India.
+- **Files:** `core/home_currency.py`, `core/db.py`, `agents/kernel.py`, `api/opt_v2.py`,
+  `welcome/retrieval.py`, `ingestion/{countries,auto_facts,parsing,validation,card_batch,card_watch,reading_pack}.py`,
+  `accounts/cards.py`, `frontend/src/lib/plan/card-groups.ts`.
+
+## 2026-12-29 — US cash back in cents, and higher US rates from a page's own terms
+
+- **Question (spec 02 §3):** cash back was stored as whole dollars or dirhams, and the frozen
+  arithmetic rounds points down for each payment, so 1% back on USD 99 counted as nothing.
+- **Decision:** on a card in USD or AED one stored point of cash back is one cent or one fils, and a
+  limit printed in money is stored in the same unit. INR cards and the arithmetic are unchanged.
+  Every step that reads a quoted value again now gets the row's currency (`parsing.money_of`).
+- **Question (spec 05):** a higher rate with no stated limit was accepted only from a terms PDF, but
+  US banks print the full earning terms on the card's own page.
+- **Decision:** for US card pages only, such a rate goes in when both readers quote it from one
+  paragraph that also says what earns nothing and that has no wording of a limit. One limit anywhere
+  in that paragraph keeps all its rates out, even when it is about another rate. The rate's label
+  says that the terms on the page give no limit. India and the UAE are unchanged: their limits are
+  often in a separate document.
+- **Limits:** a limit printed elsewhere on the page is not noticed. Yearly limits still cannot be
+  stored. No US or UAE card was added.
+- **Files:** `ingestion/{auto_facts,parsing,countries,insert_validation,staging,validation,review,reading_pack}.py`,
+  `evals/test_cards_us_uae.py`.
+
+## 2026-12-29 — Part points, the new dirham sign and points worth in dirhams
+
+- **Question (spec 02, 05):** UAE banks print rates such as "1.5 points per AED 100", but a stored rate
+  has whole points. Some pages also use the new dirham sign, and some state a point's worth only as
+  an example ("50,000 points = AED 200").
+- **Decision:** a part point is stored as whole points on a larger amount (1.5 per 100 becomes 3 per
+  200), with the arithmetic in code. The app rounds down on each payment, so a small payment can show
+  slightly fewer points than the bank gives, never more. The dirham sign (U+20C3, and U+EADF in one
+  bank's web font) counts as AED, so such an amount is also refused on a card of another country. A
+  worth given as an example is divided and rounded down. "Up to" rates stay out.
+- **Also:** the check a reader runs now uses the card's own country; it read every value as rupees.
+- **Limit:** a monthly limit on a card's ordinary points has no field, so the app can overstate points
+  for someone who spends past it.
+- **Files:** `ingestion/parsing.py`, `ingestion/countries.py`, `ingestion/auto_facts.py`,
+  `ingestion/card_batch.py`, `evals/test_parsing_printed_amounts.py`.
+
+## 2026-12-29 — A bank's list of cashback rates may say the word once
+
+- **Question (spec 05):** some fee sheets print one list, "6% cashback on dining, 2% on groceries",
+  and a bare "2%" was refused because nothing said it was cashback.
+- **Decision:** the copied value may be the list from its first rate, which must say cashback, to the
+  rate wanted. A new sentence, points or miles, "up to" or a discount in between makes it unreadable,
+  so the bare percentage still stays out. Two readers must still agree on it.
+- **Files:** `ingestion/parsing.py`, `evals/test_parsing_printed_amounts.py`.
+
+## 2026-12-29 — A limit on one US rate no longer keeps the card's other rates out
+
+- **Question (spec 05):** Freedom Flex limits only its rotating 5% categories, but that one limit kept
+  its 5% on Chase Travel and 3% on dining out, so the card looked worse than it is.
+- **Decision:** when a US page's earning terms give each rate its own heading, a rate goes in although
+  another one is limited. Every sentence with a limit must name what the other rate is about, and
+  must not mention this rate or all rates. A limit that names nothing still keeps every rate out.
+  This replaces the "one limit anywhere" rule in the entry above.
+- **Files:** `ingestion/auto_facts.py`, `core/seeds/reward_rules.yaml`, `evals/test_cards_us_uae.py`.
+
+## 2026-12-29 — Test pages: plane seats and train joined to the city flights (not linked from the site)
+
+- Question: how do the seat page and the train page lead to a city? Decision: they are finished pages of their own under `public/journey/seats` and `public/journey/train` (not in git) and open `/journey/day/<city>?from=clouds`. Both sides show the same clouds, so the change of page is not seen. The flight then begins outside the window and waits for the first scroll. Files: `components/journey/day/DayShot.tsx`, `day-scene.ts`, `picture-film.ts`, `themes/day.module.css`.
+- Question: is the chosen seat kept? Decision: only the name of the cabin travels in the address (`seat=economy`) and is shown at the end of the day.
+- Question: how do the seat and the train's answers reach the planner? Decision: in the address of the quick form: `seat=premium` next to `to=SIN`, and `likes=food,nature`, `spend=luxury` from the train (`frontend/src/lib/plan/linked-answers.ts`). Unknown values are ignored, and signing in on the way keeps them.
+- Question: what does the planner do with the seat? Decision: a signed-in visitor's trip answers `flight_preferences` with that cabin and a window seat. A plan made without an account cannot carry a cabin (the server takes it from the spending style), so the form says so.
+- Question: there are sample fares for economy only; what does a confirmed trip in another cabin cost? Decision (owner's choice): it uses the economy sample fare instead of leaving the flight out. The sample search falls back to economy only when it has no fare in the chosen cabin, and a found price in the chosen cabin still wins. The note travels with the price itself (`economy_fare_note` in `gateway/travel/product.py`), so it goes away when another flight is picked; the flight is named "in economy" in the budget, payment steps and checklist, and the plan shows the note next to the first total. Award seats are still searched in the chosen cabin. The form and the review say it before the plan is made. When other cabins get prices, the fallback stops by itself; then remove `NO_PRICE` in `plan-wizard-steps.tsx`.
+- Question: and cities the planner cannot plan (Japan, New York, Dubai)? Decision: they keep their present ending and get a second link, "Plan another city", that takes the seat along. The train says it in words.
+- Question: how does the plane window change from one city to another? Decision: the five `/journey/day/<city>` addresses are one page. The list changes the address with `history.pushState`, `PageTransition` gives them one key, and `DayScene.change` swaps the film while the shade is down. As pages of their own they rebuilt the cabin each time and the screen turned white for 0.7 s.
+- Question: and where a city does have a page of its own (Japan from the start page, all cities from `/journey/window`)? Decision: the picture just seen stays behind until the next page is drawn (`holdLastPicture`).
+
+## 2026-12-29 — The plane seats are the first page; the globe has a page of its own (owner's choice)
+
+- Question: how does a page made outside the app become `/`? Decision: `src/app/route.ts` answers with the seat page's own HTML (`public/journey/seats`, not in git), read once while the site is built. Links to `/` load a new page. A rewrite was not used because an in-app link could still be answered with the page behind it.
+- Question: and in a copy without those files? Decision: `/` leads to `/how-it-works`, and so does `/globe` without its films. Before, the same page was drawn at `/` itself.
+- Question: where is the globe? Decision: `/globe`. `/journey/explore` leads there. "All places" on the seats, the city days and the single places leads there too, because the name TripWise now leads to the seats.
+- Question: does the globe know the chosen seat? Decision: not yet; only the five city days carry it to the planner.
+- Question: what if the browser has no 3D, or one cabin cannot be loaded? Decision: the pictures stay with links to the globe and the planner; one missing cabin says so and the others open.
+- Question: what does a city day show in a narrow, tall or small browser window? Decision (owner's choice): the 3D flight, always. Before, it showed one still picture below 1000 pixels or 1.35 times as wide as high. Without room beside the plane window, that window now stands smaller, above the words or at their right (`cabin-place.ts`). Wide windows are unchanged. The still picture remains for a browser without 3D.
+
+## 2026-12-29 — The plane window is the first page; the seats have a page of their own (owner's choice, replaces the section above)
+
+- Question: which page is `/`? Decision: the single plane window over London (`HOME` in `day/days.ts`), with the other cities in its list. The three cabins are at `/seats` (`src/app/seats/route.ts`), linked from the window as "Choose your seat".
+- Question: does going from `/` to another city load a page? Decision: no. `/` and the five `/journey/day/<city>` addresses share one cabin (`dayAt`, `PageTransition`), so only the view outside changes. The name TripWise leads back to `/` the same way.
+- Question: and in a copy without the films? Decision: `/` leads to `/how-it-works`, as before.
+
+## 2026-12-29 — SCOPE+ hosted OpenBnB local integration (owner-authorized)
+
+- **Reversal of 2026-12-27 blanket "no" (local personal use only):** the owner was
+  informed that Airbnb's terms prohibit automated access and explicitly authorized
+  local integration of the hosted OpenBnB MCP (`https://mcp.openbnb.ai/mcp`) for
+  personal/local use only. No permission to redistribute OpenBnB data or deploy
+  publicly has been established; `api/runtime_config.py` keeps refusing OpenBnB
+  under the production profile. The app never disables robots handling and never
+  uses the local scraper.
+- **Account allowlist (D2):** only account ids listed in
+  `TRIPWISE_OPENBNB_USER_IDS` receive OpenBnB searches; an empty allowlist means
+  nobody. `TRIPWISE_OPENBNB_KILL_SWITCH=1` wins over `TRIPWISE_OPENBNB_ENABLED=1`.
+- **Rental costing & scoring (Task 3):** `hotel_price_scope` marks an OpenBnB
+  quote `basis="party_total", scope_verified=True` only when
+  `property_kind="vacation_rental"`, `rooms == 1`, `completeness != "partial"`,
+  `deep_link_url` is set, and the quote does not carry
+  `"Provider states the total is before taxes."`. Every quote retains
+  `status="verify_required"` and `needs_verification=True`. Selection requires
+  `review_count >= 3` and minimum `review_score_scaled` by style (budget `8000`,
+  balanced `9000`, luxury `9600`), then picks lowest home-currency total, higher
+  score, then id.
+- **Owner-approved overrides to the initial plan (2026-12-29):**
+  1. Removed custom `User-Agent` header from hosted transport and OAuth bootstrap
+     (verified against live server without HTTP 403).
+  2. Deleted local `cache.py` and its adapter wiring; rely on OpenBnB's free
+     24-hour repeat window (verified in Smoke Test 3: repeat search kept balance
+     at USD 1.98).
+  3. Kept the one-room guard (`rooms != 1` refuses before dispatch) with hotel
+     fallback and diagnostic explanation.
+  4. Updated `test_an_accepted_openbnb_quote_is_never_a_verified_price_scope` to
+     enforce the Task 3 rule while keeping `verify_required` and excluding
+     partial/before-tax quotes.
+  5. Updated `test_g3b_boundaries.py` with exact-equality allowlists
+     (`api/confirmed_planning.py` for production import; `hosted_oauth.py` and
+     `hosted_transport.py` for `httpx2` and `mcp` SDK imports alongside existing
+     `mcp_client.py`) plus a flags-off lazy-load check, leaving robots,
+     evasion-word, SQLite, and file-writing checks unchanged.
+  6. Kept `total_ceiling=4` during smoke tests, then raised the lifetime ledger
+     ceiling in `api/confirmed_planning.py` to `100` (matching the USD 2.00
+     prepaid free credit at USD 0.02/search).
+- **Files:** `backend/gateway/travel/adapters/openbnb/{hosted_oauth.py,hosted_transport.py,contracts.py,fixture_transport.py,normalize.py,price.py,registry.py,scripts/bootstrap_oauth.py,scripts/smoke_hosted.py,fixtures/hosted_search_singapore.json}`, `backend/gateway/travel/{price_scope.py,product.py,service.py}`, `backend/agents/gateway_estimator.py`, `backend/api/{confirmed_planning.py,post_plan.py,runtime_config.py,saved_trips.py}`, `contract/openapi.json`, `frontend/src/{components/product/plan/quick-form.tsx,components/product/travel-inventory.tsx,lib/api/generated/types.gen.ts,lib/api/schemas.ts,lib/plan/quick-session.ts,lib/wizard/types.ts,mocks/handlers.ts}`, `reports/openbnb_hosted_integration.md`.

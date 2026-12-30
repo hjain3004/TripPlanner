@@ -57,6 +57,7 @@ class OpenBnBStructuredContent(_Native):
 
 class OpenBnBSearchResult(_Native):
     id: StrictStr = Field(max_length=64)
+    tripwise_exact_itemized_total: bool = False
     url: StrictStr | None = Field(default=None, max_length=2048)
     structuredContent: OpenBnBStructuredContent | None = None
     avgRatingA11yLabel: StrictStr | None = Field(default=None, max_length=300)
@@ -99,7 +100,7 @@ class IncompleteListing(BaseModel):
 
 
 class RentalSearchOutcome(BaseModel):
-    origin: Literal["synthetic_fixture", "openbnb_stdio_live"]
+    origin: Literal["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]
     quotes: list[HotelQuote] = Field(default_factory=list)
     incomplete: list[IncompleteListing] = Field(default_factory=list)
     search_url: str | None = None

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DAYS, lengthOf } from "../src/components/journey/day/days";
-import { OPENING, LEAD, SCROLL_PER_SECOND, closestStop, follow, glide, lineAt, restAfter, rollTo, nextStop, seatAt, secondAt, step, throughGlass, type Motion } from "../src/components/journey/day/day-path";
+import { OPENING, LEAD, SCROLL_PER_SECOND, closestStop, follow, glide, lineAt, restAfter, rollTo, nextStop, seatAt, secondAt, step, partOf, throughGlass, type Motion } from "../src/components/journey/day/day-path";
+import { placeFor, WIDE } from "@/components/journey/cabin/cabin-place";
 
 const STOPS = [6, 13, 20, 25, 30];
 const fly = (from: Motion, target: number, limit = 30, most = 40) => {
@@ -136,5 +137,39 @@ describe("one day over a city", () => {
       last = zoom;
     }
     expect(last).toBe(1);
+  });
+
+  const SIZES = [[1512, 860], [1280, 720], [1100, 860], [960, 860], [760, 900], [500, 1000], [900, 600], [700, 500], [480, 420], [1700, 600], [2560, 1080]] as const;
+
+  it("fills the plane window with the city wherever it stands, at any size of the browser", () => {
+    for (const [width, height] of SIZES) {
+      const place = placeFor(width, height), view = width / height;
+      if (place === WIDE) continue; // the test above
+      let before = 0;
+      for (let closer = 1; closer < 40; closer *= 1.02) {
+        const glass = throughGlass(closer, place.scale), part = partOf(glass, 16 / 9, view, place), high = glass.open, wide = (high * 0.67) / view;
+        const inside = (from: number, length: number, middle: number, half: number) => {
+          expect(from + length * Math.max(0, middle - half)).toBeGreaterThanOrEqual(-0.0001);
+          expect(from + length * Math.min(1, middle + half)).toBeLessThanOrEqual(1.0001);
+        };
+        inside(part.left, part.width, place.x, wide);
+        inside(part.top, part.height, place.y, high);
+        if (closer > 1) expect(Math.abs(part.top - before)).toBeLessThan(0.03); // no jump on the way
+        before = part.top;
+      }
+    }
+  });
+
+  it("keeps the plane window on screen, and leaves wide windows as they were", () => {
+    for (const [width, height] of SIZES) {
+      const { x, y, scale } = placeFor(width, height), half = (0.34 * scale * height) / width;
+      expect(x - half).toBeGreaterThanOrEqual(0);
+      expect(x + half).toBeLessThanOrEqual(1);
+      expect(y - 0.44 * scale).toBeGreaterThanOrEqual(0);
+    }
+    for (const [width, height] of [[1512, 860], [1280, 720], [1440, 900], [1728, 1117], [2560, 1080]] as const) expect(placeFor(width, height)).toBe(WIDE);
+    expect(partOf(throughGlass(1), 16 / 9, 16 / 10, WIDE).top).toBeCloseTo((1 - 1.44) / 2 - 0.06);
+    expect(placeFor(960, 860).fit).toBe("tall");
+    expect(placeFor(700, 500).fit).toBe("small");
   });
 });

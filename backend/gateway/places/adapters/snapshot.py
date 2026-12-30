@@ -10,7 +10,7 @@ from gateway.places.contracts import (
 )
 from gateway.places.registry import PlaceGatewayError
 
-_CACHE_MAX_ENTRIES = 8
+CACHE_MAX_ENTRIES = 8
 _SnapshotCacheKey = tuple[str, int, int]
 _SNAPSHOT_CACHE: OrderedDict[_SnapshotCacheKey, list[PlaceCandidate]] = OrderedDict()
 _RANKED_CACHE: OrderedDict[tuple[object, ...], tuple[PlaceCandidate, ...]] = OrderedDict()
@@ -21,9 +21,12 @@ def clear_snapshot_catalog_cache() -> None:
     _RANKED_CACHE.clear()
 
 
-def _cache_key(catalog_path: Path) -> _SnapshotCacheKey:
+def snapshot_cache_key(catalog_path: Path) -> _SnapshotCacheKey:
     stat = catalog_path.stat()
     return (str(catalog_path.resolve()), stat.st_mtime_ns, stat.st_size)
+
+
+# Keep existing internal consumers working while the shared name is adopted.
 
 
 class SnapshotPlaceAdapter:
@@ -39,7 +42,7 @@ class SnapshotPlaceAdapter:
             raise PlaceGatewayError(code="provider_unavailable", message="Catalog snapshot missing")
 
         try:
-            key = _cache_key(self.catalog_path)
+            key = snapshot_cache_key(self.catalog_path)
             if key in _SNAPSHOT_CACHE:
                 _SNAPSHOT_CACHE.move_to_end(key)
                 self._cache = _SNAPSHOT_CACHE[key]
@@ -115,7 +118,7 @@ class SnapshotPlaceAdapter:
             self._cache = candidates
             _SNAPSHOT_CACHE[key] = candidates
             _SNAPSHOT_CACHE.move_to_end(key)
-            while len(_SNAPSHOT_CACHE) > _CACHE_MAX_ENTRIES:
+            while len(_SNAPSHOT_CACHE) > CACHE_MAX_ENTRIES:
                 evicted, _ = _SNAPSHOT_CACHE.popitem(last=False)
                 for ranked_key in tuple(_RANKED_CACHE):
                     if ranked_key[0] == evicted:

@@ -96,9 +96,18 @@ def parse_transfer_ratio(ratio_raw: str | None) -> tuple[int, int, int, int] | N
     """
     if not ratio_raw or not isinstance(ratio_raw, str):
         return None
-    # Handle strings such as "1:1 or 4:3**" or "1:1****" by checking left-most candidate first.
-    candidate = re.split(r"\bor\b", ratio_raw.strip(), maxsplit=1, flags=re.IGNORECASE)[0]
-    candidate = candidate.replace(")", " ").replace("*", " ").strip()
+    # "1:1 or 4:3**" depends on the card held. The bank row does not say which card, so the
+    # worse rate is used: a transfer may then bring more points than shown, never fewer.
+    readings = [
+        parsed
+        for part in re.split(r"\bor\b", ratio_raw, flags=re.IGNORECASE)
+        if (parsed := _parse_one_ratio(part)) is not None
+    ]
+    return max(readings, key=lambda r: Fraction(r[0], r[1]), default=None)
+
+
+def _parse_one_ratio(ratio_raw: str) -> tuple[int, int, int, int] | None:
+    candidate = ratio_raw.replace(")", " ").replace("*", " ").strip()
     match = _RATIO_RE.match(candidate)
     if not match:
         return None
@@ -407,7 +416,7 @@ def load_card_bank_overlay(
             )
         )
 
-    # 3. Free instant intra-Avios bridge (1:1 Finnair <-> BA <-> Qatar <-> Iberia <-> Aer Lingus).
+    # 3. Free instant intra-Avios bridge (1:1, BA to or from Finnair, Qatar, Iberia, Aer Lingus).
     if include_avios_bridge:
         for bridge_edge in AVIOS_BRIDGE_EDGES:
             for hub_id in (bridge_edge.from_id, bridge_edge.to_id):

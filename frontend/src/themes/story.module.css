@@ -1,7 +1,7 @@
 /*
  * A story told by scrolling. Without scroll timelines, on a very short window, or with reduced motion it is
  * four full pictures one under the other. Otherwise the window is pinned and each picture slides over the last.
- * --at is where in the scroll a part begins; --n is a piece's turn within it.
+ * --at is where in the scroll a part begins, --next where the one after it does; --n is a piece's turn within it.
  */
 .story { position: relative; }
 .stage { position: relative; }
@@ -16,6 +16,8 @@
     .part { position: absolute; inset: 0; min-height: 0; animation: cover linear both; animation-timeline: --story; animation-range: contain var(--at) contain calc(var(--at) + 11%); }
     .part:first-of-type { animation-name: open; }
     .view { animation: settle linear both; animation-timeline: --story; animation-range: contain var(--at) contain calc(var(--at) + 26%); }
+    /* The words are gone before the next picture reaches them, so it never cuts a line in half. The last part keeps its own. */
+    .words { animation: leave linear both; animation-timeline: --story; animation-range: contain calc(var(--next) - 2%) contain calc(var(--next) + 3%); }
     .piece { animation: arrive linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 7% + var(--n, 0) * 1.6%) contain calc(var(--at) + 12% + var(--n, 0) * 1.6%); }
     .card { animation: fan linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 7%) contain calc(var(--at) + 18%); }
     .bar { animation: shrink linear both; animation-timeline: --story; animation-range: contain calc(var(--at) + 11%) contain calc(var(--at) + 19%); }
@@ -37,6 +39,7 @@
   from { transform: translate3d(0, 100%, 0); border-radius: 40px 40px 0 0; }
   to { transform: none; border-radius: 0; }
 }
+@keyframes leave { to { opacity: 0; } }
 @keyframes settle { from { transform: translate3d(0, 7%, 0) scale(1.24); } to { transform: scale(1.02); } }
 @keyframes arrive { from { opacity: 0; transform: translate3d(0, 56px, 0); } }
 @keyframes draw { from { transform: scaleY(0); } }

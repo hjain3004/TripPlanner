@@ -85,3 +85,48 @@ The task-owned preview uses backend port **8011** and frontend port **3111**, wi
 This path serves the quick planner. The interview planner stays on its existing sample path. On the newer `landing/journey-openings` design branch, signed-in users are routed to that interview flow; this change does not make real prices available there.
 
 The live flags remain off in persistent configuration. Temporary replay-only flags are confined to the task-owned API process, which has no live Kiwi/Trivago transport. These captures are already old prices and must be shown as such; future availability, full fees and group scope remain uncertain.
+
+## Update, 27 December 2026: six searches for couples and families
+
+Six free searches, each sent once with no retry, between 21:50 and 21:52 UTC. No key, account, payment or booking. Sent: Delhi to Singapore and back, 17 to 21 March 2027, economy, INR, guest counts, India market, and a made-up child's age of 7. All six were answered. Live prices are still switched off.
+
+| Question | What the answers show | Result |
+|---|---|---|
+| Is Kiwi's price for everyone? | 8 matching trips: two adults cost 2.0 times one adult | Allowed |
+| Does it include a child? | 8 matching trips: 1.5 to 1.6 times the price for two adults, and the reply repeats 2 adults and 1 child | Allowed, age 2 or older |
+| Does a Trivago link name the child? | Every link reads 1 room, 2 adults, age 7 | Allowed for 2 adults and 1 child in 1 room |
+| Is a two-room price for both rooms? | 22 matching offers: usually 2.0 times one room, and every link reads 2 rooms. But at 3 of 25 hotels one site asks about half of another on the same terms | Still refused |
+
+The three two-room hotels are Butternut Tree, J8 and Summer View. None was in the one-room answer, so they could not be checked. One more search, for one room at one of them, would show whether that site quotes per room.
+
+The saved answers were then replayed through the real app with outside connections blocked, for one adult, a couple, a couple in two rooms, and a family of three. Planning, swapping, saving and reopening kept every found total equal to the raw price.
+
+Terms: Trivago's public page offers this service free and without a key, and states no limits on this use. Its full terms page and all of Kiwi's pages refused an automated reader on this date, so neither set of terms has been read again since 27 November 2026. Someone needs to read them in a browser before live prices are switched on.
+
+Trivago's tool notes say a city search should use its search by distance, which returns more hotels. TripWise uses the search by name. That is worth changing before live prices are switched on.
+
+The raw answers are private and not in the repository.
+
+## Update, 29 December 2026: one live trip through the real app
+
+The owner approved one live trip with at most four searches. Two were sent, one to each site, with no retry. A signed-in test account answered the interview for two adults, Delhi to Singapore and back, 17 to 21 March 2027, and the app planned the trip in 18 seconds. The live switches existed only inside that one test process, which could look up no other outside address. The planner used fixed rules, not a paid model.
+
+- **Prices shown:** return flights ₹64,327 for both travellers, and four nights at a 3-star hotel for ₹27,207. Both carry the warning to check extras before paying, and the flight also warns about separate tickets.
+- **Compared with the sites' answers:** every flight price and all 75 hotel offers equal the raw answers, and every hotel offer was for two adults in one room.
+- **Compared with sample prices:** the same trip on samples shows ₹82,000 for flights and ₹64,000 for the hotel. The whole trip is ₹1,51,700 with found prices and ₹2,06,166 with samples.
+- **After switching off:** the trip reopened with the same prices and no new search, a new trip used sample prices, and no live site was enabled. The prices become old estimates after 15 minutes.
+- **Daily count:** both searches are in the app's shared count.
+
+Not checked: opening the booking links, the price at checkout, and how this trip looks on the page. Live prices are off. Both sites' terms still need reading in a browser before they are left on. The raw answers are private and not in the repository.
+
+## Update, 29 December 2026: one live trip with award seats
+
+The owner approved one live trip with at most two Seats.aero searches. Two requests were sent: one seat search and one question about the wait on the cheapest connecting seat. There was no retry. The trip was for one adult, Delhi to Singapore, on 20 January 2027 in economy. Kiwi and Trivago stayed off, so the cash prices in this plan were samples.
+
+- **Seats found:** 25 of the 46 the site had. The cheapest was 29,040 LifeMiles points plus USD 24.16 with one stop. The only nonstop was 40,000 Aeroplan points plus CAD 71.50.
+- **Compared with the site's answer:** points, taxes, stops and seats equal the raw answer for all six seats shown.
+- **Age:** the LifeMiles seats had been seen about three hours earlier. The Aeroplan seats had been seen almost ten days earlier, so they are more likely to be gone. The page gives the time each one was last seen.
+- **After switching off:** the trip reopened with the same seats and no new search, a new trip made no award search, and no live site was enabled.
+- **Two faults found and fixed with the saved answer, without another search:** the only nonstop was left out because ties were broken at random, and seats could not be told apart because their flights were not named.
+
+Not checked: whether any of these seats can still be booked, the return flight, and the other 21 seats. The app does not yet say whether the traveler's own card points can reach these programs. The raw answers are private and not in the repository.

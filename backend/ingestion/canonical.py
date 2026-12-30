@@ -37,6 +37,7 @@ class _VisibleTextParser(HTMLParser):
         "table",
         "tr",
     }
+    _CELLS = {"td", "th"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -48,6 +49,8 @@ class _VisibleTextParser(HTMLParser):
             self._ignored += 1
         elif self._ignored == 0 and tag in self._BLOCKS:
             self.parts.append("\n")
+        elif self._ignored == 0 and tag in self._CELLS and self.parts and self.parts[-1] != "\n":
+            self.parts.append(" ")  # so "1:2" and "5:4" side by side never read as "1:25:4"
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self._IGNORED and self._ignored:

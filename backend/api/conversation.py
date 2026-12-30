@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from accounts.models import (
     JOB_INTERRUPTED_CODE,
@@ -48,6 +48,7 @@ from api.interview_assistance import (
 from api.job_manager import job_manager
 from api.limits import PLANNING_LIMIT_RESPONSES, RATE_LIMIT_RESPONSES, planning_slot
 from core.models import UserWallet
+from core.strict import WholeNumbers
 from core.trip_models import ItineraryEdit
 from planning.answers import (
     AnswerPayload,
@@ -74,6 +75,7 @@ from planning.contracts import (
 from planning.policy import (
     BackNavigationError,
     DelegationNotAllowedError,
+    PartyMismatchError,
     PlanningPolicyError,
     StaleSessionVersionError,
     UnexpectedQuestionError,
@@ -136,7 +138,7 @@ class ErrorOut(BaseModel):
     message: str
 
 
-class AnswerRequest(BaseModel):
+class AnswerRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     question_id: QuestionId
     expected_version: int = Field(ge=0)
@@ -146,14 +148,14 @@ class AnswerRequest(BaseModel):
     client_event_id: str = Field(min_length=1, max_length=128)
 
 
-class SkipRequest(BaseModel):
+class SkipRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     question_id: QuestionId
     expected_version: int = Field(ge=0)
     client_event_id: str = Field(min_length=1, max_length=128)
 
 
-class BackRequest(BaseModel):
+class BackRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     expected_version: int = Field(ge=0)
     client_event_id: str = Field(min_length=1, max_length=128)
@@ -163,7 +165,7 @@ class AmendRequest(AnswerRequest):
     expected_version: int = Field(ge=0)
 
 
-class InterpretRequest(BaseModel):
+class InterpretRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     question_id: QuestionId
     expected_version: int = Field(ge=0)
@@ -171,7 +173,7 @@ class InterpretRequest(BaseModel):
     client_event_id: str = Field(min_length=1, max_length=128)
 
 
-class VersionRequest(BaseModel):
+class VersionRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     expected_version: int = Field(ge=0)
 
@@ -181,7 +183,7 @@ class ConfirmRequest(VersionRequest):
     client_event_id: str = Field(min_length=1, max_length=128)
 
 
-class PreferencePatch(BaseModel):
+class PreferencePatch(WholeNumbers):
     """Partial group replacement. Unspecified groups are preserved."""
 
     model_config = ConfigDict(extra="forbid")
@@ -335,13 +337,13 @@ class ConfirmOut(SessionOut):
     job_id: str
 
 
-class ConfirmedEditRequest(BaseModel):
+class ConfirmedEditRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     edit: ItineraryEdit
     expected_inventory_revision: int = Field(ge=1)
 
 
-class ConfirmedProseRequest(BaseModel):
+class ConfirmedProseRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
     expected_inventory_revision: int = Field(ge=1)
 
@@ -757,20 +759,28 @@ def read_session(
     return _session_out(session)
 
 
+def _typed_answer(body: AnswerRequest, *, now: datetime) -> InterviewAnswer:
+    try:
+        return InterviewAnswer(
+            question_id=body.question_id,
+            payload=body.payload,
+            delegated=body.delegated,
+            memory_scope=body.memory_scope,
+            client_event_id=body.client_event_id,
+            answered_at=now,
+        )
+    except ValidationError as exc:
+        message = exc.errors()[0]["msg"].removeprefix("Value error, ")
+        raise _error(422, "INVALID_ANSWER", message) from None
+
+
 def _apply_answer(
     session: PlanningSession,
     body: AnswerRequest,
     *,
     now: datetime,
 ) -> PlanningSession:
-    answer = InterviewAnswer(
-        question_id=body.question_id,
-        payload=body.payload,
-        delegated=body.delegated,
-        memory_scope=body.memory_scope,
-        client_event_id=body.client_event_id,
-        answered_at=now,
-    )
+    answer = _typed_answer(body, now=now)
     updated = record_answer(session, answer, expected_version=body.expected_version, now=now)
     updated = updated.model_copy(
         update={
@@ -803,6 +813,26 @@ def _apply_answer(
     return updated
 
 
+def _answer_fingerprint(action: str, body: AnswerRequest) -> str:
+    """What this event asks for. The version is left out: a retry may carry a newer one."""
+    asked = body.model_dump(mode="json", exclude={"client_event_id", "expected_version"})
+    return fingerprint({"action": action, **asked})
+
+
+def _already_done(session: PlanningSession, event_id: str, asked: str) -> bool:
+    if event_id not in session.processed_event_ids:
+        return False
+    if session.event_fingerprints.get(event_id, asked) != asked:
+        raise _error(409, "IDEMPOTENCY_CONFLICT", "Event id belongs to another request")
+    return True
+
+
+def _with_fingerprint(session: PlanningSession, event_id: str, asked: str) -> PlanningSession:
+    return session.model_copy(
+        update={"event_fingerprints": {**session.event_fingerprints, event_id: asked}}
+    )
+
+
 @router.post("/sessions/{session_id}/answers", response_model=SessionOut)
 def answer_session(
     session_id: str,
@@ -815,17 +845,21 @@ def answer_session(
     require_csrf(request)
     repo = _repo(store)
     session = _get_session(repo, user, session_id)
-    if body.client_event_id in session.processed_event_ids:
+    asked = _answer_fingerprint("answer", body)
+    if _already_done(session, body.client_event_id, asked):
         return _session_out(session)
     if any(row.status == "reserved" for row in session.assistance_requests.values()):
         raise _error(409, "ASSISTANCE_IN_PROGRESS", "Tailored assistance is in progress")
     try:
         updated = _apply_answer(session, body, now=now_utc())
+        updated = _with_fingerprint(updated, body.client_event_id, asked)
         repo.save(updated, expected_version=session.version)
         if updated.status is PlanningSessionStatus.AWAITING_ASSISTANT:
             updated = run_adaptive_review(repo, updated, llm, now_utc)
     except (StaleSessionVersionError, StalePlanningSessionError) as exc:
         raise _error(409, "STALE_SESSION", str(exc)) from None
+    except PartyMismatchError as exc:
+        raise _error(422, "PARTY_MISMATCH", str(exc)) from None
     except (UnexpectedQuestionError, DelegationNotAllowedError, PlanningPolicyError) as exc:
         raise _error(422, "INVALID_ANSWER", str(exc)) from None
     return _session_out(updated)
@@ -925,17 +959,13 @@ def amend_session(
     session = _get_session(repo, user, session_id)
     if session.status is not PlanningSessionStatus.REVIEWING:
         raise _error(409, "NOT_REVIEWING", "Only a reviewable session can be amended")
+    asked = _answer_fingerprint("amend", body)
+    if _already_done(session, body.client_event_id, asked):
+        return _session_out(session)
     if body.expected_version != session.version:
         raise _error(409, "STALE_SESSION", "Session version is stale")
     try:
-        answer = InterviewAnswer(
-            question_id=body.question_id,
-            payload=body.payload,
-            delegated=body.delegated,
-            memory_scope=body.memory_scope,
-            client_event_id=body.client_event_id,
-            answered_at=now_utc(),
-        )
+        answer = _typed_answer(body, now=now_utc())
         updated = amend_answer(
             session, answer, expected_version=body.expected_version, now=now_utc()
         )
@@ -949,9 +979,12 @@ def amend_session(
                 }
             ).model_dump()
         )
+        updated = _with_fingerprint(updated, body.client_event_id, asked)
         repo.save(updated, expected_version=session.version)
     except StalePlanningSessionError as exc:
         raise _error(409, "STALE_SESSION", str(exc)) from None
+    except PartyMismatchError as exc:
+        raise _error(422, "PARTY_MISMATCH", str(exc)) from None
     except PlanningPolicyError as exc:
         raise _error(422, "INVALID_AMENDMENT", str(exc)) from None
     return _session_out(updated)
@@ -968,13 +1001,15 @@ def back_session(
     require_csrf(request)
     repo = _repo(store)
     session = _get_session(repo, user, session_id)
-    if body.client_event_id in session.processed_event_ids:
+    asked = fingerprint({"action": "back"})
+    if _already_done(session, body.client_event_id, asked):
         return _session_out(session)
     try:
         updated = go_back(session, expected_version=body.expected_version, now=now_utc())
         updated = updated.model_copy(
             update={"processed_event_ids": [*updated.processed_event_ids, body.client_event_id]}
         )
+        updated = _with_fingerprint(updated, body.client_event_id, asked)
         updated = PlanningSession.model_validate(updated.model_dump())
         repo.save(updated, expected_version=session.version)
     except (StaleSessionVersionError, StalePlanningSessionError) as exc:
@@ -1069,7 +1104,16 @@ def confirm_session(
                 "Review the conflicting answers before confirming",
             )
         if session.planning_job_id is not None:
-            return ConfirmOut(**_session_out(session).model_dump(), job_id=session.planning_job_id)
+            # Repeating one confirmation always answers with the job it started.
+            repeated = body.client_event_id in session.processed_event_ids
+            if repeated or not _job_is_dead(session, store):
+                return ConfirmOut(
+                    **_session_out(session).model_dump(), job_id=session.planning_job_id
+                )
+            # Its worker is gone or it failed, so this confirmation starts a new job.
+            session = session.model_copy(
+                update={"status": PlanningSessionStatus.FAILED, "planning_job_id": None}
+            )
         if (
             body.client_event_id in session.processed_event_ids
             and session.confirmed_briefs
@@ -1079,6 +1123,16 @@ def confirm_session(
         job_id = uuid4().hex
         with planning_slot(request, job_id, user_id=user.id):
             return _confirm_and_start(repo, session, body, user=user, store=store, job_id=job_id)
+
+
+def _job_is_dead(session: PlanningSession, store: AccountStore) -> bool:
+    """Whether the session's job can no longer produce a plan and should not be handed out."""
+    if session.saved_trip_id is not None or session.planning_job_id is None:
+        return False  # a saved trip keeps its session as it was
+    state = job_manager.get_job(session.planning_job_id, store)
+    if state is None:
+        return now_utc() - session.updated_at >= _JOB_RECORD_GRACE
+    return state.to_status(session.planning_job_id).status in ("failed", "needs_clarification")
 
 
 def _confirm_and_start(

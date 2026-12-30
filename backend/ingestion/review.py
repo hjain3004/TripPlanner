@@ -20,7 +20,7 @@ from ingestion.contracts import (
 from ingestion.evidence import EvidenceVerificationError, verify_evidence_span
 from ingestion.extraction_types import ExtractionResponse
 from ingestion.insert_validation import absent_row_hash
-from ingestion.parsing import UnresolvedValueError, parse_field_value
+from ingestion.parsing import UnresolvedValueError, money_of, parse_field_value
 from ingestion.review_rows import SeedRowError, SeedRowSource, flatten_row
 from ingestion.review_types import (
     ComputedFinding,
@@ -401,7 +401,10 @@ class ReviewService:
                 )
                 try:
                     replacement = parse_field_value(
-                        edit.field_path, edit.proposed_raw_value, expected=expected
+                        edit.field_path,
+                        edit.proposed_raw_value,
+                        expected=expected,
+                        currency=money_of(row, edit.field_path),
                     )
                 except UnresolvedValueError as error:
                     raise ReviewRefusedError(str(error)) from error

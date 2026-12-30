@@ -195,6 +195,7 @@ def _hotel_quote(*, identifier: str, stars: int, lat: float, lon: float, price: 
         total_minor=price,
         currency="INR",
         pay_timing="unknown",
+        purchasable_channels=["ota_generic"],
         evidence=EvidenceMeta(
             provider_id="trivago",
             retrieved_at=datetime(2026, 12, 25, tzinfo=UTC),

@@ -350,7 +350,9 @@ def test_program_aliases_and_avios_bridge_edges() -> None:
     assert resolve_observation_source_cards(
         "HDFC Reward Points", "Diners Club Black and Infinia"
     ) == ("hdfc-diners-club-black", "hdfc-infinia")
-    assert len(AVIOS_BRIDGE_EDGES) == 20
+    # Avios move between the five programs only through British Airways.
+    assert len(AVIOS_BRIDGE_EDGES) == 8
+    assert all("ba-avios" in (e.from_id, e.to_id) for e in AVIOS_BRIDGE_EDGES)
     assert all(
         e.ratio_from == 1
         and e.ratio_to == 1
@@ -455,12 +457,18 @@ def test_scenario_3_wallet_transfer_audit_avios_bridge_accor_and_guardrails(tmp_
         == 600_000
     )
 
-    # 2-hop Infinia -> Finnair (1:1) -> BA/Qatar (1:1) restores 1:1 yield (2x improvement)!
+    # Infinia -> Finnair -> BA (-> Qatar), all 1:1, restores 1:1 yield (2x improvement)!
     assert by_key[("hdfc-infinia", "ba-avios", True)].classification == "VALUE_GAIN"
     assert (
         by_key[("hdfc-infinia", "ba-avios", True)].effective_value_micro_per_source_pt == 1_100_000
     )
     assert by_key[("hdfc-infinia", "qatar-avios", True)].classification == "VALUE_GAIN"
+    assert by_key[("hdfc-infinia", "qatar-avios", True)].path_program_ids == (
+        "hdfc-infinia",
+        "finnair-avios",
+        "ba-avios",
+        "qatar-avios",
+    )
     assert (
         by_key[("hdfc-infinia", "qatar-avios", True)].effective_value_micro_per_source_pt
         == 1_200_000

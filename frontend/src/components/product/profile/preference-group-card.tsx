@@ -99,12 +99,13 @@ function EditableField({
 
   return (
     <div className="grid content-start gap-2">
-      <Label htmlFor={inputId}>
+      <Label id={`${inputId}-label`} htmlFor={inputId}>
         {field.label}
       </Label>
       {field.type === "select" ? (
         <Picker
           {...commonProps}
+          aria-labelledby={`${inputId}-label ${inputId}`}
           value={String(value)}
           onChange={onChange}
           options={(field.options ?? []).map((option) => ({ value: option, label: option }))}

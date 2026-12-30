@@ -1,9 +1,11 @@
 "use client";
 
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
+import { CABINS } from "@/lib/plan/linked-answers";
 import { placeName } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { allPlaces } from "@/lib/trips/trip-text";
+import type { WizardData } from "@/lib/wizard/types";
 
 export interface TripSketch {
   origin: string;
@@ -11,9 +13,10 @@ export interface TripSketch {
   startDate: string;
   endDate: string;
   travelers: number | null;
+  cabin?: WizardData["cabin"];
 }
 
-/** The name rises letter by letter from behind its own line. Words stay whole. */
+/** The name rises letter by letter, and is never cut off on the way. Words stay whole. */
 function Letters({ text }: { text: string }) {
   let nth = 0;
   return text.split(" ").map((word, index) => (
@@ -39,6 +42,7 @@ export function TripSoFar({ wizard }: { wizard: TripSketch }) {
         {from ? <p>From {from}</p> : null}
         {dates ? <p className="tabular-nums">{dates}</p> : null}
         {party ? <p className="max-lg:hidden">{party}</p> : null}
+        {wizard.cabin ? <p className="max-lg:hidden">{CABINS[wizard.cabin].name}, by the window</p> : null}
       </div>
     </div>
   );

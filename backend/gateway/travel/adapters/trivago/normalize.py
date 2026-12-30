@@ -8,6 +8,7 @@ import re
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal
+from urllib.parse import parse_qs, urlsplit
 
 from gateway.travel.contracts import EvidenceMeta, HotelQuote, HotelSearchRequest, PropertyKind
 from gateway.travel.errors import TravelGatewayError
@@ -23,6 +24,8 @@ PROVIDER_ID = "trivago"
 TERMS_VERSION = "trivago_mcp_public_noncommercial_2026_11_27"
 REVIEW_SCALE_SOURCE = "trivago_0_10_rating_index"
 QUOTE_TTL = timedelta(minutes=15)
+OCCUPANCY_CONFIRMED = "trivago_link_confirms_rooms_and_guests"
+_OCCUPANCY_RE = re.compile(r"rc-([1-9]\d?)-([1-9]\d?)(?:-(\d|1[0-7]))?")
 _TRIVAGO_DEEP_LINK_SUFFIXES = (
     "trivago.com",
     "trivago.in",
@@ -116,6 +119,27 @@ def _infer_property_kind(name: str) -> PropertyKind:
     return "hotel"
 
 
+def offer_occupancy(deep_link: str | None) -> tuple[int, int, tuple[int, ...]] | None:
+    """``(rooms, adults, children's ages)`` an offer's own link was priced for, or None if unsaid.
+
+    Real answers carry ``rc-1-2`` for two adults, ``rc-2-2`` for the same two in two rooms, and
+    ``rc-1-2-7`` for two adults with a child of 7. How two children are written has not been
+    seen, so a longer code is left unread.
+    """
+    if deep_link is None:
+        return None
+    codes = [
+        part
+        for value in parse_qs(urlsplit(deep_link).query).get("search", [])
+        for part in value.split(";")
+        if part.startswith("rc-")
+    ]
+    match = _OCCUPANCY_RE.fullmatch(codes[0]) if len(codes) == 1 else None
+    if match is None:
+        return None
+    return int(match[1]), int(match[2]), (int(match[3]),) if match[3] else ()
+
+
 def _parse_lat_lon(val: Any) -> float | None:
     if val is None or isinstance(val, bool):
         return None
@@ -133,6 +157,9 @@ def normalize_trivago_hotels(
     """Normalize real Trivago MCP accommodation deals into Spec-16 ``HotelQuote`` list."""
     hotels = _extract_trivago_hotels(raw)
     quotes: list[HotelQuote] = []
+    # Plans saved before ages were kept have children but no ages.
+    children = request.travelers.children + request.travelers.infants
+    ages_known = len(request.children_ages) == children
 
     for hotel in hotels:
         acc_id = hotel.get("accommodation_id")
@@ -257,6 +284,14 @@ def normalize_trivago_hotels(
             )
 
             deal_notes = list(base_notes)
+            occupancy = offer_occupancy(deep_link)
+            if occupancy is not None:
+                if occupancy[:2] != (request.rooms, request.travelers.adults):
+                    continue  # priced for someone else
+                if ages_known:
+                    if occupancy[2] != tuple(request.children_ages):
+                        continue
+                    deal_notes.append(OCCUPANCY_CONFIRMED)
             if advertiser == REDACTED:
                 deal_notes.append("suspected_prompt_injection_redacted")
             if deal_ccy != request.currency:

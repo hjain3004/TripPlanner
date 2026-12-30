@@ -13,7 +13,10 @@ changing behavior.
    Deployment (D1, single-instance sample-mode stack): [Deployment guide](DEPLOYMENT.md) and `reports/d1_deployment_foundation.md`.
    AWS deployment (files written, nothing provisioned): [setup](../infra/terraform/README.md),
    [AWS deployment plan](AWS_DEPLOYMENT_PLAN.md),
-   [AWS cost and capacity](AWS_COST_AND_CAPACITY.md), [AWS operations runbook](AWS_OPERATIONS_RUNBOOK.md).
+   [AWS cost and capacity](AWS_COST_AND_CAPACITY.md), [AWS operations runbook](AWS_OPERATIONS_RUNBOOK.md),
+   [films and pictures on AWS](AWS_MEDIA_PLAN.md);
+   infrastructure research: [brief](AWS_RESEARCH_BRIEF.md) and [report](AWS_RESEARCH_REPORT.md).
+   AI side: [research brief](LLM_RESEARCH_BRIEF.md) (what exists, known problems, open questions).
 3. [Frontend architecture](../frontend/ARCHITECTURE.md) — the implemented Next.js structure and
    its backend contract boundary.
 4. [Fable handoff](../frontend/FABLE_HANDOFF.md) — the short execution brief for a fresh frontend

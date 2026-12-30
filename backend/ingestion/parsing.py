@@ -6,6 +6,7 @@ import re
 import unicodedata
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from math import gcd
 from typing import Any
 
 
@@ -92,10 +93,122 @@ def _scaled(value: Decimal, scale: int) -> int:
     return int(result)
 
 
+# The new dirham sign is U+20C3; FAB's web font still has it at U+EADF.
+_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD)"
+_UNIT = r"(?:rupee|dollar|dirham)s?"
+_HUNDREDTH = r"(?:paise|paisa|p|cents?|¢|fils)"
+# How banks print "no charge". "Waived" is not here: it always has a condition.
+_NOTHING = re.compile(
+    rf"{_CURRENCY}?\s*(?:nil|zero|free|life\s?-?time[\s-]free(?: (?:credit )?card)?"
+    r"|no (?:annual |joining )?fees?"
+    r"|(?:no|zero|\$0) foreign (?:currency )?(?:transaction|conversion|exchange) fees?"
+    # Several fees named together count only when the yearly one comes last.
+    r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
+    re.IGNORECASE,
+)
+# How banks print that some spending earns no points at all.
+_NO_POINTS = re.compile(
+    r"no (?:[a-z]+ ){0,2}(?:points?|miles?|coins?|cash\s?-?back)"
+    r"|(?:will |are |is |do |does )?not (?:be )?(?:given|earned|earn|accrued|awarded|eligible)",
+    re.IGNORECASE,
+)
+_CASHBACK = re.compile(
+    r"(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?:[a-z]+\s+){0,2}cash\s?-?back"
+    r"|cash\s?-?back of (\d+(?:\.\d+)?)\s*%",
+    re.IGNORECASE,
+)
+# "6% cashback on dining, 2% on groceries": the last rate of one list that opens with the word.
+_CASHBACK_LIST = re.compile(
+    r"\d+(?:\.\d+)?\s*%\s+cash\s?-?back\s+on\s+"
+    r"(?:(?!\.\s|points?\b|miles?\b|up\s+to\b|off\b|discount).)*?"
+    r"(?:,|\band)\s+(\d+(?:\.\d+)?)\s*%\s+on\s+[a-z][a-z\s]*",
+    re.IGNORECASE | re.DOTALL,
+)
+_WORTH = re.compile(
+    r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
+    r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
+    rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*{_HUNDREDTH}"
+    rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
+    re.IGNORECASE,
+)
+# "3.5 Example Rewards per AED 1 spent": the whole phrase, because half a point cannot be stored.
+_POINTS_PER = re.compile(
+    r"(\d+(?:\.\d+)?)\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
+    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*)(?:\s+spen[dt])?",
+    re.IGNORECASE,
+)
+# The same, printed the other way round: "For every AED 1 spent abroad, earn 3.5 Example Rewards".
+_PER_POINTS = re.compile(
+    rf"for every\s+(?:{_CURRENCY}\s*)?(\d[\d,]*)\s+spen[dt]\b(?:(?!up\s+to\b)[^\d%])*?"
+    r"(\d+(?:\.\d+)?)\s*(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)",
+    re.IGNORECASE,
+)
+# "400,000 Example Rewards (d 1,000)", where the new dirham sign comes out of a PDF as the letter d,
+# and "What can you do with 50,000 Example Rewards? 200 Cashback" on a bank's calculator.
+_WORTH_IN_DIRHAMS = re.compile(
+    r"(\d[\d,]*)\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|rewards?)\s*"
+    r"(?:\((?:AED|d)\s*(\d[\d,]*)\s*\)|\?\s*(?:(?:AED|\u20c3|\ueadf)\s*)?(\d[\d,]*)\s+cash\s?-?back)",
+    re.IGNORECASE,
+)
+_PAISE = re.compile(
+    rf"(\d+(?:\.\d+)?)\s*{_HUNDREDTH}(?:\s*(?:/|per)\s*(?:reward )?(?:point|mile))?", re.IGNORECASE
+)
+_NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def _means_nothing(raw: Any) -> bool:
+    return not isinstance(raw, int) and _NOTHING.fullmatch(_text(raw)) is not None
+
+
+def cashback_rate(raw: Any) -> tuple[int, int] | None:
+    """ "5% cashback" as (5 points, per 10,000 paise), where one point is one rupee.
+
+    ``parse_field_value`` makes it one cent or fils for a card in dollars or dirhams.
+
+    A part percentage becomes whole points on a larger amount: 1.5% is 3 points per 200 rupees.
+    """
+    if isinstance(raw, int) or raw is None:
+        return None
+    text = _text(raw)
+    match = _CASHBACK.fullmatch(text) or _CASHBACK_LIST.fullmatch(text)
+    if match is None:
+        return None
+    bp = _scaled(Decimal(match[match.lastindex or 1]), 100)
+    if bp == 0:
+        raise UnresolvedValueError("a cashback rate must be above zero")
+    if bp % 100 == 0:
+        return bp // 100, 10_000
+    shared = gcd(bp, 10_000)
+    return bp // shared, 10_000 // shared * 100
+
+
+def points_rate(raw: Any) -> tuple[int, int] | None:
+    """ "1.5 points per AED 100" as (3 points, per 20,000 fils): whole points, never rounded."""
+    if isinstance(raw, int) or raw is None:
+        return None
+    text = _text(raw)
+    if match := _POINTS_PER.fullmatch(text):
+        rate, spent = match[1], match[2]
+    elif match := _PER_POINTS.fullmatch(text):
+        rate, spent = match[2], match[1]
+    else:
+        return None
+    points, blocks = _decimal(rate).as_integer_ratio()
+    amount = parse_money_minor(spent) * blocks
+    if points == 0 or amount == 0:
+        raise UnresolvedValueError("a rate needs points and an amount above zero")
+    return _bounded_integer(points, label="points"), _bounded_integer(amount, label="amount")
+
+
 def parse_money_minor(raw: Any) -> int:
     """Parse a major-unit money amount into integer minor units."""
+    if _means_nothing(raw):
+        return 0
     text = _text(raw)
-    text = re.sub(r"^(?:₹|Rs\.?|INR|USD|AED|SGD)\s*", "", text, flags=re.I)
+    if re.fullmatch(r"(?:(?:1|one|each|every|per) )?(?:dollar|dirham)", text, re.IGNORECASE):
+        return 100  # "2 points per dollar"
+    text = re.sub(rf"^{_CURRENCY}\s*", "", text, flags=re.I)
+    text = re.sub(r"(?<=\d)\s*(?:AED|USD|dollars?|dirhams?)$", "", text, flags=re.I)
     if not text:
         raise UnresolvedValueError("money amount is empty")
     return _scaled(_decimal(text), 100)
@@ -112,6 +225,8 @@ def _bounded_integer(raw: int, *, label: str) -> int:
 def parse_basis_points(raw: Any) -> int:
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return _bounded_integer(raw, label="basis points")
+    if _means_nothing(raw):
+        return 0
     text = _text(raw).lower()
     if text.endswith("bp"):
         return _scaled(_decimal(text[:-2].strip()), 1)
@@ -124,7 +239,13 @@ def parse_points(raw: Any) -> int:
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return _bounded_integer(raw, label="points")
     text = _text(raw).lower()
+    if _NO_POINTS.fullmatch(text):
+        return 0
     text = re.sub(r"\s*(?:points?|pts?)\s*$", "", text)
+    if times := re.fullmatch(r"(\d{1,2})\s?x", text, re.IGNORECASE):
+        text = times[1]  # "3X": three times one point; ``auto_facts`` checks what 1X is
+    if text in _NUMBER_WORDS:
+        return _NUMBER_WORDS.index(text) + 1
     value = _decimal(text)
     if value != value.to_integral_value() or value < 0:
         raise UnresolvedValueError("points must be a non-negative integer")
@@ -213,21 +334,67 @@ def parse_date_value(raw: Any) -> date:
         ) from error
 
 
+def cashback_point_micro(currency: str) -> int:
+    """What one point of cashback is worth: one rupee, or a hundredth of a dollar or dirham."""
+    return 1_000_000 if currency == "INR" else 10_000
+
+
 def parse_rate_micro(raw: Any) -> int:
     if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
         return _bounded_integer(raw, label="rate")
     text = _text(raw)
-    text = re.sub(r"^(?:₹|Rs\.?|INR|USD|AED|SGD)\s*", "", text, flags=re.I)
+    if worth := _WORTH.fullmatch(text):
+        points = parse_points(worth[1])
+        if points == 0:
+            raise UnresolvedValueError("a value needs at least one point")
+        return parse_rate_micro(worth[2]) // points  # never rounded up
+    if paise := _PAISE.fullmatch(text):
+        return _scaled(_decimal(paise[1]), 10_000)
+    text = re.sub(rf"^{_CURRENCY}\s*", "", text, flags=re.I)
     return _scaled(_decimal(text), 1_000_000)
 
 
-def parse_field_value(field_path: str, raw: Any, *, expected: Any) -> Any:
-    """Parse one raw source value according to the existing field type/name."""
+def money_of(row: Any, field_path: str) -> str:
+    """The currency of the row's money that this field is counted in."""
+    group = {"base_earn": "base_earn", "earn": "earn", "cap": "earn"}.get(field_path.split(".")[0])
+    holder = row.get(group) if group and isinstance(row, dict) else row
+    return str((isinstance(holder, dict) and holder.get("currency")) or "INR")
+
+
+def parse_field_value(field_path: str, raw: Any, *, expected: Any, currency: str = "INR") -> Any:
+    """Parse one raw source value according to the existing field type/name.
+
+    ``currency`` matters only for cashback. One point of it is one rupee, but one cent or fils on
+    a card in dollars or dirhams: points are whole numbers for each payment, so 1% of USD 99 would
+    otherwise be nothing.
+    """
     leaf = field_path.rsplit(".", 1)[-1]
+    if field_path.endswith(("earn.points", "earn.per_amount_minor")):
+        rate = cashback_rate(raw)
+        if rate is not None:
+            per_amount = rate[1] if currency == "INR" else rate[1] // 100
+            return rate[0] if leaf == "points" else per_amount
+        printed = points_rate(raw)
+        if printed is not None:
+            return printed[0] if leaf == "points" else printed[1]
+    if leaf == "max_points" and not isinstance(raw, int):
+        # A limit printed in money, which only a cashback rate may use (see ``auto_facts``).
+        amount = re.sub(rf"^{_CURRENCY}\s*", "", _text(raw), flags=re.IGNORECASE)
+        if amount != _text(raw) and currency != "INR":
+            return parse_money_minor(raw)
+        raw = amount
     if leaf.endswith("_minor") or leaf in {"price_minor", "fees_minor"}:
         return parse_money_minor(raw)
     if leaf.endswith("_bp") or leaf == "discount_bp":
         return parse_basis_points(raw)
+    if leaf == "value_micro_major_per_point" and cashback_rate(raw) is not None:
+        return cashback_point_micro(currency)
+    if leaf == "value_micro_major_per_point" and currency == "AED" and not isinstance(raw, int):
+        if worth := _WORTH_IN_DIRHAMS.fullmatch(_text(raw)):
+            points = parse_points(worth[1])
+            if points == 0:
+                raise UnresolvedValueError("a value needs at least one point")
+            return parse_rate_micro(worth[2] or worth[3]) // points  # never rounded up
     if leaf == "rate_micro" or leaf == "value_micro_major_per_point":
         return parse_rate_micro(raw)
     if leaf in {"ratio_from", "ratio_to"}:
@@ -237,6 +404,11 @@ def parse_field_value(field_path: str, raw: Any, *, expected: Any) -> Any:
         return parse_points(raw)
     if leaf in {"valid_from", "valid_to", "as_of"} or getattr(expected, "__class__", None) is date:
         return parse_date_value(raw)
+    if leaf == "lounge_intl_visits_per_year":
+        # A count or one word, so the type of the value it replaces cannot decide.
+        if _text(raw).casefold() == "unlimited":
+            return "unlimited"
+        expected = 0
     if isinstance(expected, bool):
         if isinstance(raw, bool):
             return raw

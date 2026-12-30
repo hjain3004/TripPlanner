@@ -25,6 +25,15 @@ DESTINATION_CURRENCY_BY_IATA = {"SIN": "SGD"}
 PER_DIEM_MINOR_BY_STYLE = load_agent_config().estimator.per_diem_sgd_minor
 
 
+def sample_hotel_group_warning(spec: TripSpec) -> list[str]:
+    if spec.travelers <= 2:
+        return []
+    return [
+        "This sample hotel price covers one room only. Room capacity is unverified; "
+        "your group may need more rooms and the total may be higher."
+    ]
+
+
 def home_currency(spec: TripSpec) -> str:
     return HOME_CURRENCY_BY_COUNTRY[spec.home_country]
 
@@ -235,6 +244,8 @@ def estimate_costed_trip(
     home_ccy = home_currency(spec)
     flight, flight_assumptions = _pick_flight(spec, kb)
     hotel, hotel_assumptions = _pick_hotel(spec, itinerary, kb)
+    if hotel is not None:
+        hotel_assumptions.extend(sample_hotel_group_warning(spec))
     lines: list[SpendLineItem] = []
 
     if flight is not None:

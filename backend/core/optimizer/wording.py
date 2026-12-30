@@ -49,6 +49,5 @@ def group_indian(digits: str) -> str:
 
 
 def rupees(minor: int) -> str:
-    """Whole rupees, floored, with Indian digit grouping."""
-    major = minor // 100
-    return f"{'-' if major < 0 else ''}₹{group_indian(str(abs(major)))}"
+    """Whole rupees with the paise dropped, with Indian digit grouping."""
+    return f"{'-' if minor < 0 else ''}₹{group_indian(str(abs(minor) // 100))}"

@@ -46,7 +46,7 @@ def serve(data_dir: Path, port: int, *, hold: bool) -> None:
     from agents.llm import ScriptedLLMClient
     from agents.models import CriticVerdict, ExplainerOutput
     from core.models import UserWallet
-    from evals import a4_support
+    from evals import a4_support, answer_day
 
     log = data_dir / "llm-calls.log"
 
@@ -78,6 +78,7 @@ def serve(data_dir: Path, port: int, *, hold: bool) -> None:
     api_main.get_llm = lambda: llm  # type: ignore[assignment]
     api_main.get_booking_date = lambda: date(2026, 10, 24)  # type: ignore[assignment]
     api_main.get_trace_dir = lambda: data_dir / "traces"  # type: ignore[assignment]
+    answer_day.conversation._typed_answer = answer_day.typed_answer
     uvicorn.run(api_main.app, host="127.0.0.1", port=port, log_level="warning")
 
 

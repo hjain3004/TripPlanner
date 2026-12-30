@@ -1,4 +1,8 @@
-"""Axis Atlas transfer rates change on 1 January 2027; the old ones must stop being used then."""
+"""Axis Atlas transfer rates change on 1 January 2027; the old ones must stop being used then.
+
+Most tests here leave out the bank's own list, so the older rates end and nothing follows them. The
+last ones use the list the app ships, which has the rates for both sides of the change.
+"""
 
 from __future__ import annotations
 
@@ -20,21 +24,34 @@ CHANGE_DAY = date(2027, 1, 1)
 PARTNERS = {"krisflyer", "accor-all", "marriott-bonvoy"}
 
 
+def _context(folder: Path) -> AdvisorKBContext:
+    seed_database(SEEDS_DIR, folder / "tripwise.sqlite")
+    return load_advisor_kb_context(load_kb(folder / "tripwise.sqlite"), card_bank_path="")
+
+
 @pytest.fixture(scope="module")
 def ctx(tmp_path_factory: pytest.TempPathFactory) -> AdvisorKBContext:
-    db_path: Path = tmp_path_factory.mktemp("atlas") / "tripwise.sqlite"
-    seed_database(SEEDS_DIR, db_path)
-    return load_advisor_kb_context(load_kb(db_path), card_bank_path="")
+    return _context(tmp_path_factory.mktemp("atlas"))
 
 
 @pytest.fixture
-def client(ctx: AdvisorKBContext) -> Iterator[TestClient]:
+def listed(ctx: AdvisorKBContext) -> Iterator[TestClient]:
+    """The app as shipped, with the bank's own list."""
     app.dependency_overrides[get_advisor_kb_ctx] = lambda: ctx
     try:
         yield TestClient(app)
     finally:
         app.dependency_overrides.pop(get_advisor_kb_ctx, None)
         app.dependency_overrides.pop(get_advisor_date, None)
+
+
+@pytest.fixture
+def client(listed: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """The app without the bank's own list."""
+    no_list = tmp_path / "bank_transfer_rates.yaml"
+    no_list.write_text("programs: []\ntransfer_edges: []\n", encoding="utf-8")
+    monkeypatch.setattr("core.loyalty.catalog_loader.BANK_RATES_PATH", no_list)
+    return listed
 
 
 def _post(client: TestClient, path: str, body: dict[str, Any], today: date) -> dict[str, Any]:
@@ -148,3 +165,26 @@ def test_other_cards_keep_their_rates(client: TestClient) -> None:
     results = [_ask(client, question, day)["computed_result"] for day in (LAST_DAY, CHANGE_DAY)]
     assert results[0] == results[1]
     assert results[0]["options"][0]["route_found"] is True
+
+
+@pytest.mark.parametrize(
+    ("partner", "before", "after"),
+    [
+        ("Hilton Honors", 30_000, 60_000),
+        ("Accor", 120_000, 120_000),
+        ("Marriott Bonvoy", None, None),  # not on the bank's list, so the older rate is not used
+    ],
+)
+def test_the_banks_own_list_gives_the_rate_on_each_side_of_the_change(
+    listed: TestClient,
+    partner: str,
+    before: int | None,
+    after: int | None,
+) -> None:
+    question = f"How many Axis Atlas points do I need for 60,000 {partner} points?"
+    for day, needed in ((LAST_DAY, before), (CHANGE_DAY, after)):
+        (option,) = _ask(listed, question, day)["computed_result"]["options"]
+        assert (option["route_found"], option["source_points_needed"]) == (
+            needed is not None,
+            needed,
+        )

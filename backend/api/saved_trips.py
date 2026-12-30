@@ -26,6 +26,7 @@ from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import Path as UrlPath
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy.exc import OperationalError
 
@@ -57,8 +58,12 @@ from api.auth import current_user, get_store, now_utc, require_csrf
 from api.confirmed_planning import build_travel_service
 from api.job_manager import Finalizer, JobFinalizeError, job_manager
 from api.limits import planning_slot
+from core.strict import WholeNumbers
 from planning.contracts import PlanningSession
 from planning.repository import PlanningSessionRepository
+
+# The largest row number SQLite can look up.
+RevisionNumber = Annotated[int, UrlPath(ge=1, le=2**63 - 1)]
 
 router = APIRouter(prefix="/account/trips", tags=["saved-trips"])
 
@@ -251,7 +256,7 @@ def _handle(call: Any) -> Any:
 # --------------------------------------------------------------------------- #
 
 
-class SaveTripIn(BaseModel):
+class SaveTripIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     session_id: str
@@ -261,7 +266,7 @@ class SaveTripIn(BaseModel):
     expected_workspace_version: int | None = Field(default=None, ge=1)
 
 
-class AppendRevisionIn(BaseModel):
+class AppendRevisionIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     session_id: str
@@ -727,7 +732,7 @@ def delete_trip(
 )
 def get_revision(
     trip_id: str,
-    revision: int,
+    revision: RevisionNumber,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
 ) -> RevisionOut:
@@ -741,6 +746,57 @@ def get_revision(
         lambda: RevisionOut.of_stored(store.get_revision(user.id, trip_id, revision))
     )
     return stored
+
+
+class ChecklistIn(WholeNumbers):
+    model_config = ConfigDict(extra="forbid")
+
+    done: list[Annotated[int, Field(ge=0)]] = Field(max_length=200)
+
+
+class ChecklistOut(BaseModel):
+    """The ticked steps, by their place in this version's ``booking_checklist``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int
+    done: list[int]
+
+
+@router.get(
+    "/{trip_id}/revisions/{revision}/checklist",
+    response_model=ChecklistOut,
+    responses=_errors(401, 404, 422, 503),
+)
+def get_checklist(
+    trip_id: str,
+    revision: RevisionNumber,
+    user: Annotated[User, Depends(current_user)],
+    store: Annotated[AccountStore, Depends(get_store)],
+) -> ChecklistOut:
+    done: list[int] = _handle(lambda: store.checklist_ticks(user.id, trip_id, revision))
+    return ChecklistOut(revision=revision, done=done)
+
+
+@router.put(
+    "/{trip_id}/revisions/{revision}/checklist",
+    response_model=ChecklistOut,
+    responses=_errors(401, 403, 404, 422, 503),
+)
+def put_checklist(
+    request: Request,
+    trip_id: str,
+    revision: RevisionNumber,
+    payload: ChecklistIn,
+    user: Annotated[User, Depends(current_user)],
+    store: Annotated[AccountStore, Depends(get_store)],
+) -> ChecklistOut:
+    """Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved."""
+    require_csrf(request)
+    done: list[int] = _handle(
+        lambda: store.set_checklist_ticks(user.id, trip_id, revision, payload.done, now=now_utc())
+    )
+    return ChecklistOut(revision=revision, done=done)
 
 
 # --------------------------------------------------------------------------- #
@@ -757,7 +813,7 @@ def get_revision(
 # revision exists and a half-written revision is impossible.
 
 
-class RerunIn(BaseModel):
+class RerunIn(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     client_event_id: EventId
@@ -864,13 +920,12 @@ def _prepare_rerun(
         kb,
         plan_id=f"{session.id}:rerun:{job_id}",
         country=session.home.home_country,
+        user_id=user.id,
         now=lambda: datetime.now(UTC),
     )
     request = TripIntakeRequest(raw_request=confirmed.raw_request, wallet=wallet)
     current_llm = (
-        app.dependency_overrides[get_llm]()
-        if get_llm in app.dependency_overrides
-        else get_llm()
+        app.dependency_overrides[get_llm]() if get_llm in app.dependency_overrides else get_llm()
     )
     from agents.claude_client import AnthropicMessagesClient
     from agents.llm import RefusalLLMClient
@@ -887,11 +942,15 @@ def _prepare_rerun(
         get_booking_date(),
         get_trace_dir(),
     )
-    return session, run_args, {
-        "confirmed_input": confirmed,
-        "inventory_service": service,
-        "owner_id": session.user_id,
-    }
+    return (
+        session,
+        run_args,
+        {
+            "confirmed_input": confirmed,
+            "inventory_service": service,
+            "owner_id": session.user_id,
+        },
+    )
 
 
 def _dispatch_rerun(job_id: str, run_args: tuple[Any, ...], run_kwargs: dict[str, Any]) -> None:

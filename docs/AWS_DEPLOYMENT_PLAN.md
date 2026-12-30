@@ -34,9 +34,63 @@ of this document is the design as written on 2026-10-22, except where this list 
   Claude (§ 19) is a relay for one address instead of a general proxy: `deploy/compose.claude.yaml`.
 - **The place catalogs are not in the images.** They are installed on the data volume once (runbook § 8).
 - **No Elastic IP before D5.** An automatic address is free while staging is stopped.
-- **The smoke check creates no account**, because the API has no way to delete one.
+- **The smoke check creates no account**, so it can run against real data at any time.
 - **Memory:** the three containers used about 195 MB together, idle, without catalogs, on an x86 machine. That
   suggests 2 GiB is realistic; it does not replace the § 9 measurement on the real instance under load.
+
+### Changes read from the code on 2026-12-29
+
+Still nothing on AWS. Read from `landing/journey-openings`, which is ahead of `main`. Two pieces of work were unfinished
+that day: the plane-seat home page (not committed) and OpenBnB rental search (a separate branch, not accepted).
+Review this list again when they land.
+
+- **Films and pictures have their own plan:** [AWS_MEDIA_PLAN.md](AWS_MEDIA_PLAN.md). They are not in git, so an image
+  built by GitHub has none, and its home page is "How it works" instead of the plane seats.
+- **Most of D4 is built** (§ 21). Invitation codes are the main gap: registration is open to anyone who reaches the site.
+- **More live searches exist, all off:** Kiwi, Trivago and seats.aero have each answered a real search on the owner's
+  Mac. They cannot run on this server as designed (§ 20).
+- **Planning jobs of signed-in people survive a restart** as records (§ 2 says they are lost). A job that was running is
+  marked interrupted, not resumed.
+- **The Claude limits exist in code; the planned values must still be set** in the server's environment file
+  ([cost model § 7](AWS_COST_AND_CAPACITY.md#7-hard-runtime-controls)).
+- **The daily watch on bank card pages runs on the owner's Mac**, not on this server. New card facts reach the site
+  through a normal release.
+
+### Checked from the research report on 2026-12-29
+
+[The research report](AWS_RESEARCH_REPORT.md) reviewed this plan. It keeps the design: one server, CloudFront, S3 films, no
+load balancer. The points below were checked against AWS's
+[account rules](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.md) or this repository and
+**replace the older text**. Everything was read, nothing was tried on AWS.
+
+- **A public launch is allowed by those rules:** CloudFront, Route 53 and a certificate in `us-east-1` are all permitted.
+  Request the certificate with Terraform or the CLI, set to `us-east-1`.
+- **No alarm can be created in `us-east-1`,** where CloudFront's traffic numbers live; they can only be read. A small scheduled
+  job in `us-east-2` must watch film traffic instead ([media plan § 6](AWS_MEDIA_PLAN.md#6-cost-and-limits)). Not built.
+- **No flat-rate CloudFront plan** (§ 18): neither the Free nor the Paid plan's list includes it. **Plan without WAF:** AWS's
+  pages disagree, and one says it is not available with CloudFront here.
+- **The exportable ACM certificate is blocked,** so it is not a fallback (§§ 18, 27). If the free server certificate fails,
+  fix its renewal.
+- **CloudFront gives up on a request after 30 seconds by default.** Refreshing a plan's text can wait up to 60 seconds for
+  Claude. Set the origin response timeout to 60 seconds and test that action at D5.
+- **Visitor address** (§ 18): use the last `X-Forwarded-For` entry, which CloudFront adds itself, and only after the secret
+  header is checked.
+- **Paid plan spend limit:** the minimum is $20 or AWS's own estimate, whichever is higher, and credits do not count towards
+  it. Near the limit AWS also blocks Lambda, so the traffic job would stop then.
+- **Backups:** hourly instead of every 6 hours is cheap and recommended. The timer still says 6 hours.
+
+**Already in our files, although the report lists them as work:** `standard` CPU credits on the server, 14-day logs, image
+clean-up rules, GitHub Actions pinned to exact versions, deploy access limited to the `production` environment, and the
+memory, disk and CPU-credit alarms.
+
+**Decided by the owner on 2026-12-29:** sign-in moves to **Clerk**. The four project rules it changes (spec 17 §§ 4, 6 and 7)
+are listed in [the report, § 7](AWS_RESEARCH_REPORT.md#7-clerk-plan). Nothing is switched yet: § 18's cookie and CSRF design
+stands until Clerk passes a local trial.
+
+**Working name, chosen by the owner on 2026-12-29:** **Cardinerary** (card + itinerary). `cardinerary.com`, `.in`, `.app` and
+`.dev` were unregistered that day. Nothing is bought or renamed: the code, repository and docs still say TripWise.
+
+**Waiting for the owner:** buying the domain, and what happens after 2027-04-23.
 
 ## 1. Executive recommendation
 
@@ -474,6 +528,7 @@ writing that policy. The ACM exportable certificate is the fallback.
 | Path | Policy | Reason |
 |---|---|---|
 | `/_next/static/*` | Cache, long TTL | Content-hashed, immutable assets |
+| `/media/*` (planned) | Cache, one year, from a private S3 bucket | Films and pictures; files never change ([media plan](AWS_MEDIA_PLAN.md)) |
 | `/api/*` | Caching disabled; forward cookies, query strings, and required headers | Per-user responses |
 | All other paths | Caching disabled | Pages can render user-specific state |
 
@@ -520,12 +575,40 @@ server) stay disabled. Adding any provider host to the egress allowlist requires
 activation checklist, a budget ledger on durable storage, and a separate human decision. No phase in
 section 26 includes one.
 
+**Since 2026-12-29 there is a real choice to make.** Launching without live prices needs no work: the site uses its
+sample prices. Launching with them needs all of this first:
+
+| Provider | Address to allow | Also in the way |
+|---|---|---|
+| Kiwi | `mcp.kiwi.com` | Terms last read on 27 November 2026; read them again in a browser |
+| Trivago | `mcp.trivago.com` | Full terms last read on 27 November 2026; read them again in a browser |
+| seats.aero | `seats.aero` | Nothing more known; its searches need no key |
+| OpenBnB (unfinished) | `mcp.openbnb.ai` | Paid per search. Its sign-in is kept in the Mac's keychain, which a container does not have |
+
+- Startup refuses each of these switches in production (`LIVE_PROVIDER_FLAGS` in `backend/api/runtime_config.py`), and
+  the relay in `deploy/egress/nginx.conf` lets only Claude through. Both would have to change on purpose.
+- The count of searches made is kept in `mcp_gateway_budget.sqlite` on the data volume. It is not in the S3 backups, so
+  a restore from them starts the count again. For a paid provider, add it to the backup scripts first.
+
 ## 21. Public-launch security and abuse prevention
 
 Public deployment requires an explicit human decision (spec 06 § 7(e)). D5 cannot start until D4
-delivers:
+delivers the list below. Read from the code on 2026-12-29; "built" means it exists there, not that it was proven on AWS:
 
-- **Sign-in and registration UI** (none exists), with **invitation-only registration**: an account is
+| Control | State |
+|---|---|
+| Sign-in and registration pages | Built (`/sign-in`) |
+| **Invitation-only registration** | **Not built.** `POST /auth/register` accepts anyone |
+| Sign-in on `/plan` and `/places/search` | Built; on by default in production |
+| Rate limits per account and per address | Built, counted in memory, so a restart clears them. They need the visitor's real address at D5 (§ 18) |
+| Daily and total Claude limits | Built and kept on disk. No separate daily limit on prose refreshes |
+| CSP | Built in nginx. It may block some 3D pages ([media plan, M1](AWS_MEDIA_PLAN.md)) |
+| Bounded traces | Built: at most 1,000 files and 30 days, cleaned at each start, so a long run can exceed it |
+| Export and delete of an account | Built; not yet exercised on a deployed stack |
+
+The original requirements:
+
+- **Sign-in and registration UI**, with **invitation-only registration**: an account is
   created only with a single-use code issued by the operator.
 - **Authentication on, or removal of, the legacy `/plan` and `/places/search`.** An LLM key behind an
   unauthenticated route is a direct cost-abuse path.
@@ -539,7 +622,8 @@ delivers:
 
 ## 22. Claude runtime design (canonical)
 
-This is the L1 scope. None of it exists yet.
+This is the L1 scope. The native client, the spend ledger and the route to Claude now exist (§ 0); none has reached the
+real Claude yet.
 
 ### 22.1 Client
 
@@ -771,7 +855,8 @@ No phase is started by this document. Each ends with a milestone report and a pa
 - **Inputs:** D4 and L1 passed; **explicit human approval for public deployment** (spec 06 § 7(e)).
 - **Changes:** Route 53 zone delegated from the registrar; ACM certificate; CloudFront distribution
   (flat-rate Free plan if the console allows it, otherwise pay-as-you-go); origin certificate and origin
-  header; the security group opened to the CloudFront prefix list only.
+  header; the security group opened to the CloudFront prefix list only; the media bucket and the `/media/*` behaviour
+  ([AWS_MEDIA_PLAN.md](AWS_MEDIA_PLAN.md), M2–M4).
 - **Non-goals:** open registration, scaling, provider activation.
 - **Acceptance:** viewer and origin TLS verified; direct requests to the origin address fail; requests
   without the origin header get 403; cache behaviour verified per path; the
@@ -801,6 +886,7 @@ limits and budgets, multiple replicas, then ECS.
 | One host is a single point of failure | Documented downtime; tested restore; accurate claims | Section 25 triggers |
 | ACME origin-certificate renewal fails | Expiry alarm; ACM exportable fallback | First renewal |
 | Claude cost per plan exceeds estimates | Ledger, ceilings, degraded mode | L1 measurement |
+| Heavy film traffic uses up the credit | Daily traffic alarm and stop switch ([media plan § 6](AWS_MEDIA_PLAN.md)) | Every checkpoint |
 | CloudFront prefix list admits every distribution | Secret origin header, rotated | Each rotation |
 | In-flight jobs lost on deploy | Deploy at low traffic; users re-run | Section 25 queue trigger |
 | Origin-header secret in Terraform state | Private, versioned, encrypted state; human-only access | Any state-access change |

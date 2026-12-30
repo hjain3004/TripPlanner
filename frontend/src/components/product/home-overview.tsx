@@ -15,7 +15,7 @@ const WAYS = [
   { title: "Lowest cash today", how: "Use more points so less money leaves your account.", cost: 2_180_000, unit: "and 112,000 points", note: "Cash-first option" },
 ] as const;
 
-/** What the product does, on one page. It is `/how-it-works`, and `/` too when the opening films are missing. */
+/** What the product does, on one page. It is `/how-it-works`; `/` and `/globe` lead here when their pictures are missing. */
 export function HomeOverview() {
   return (
     <AppFrame cover={<Hero />} className="space-y-20 sm:space-y-28 sm:py-24">

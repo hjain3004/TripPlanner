@@ -32,6 +32,22 @@ class IngestionStoreError(Exception):
     pass
 
 
+class IngestionStoreBusyError(IngestionStoreError, sqlite3.OperationalError):
+    """Another process holds the store's lock; nothing was read or changed, so try again."""
+
+
+class _Connection(sqlite3.Connection):
+    """Reports a lock held elsewhere as this store's own error instead of the driver's."""
+
+    def execute(self, sql: str, parameters: Any = (), /) -> sqlite3.Cursor:
+        try:
+            return super().execute(sql, parameters)
+        except sqlite3.OperationalError as exc:
+            if "locked" in str(exc) or "busy" in str(exc):
+                raise IngestionStoreBusyError(f"the ingestion store is busy: {exc}") from exc
+            raise
+
+
 class StaleVersionError(IngestionStoreError):
     pass
 
@@ -155,7 +171,7 @@ class FinancialIngestionStore:
         return f"evt-{uuid.uuid4().hex}"
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.path, timeout=5.0)
+        connection = sqlite3.connect(self.path, timeout=5.0, factory=_Connection)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection

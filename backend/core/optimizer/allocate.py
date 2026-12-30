@@ -50,6 +50,7 @@ class Option:
     points_value_minor: int
     assumed_redemption: RedemptionPath
     forex_fee_minor: int
+    surcharge_minor: int
     benefit_minor: int
     pool_draws: dict[str, int]
     uses_offers: list[tuple[str, int]]  # (offer_id, uses_per_card limit)
@@ -61,6 +62,11 @@ class Option:
     @property
     def touches_constrained(self) -> bool:
         return bool(self.pool_draws) or bool(self.uses_offers)
+
+    @property
+    def cash_net_minor(self) -> int:
+        """What the option saves in cash: discounts less the fees it adds."""
+        return self.discount_minor - self.forex_fee_minor - self.surcharge_minor
 
 
 @dataclass
@@ -89,7 +95,7 @@ def _on_date_fn(trip: CostedTrip) -> OnDateFn:
 
 def obj_scalar(opt: Option, prefs: OptimizationPrefs) -> int:
     if prefs.objective == "min_cash_outlay":
-        return opt.discount_minor - opt.forex_fee_minor
+        return opt.cash_net_minor
     if prefs.objective == "min_forex":
         return -opt.forex_fee_minor
     return opt.benefit_minor  # max_savings, simplicity
@@ -100,7 +106,7 @@ def rank_key(opt: Option, prefs: OptimizationPrefs) -> tuple[object, ...]:
     if prefs.objective == "min_forex":
         primary: tuple[int, ...] = (opt.forex_fee_minor, -opt.benefit_minor)
     elif prefs.objective == "min_cash_outlay":
-        primary = (-(opt.discount_minor - opt.forex_fee_minor), -opt.benefit_minor)
+        primary = (-opt.cash_net_minor, -opt.benefit_minor)
     else:  # max_savings, simplicity
         primary = (-opt.benefit_minor,)
     return (
@@ -152,7 +158,8 @@ def compute_option(
         if channel == Channel.POS_ABROAD
         else 0
     )
-    benefit = discount + pv - fee
+    surcharge = line.channel_surcharge_minor.get(channel, 0)
+    benefit = discount + pv - fee - surcharge
 
     contributing = {seg.source for seg in earn.segments}
     tagged: list[tuple[str, str, object]] = [("card", card.id, card.provenance)]
@@ -181,6 +188,7 @@ def compute_option(
         points_value_minor=pv,
         assumed_redemption=path,
         forex_fee_minor=fee,
+        surcharge_minor=surcharge,
         benefit_minor=benefit,
         pool_draws=dict(earn.pool_draws),
         uses_offers=[(o.id, o.uses_per_card) for o in subset if o.uses_per_card is not None],
@@ -192,7 +200,11 @@ def compute_option(
 
 
 def _cash_only_option(line: SpendLineItem) -> Option:
-    channel = line.available_channels[0] if line.available_channels else Channel.POS_DOMESTIC
+    fees = line.channel_surcharge_minor
+    channel = min(
+        line.available_channels, key=lambda ch: fees.get(ch, 0), default=Channel.POS_DOMESTIC
+    )
+    surcharge = fees.get(channel, 0)
     return Option(
         card_id="cash_only",
         channel=channel,
@@ -203,7 +215,8 @@ def _cash_only_option(line: SpendLineItem) -> Option:
         points_value_minor=0,
         assumed_redemption=RedemptionPath.CASHBACK,
         forex_fee_minor=0,
-        benefit_minor=0,
+        surcharge_minor=surcharge,
+        benefit_minor=-surcharge,
         pool_draws={},
         uses_offers=[],
         segments=[],
@@ -257,7 +270,8 @@ def _pool_sizes(kb: KnowledgeBase, wallet: UserWallet) -> dict[str, int]:
             key = pool_key(rule)
             assert key is not None
             sizes[key] = min(sizes.get(key, rule.cap.max_points), rule.cap.max_points)
-    return sizes
+    used = wallet.prior_pool_usage_points
+    return {key: max(0, size - used.get(key, 0)) for key, size in sizes.items()}
 
 
 def _commit(
@@ -291,10 +305,11 @@ def _allocate_core(
     on_date_fn = _on_date_fn(trip)
     pool_sizes = _pool_sizes(kb, wallet)
 
-    # --- regret ordering (options valued as if all resources were full) ---
+    # --- regret ordering (options valued as if no other line had used a limit yet) ---
+    at_start = pool_sizes if wallet.prior_pool_usage_points else {}
     regrets: dict[str, int] = {}
     for line in trip.lines:
-        full_opts = _line_options(kb, line, wallet, {}, {}, on_date_fn)
+        full_opts = _line_options(kb, line, wallet, at_start, {}, on_date_fn)
         best_full = min(full_opts, key=lambda o: rank_key(o, prefs))
         unconstrained = [o for o in full_opts if not o.touches_constrained]
         best_unc = min(unconstrained, key=lambda o: rank_key(o, prefs)) if unconstrained else None
@@ -320,7 +335,26 @@ def _allocate_core(
         _commit(best, pool_balances, uses_map)
 
     # --- pairwise improvement sweep ---
+    before = dict(chosen)
     _improvement_sweep(kb, trip, wallet, prefs, on_date_fn, chosen, pool_balances, uses_map)
+    if chosen != before:
+        # A swap moves shared limits around, so the second-best choices are looked up again.
+        for line in ordered:
+            picked = chosen[line.id]
+            _rollback(picked, pool_balances, uses_map)
+            runner_ups[line.id] = min(
+                (
+                    option
+                    for option in _line_options(
+                        kb, line, wallet, pool_balances, uses_map, on_date_fn
+                    )
+                    if not _same_choice(option, picked)
+                    and obj_scalar(option, prefs) <= obj_scalar(picked, prefs)
+                ),
+                key=lambda o: rank_key(o, prefs),
+                default=None,
+            )
+            _commit(picked, pool_balances, uses_map)
 
     return AllocationResult(
         lines=list(trip.lines),
@@ -329,6 +363,14 @@ def _allocate_core(
         pool_balances=pool_balances,
         pool_keys=sorted(pool_sizes),
     )
+
+
+def _same_choice(left: Option, right: Option) -> bool:
+    def key(option: Option) -> tuple[object, ...]:
+        offers = tuple(offer.offer_id for offer in option.applied)
+        return (option.card_id, option.channel, offers)
+
+    return key(left) == key(right)
 
 
 def _improvement_sweep(
@@ -455,6 +497,7 @@ def _expired_rule_notes(
 def allocate(
     kb: KnowledgeBase, trip: CostedTrip, wallet: UserWallet, prefs: OptimizationPrefs
 ) -> AllocationResult:
+    trip.require_one_currency()
     result = _allocate(kb, trip, wallet, prefs)
     on_date_fn = _on_date_fn(trip)
     for line in result.lines:
@@ -479,7 +522,7 @@ def _allocate(
     best_result = unrestricted
     best_total: int | None = None
     for subset in combinations(used, 2):  # sorted → lexicographic ties favour the first
-        sub_wallet = UserWallet(card_ids=list(subset), points_balances=wallet.points_balances)
+        sub_wallet = wallet.model_copy(update={"card_ids": list(subset)})
         r = _allocate_core(kb, trip, sub_wallet, base_prefs)
         total = sum(o.benefit_minor for o in r.chosen.values())
         if best_total is None or total > best_total:

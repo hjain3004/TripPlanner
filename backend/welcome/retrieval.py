@@ -24,6 +24,7 @@ from functools import cmp_to_key
 from typing import Literal
 
 from core.db import KnowledgeBase
+from core.home_currency import in_home_currency
 from core.models import (
     Card,
     Channel,
@@ -383,12 +384,11 @@ def evaluate_exact_candidate(
     card_id = ctx.card_id
     card_name = ctx.card_name
 
-    existing_points_balances = (
-        plan.planned_wallet.points_balances if plan.planned_wallet else {}
-    )
+    planned = plan.planned_wallet
     candidate_wallet = UserWallet(
         card_ids=[*stored_card_ids, card_id],
-        points_balances=existing_points_balances,
+        points_balances=planned.points_balances if planned else {},
+        prior_pool_usage_points=planned.prior_pool_usage_points if planned else {},
     )
     candidate_result = optimize(
         costed_trip,
@@ -401,6 +401,7 @@ def evaluate_exact_candidate(
         candidate_result.discounts_minor
         + candidate_result.rewards_value_minor
         - candidate_result.forex_fees_minor
+        - candidate_result.surcharges_minor
     )
     trip_earn_delta_minor = candidate_benefit - held_benefit_minor
 
@@ -431,6 +432,9 @@ def evaluate_exact_candidate(
 
     # Gate 3: all trip spend counted in (2) falls on or before window_closes_on
     latest_payment_date = pt.latest_spend_date or pt.first_bookable_spend_date
+    if any(a.channel is Channel.POS_ABROAD for a in candidate_assignments):
+        # Paid at the counter during the trip, whatever date the bookings are made on.
+        latest_payment_date = max(latest_payment_date, plan.trip_end_date)
     spend_within_window = latest_payment_date <= ctx.window_closes_on
     if not spend_within_window:
         return None, AcquisitionRefusal(
@@ -643,7 +647,7 @@ def _line_card_benefit_ub(
                 if channel == Channel.POS_ABROAD
                 else 0
             )
-            benefit = discount + pv_ub - fee
+            benefit = discount + pv_ub - fee - line.channel_surcharge_minor.get(channel, 0)
             if best_benefit is None or benefit > best_benefit:
                 best_benefit = benefit
 
@@ -875,11 +879,13 @@ def retrieve_top_candidates(
         stored_result.discounts_minor
         + stored_result.rewards_value_minor
         - stored_result.forex_fees_minor
+        - stored_result.surcharges_minor
     )
     stored_line_benefits = {
         a.line.id: a.benefit_minor for a in stored_result.assignments
     }
 
+    kb, _ = in_home_currency(kb, costed_trip.home_currency, all_held_ids)
     unheld_cards = [c for c in kb.cards() if c.id not in all_held_ids]
     total_catalog_cards = len(unheld_cards)
 

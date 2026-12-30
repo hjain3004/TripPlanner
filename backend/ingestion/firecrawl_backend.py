@@ -53,6 +53,8 @@ _CHALLENGE_BODY_MARKERS = (
 )
 _LOGIN_URL_MARKERS = ("/login", "/signin", "/sign-in", "/log-in", "/sso/", "/authenticate")
 _SMALL_PAGE_CHARS = 8_000
+_CHALLENGE_TEXT_CHARS = 4_000
+_MARKUP_RE = re.compile(r"<(script|style|noscript)\b.*?</\1\s*>|<!--.*?-->|<[^>]*>", re.I | re.S)
 
 
 def _failure(
@@ -507,15 +509,19 @@ class FirecrawlBackend:
     def _target_rejection(raw_html: str, final_url: str | None = None) -> FetchFailureKind | None:
         """Classify an interstitial returned with a success status.
 
-        Deliberately narrow: challenge vendor fingerprints and challenge titles, a login-shaped
+        Deliberately narrow: challenge titles, vendor fingerprints on a page with little to read, a
+        login-shaped
         final URL, or a short page whose only substance is a password form. A card page that
         merely links to "Login" is real content and must not be refused.
         """
         lowered = raw_html.lower()
         match = _TITLE_RE.search(raw_html)
         title = " ".join(match.group(1).split()).lower() if match else ""
-        if any(m in title for m in _CHALLENGE_TITLES) or any(
-            m in lowered for m in _CHALLENGE_BODY_MARKERS
+        # A full page that also carries an enquiry form with such a widget is not a wall.
+        visible = " ".join(_MARKUP_RE.sub(" ", raw_html).split())
+        if any(m in title for m in _CHALLENGE_TITLES) or (
+            len(visible) <= _CHALLENGE_TEXT_CHARS
+            and any(m in lowered for m in _CHALLENGE_BODY_MARKERS)
         ):
             return FetchFailureKind.CAPTCHA_DETECTED
         path = urlsplit(final_url).path.lower() if final_url else ""

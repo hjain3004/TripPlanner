@@ -12,6 +12,7 @@ import yaml
 from core.db import KnowledgeBase
 from core.loyalty.contracts import (
     AlliancePartnerEdge,
+    BankTransferRates,
     HotelAwardStayRule,
     HotelChainBrandRule,
     LoyaltyReferenceCatalog,
@@ -19,6 +20,23 @@ from core.loyalty.contracts import (
 from core.models import LoyaltyProgram, PointValuation, TransferEdge
 
 REFERENCE_CATALOG_PATH = Path(__file__).resolve().parent / "reference_catalog.yaml"
+BANK_RATES_PATH = Path(__file__).resolve().parent / "bank_transfer_rates.yaml"
+
+
+@lru_cache(maxsize=4)
+def _load_bank_rates_cached(path: Path) -> BankTransferRates:
+    rates = BankTransferRates.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    marks = [(row.id, row.provenance) for row in rates.programs]
+    marks += [(row.id, row.provenance) for row in rates.transfer_edges]
+    for row_id, mark in marks:
+        if mark.verified_by != "UNVERIFIED" or not mark.needs_verification:
+            raise ValueError(f"Bank transfer rate {row_id!r} must stay UNVERIFIED")
+    return rates
+
+
+def load_bank_transfer_rates(path: Path | None = None) -> BankTransferRates:
+    """Transfer rates read from the banks' own pages (see ``ingestion.auto_transfers``)."""
+    return _load_bank_rates_cached((path or BANK_RATES_PATH).resolve())
 
 
 @lru_cache(maxsize=2)
@@ -126,6 +144,8 @@ def load_loyalty_overlay_kb(
     programs_by_id: dict[str, LoyaltyProgram] = {prog.id: prog for prog in base_kb.programs()}
     for prog in catalog.programs:
         programs_by_id.setdefault(prog.id, prog)
+    for prog in load_bank_transfer_rates().programs:
+        programs_by_id.setdefault(prog.id, prog)
 
     existing_edges: Sequence[TransferEdge] = getattr(base_kb, "_transfer_edges", ())
     edges_by_id: dict[str, TransferEdge] = {edge.id: edge for edge in existing_edges}
@@ -152,22 +172,41 @@ def load_loyalty_overlay_kb(
 
 
 def kb_with_current_transfer_rates(kb: KnowledgeBase, on_date: date) -> KnowledgeBase:
-    """Return ``kb`` without transfer rates that have ended by ``on_date``.
+    """Return ``kb`` with only the transfer rates that apply on ``on_date``.
 
-    Matches on the rate itself, so the same old rate is dropped whichever source it came from
-    and a newly reviewed rate for the same pair is kept.
+    Once a card's rates were read from the bank's own list, that list replaces every older rate
+    for the card, so a partner the bank has dropped is dropped here too. An ended rate is matched
+    on the rate itself, so the same old rate is dropped whichever source it came from and a newer
+    rate for the same pair is kept.
     """
+    known = {program.id for program in kb.programs()}
+    from_bank = [
+        edge
+        for edge in load_bank_transfer_rates().transfer_edges
+        if edge.from_id in known and edge.to_id in known
+    ]
+    replaced = {edge.from_id for edge in from_bank}
     ended = {
-        (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to)
+        (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to): edge.last_day
         for edge in _load_catalog_cached(REFERENCE_CATALOG_PATH.resolve()).transfer_edges
         if edge.last_day is not None and on_date > edge.last_day
     }
-    if not ended:
+    if not ended and not from_bank:
         return kb
-    return kb.with_transfer_edges(
-        [
-            edge
-            for edge in kb.transfer_edges()
-            if (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to) not in ended
-        ]
-    )
+
+    def key(edge: TransferEdge) -> tuple[str, str, int, int]:
+        return (edge.from_id, edge.to_id, edge.ratio_from, edge.ratio_to)
+
+    kept = [
+        edge
+        for edge in kb.transfer_edges()
+        if edge.from_id not in replaced and key(edge) not in ended
+    ]
+    current: list[TransferEdge] = [
+        edge
+        for edge in from_bank
+        if edge.applies_on(on_date)
+        # A page read before the old rate ended says nothing about the days after it.
+        and not (key(edge) in ended and edge.provenance.last_verified <= ended[key(edge)])
+    ]
+    return kb.with_transfer_edges([*kept, *current])

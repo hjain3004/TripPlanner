@@ -303,8 +303,9 @@ function Cabin({ onFail }: { onFail: (reason: string) => void }) {
 
         <div ref={wallRef} className={styles.wall} inert={away || view.roaming}>
           <header className={styles.header}>
-            <Link href="/">TripWise</Link>
+            <Link href="/" prefetch={false}>TripWise</Link>
             <nav aria-label="TripWise">
+              <Link href="/globe">All places</Link>
               <Link href="/how-it-works">How it works</Link>
               <Link href="/trips">Your trips</Link>
               <Link href="/plan">Plan a trip</Link>
@@ -329,7 +330,7 @@ function Cabin({ onFail }: { onFail: (reason: string) => void }) {
               <li key={to.id}>
                 {to.href === null
                   ? <button type="button" aria-current={(view.home ? ID : pointed) === to.id} disabled={!open} onPointerEnter={() => look(to)} onFocus={() => look(to)} onClick={() => void toLondon()}>{to.name}</button>
-                  : <Link href={to.href} prefetch={false} aria-current={!view.home && pointed === to.id} onPointerEnter={() => look(to)} onFocus={() => look(to)} onClick={(event) => void leave(event, to.href ?? "/", false)}>{to.name}</Link>}
+                  : <Link href={to.href} prefetch={false} aria-current={!view.home && pointed === to.id} onPointerEnter={() => look(to)} onFocus={() => look(to)} onClick={(event) => void leave(event, to.href ?? "/", true)}>{to.name}</Link>}
               </li>
             ))}
           </ul>

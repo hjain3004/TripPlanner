@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from core.currency import minor_units_per_major
 from core.loyalty.award_rules import compute_hotel_award_stay_points
 from core.loyalty.contracts import HotelAwardStayRule
 from core.models import EarnRate, Provenance
@@ -94,9 +95,17 @@ class LuxuryHotelStayEvaluation(BaseModel):
 
 
 def _points_cost_in_minor(
-    points: int, value_micro_per_point: int, minor_per_major: int = 100
+    points: int, value_micro_per_point: int, minor_per_major: int
 ) -> int:
     return (points * value_micro_per_point * minor_per_major) // FX_RATE_MICRO
+
+
+def _minor_per_major(currency: str, supplied: int | None) -> int:
+    """The currency decides this; a caller's own figure is accepted only when it agrees."""
+    units = minor_units_per_major(currency)
+    if supplied is not None and _require_positive_int(supplied, "minor_per_major") != units:
+        raise ValueError(f"minor_per_major for {currency} is {units}, not {supplied}")
+    return units
 
 
 def evaluate_luxury_hotel_stay(
@@ -108,16 +117,20 @@ def evaluate_luxury_hotel_stay(
     currency: str,
     hotel_point_value_micro_major: int,
     award_stay_rule: HotelAwardStayRule,
-    user_has_award_eligibility: bool = True,
+    user_has_award_eligibility: bool | None = None,
     cash_taxes_bp: int = 0,
     cash_loyalty_earned_value_minor: int = 0,
     cash_card_points_value_minor: int = 0,
     direct_elite_perks_value_minor: int = 0,
     fnc_option: FreeNightCertOption | None = None,
     luxury_program_options: Sequence[LuxuryProgramBookingOption] = (),
-    minor_per_major: int = 100,
+    minor_per_major: int | None = None,
 ) -> LuxuryHotelStayEvaluation:
-    """Compare Cash vs 100% Points vs FNC mix vs Luxury Hotel Program (FHR/Edit/Virtuoso)."""
+    """Compare Cash vs 100% Points vs FNC mix vs Luxury Hotel Program (FHR/Edit/Virtuoso).
+
+    ``user_has_award_eligibility=None`` means nobody has said. A free night that needs a status
+    or a card is then left out, with a warning, instead of being promised.
+    """
     if len(nightly_cash_rates_minor) != len(nightly_points) or not nightly_points:
         raise ValueError("nightly_cash_rates_minor and nightly_points must be same non-zero length")
     norm_ccy = currency.strip().upper()
@@ -129,7 +142,7 @@ def evaluate_luxury_hotel_stay(
     _require_nonneg_int(cash_loyalty_earned_value_minor, "cash_loyalty_earned_value_minor")
     _require_nonneg_int(cash_card_points_value_minor, "cash_card_points_value_minor")
     _require_nonneg_int(direct_elite_perks_value_minor, "direct_elite_perks_value_minor")
-    _require_positive_int(minor_per_major, "minor_per_major")
+    minor_per_major = _minor_per_major(norm_ccy, minor_per_major)
     if (
         fnc_option is not None
         and fnc_option.program_id.strip().lower() != program_id.strip().lower()
@@ -148,6 +161,16 @@ def evaluate_luxury_hotel_stay(
     prov_warnings: list[str] = []
     if award_stay_rule.provenance.needs_verification:
         prov_warnings.append(f"award_stay_rule:{award_stay_rule.program_id}:needs_verification")
+
+    requirement = award_stay_rule.requires_status_or_card
+    every_n = award_stay_rule.free_night_every_n
+    eligible = (
+        requirement is None if user_has_award_eligibility is None else user_has_award_eligibility
+    )
+    if user_has_award_eligibility is None and not eligible and every_n and nights >= every_n:
+        all_warnings.append(
+            f"ELIGIBILITY_NOT_STATED: The free night is left out. It requires: {requirement}."
+        )
 
     options: list[HotelArbitrageOption] = []
 
@@ -172,9 +195,7 @@ def evaluate_luxury_hotel_stay(
     )
 
     # 2. 100% Points stay (Nth-night-free + chain resort-fee waiver policy).
-    award_calc = compute_hotel_award_stay_points(
-        nightly_points, award_stay_rule, user_has_award_eligibility
-    )
+    award_calc = compute_hotel_award_stay_points(nightly_points, award_stay_rule, eligible)
     waives_resort = program_id.strip().lower() in RESORT_FEE_WAIVED_ON_POINTS_PROGRAMS
     pts_resort_paid = 0 if waives_resort else resort_fee_total
     pts_opp_cost = _points_cost_in_minor(
@@ -205,14 +226,15 @@ def evaluate_luxury_hotel_stay(
         )
     )
 
-    # 3. Free Night Certificate(s) + Points top-up (breaks Nth-night-free across mixed nights).
+    # 3. Free Night Certificate(s) + Points top-up. Hotel terms give the Nth-night-free only to a
+    # stay paid with points alone, so a stay that uses a certificate gets none.
     if fnc_option is not None and fnc_option.cert_count > nights:
         all_warnings.append(
             f"FNC_EXCEEDS_STAY_NIGHTS: {fnc_option.cert_count} certificates "
             f"exceed {nights}-night stay."
         )
     elif fnc_option is not None and fnc_option.cert_count <= nights:
-        fnc_warnings: list[str] = []
+        fnc_warnings: list[str] = list(pts_warnings)
         if fnc_option.provenance is not None and fnc_option.provenance.needs_verification:
             prov_warnings.append(f"fnc:{fnc_option.program_id}:needs_verification")
 
@@ -239,24 +261,17 @@ def evaluate_luxury_hotel_stay(
             remaining_points_nights = [
                 nightly_points[i] for i in range(nights) if i not in set(fnc_nights)
             ]
-            remaining_calc = compute_hotel_award_stay_points(
-                remaining_points_nights, award_stay_rule, user_has_award_eligibility
-            )
-            broke_nth = (
-                award_calc.free_nights_count > 0
-                and remaining_calc.free_nights_count < award_calc.free_nights_count
-            )
+            broke_nth = award_calc.free_nights_count > 0
             if broke_nth:
-                lost_free = award_calc.free_nights_count - remaining_calc.free_nights_count
                 msg = (
-                    f"FNC_BREAKS_NTH_NIGHT_FREE: Applying {fnc_option.cert_count} FNC(s) reduces "
-                    f"paid-in-points nights to {len(remaining_points_nights)}, losing "
-                    f"{lost_free} free night(s)."
+                    f"FNC_BREAKS_NTH_NIGHT_FREE: Applying {fnc_option.cert_count} FNC(s) leaves "
+                    f"{len(remaining_points_nights)} night(s) paid in points, losing "
+                    f"{award_calc.free_nights_count} free night(s)."
                 )
                 fnc_warnings.append(msg)
                 all_warnings.append(msg)
 
-            total_fnc_pts = remaining_calc.net_points + topup_points
+            total_fnc_pts = sum(remaining_points_nights) + topup_points
             fnc_opp_cost = _points_cost_in_minor(
                 total_fnc_pts, hotel_point_value_micro_major, minor_per_major
             )
@@ -276,7 +291,7 @@ def evaluate_luxury_hotel_stay(
                     net_effective_cost_minor=fnc_cash
                     + fnc_opp_cost
                     - direct_elite_perks_value_minor,
-                    free_nights_waived=remaining_calc.free_nights_count,
+                    free_nights_waived=0,
                     resort_fees_waived=waives_resort,
                     fnc_broke_nth_night_free=broke_nth,
                     warnings=tuple(fnc_warnings),
@@ -385,7 +400,7 @@ def evaluate_hotel_stay_cap_split(
     fx_pegged_to_home_micro: int | None = None,
     hotel_point_value_micro_home: int = 0,
     direct_perks_value_minor: int = 0,
-    minor_per_major: int = 100,
+    minor_per_major: int | None = None,
 ) -> HotelSplitStayEvaluation:
     """Evaluate single-checkout capped portal vs multi-booking split stay (Scenario 7).
 
@@ -411,7 +426,7 @@ def evaluate_hotel_stay_cap_split(
     )
     _require_nonneg_int(hotel_point_value_micro_home, "hotel_point_value_micro_home")
     _require_nonneg_int(direct_perks_value_minor, "direct_perks_value_minor")
-    _require_positive_int(minor_per_major, "minor_per_major")
+    minor_per_major = _minor_per_major(norm_ccy, minor_per_major)
 
     n_nights = len(rates)
     gross_cash = sum(rates)
@@ -442,8 +457,8 @@ def evaluate_hotel_stay_cap_split(
             if fx_pegged_to_home_micro is None:
                 raise ValueError("fx_pegged_to_home_micro (> 0) required for hotel earn")
             fx_micro = _require_positive_int(fx_pegged_to_home_micro, "fx_pegged_to_home_micro")
-            # direct_spend (home minor) -> foreign minor via FX -> points floored by block.
-            foreign_minor = (direct_spend * FX_RATE_MICRO) // fx_micro
+            # direct_spend (home minor) -> EUR or USD cents via FX -> points floored by block.
+            foreign_minor = (direct_spend * FX_RATE_MICRO * 100) // (fx_micro * minor_per_major)
             hotel_pts = (
                 foreign_minor * hotel_chain_points_per_eur_or_usd_block
             ) // hotel_chain_block_fx_currency_minor

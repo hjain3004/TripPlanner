@@ -6,7 +6,7 @@ import { apiClient } from "../src/lib/api/client-config";
 import { startQuickSession } from "../src/lib/plan/quick-session";
 import { editPlan, editProblem, refreshPlanWords } from "../src/lib/plan/edit-plan";
 import { readWorkspace, versionToSave } from "../src/lib/plan/plan-chat-workspace";
-import { applyChoice, choiceProblem, keepCurrent, previewChoice, readOptions, whyNot } from "../src/lib/plan/price-choice";
+import { applyChoice, choiceProblem, keepCurrent, previewChoice, landsLate, priceCovers, readOptions, whyNot } from "../src/lib/plan/price-choice";
 import { planState } from "../src/lib/trips/plan-state";
 import { EMPTY_WIZARD } from "../src/lib/wizard/types";
 import type { FinalReport, InventoryQuoteSummary, PlanJobStatus, SavedTripCreatedOut } from "../src/lib/api";
@@ -104,8 +104,31 @@ describe("which prices can be chosen", () => {
     expect(whyNot(quote({}), true, NOW)).toBeNull();
     expect(whyNot(quote({ expires_at: "2027-01-01T12:00:00Z" }), true, NOW)).toContain("expired");
     expect(whyNot(quote({ status: "stale" }), true, NOW)).toContain("expired");
-    expect(whyNot(quote({ price_scope: { basis: "party_total", scope_verified: false } }), true, NOW)).toContain("covers");
+    expect(whyNot(quote({ price_scope: { basis: "party_total", scope_verified: false } }), true, NOW)).toContain("covers everyone");
+    expect(whyNot(quote({ price_scope: { basis: "unknown", scope_verified: false } }), true, NOW)).toContain("what this price covers");
     expect(whyNot(quote({ domain: "flight", flight_segments: [leg("DEL", "SIN")] }), true, NOW)).toContain("one way");
     expect(whyNot(quote({ domain: "flight", flight_segments: [leg("DEL", "SIN"), leg("SIN", "DEL")] }), true, NOW)).toBeNull();
+  });
+
+  it("claims a price is for the whole group only when that is confirmed", () => {
+    expect(priceCovers(quote({}), 2)).toBe("for your whole group");
+    expect(priceCovers(quote({}), 1)).toBe("in total");
+    expect(priceCovers(quote({ price_scope: { basis: "party_total", scope_verified: false } }), 2)).toBe("what it covers isn’t confirmed");
+  });
+
+  it("says how many travelers and rooms a confirmed hotel price is for", () => {
+    const stay = (travelers: number, rooms: number, scope_verified = true) => quote({ price_scope: { basis: "party_total", scope_verified, travelers, rooms } });
+    expect(priceCovers(stay(2, 1), 2)).toBe("for 2 travelers in 1 room");
+    expect(priceCovers(stay(1, 1), 1)).toBe("for 1 traveler in 1 room");
+    expect(priceCovers(stay(4, 2), 4)).toBe("for 4 travelers in 2 rooms");
+    expect(priceCovers(stay(3, 1, false), 3)).toBe("what it covers isn’t confirmed");
+  });
+
+  it("points out a flight that lands after the plan’s first day", () => {
+    const trip = { start_date: "2027-03-17", destination_city: "SIN" };
+    const flight = (arrival: string) => quote({ domain: "flight", flight_segments: [{ ...leg("DEL", "BOM"), arrival_at: "2027-03-17T10:00:00Z" }, { ...leg("BOM", "SIN"), arrival_at: arrival }, { ...leg("SIN", "DEL"), arrival_at: "2027-03-22T02:00:00Z" }] });
+    expect(landsLate(flight("2027-03-17T23:10:00Z"), trip)).toBeNull();
+    expect(landsLate(flight("2027-03-18T05:20:00Z"), trip)).toContain("lands on Thu 18 Mar");
+    expect(landsLate(quote({}), trip)).toBeNull();
   });
 });

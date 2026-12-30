@@ -143,6 +143,7 @@ class _StoredWallet(BaseModel):
     model_config = ConfigDict(extra="ignore")
     card_ids: list[str]
     points_balances: dict[str, int] = Field(default_factory=dict)
+    prior_pool_usage_points: dict[str, int] = Field(default_factory=dict)
 
 
 class _StoredTripSpec(BaseModel):
@@ -203,6 +204,7 @@ def parse_stored_plan(
         planned_wallet=UserWallet(
             card_ids=artifacts.trip_spec.wallet.card_ids,
             points_balances=artifacts.trip_spec.wallet.points_balances,
+            prior_pool_usage_points=artifacts.trip_spec.wallet.prior_pool_usage_points,
         ),
         optimization_prefs=artifacts.trip_spec.optimization,
     )

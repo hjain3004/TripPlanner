@@ -1,5 +1,6 @@
 import { Fold } from "@/components/ui/fold";
 import { formatDay } from "@/lib/plan/dates";
+import { isPriceWarning } from "./plan/price-warnings";
 import { TrustChip } from "./trust-chip";
 
 interface AssumptionsFooterProps {
@@ -14,6 +15,8 @@ export function AssumptionsFooter({ assumptions, disclaimers, footer }: Assumpti
   // One line per place would bury the other notes, so those go together in a list of their own.
   const hours = (disclaimers ?? []).flatMap((note) => { const [, place, day] = UNKNOWN_HOURS.exec(note) ?? []; return place && day ? [{ place, day }] : []; });
   const notes = (disclaimers ?? []).filter((note) => !UNKNOWN_HOURS.test(note));
+  // Warnings that change the total are shown at the top of the plan, not in this closed list.
+  const quiet = assumptions.filter((note) => !isPriceWarning(note));
   return (
     <div className="space-y-6 border-t border-border pt-8 text-[14px] leading-relaxed text-text-muted">
       <div className="space-y-6">
@@ -35,9 +38,9 @@ export function AssumptionsFooter({ assumptions, disclaimers, footer }: Assumpti
             <ul className="list-disc space-y-1 pl-5">{hours.map(({ place, day }) => <li key={`${place} ${day}`}>{place}, {formatDay(day)}</li>)}</ul>
           </Fold>
         )}
-        {assumptions.length > 0 && (
+        {quiet.length > 0 && (
           <Fold summary="What this plan assumes" className="border-b">
-            <ul className="list-disc space-y-1 pl-5">{assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+            <ul className="list-disc space-y-1 pl-5">{quiet.map((a, i) => <li key={i}>{a}</li>)}</ul>
           </Fold>
         )}
       </div>

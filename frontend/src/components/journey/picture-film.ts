@@ -96,7 +96,7 @@ export class PictureFilm {
   }
 
   get started(): boolean {
-    return this.has(0) || this.onCard.size > 0;
+    return this.has(0) || this.onCard.size > 0 || this.has(Math.round(this.picture)); // a flight may begin in the middle
   }
 
   /** How far the download has come. Pictures arrive in order. */

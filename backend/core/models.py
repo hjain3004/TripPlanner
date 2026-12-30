@@ -10,9 +10,11 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from core.currency import require_currency
 
 # --------------------------------------------------------------------------- #
 # 1. Provenance (spec 01 §1)                                                    #
@@ -93,7 +95,8 @@ class EarnRate(BaseModel):
 class Card(BaseModel):
     id: str  # slug, e.g. "hdfc-infinia"
     issuer: str
-    network: Literal["visa", "mastercard", "amex", "rupay", "diners"]
+    # None when the bank does not say; an offer for one network then never applies.
+    network: Literal["visa", "mastercard", "amex", "rupay", "diners"] | None
     country: Literal["IN", "AE", "US"]
     name: str
     annual_fee_minor: int
@@ -262,11 +265,15 @@ class SpendLineItem(BaseModel):
     id: str
     label: str
     category: SpendCategory
-    amount_minor: int  # sticker price in billing (home-currency) terms
+    amount_minor: int = Field(ge=0)  # sticker price in billing (home-currency) terms
     currency: str
     available_channels: list[Channel]
     merchant_hint: str | None = None
     splittable: bool = False  # MVP: False (one card per line)
+    # What a channel adds on top of the price, such as a portal's booking fee (spec 02 §1).
+    channel_surcharge_minor: dict[Channel, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict
+    )
 
 
 class CostedTrip(BaseModel):
@@ -283,12 +290,39 @@ class CostedTrip(BaseModel):
     trip_start_date: date  # rule validity for POS lines
     lines: list[SpendLineItem]
 
+    def require_one_currency(self) -> None:
+        """Amounts are added up as they are, so every line must be in the home currency."""
+        require_currency(self.home_currency)
+        for line in self.lines:
+            if line.currency != self.home_currency:
+                raise ValueError(
+                    f"line {line.id!r} is in {line.currency}, but this trip is priced in "
+                    f"{self.home_currency}; convert it first"
+                )
+
 
 class UserWallet(BaseModel):
     """The user's owned cards + optional points balances (from TripSpec, spec 01 §8)."""
 
     card_ids: list[str]
     points_balances: dict[str, int] = Field(default_factory=dict)
+    # Points already earned this period under a reward limit, by the limit's name
+    # ("<card id>:<shared group or rule id>"), as in ``OptimizerResult.cap_pools_final``.
+    prior_pool_usage_points: dict[str, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict, exclude_if=lambda used: not used
+    )
+
+    @field_validator("card_ids")
+    @classmethod
+    def _each_card_once(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
+
+    @field_validator("points_balances")
+    @classmethod
+    def _no_negative_balances(cls, value: dict[str, int]) -> dict[str, int]:
+        if any(points < 0 for points in value.values()):
+            raise ValueError("points_balances must be nonnegative")
+        return value
 
 
 # --------------------------------------------------------------------------- #
@@ -435,6 +469,7 @@ class LineAssignment(BaseModel):
     points_value_minor: int
     assumed_redemption: RedemptionPath
     forex_fee_minor: int
+    surcharge_minor: int = Field(default=0, ge=0)
     benefit_minor: int
     explanation: list[str] = Field(default_factory=list)
     provenance_flags: list[str] = Field(default_factory=list)
@@ -447,6 +482,7 @@ class OptimizerResult(BaseModel):
     discounts_minor: int
     rewards_value_minor: int
     forex_fees_minor: int
+    surcharges_minor: int = Field(default=0, ge=0)
     effective_cost_minor: int
     cash_outlay_now_minor: int
     deferred_value_minor: int

@@ -87,5 +87,7 @@ class WeatherCallBudget:
                 ).fetchone()
                 used: int = row[0] if row else 0
                 return used
+            except sqlite3.OperationalError as exc:
+                raise WeatherBudgetContentionError(f"weather call ledger is busy: {exc}") from exc
             finally:
                 self._close(conn)

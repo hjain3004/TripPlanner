@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from accounts.models import User
@@ -18,8 +18,8 @@ from agents.concierge import (
     AdvisorKBContext,
     ConciergeIntentKind,
     default_award_stay_rule,
-    default_baseline_valuations_micro,
     default_partner_valuations_for_currency,
+    eur_rate_for_valuations,
     kb_fx_rates_map,
     load_advisor_kb_context,
     resolve_active_transfer_bonus,
@@ -27,12 +27,12 @@ from agents.concierge import (
 )
 from agents.llm import LLMClient
 from agents.llm_factory import build_llm_client
-from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm
+from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm, unprocessable
 from api.runtime_config import is_production
 from core.awards import (
     DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
-    REFERENCE_PARTNER_CHARTS,
+    GLOBAL_PARTNER_CHARTS,
     AwardBookingRoadmap,
     AwardClaimExplanation,
     DealFinderRequest,
@@ -44,6 +44,7 @@ from core.awards import (
 )
 from core.awards.buy_points import FX_RATE_MICRO
 from core.awards.contracts import CabinClass
+from core.awards.deal_finder import check_party
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
     FreeNightCertOption,
@@ -61,6 +62,7 @@ from core.loyalty import (
 )
 from core.loyalty.contracts import HotelAwardStayRule
 from core.models import EarnRate, TransferEdge
+from core.strict import WholeNumbers
 from gateway.travel.contracts import (
     AwardSearchRequest,
     FlightSearchRequest,
@@ -78,6 +80,11 @@ from gateway.travel.registry import (
 )
 
 router = APIRouter(prefix="/advisor", tags=["advisor"])
+
+# Ten billion rupees: far above any trip, and exact in a browser.
+MAX_AMOUNT_MINOR = 10**12
+Amount = Annotated[int, Field(ge=0, le=MAX_AMOUNT_MINOR)]
+Points = Annotated[int, Field(ge=0, le=10**12)]
 
 
 def get_advisor_kb_ctx() -> AdvisorKBContext:
@@ -123,7 +130,7 @@ def _parse_fx_pair_map(raw: dict[str, int]) -> dict[tuple[str, str], int]:
 # --------------------------------------------------------------------------- #
 
 
-class WalletAuditRequest(BaseModel):
+class WalletAuditRequest(WholeNumbers):
     """Request payload for Scenario-3 wallet transfer & Avios bridge audit."""
 
     model_config = ConfigDict(extra="forbid")
@@ -168,7 +175,11 @@ def post_wallet_audit(
         )
         for c in payload.held_cards
     ]
-    fx_map = {k.upper(): v for k, v in payload.fx_to_home_micro.items()}
+    home_currency = payload.home_currency.strip().upper()
+    fx_map = {
+        **eur_rate_for_valuations(ctx.kb, home_currency),
+        **{k.upper(): v for k, v in payload.fx_to_home_micro.items()},
+    }
     valuations = (
         payload.partner_valuations
         if payload.partner_valuations
@@ -188,9 +199,7 @@ def post_wallet_audit(
             audit_date=audit_date,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
     return WalletAuditResponse(card_bank_active=ctx.card_bank_active, audit=audit)
 
 
@@ -199,36 +208,36 @@ def post_wallet_audit(
 # --------------------------------------------------------------------------- #
 
 
-class LuxuryHotelStayRequest(BaseModel):
+class LuxuryHotelStayRequest(WholeNumbers):
     """Scenario 6: Compare cash, 100% points, FNC mix, and luxury programs (FHR/Edit)."""
 
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["luxury_stay"] = "luxury_stay"
     program_id: str = Field(min_length=1)
-    nightly_cash_rates_minor: list[int] = Field(min_length=1)
+    nightly_cash_rates_minor: list[Amount] = Field(min_length=1)
     nightly_points: list[int] = Field(min_length=1)
-    resort_fee_per_night_minor: int = Field(default=0, ge=0)
+    resort_fee_per_night_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
     currency: str = "USD"
     hotel_point_value_micro_major: int = Field(ge=0)
     award_stay_rule: HotelAwardStayRule | None = None
     user_has_award_eligibility: bool = True
-    cash_taxes_bp: int = Field(default=0, ge=0)
-    cash_loyalty_earned_value_minor: int = Field(default=0, ge=0)
-    cash_card_points_value_minor: int = Field(default=0, ge=0)
-    direct_elite_perks_value_minor: int = Field(default=0, ge=0)
+    cash_taxes_bp: int = Field(default=0, ge=0, le=10_000)
+    cash_loyalty_earned_value_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
+    cash_card_points_value_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
+    direct_elite_perks_value_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
     fnc_option: FreeNightCertOption | None = None
     luxury_program_options: list[LuxuryProgramBookingOption] = Field(default_factory=list)
-    minor_per_major: int = Field(default=100, gt=0)
+    minor_per_major: int | None = Field(default=None, gt=0)
 
 
-class CapSplitHotelStayRequest(BaseModel):
+class CapSplitHotelStayRequest(WholeNumbers):
     """Scenario 7: Compare single-checkout capped portal vs multi-booking split stay."""
 
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["cap_split"] = "cap_split"
-    nightly_rates_minor: list[int] = Field(min_length=1)
+    nightly_rates_minor: list[Amount] = Field(min_length=1)
     currency: str = "INR"
     portal_accelerated_earn: EarnRate
     portal_base_earn: EarnRate
@@ -240,8 +249,8 @@ class CapSplitHotelStayRequest(BaseModel):
     hotel_chain_block_fx_currency_minor: int = Field(default=1_000, gt=0)
     fx_pegged_to_home_micro: int | None = Field(default=None, gt=0)
     hotel_point_value_micro_home: int = Field(default=0, ge=0)
-    direct_perks_value_minor: int = Field(default=0, ge=0)
-    minor_per_major: int = Field(default=100, gt=0)
+    direct_perks_value_minor: int = Field(default=0, ge=0, le=MAX_AMOUNT_MINOR)
+    minor_per_major: int | None = Field(default=None, gt=0)
 
 
 HotelArbitrageRequest = Annotated[
@@ -283,7 +292,12 @@ def post_hotel_arbitrage(
                 currency=payload.currency,
                 hotel_point_value_micro_major=payload.hotel_point_value_micro_major,
                 award_stay_rule=rule,
-                user_has_award_eligibility=payload.user_has_award_eligibility,
+                # The published default is true; only an answer the caller really sent counts.
+                user_has_award_eligibility=(
+                    payload.user_has_award_eligibility
+                    if "user_has_award_eligibility" in payload.model_fields_set
+                    else None
+                ),
                 cash_taxes_bp=payload.cash_taxes_bp,
                 cash_loyalty_earned_value_minor=payload.cash_loyalty_earned_value_minor,
                 cash_card_points_value_minor=payload.cash_card_points_value_minor,
@@ -322,9 +336,7 @@ def post_hotel_arbitrage(
             cap_split=split,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
 
 # --------------------------------------------------------------------------- #
@@ -332,7 +344,7 @@ def post_hotel_arbitrage(
 # --------------------------------------------------------------------------- #
 
 
-class AwardRoadmapRequest(BaseModel):
+class AwardRoadmapRequest(WholeNumbers):
     """Request payload for sweet-spot or pasted-target award booking roadmaps."""
 
     model_config = ConfigDict(extra="forbid")
@@ -342,16 +354,16 @@ class AwardRoadmapRequest(BaseModel):
     cabin: CabinClass = "economy"
     travel_date: date
     booking_date: date | None = None
-    cash_fare_minor: int = Field(ge=0)
+    cash_fare_minor: int = Field(ge=0, le=MAX_AMOUNT_MINOR)
     currency: str = "USD"
     operating_carrier: str | None = None
     booking_program_id: str | None = None
     miles_required: int | None = Field(default=None, gt=0)
-    taxes_yq_minor: int | None = Field(default=None, ge=0)
+    taxes_yq_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     candidate_origins: list[str] = Field(default_factory=list)
-    wallet_source_balances: dict[str, int] = Field(default_factory=dict)
+    wallet_source_balances: dict[str, Points] = Field(default_factory=dict)
     source_program_id: str | None = None
-    transfer_bonus_bp: int | None = Field(default=None, ge=0)
+    transfer_bonus_bp: int | None = Field(default=None, ge=0, le=10_000)
     transfer_increment: int | None = Field(default=None, gt=0)
     transfer_ratio_from: int | None = Field(default=None, gt=0)
     transfer_ratio_to: int | None = Field(default=None, gt=0)
@@ -435,6 +447,7 @@ def post_award_roadmap(
             source_program_id=payload.source_program_id,
             transfer_bonus_bp=eff_bonus_bp,
             transfer_increment=payload.transfer_increment or kb_bonus.increment,
+            min_transfer=kb_bonus.min_transfer,
             transfer_ratio_from=payload.transfer_ratio_from or kb_bonus.ratio_from,
             transfer_ratio_to=payload.transfer_ratio_to or kb_bonus.ratio_to,
             source_baseline_value_micro=payload.source_baseline_value_micro,
@@ -447,12 +460,10 @@ def post_award_roadmap(
             issuer_region=payload.issuer_region,
             known_edges=known_edges,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
-            charts=REFERENCE_PARTNER_CHARTS,
+            charts=GLOBAL_PARTNER_CHARTS,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
     uses_kb_ratio = payload.transfer_ratio_from is None and payload.transfer_ratio_to is None
     if kb_bonus.ratio_note and uses_kb_ratio:
@@ -476,7 +487,7 @@ def post_award_roadmap(
 # --------------------------------------------------------------------------- #
 
 
-class ReverseEngineerRequest(BaseModel):
+class ReverseEngineerRequest(WholeNumbers):
     """Request payload for reverse-engineering claimed award deals."""
 
     model_config = ConfigDict(extra="forbid")
@@ -486,9 +497,13 @@ class ReverseEngineerRequest(BaseModel):
     operating_carrier_iata: str = Field(min_length=2, max_length=3)
     cabin: CabinClass = "business"
     claimed_miles: int | None = Field(default=None, gt=0)
-    claimed_cash_total_minor: int | None = Field(default=None, ge=0)
+    claimed_cash_total_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     currency: str = "USD"
     fx_rates: dict[str, int] = Field(default_factory=dict)
+    booking_date: date | None = None
+    booking_program_id: str | None = Field(default=None, min_length=1, max_length=128)
+    program_statuses: dict[str, str] = Field(default_factory=dict)
+    passenger_ages: list[int] | None = None
 
     @model_validator(mode="after")
     def _validate_claim_present(self) -> ReverseEngineerRequest:
@@ -530,14 +545,16 @@ def post_reverse_engineer(
             claimed_miles=payload.claimed_miles,
             claimed_cash_total_minor=payload.claimed_cash_total_minor,
             currency=payload.currency,
+            booking_date=payload.booking_date,
+            booking_program_id=payload.booking_program_id,
+            program_statuses=payload.program_statuses,
+            passenger_ages=payload.passenger_ages,
             buy_offers=DEFAULT_BUY_POINTS_OFFERS,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             fx_rates=fx_merged,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
     return ReverseEngineerResponse(
         card_bank_active=ctx.card_bank_active,
         explanation=explanation,
@@ -549,14 +566,14 @@ def post_reverse_engineer(
 # --------------------------------------------------------------------------- #
 
 
-class AdvisorAskRequest(BaseModel):
+class AdvisorAskRequest(WholeNumbers):
     """Natural-language Concierge request payload."""
 
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=2000)
     wallet_cards: list[str] = Field(default_factory=list)
-    points_balances: dict[str, int] = Field(default_factory=dict)
+    points_balances: dict[str, Points] = Field(default_factory=dict)
     home_currency: str = "USD"
     use_llm: bool = False
     booking_date: date | None = None
@@ -615,9 +632,7 @@ def post_advisor_ask(
             passenger_ages=payload.passenger_ages,
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
     return AdvisorAskResponse(
         intent_kind=result.intent_kind,
         card_bank_active=result.card_bank_active,
@@ -633,7 +648,7 @@ def post_advisor_ask(
 # --------------------------------------------------------------------------- #
 
 
-class AdvisorDealsRequest(BaseModel):
+class AdvisorDealsRequest(WholeNumbers):
     """Request payload for unified global award & buy-points deal discovery."""
 
     model_config = ConfigDict(extra="forbid")
@@ -642,10 +657,10 @@ class AdvisorDealsRequest(BaseModel):
     destination_or_region: str = Field(min_length=2, max_length=64)
     cabin: CabinClass = "business"
     travel_date: date
-    wallet_balances: dict[str, int] = Field(default_factory=dict)
+    wallet_balances: dict[str, Points] = Field(default_factory=dict)
     baseline_valuations_micro: dict[str, int] | None = None
     home_currency: str = "USD"
-    cash_benchmark_minor: int | None = Field(default=None, ge=0)
+    cash_benchmark_minor: int | None = Field(default=None, ge=0, le=MAX_AMOUNT_MINOR)
     max_source_points_budget: int | None = Field(default=None, ge=0)
     include_buy_points: bool = True
     max_results: int = Field(default=8, ge=1, le=50)
@@ -660,15 +675,9 @@ class AdvisorDealsRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_child_count(self) -> AdvisorDealsRequest:
-        if self.child_travelers_2_to_11 > self.travelers:
-            raise ValueError("child_travelers_2_to_11 cannot exceed travelers")
-        if self.passenger_ages is not None:
-            if len(self.passenger_ages) != self.travelers:
-                raise ValueError(
-                    "len(passenger_ages) must equal travelers when passenger_ages is supplied"
-                )
-            if any(age < 0 or age > 120 for age in self.passenger_ages):
-                raise ValueError("passenger_ages values must be between 0 and 120")
+        if any(points < 0 for points in self.wallet_balances.values()):
+            raise ValueError("wallet_balances must be nonnegative")
+        check_party(self.travelers, self.child_travelers_2_to_11, self.passenger_ages)
         return self
 
 
@@ -812,14 +821,10 @@ def post_advisor_deals(
         (resolve_program_id(k) or k.strip().lower()): v
         for k, v in payload.wallet_balances.items()
     }
-    baselines = (
-        {
-            (resolve_program_id(k) or k.strip().lower()): v
-            for k, v in payload.baseline_valuations_micro.items()
-        }
-        if payload.baseline_valuations_micro is not None
-        else default_baseline_valuations_micro(resolved_wallet, home_ccy)
-    )
+    baselines = {
+        (resolve_program_id(k) or k.strip().lower()): v
+        for k, v in (payload.baseline_valuations_micro or {}).items()
+    }
     fx_map = kb_fx_rates_map(ctx.kb)
 
     warnings: set[str] = set()
@@ -875,9 +880,7 @@ def post_advisor_deals(
             kb_with_current_transfer_rates(ctx.kb, book_dt),
         )
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise unprocessable(exc) from exc
 
     for deal in deal_result.deals:
         warnings.update(deal.provenance_warnings)
