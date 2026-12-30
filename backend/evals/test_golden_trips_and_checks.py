@@ -204,11 +204,11 @@ def test_strict_checks_flag_three_deliberately_bad_plans() -> None:
     assert "hours" in kinds_1
     assert "pace" in kinds_1
 
-    # Bad plan 2: >2 areas in one day + duplicate POI + outside-list ID
+    # Bad plan 2: spread > 15 km (~21.1 km) + duplicate POI + outside-list ID
     pois_2 = [
-        _poi("a1", "Spot A", "area_a", ["food"]),
-        _poi("b1", "Spot B", "area_b", ["museum"]),
-        _poi("c1", "Spot C", "area_c", ["park"]),
+        _poi("a1", "Spot A", "area_a", ["food"], lat=1.2800, lon=103.8500),
+        _poi("b1", "Spot B", "area_b", ["museum"], lat=1.2800, lon=103.9500),
+        _poi("c1", "Spot C", "area_c", ["park"], lat=1.2800, lon=104.0400),
     ]
     bad_2 = DraftItinerary(
         hotel_area_id="area_a",
@@ -294,7 +294,7 @@ def test_golden_trips_yaml_shape_and_coverage() -> None:
     assert splits.count("held_out") == 10
 
     cities = {t["spec"]["destination_city"] for t in trips}
-    assert cities == {"SIN", "BOM", "DXB", "NYC", "LON", "PAR"}
+    assert cities == {"SIN", "BOM", "LON", "PAR", "VIE", "MIL"}
 
     profiles = {t["profile"] for t in trips}
     assert profiles == {"family", "solo_culture", "veg_food", "tight_budget", "luxury_points"}
@@ -315,6 +315,20 @@ def test_golden_trips_yaml_shape_and_coverage() -> None:
     ):
         assert required in all_edges, f"missing edge case: {required}"
 
+    # Card & loyalty-program provenance checks (no unsourced cards, only real programs)
+    seeds_dir = EVALS_DIR.parent / "core" / "seeds"
+    cards = yaml.safe_load((seeds_dir / "cards.yaml").read_text())
+    cards_by_id = {c["id"]: c for c in cards}
+    rules = yaml.safe_load((seeds_dir / "reward_rules.yaml").read_text())
+    cards_with_rules = {r["card_id"] for r in rules}
+    loyalty_dir = EVALS_DIR.parent / "core" / "loyalty"
+    btr = yaml.safe_load((loyalty_dir / "bank_transfer_rates.yaml").read_text())
+    ref = yaml.safe_load((loyalty_dir / "reference_catalog.yaml").read_text())
+    real_programs = {p["id"] for p in btr.get("programs", [])} | {
+        p["id"] for p in ref.get("programs", [])
+    }
+    banned_cards = {"hdfc-infinia", "axis-atlas", "sbi-cashback", "icici-emeralde"}
+
     # Every trip validates cleanly as TripSpec and carries draft marker
     ids = set()
     for t in trips:
@@ -324,3 +338,64 @@ def test_golden_trips_yaml_shape_and_coverage() -> None:
         spec = TripSpec.model_validate(t["spec"])
         assert 3 <= spec.nights <= 7
         assert t["must"] and t["must_not"] and t["should"]
+        for cid in spec.wallet.card_ids:
+            assert cid not in banned_cards, f"banned unsourced card {cid} in {t['id']}"
+            if "unknown_card" not in t.get("edge_cases", []):
+                assert cid in cards_by_id, f"unknown card {cid} in {t['id']}"
+                src = (cards_by_id[cid].get("provenance") or {}).get("source_url")
+                assert src, f"card {cid} lacks source_url in {t['id']}"
+                assert cid in cards_with_rules, f"card {cid} lacks reward rules in {t['id']}"
+        for prog_id in spec.wallet.points_balances:
+            assert prog_id in real_programs, f"program {prog_id} not in core/loyalty/ in {t['id']}"
+
+
+def test_strict_tight_day_with_three_area_names_passes_and_21km_fails() -> None:
+    # Tight cluster: ~1.35 km apart across 3 distinct area names -> PASS
+    tight_pois = [
+        _poi("t1", "Cafe A", "marina_bay", ["food"], lat=1.2800, lon=103.8500),
+        _poi("t2", "Museum B", "city_hall", ["museum", "culture"], lat=1.2860, lon=103.8540),
+        _poi("t3", "Park C", "raffles_place", ["park"], lat=1.2900, lon=103.8570),
+    ]
+    tight_plan = DraftItinerary(
+        hotel_area_id="marina_bay",
+        days=[
+            ItineraryDay(
+                date=date(2027, 3, 15),
+                items=[ItineraryItem(poi_id=p.id) for p in tight_pois],
+            )
+        ],
+    )
+    tight_res = check_without_model(
+        _spec(pace="moderate", interests=["food", "culture"]),
+        tight_plan,
+        _estimate(),
+        _retrieval(tight_pois),
+        strict=True,
+    )
+    assert tight_res.verdict.passed, tight_res.verdict.blocking_issues
+
+    # Wide day: ~21.1 km span even with only 2 area names -> FAIL (blocking geography)
+    wide_pois = [
+        _poi("w1", "West Spot", "west_side", ["food"], lat=1.2800, lon=103.7500),
+        _poi("w2", "East Spot", "east_side", ["museum", "culture"], lat=1.2800, lon=103.9400),
+    ]
+    wide_plan = DraftItinerary(
+        hotel_area_id="west_side",
+        days=[
+            ItineraryDay(
+                date=date(2027, 3, 15),
+                items=[ItineraryItem(poi_id="w1"), ItineraryItem(poi_id="w2")],
+            )
+        ],
+    )
+    wide_res = check_without_model(
+        _spec(pace="packed", interests=["food", "culture"]),
+        wide_plan,
+        _estimate(),
+        _retrieval(wide_pois),
+        strict=True,
+    )
+    assert not wide_res.verdict.passed
+    assert any(
+        i.kind == "geography" and "km" in i.message for i in wide_res.verdict.blocking_issues
+    )

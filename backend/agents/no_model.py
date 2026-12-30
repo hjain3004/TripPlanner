@@ -40,12 +40,16 @@ from core.itinerary.compose import (
     DAILY_TRAVEL_BUDGET_MIN,
     ScheduleWarning,
     check_poi_hours,
+    haversine_km,
     validate_day_travel_budget,
 )
 from core.models import POI, SpendCategory
 from core.travel_taxonomy import canonical_overlap, spend_category_for_tags
 
-MAX_AREAS_PER_DAY = 2
+# Straight-line day diameter cap (km). Paired with DAILY_TRAVEL_BUDGET_MIN, this replaces the
+# area-name count limit so tight clusters across 3 adjacent neighbourhood labels pass while a
+# 21 km cross-city day fails even when transit time stays under a packed-pace budget.
+MAX_DAY_SPAN_KM = 15.0
 BUDGET_BAND_TOLERANCE_NUM = 115
 BUDGET_BAND_TOLERANCE_DEN = 100
 _DIETARY_CONFLICTS: dict[str, tuple[str, ...]] = {
@@ -307,12 +311,22 @@ def check_without_model(
         for warning in validate_day_travel_budget(day_pois, DAILY_TRAVEL_BUDGET_MIN[spec.pace]):
             add("geography", f"{day.date.isoformat()}: {warning.message}", severity=hard_sev)
         if strict:
-            areas = {poi.area for poi in day_pois if poi.area and poi.area != "Unknown"}
-            if len(areas) > MAX_AREAS_PER_DAY:
+            coords = [
+                (poi.lat, poi.lon)
+                for poi in day_pois
+                if poi.lat is not None and poi.lon is not None
+            ]
+            max_span_km = 0.0
+            for i in range(len(coords)):
+                for j in range(i + 1, len(coords)):
+                    span = haversine_km(coords[i][0], coords[i][1], coords[j][0], coords[j][1])
+                    if span > max_span_km:
+                        max_span_km = span
+            if max_span_km > MAX_DAY_SPAN_KM:
                 add(
                     "geography",
-                    f"{day.date.isoformat()} spans {len(areas)} areas "
-                    f"(max {MAX_AREAS_PER_DAY}): {', '.join(sorted(areas))}.",
+                    f"{day.date.isoformat()} spans {max_span_km:.1f} km straight-line "
+                    f"(max {MAX_DAY_SPAN_KM:.1f} km).",
                     severity="blocking",
                 )
         if len(day.items) > STOPS_PER_DAY[spec.pace]:

@@ -1,6 +1,11 @@
 # 30 drafted golden trips for Step 2 of docs/superpowers/plans/2026-12-30-llm-build-plan.md.
 # Every trip is marked "draft, owner to review".
+# Cities: SIN, BOM, LON, PAR, VIE, MIL (only cities offered by destinations_with_places()).
 # Split: 20 dev, 10 held_out (stratified across all 6 cities and all 5 profiles).
+# Cards: only cards in core/seeds/cards.yaml with a source_url and reward rules
+#   (except the 2 intentional unknown_card edge cases). Never uses hdfc-infinia,
+#   axis-atlas, sbi-cashback, or icici-emeralde.
+# Points programs: only real program IDs from backend/core/loyalty/.
 # Agents may tune prompts against the 20 dev trips ONLY — never the 10 held_out trips.
 status: "draft, owner to review"
 trips:
@@ -27,8 +32,8 @@ trips:
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia, axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon, idfc-ashva], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [kid_friendly_mix, gentle_first_day]
 
@@ -52,8 +57,8 @@ trips:
       interests: [museum, culture]
       pace: packed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-eterna], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [interest_every_other_day, neighborhood_clustering]
 
@@ -77,8 +82,8 @@ trips:
       interests: [food]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [hdfc-infinia, sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [idfc-ashva, sc-smart], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily, variety_of_areas]
 
@@ -102,8 +107,8 @@ trips:
       interests: [landmark, food]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [sc-smart], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [prefer_free_or_low_cost_places, flag_budget_overrun]
 
@@ -113,7 +118,7 @@ trips:
     city: SIN
     profile: luxury_points
     edge_cases: [max_nights_7]
-    raw_request: "7 nights luxury trip to Singapore from Delhi for 2 with HDFC Infinia and Axis Atlas points."
+    raw_request: "7 nights luxury trip to Singapore from Delhi for 2 with Axis Horizon and Kotak Air points."
     spec:
       home_country: IN
       origin_city: DEL
@@ -128,9 +133,9 @@ trips:
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 120000, axis-edge-miles: 60000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, kotak-air]
+        points_balances: {axis-horizon: 120000, kotak-air: 60000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice, balanced_luxury_days]
 
@@ -157,8 +162,8 @@ trips:
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-eterna], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, closed_mumbai_venues]
     should: [kid_friendly_mix, short_transfers]
 
@@ -182,8 +187,8 @@ trips:
       interests: [museum, culture]
       pace: packed
       dietary: []
-      wallet: {card_ids: [axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [south_mumbai_cluster, interest_every_other_day]
 
@@ -207,8 +212,8 @@ trips:
       interests: [food]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [sbi-cashback, hdfc-regalia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [sc-smart, bobcard-tiara], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily]
 
@@ -232,8 +237,8 @@ trips:
       interests: [landmark, food]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [unknown-mystery-card], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [unknown-mystery-card], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [handle_unknown_card_honestly, prefer_free_or_low_cost_places]
 
@@ -258,269 +263,269 @@ trips:
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 90000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, idfc-gaj]
+        points_balances: {axis-horizon: 90000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice]
 
   # ------------------------------------------------------------------ #
-  # Dubai (DXB) — 3 dev, 2 held_out                                    #
+  # Vienna (VIE) — 3 dev, 2 held_out                                   #
   # ------------------------------------------------------------------ #
-  - id: dxb-family-11
+  - id: vie-family-11
     split: held_out
     status: "draft, owner to review"
-    city: DXB
+    city: VIE
     profile: family
     edge_cases: []
-    raw_request: "5 nights in Dubai from Delhi for a family of 4 with young kids, relaxed pace."
+    raw_request: "5 nights in Vienna from Delhi for a family of 4 with young kids, relaxed pace."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: DXB
-      start_date: "2027-02-20"
-      end_date: "2027-02-25"
+      destination_city: VIE
+      start_date: "2027-05-10"
+      end_date: "2027-05-15"
       travelers: 4
-      budget_minor: 32000000
+      budget_minor: 42000000
       budget_currency: INR
       style: balanced
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia, axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon, idfc-ashva], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
-    should: [kid_friendly_mix, avoid_midday_heat_overload]
+    should: [kid_friendly_mix, parks_and_palaces]
 
-  - id: dxb-solo-culture-12
+  - id: vie-solo-culture-12
     split: dev
     status: "draft, owner to review"
-    city: DXB
+    city: VIE
     profile: solo_culture
     edge_cases: [unmatched_interest]
-    raw_request: "4 nights solo in Dubai from Mumbai, packed pace, museums and skiing."
+    raw_request: "4 nights solo in Vienna from Mumbai, packed pace, museums and surfing."
     spec:
       home_country: IN
       origin_city: BOM
-      destination_city: DXB
-      start_date: "2027-03-01"
-      end_date: "2027-03-05"
+      destination_city: VIE
+      start_date: "2027-05-17"
+      end_date: "2027-05-21"
       travelers: 1
-      budget_minor: 15000000
+      budget_minor: 20000000
       budget_currency: INR
       style: balanced
       interests: [museum, glacier_trekking]
       pace: packed
       dietary: []
-      wallet: {card_ids: [axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-eterna], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [report_unmatched_interest]
 
-  - id: dxb-veg-food-13
+  - id: vie-veg-food-13
     split: dev
     status: "draft, owner to review"
-    city: DXB
+    city: VIE
     profile: veg_food
     edge_cases: []
-    raw_request: "4 nights in Dubai from Mumbai for a vegetarian couple focused on dining."
+    raw_request: "4 nights in Vienna from Mumbai for a vegetarian couple focused on cafes and dining."
     spec:
       home_country: IN
       origin_city: BOM
-      destination_city: DXB
-      start_date: "2027-03-11"
-      end_date: "2027-03-15"
+      destination_city: VIE
+      start_date: "2027-05-24"
+      end_date: "2027-05-28"
       travelers: 2
-      budget_minor: 19000000
+      budget_minor: 24000000
       budget_currency: INR
       style: balanced
       interests: [food]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [idfc-ashva], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily]
 
-  - id: dxb-tight-budget-14
+  - id: vie-tight-budget-14
     split: held_out
     status: "draft, owner to review"
-    city: DXB
+    city: VIE
     profile: tight_budget
     edge_cases: [budget_20pct_below]
-    raw_request: "3 nights in Dubai from Delhi on a tight budget for 2."
+    raw_request: "3 nights in Vienna from Delhi on a tight budget for 2."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: DXB
-      start_date: "2027-03-22"
-      end_date: "2027-03-25"
+      destination_city: VIE
+      start_date: "2027-06-03"
+      end_date: "2027-06-06"
       travelers: 2
-      budget_minor: 7500000
+      budget_minor: 11000000
       budget_currency: INR
       style: budget
       interests: [landmark, food]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [kotak-indian-oil], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [prefer_free_or_low_cost_places, flag_budget_overrun]
 
-  - id: dxb-luxury-points-15
+  - id: vie-luxury-points-15
     split: dev
     status: "draft, owner to review"
-    city: DXB
+    city: VIE
     profile: luxury_points
     edge_cases: []
-    raw_request: "5 nights luxury Dubai trip from Delhi for 2 with transferable points."
+    raw_request: "5 nights luxury Vienna trip from Delhi for 2 with Axis Horizon and Kotak Air points."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: DXB
-      start_date: "2027-04-02"
-      end_date: "2027-04-07"
+      destination_city: VIE
+      start_date: "2027-06-09"
+      end_date: "2027-06-14"
       travelers: 2
-      budget_minor: 40000000
+      budget_minor: 52000000
       budget_currency: INR
       style: luxury
       interests: [landmark, dining]
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 150000, axis-edge-miles: 80000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, kotak-air]
+        points_balances: {axis-horizon: 150000, kotak-air: 80000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice]
 
   # ------------------------------------------------------------------ #
-  # New York (NYC) — 4 dev, 1 held_out                                 #
+  # Milan (MIL) — 4 dev, 1 held_out                                    #
   # ------------------------------------------------------------------ #
-  - id: nyc-family-16
+  - id: mil-family-16
     split: dev
     status: "draft, owner to review"
-    city: NYC
+    city: MIL
     profile: family
     edge_cases: [max_nights_7]
-    raw_request: "7 nights in New York from Delhi for a family of 4 with young children, relaxed pace."
+    raw_request: "7 nights in Milan from Delhi for a family of 4 with young children, relaxed pace."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: NYC
+      destination_city: MIL
       start_date: "2027-05-10"
       end_date: "2027-05-17"
       travelers: 4
-      budget_minor: 60000000
+      budget_minor: 50000000
       budget_currency: INR
       style: balanced
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia, axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon, bobcard-tiara], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
-    should: [central_park_or_kids_mix, low_daily_travel]
+    should: [parks_and_kids_mix, low_daily_travel]
 
-  - id: nyc-solo-culture-17
+  - id: mil-solo-culture-17
     split: dev
     status: "draft, owner to review"
-    city: NYC
+    city: MIL
     profile: solo_culture
     edge_cases: [closed_day]
-    raw_request: "5 nights solo in New York from Mumbai, packed pace, museums and history."
+    raw_request: "5 nights solo in Milan from Mumbai, packed pace, museums and art, including Monday."
     spec:
       home_country: IN
       origin_city: BOM
-      destination_city: NYC
+      destination_city: MIL
       start_date: "2027-04-12"
       end_date: "2027-04-17"
       travelers: 1
-      budget_minor: 28000000
+      budget_minor: 23000000
       budget_currency: INR
       style: balanced
       interests: [museum, culture]
       pace: packed
       dietary: []
-      wallet: {card_ids: [axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [idfc-gaj], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
-    should: [museum_mile_grouping]
+    should: [respect_monday_closures, historic_centre_grouping]
 
-  - id: nyc-veg-food-18
+  - id: mil-veg-food-18
     split: dev
     status: "draft, owner to review"
-    city: NYC
+    city: MIL
     profile: veg_food
     edge_cases: []
-    raw_request: "4 nights in New York from Delhi for a vegetarian couple focused on food."
+    raw_request: "4 nights in Milan from Delhi for a vegetarian couple focused on food."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: NYC
+      destination_city: MIL
       start_date: "2027-04-20"
       end_date: "2027-04-24"
       travelers: 2
-      budget_minor: 35000000
+      budget_minor: 26000000
       budget_currency: INR
       style: balanced
       interests: [food]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-eterna], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily]
 
-  - id: nyc-tight-budget-19
+  - id: mil-tight-budget-19
     split: dev
     status: "draft, owner to review"
-    city: NYC
+    city: MIL
     profile: tight_budget
     edge_cases: [min_nights_3, budget_20pct_below]
-    raw_request: "3 nights in New York from Bengaluru on a tight budget for 2."
+    raw_request: "3 nights in Milan from Bengaluru on a tight budget for 2."
     spec:
       home_country: IN
       origin_city: BLR
-      destination_city: NYC
+      destination_city: MIL
       start_date: "2027-05-03"
       end_date: "2027-05-06"
       travelers: 2
-      budget_minor: 12000000
+      budget_minor: 11500000
       budget_currency: INR
       style: budget
       interests: [landmark, nature]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [sc-smart], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [prefer_free_or_low_cost_places, flag_budget_overrun]
 
-  - id: nyc-luxury-points-20
+  - id: mil-luxury-points-20
     split: held_out
     status: "draft, owner to review"
-    city: NYC
+    city: MIL
     profile: luxury_points
     edge_cases: []
-    raw_request: "6 nights luxury New York trip from Delhi for 2 with points transfer."
+    raw_request: "6 nights luxury Milan trip from Delhi for 2 with points transfer."
     spec:
       home_country: IN
       origin_city: DEL
-      destination_city: NYC
+      destination_city: MIL
       start_date: "2027-06-01"
       end_date: "2027-06-07"
       travelers: 2
-      budget_minor: 75000000
+      budget_minor: 56000000
       budget_currency: INR
       style: luxury
       interests: [landmark, dining]
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 200000, axis-edge-miles: 100000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, kotak-air]
+        points_balances: {axis-horizon: 200000, kotak-air: 100000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice]
 
@@ -547,8 +552,8 @@ trips:
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia, axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon, idfc-ashva], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [parks_and_kids_mix]
 
@@ -572,8 +577,8 @@ trips:
       interests: [museum, culture]
       pace: packed
       dietary: []
-      wallet: {card_ids: [axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-eterna], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [museum_cluster, exclude_closed_jewish_museum]
 
@@ -597,8 +602,8 @@ trips:
       interests: [food]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [unlisted-local-card], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [unlisted-local-card], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily, handle_unknown_card_honestly]
 
@@ -622,8 +627,8 @@ trips:
       interests: [museum, landmark]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [sc-smart], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [free_national_museums]
 
@@ -648,9 +653,9 @@ trips:
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 180000, axis-edge-miles: 90000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, kotak-air]
+        points_balances: {axis-horizon: 180000, kotak-air: 90000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice]
 
@@ -677,8 +682,8 @@ trips:
       interests: [kids, nature]
       pace: relaxed
       dietary: []
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [idfc-ashva], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, exclude_closed_pompidou]
     should: [gardens_and_river_walks]
 
@@ -702,8 +707,8 @@ trips:
       interests: [museum, culture]
       pace: packed
       dietary: []
-      wallet: {card_ids: [axis-atlas], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [bobcard-tiara], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, exclude_closed_pompidou]
     should: [respect_tuesday_closures, left_right_bank_grouping]
 
@@ -727,8 +732,8 @@ trips:
       interests: [food, surfing]
       pace: moderate
       dietary: [vegetarian]
-      wallet: {card_ids: [hdfc-infinia], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [axis-horizon], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, dietary_conflict]
     should: [veg_friendly_food_daily, report_unmatched_interest]
 
@@ -752,8 +757,8 @@ trips:
       interests: [landmark, nature]
       pace: moderate
       dietary: []
-      wallet: {card_ids: [sbi-cashback], points: {}}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+      wallet: {card_ids: [kotak-indian-oil], points_balances: {}}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place]
     should: [prefer_free_or_low_cost_places, flag_budget_overrun]
 
@@ -763,7 +768,7 @@ trips:
     city: PAR
     profile: luxury_points
     edge_cases: []
-    raw_request: "6 nights luxury Paris trip from Delhi for 2 with HDFC Infinia and Axis Atlas points."
+    raw_request: "6 nights luxury Paris trip from Delhi for 2 with Axis Horizon and Kotak Air points."
     spec:
       home_country: IN
       origin_city: DEL
@@ -778,8 +783,8 @@ trips:
       pace: moderate
       dietary: []
       wallet:
-        card_ids: [hdfc-infinia, axis-atlas]
-        points: {hdfc-reward-points: 180000, axis-edge-miles: 90000}
-    must: [no_closed_place, max_2_areas_per_day, within_pace, valid_ids_only]
+        card_ids: [axis-horizon, kotak-air]
+        points_balances: {axis-horizon: 180000, kotak-air: 90000}
+    must: [no_closed_place, day_span_and_travel_within_limit, within_pace, valid_ids_only]
     must_not: [invented_place, repeated_place, over_budget_15pct]
     should: [points_transfer_advice]
