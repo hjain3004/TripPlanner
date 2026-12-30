@@ -45,7 +45,7 @@ import type {
   ReplaceItem,
 } from "@/lib/api";
 import { formatDay } from "@/lib/plan/dates";
-import { cardLabel } from "@/lib/plan/card-names";
+import { payWith, whyPayWith } from "@/lib/plan/card-names";
 import { CardChip } from "./card-face";
 import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
@@ -234,16 +234,16 @@ function SortableTimelineItem({
             <div className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
               <div className="flex items-center gap-2.5 text-[15px] font-semibold text-text">
                 <CardChip cardId={assignment.card_id} />
-                <span data-testid="card-badge">Use {cardLabel(assignment.card_id)} here</span>
+                <span data-testid="card-badge">{payWith(assignment.card_id)}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onToggleExplanation(item.poi_id)}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-[15px] font-semibold text-primary transition-colors hover:text-primary-hover"
                 aria-expanded={isExpanded}
-                aria-label={`Why use ${cardLabel(assignment.card_id)} for ${name}`}
+                aria-label={whyPayWith(assignment.card_id, name).label}
               >
-                <span>Why this card?</span>
+                <span>{whyPayWith(assignment.card_id, name).text}</span>
                 {isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
               </button>
             </div>

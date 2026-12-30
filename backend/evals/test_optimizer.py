@@ -118,5 +118,6 @@ def test_empty_wallet_uses_cash_only_no_rewards_result() -> None:
     assert result.effective_cost_minor == 500000
     assert result.cash_outlay_now_minor == 500000
     assert result.assignments[0].card_id == "cash_only"
+    assert "no rewards are counted" in " ".join(result.assignments[0].explanation)
     assert result.assignments[0].points_earned == 0
     assert any("no valid cards" in item.casefold() for item in result.assumptions)
