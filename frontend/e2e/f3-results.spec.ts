@@ -57,7 +57,7 @@ test.describe("F3 results page: happy path", () => {
     await expect(page.getByTestId("results-view")).toBeVisible({ timeout: 15000 });
 
     // The heading names the length of the trip and the city, not its airport code.
-    await expect(page.locator("h1")).toHaveText(/^Your \d+-day Singapore plan$/);
+    await expect(page.locator("h1")).toHaveText(/^Your \d+-night Singapore plan$/);
   });
 });
 

@@ -220,7 +220,7 @@ def _cash_only_option(line: SpendLineItem) -> Option:
         pool_draws={},
         uses_offers=[],
         segments=[],
-        expired_notes=["No valid cards available; treated as cash-only with no rewards."],
+        expired_notes=["No card in your wallet could be used here, so no rewards are counted."],
         provenance_flags=[],
         min_confidence=1.0,
     )

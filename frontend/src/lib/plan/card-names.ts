@@ -1,6 +1,10 @@
 import { programName } from "@/lib/advisor/names";
 
+/** What a plan names in place of a card when none could be picked. */
+const NO_CARD = "cash_only";
+
 const CARD_NAMES: Record<string, string> = {
+  [NO_CARD]: "Cash or any card",
   "hdfc-infinia": "HDFC Infinia",
   "amex-plat-travel": "Amex Platinum Travel",
   "axis-atlas": "Axis Atlas",
@@ -15,4 +19,16 @@ const CARD_NAMES: Record<string, string> = {
 /** The card's name when we know it, otherwise its id written as words: cards are added without a code change. */
 export function cardLabel(cardId: string): string {
   return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-"));
+}
+
+/** What to do at the till for one thing in the plan. */
+export function payWith(cardId: string): string {
+  return cardId === NO_CARD ? "Pay with cash or any card" : `Use ${cardLabel(cardId)} here`;
+}
+
+/** The button that opens the reason, and its full name for a screen reader. */
+export function whyPayWith(cardId: string, name: string): { text: string; label: string } {
+  return cardId === NO_CARD
+    ? { text: "Why?", label: `Why pay with cash or any card for ${name}` }
+    : { text: "Why this card?", label: `Why use ${cardLabel(cardId)} for ${name}` };
 }
