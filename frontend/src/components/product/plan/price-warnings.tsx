@@ -1,10 +1,10 @@
 import { TrustChip } from "@/components/product/trust-chip";
 
-const PRICE_WARNING = /^(This sample hotel price covers one room only|Infant fares and hotel capacity are not confirmed)/;
+const PRICE_WARNING = /^(This sample hotel price covers one room only|Infant fares and hotel capacity are not confirmed|The flight is priced in economy)/;
 
 export const isPriceWarning = (note: string) => PRICE_WARNING.test(note);
 
-/** Warnings that the total may be too low for this group, shown with the first total on the page. */
+/** Warnings that the total may be too low for this trip, shown with the first total on the page. */
 export function PriceWarnings({ assumptions }: { assumptions: string[] }) {
   const notes = [...new Set(assumptions.filter(isPriceWarning))];
   if (notes.length === 0) return null;

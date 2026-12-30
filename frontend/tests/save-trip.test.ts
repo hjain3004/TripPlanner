@@ -39,6 +39,11 @@ describe("a quick plan made while signed in", () => {
     for (const id of ["purpose_and_party", "flight_preferences", "stay_preferences"] as const) expect(quickAnswer(id, TRIP)).toBeNull();
   });
 
+  it("asks for the cabin of the seat somebody sat down in, by the window", () => {
+    const cabins = (["economy", "premium", "business"] as const).map((cabin) => quickAnswer("flight_preferences", { ...TRIP, cabin }));
+    expect(cabins).toEqual(["economy", "premium_economy", "business"].map((cabin) => ({ cabin, schedule: "no_preference", seat: "window" })));
+  });
+
   it("goes to the plan when nothing has to be planned around", async () => {
     const ids: string[] = [];
     const started = await startQuickSession(TRIP, "nothing", null, (id) => ids.push(id));

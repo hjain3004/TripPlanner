@@ -65,3 +65,18 @@
 .still h1 { margin: 0; font: 400 52px / 1 var(--font-poiret-one), sans-serif; }
 .still p { margin: 12px 0 20px; line-height: 1.5; }
 .still .next { display: inline-block; }
+
+/* Coming from the seat page or the train: the same clouds as there, with the city's name in the same place, until the first pictures are here. */
+.clouds { --u16: min(1vw, 1.7778vh); position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 42%, #fdfefe, #e9f0f3 60%, #d7e3e9); color: var(--jr-ink); transition: opacity 1.5s ease-in-out, visibility 0s 1.5s; }
+.clouds[data-gone="true"] { opacity: 0; visibility: hidden; }
+.clouds b { font: 400 calc(7 * var(--u16)) / 1 var(--font-poiret-one), sans-serif; letter-spacing: -.01em; -webkit-text-stroke: calc(.1 * var(--u16)) currentColor; }
+.above.above { z-index: 6; top: calc(50% + 6.4 * min(1vw, 1.7778vh)); font: 600 max(15px, 1.2vw) / 1 var(--font-manrope), sans-serif; -webkit-text-stroke: 0; }
+@media (prefers-reduced-motion: reduce) { .clouds { transition: none; } }
+/* Another city from the seat: the wall stays, and only its words come in new. */
+.fresh > * { animation: fresh .6s var(--jr-ease) backwards; }
+.fresh > * + * { animation-delay: .08s; }
+@keyframes fresh { from { opacity: 0; transform: translateY(10px); } }
+/* The browser's Back in the middle of a flight, where there is no shade to close. */
+.cover { position: absolute; z-index: 5; inset: 0; background: var(--jr-cabin-wall); opacity: 0; pointer-events: none; transition: opacity .4s ease-in-out; }
+.cover[data-on="true"] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fresh > * { animation: none; } .cover { transition: none; } }

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { PlaceOption } from "@/lib/api";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
 import { formatMoney } from "@/lib/plan/money";
+import { linkedAnswers, quickAddress, withSeat } from "@/lib/plan/linked-answers";
 import { exactPlace, linkedDestination, matchingPlaces } from "@/lib/plan/places";
+import { EMPTY_WIZARD } from "@/lib/wizard/types";
 import { basicsErrors } from "@/lib/wizard/validate";
 
 const place = (code: string, name: string, airports: string[] = [], available = true): PlaceOption =>
@@ -30,6 +32,27 @@ describe("a destination in the link", () => {
   });
   it.each([null, "", "  ", "PAR", "SFO", "sing", "DEL", "<script>", "SIN&job=1"])("ignores %j", (asked) => {
     expect(linkedDestination(limits.destinations, asked)).toBe("");
+  });
+});
+
+describe("what else a link has answered", () => {
+  const read = (link: string) => linkedAnswers(new URLSearchParams(link));
+  it("takes the seat from the plane and the likes from the train", () => {
+    expect(read("quick=1&to=SIN&seat=premium")).toEqual({ cabin: "premium" });
+    expect(read("likes=nature,food&spend=luxury")).toEqual({ interests: ["food", "nature"], budgetStyle: "luxury" });
+  });
+  it.each(["", "seat=", "seat=first", "seat=toString", "seat=__proto__", "likes=", "likes=golf,%3Cscript%3E", "spend=free"])("ignores %j", (link) => expect(read(link)).toEqual({}));
+  it("survives signing in on the way", () => {
+    const wizard = { ...EMPTY_WIZARD, destination: "LON", cabin: "business", interests: ["nature", "food"], budgetStyle: "luxury" } as const;
+    const address = quickAddress({ ...wizard, interests: [...wizard.interests] });
+    expect(address).toBe("/plan?quick=1&to=LON&seat=business&likes=food,nature&spend=luxury");
+    expect(read(address.split("?")[1] ?? "")).toEqual({ cabin: "business", interests: ["food", "nature"], budgetStyle: "luxury" });
+    expect(quickAddress(EMPTY_WIZARD)).toBe("/plan?quick=1");
+  });
+  it("puts the seat on planner links only", () => {
+    expect(withSeat("/plan?quick=1&to=SIN&from=window", "economy")).toBe("/plan?quick=1&to=SIN&from=window&seat=economy");
+    expect(withSeat("/how-it-works", "economy")).toBe("/how-it-works");
+    expect(withSeat("/plan?quick=1", "")).toBe("/plan?quick=1");
   });
 });
 

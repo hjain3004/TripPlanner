@@ -92,6 +92,7 @@ from gateway.travel.product import (
     TravelInventorySnapshot,
     TravelInventorySummary,
     award_sightings,
+    is_economy_fare_note,
     refresh_inventory_freshness,
 )
 from gateway.travel.registry import get_default_travel_registry
@@ -397,7 +398,9 @@ def flight_label(quote: FlightQuote) -> str:
     airlines = " and ".join(dict.fromkeys(leg.marketing_airline for leg in quote.segments))
     # A sample flight is priced and shown as a return trip even though it holds one leg.
     returns = quote.trip_type == "round_trip" or quote.evidence.provider_id.startswith("sample_")
-    return f"{airlines} {'round-trip flight' if returns else 'flight'}"
+    # Said in the budget and the checklist too when it is not the cabin the traveler chose.
+    cabin = " in economy" if any(map(is_economy_fare_note, quote.evidence.notes)) else ""
+    return f"{airlines} {'round-trip flight' if returns else 'flight'}{cabin}"
 
 
 def flight_price_note(*, provider_id: str, trip_type: str) -> str | None:
@@ -652,7 +655,7 @@ def estimate_confirmed_inventory(
             external_lines.append(
                 SpendLineItem(
                     id=f"flight:{flight_id}",
-                    label=f"{flight.segments[0].marketing_airline} round-trip flight",
+                    label=flight_label(flight),
                     category=SpendCategory.FLIGHTS,
                     amount_minor=price_in_home(flight.total_minor, flight.currency, home_ccy, kb)
                     * spec.travelers,
@@ -768,7 +771,12 @@ def estimate_confirmed_inventory(
                 trip_start_date=spec.start_date,
                 lines=admitted_lines,
             ),
-            assumptions=[*sample_group_notes, *poi_assumptions, *per_diem_assumptions],
+            assumptions=[
+                *(filter(is_economy_fare_note, flight.evidence.notes) if flight else []),
+                *sample_group_notes,
+                *poi_assumptions,
+                *per_diem_assumptions,
+            ],
         )
     selected_flight_summary = (
         _summary_quote("flight", flight, selected=True, scope=flight_scope)

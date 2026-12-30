@@ -11,6 +11,8 @@ export interface WizardData {
   budgetStyle: "budget" | "balanced" | "luxury";
   pace: "relaxed" | "moderate" | "packed";
   interests: string[];
+  /** The seat chosen on the way here; "" when none was. */
+  cabin: "" | "economy" | "premium" | "business";
 }
 
 export const EMPTY_WIZARD: WizardData = {
@@ -24,4 +26,5 @@ export const EMPTY_WIZARD: WizardData = {
   budgetStyle: "balanced",
   pace: "moderate",
   interests: [],
+  cabin: "",
 };

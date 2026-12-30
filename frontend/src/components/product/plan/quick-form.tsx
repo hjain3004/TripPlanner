@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,7 @@ import { failureFrom, unwrap } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
+import { linkedAnswers, quickAddress } from "@/lib/plan/linked-answers";
 import { linkedDestination } from "@/lib/plan/places";
 import { startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
@@ -51,15 +53,18 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 export function QuickForm(props: QuickFormProps) {
   const options = usePlanOptions();
   const { wizard, onChange, asked } = props;
+  const link = useSearchParams().toString();
   const filled = useRef<string | null>(null);
   // Once for each link, so that a visitor who clears the box is not overruled.
   useEffect(() => {
-    if (!options.data || !asked || filled.current === asked) return;
+    const known = linkedAnswers(new URLSearchParams(link));
+    if (!options.data || !(asked || Object.keys(known).length > 0) || filled.current === link) return;
     const first = filled.current === null;
-    filled.current = asked;
+    filled.current = link;
+    if (first && wizard.destination) return; // back at a form that was filled in before
     const destination = linkedDestination(options.data.destinations, asked);
-    if (destination && !(first && wizard.destination)) onChange({ ...wizard, destination });
-  }, [asked, onChange, options.data, wizard]);
+    if (destination || Object.keys(known).length > 0) onChange({ ...wizard, ...known, ...(destination && { destination }) });
+  }, [asked, link, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
   }
@@ -143,7 +148,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
     }
     goTo(step + 1);
   };
-  const quickAddress = `/plan?quick=1${wizard.destination ? `&to=${wizard.destination}` : ""}`;
+  const backHere = quickAddress(wizard);
   const last = step === STEPS.length;
   const walletBlocked = saved !== null && saved.state !== "ready" && step >= 2;
 
@@ -166,7 +171,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
       <h1 ref={headingRef} tabIndex={-1} className="mb-8 font-display display-hero text-h1 leading-[1.08] outline-none">{stepHeading(step, questions.length > 0)}</h1>
 
       <form noValidate onSubmit={(event) => { event.preventDefault(); if (last) make(); else next(); }}>
-        {step === 1 ? <StepTripBasics wizard={wizard} update={update} options={options} errors={errors} />
+        {step === 1 ? <StepTripBasics wizard={wizard} update={update} options={options} errors={errors} owned={owned} />
           : step === 2 ? <StepWallet wizard={wizard} update={update} options={options} saved={saved} />
           : step === 3 ? <StepPreferences wizard={wizard} update={update} />
           : <StepReview wizard={wizard} options={options} saved={saved} questions={questions} goTo={goTo} />}
@@ -174,7 +179,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
         {failure ? (
           <p role="alert" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">
             {failure.status === 401
-              ? <>Your plan was not started, because your sign-in has expired. <Link href={signInHref(quickAddress)} className="font-semibold text-primary underline underline-offset-4">Sign in again</Link></>
+              ? <>Your plan was not started, because your sign-in has expired. <Link href={signInHref(backHere)} className="font-semibold text-primary underline underline-offset-4">Sign in again</Link></>
               : <>Your plan was not started. {failure.message}</>}
           </p>
         ) : null}
@@ -189,7 +194,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
 
       {status === "signed-out" ? (
         <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">
-          Want to keep this plan? <Link href={signInHref(quickAddress)} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> before you make it. A plan made without an account can&rsquo;t be saved later.
+          Want to keep this plan? <Link href={signInHref(backHere)} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> before you make it. A plan made without an account can&rsquo;t be saved later.
         </p>
       ) : null}
     </div>

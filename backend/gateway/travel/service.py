@@ -28,6 +28,7 @@ from gateway.travel.product import (
     TravelInventorySnapshot,
     award_order,
     award_stops,
+    economy_fare_note,
 )
 from gateway.travel.protocol import Domain, TravelProviderAdapter
 from gateway.travel.registry import TravelProviderRegistry
@@ -55,6 +56,14 @@ def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bo
         if at == request.destination:
             return True
     return False
+
+
+def _in_economy(quote: FlightQuote, *, instead_of: str) -> FlightQuote:
+    """The same price, saying that it is not for the cabin the traveler chose."""
+    notes = [economy_fare_note(instead_of), *quote.evidence.notes]
+    return quote.model_copy(
+        update={"evidence": quote.evidence.model_copy(update={"notes": notes})}
+    )
 
 
 class TravelInventoryService:
@@ -124,6 +133,18 @@ class TravelInventoryService:
         for provider_id, adapter in self._eligible("flight") if "flight" in requested else []:
             try:
                 candidates = await adapter.search_flights(flight)
+                if (
+                    not candidates
+                    and provider_id.startswith("sample_")
+                    and flight.cabin != "economy"
+                ):
+                    # A budget without any flight looks cheaper than the trip is.
+                    candidates = [
+                        _in_economy(quote, instead_of=flight.cabin)
+                        for quote in await adapter.search_flights(
+                            flight.model_copy(update={"cabin": "economy"})
+                        )
+                    ]
             except Exception:
                 diagnostics.append(
                     GatewayDiagnostic(

@@ -176,6 +176,19 @@ MAX_AWARD_SIGHTINGS = 6
 
 
 LONG_LAYOVER_NOTE = "long_layover:"
+_ECONOMY_FARE = "The flight is priced in economy, because our sample prices have no "
+
+
+def economy_fare_note(cabin: str) -> str:
+    """Goes with an economy price wherever it stands in for the cabin the traveler chose."""
+    name = "premium economy" if cabin == "premium" else cabin
+    seat = f"{'An' if name[0] in 'aeiou' else 'A'} {name} seat"
+    return f"{_ECONOMY_FARE}{name} fare for this route. {seat} usually costs more."
+
+
+def is_economy_fare_note(note: str) -> bool:
+    return note.startswith(_ECONOMY_FARE)
+
 
 
 def _long_layover(quote: AwardQuote) -> tuple[str | None, int | None]:

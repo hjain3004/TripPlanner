@@ -23,7 +23,7 @@ import { EMPTY_WIZARD, type WizardData } from "@/lib/wizard/types";
  * The address says what is on screen, so a reload or a shared bookmark lands in the same place:
  * `?session=` a signed-in visitor's plan, from the guided questions or the quick form, `?job=` one
  * made without an account, `?quick=1` the quick form.
- * `&to=SIN` fills in the form's destination.
+ * `&to=SIN` fills in the form's destination, `&seat=`, `&likes=` and `&spend=` what was chosen on the way.
  */
 export function PlanScreen() {
   const router = useRouter();

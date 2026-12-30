@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
-  CoffeeIcon, FootprintsIcon, GemIcon, PiggyBankIcon, ScaleIcon, UsersIcon, ZapIcon, type LucideIcon,
+  ArmchairIcon, BedSingleIcon, CoffeeIcon, FootprintsIcon, GemIcon, PiggyBankIcon, ScaleIcon, SofaIcon, UsersIcon, ZapIcon, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import type { PlanOptionsOut, UserWallet } from "@/lib/api";
 import { programName, sourceName } from "@/lib/advisor/names";
 import { groupCards, SEARCH_ABOVE } from "@/lib/plan/card-groups";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
+import { CABINS } from "@/lib/plan/linked-answers";
 import { placeName } from "@/lib/plan/places";
 import type { SceneName } from "@/lib/scenes/scenes";
 import type { MustPlanAround } from "@/lib/plan/quick-session";
@@ -41,8 +42,8 @@ function FieldError({ id, children }: { id: string; children?: string }) {
   return children ? <p id={id} role="alert" className="mt-1.5 text-[14px] font-medium text-danger">{children}</p> : null;
 }
 
-export function StepTripBasics({ wizard, update, options, errors }: {
-  wizard: WizardData; update: Update; options: PlanOptionsOut; errors: BasicsErrors;
+export function StepTripBasics({ wizard, update, options, errors, owned }: {
+  wizard: WizardData; update: Update; options: PlanOptionsOut; errors: BasicsErrors; owned: boolean;
 }) {
   return (
     <div className="space-y-3">
@@ -62,6 +63,7 @@ export function StepTripBasics({ wizard, update, options, errors }: {
         endError={errors.endDate}
       />
       <Stepper id="travelers" label="Travelers" icon={<UsersIcon />} min={1} max={options.max_travelers} value={wizard.travelers} onChange={(travelers) => update({ travelers })} error={errors.travelers} />
+      {wizard.cabin ? <ChosenSeat cabin={wizard.cabin} owned={owned} update={update} /> : null}
     </div>
   );
 }
@@ -195,6 +197,24 @@ function OneOf({ legend, name, options, value, onPick }: { legend: string; name:
   );
 }
 
+const SEATS: readonly Choice[] = [["economy", CABINS.economy.name, ArmchairIcon], ["premium", CABINS.premium.name, SofaIcon], ["business", CABINS.business.name, BedSingleIcon]];
+
+/** The sample prices are for economy only; a plan in any other cabin uses one of those and says so. */
+const NO_PRICE = "Our flight prices are for economy only, so a seat like this usually costs more than your plan shows.";
+
+/** The seat somebody sat down in on the way here. Only a trip of the visitor's own can use it, so the form says when it can't. */
+function ChosenSeat({ cabin, owned, update }: { cabin: string; owned: boolean; update: Update }) {
+  return (
+    <div className="relative pt-2">
+      <OneOf legend="Your window seat" name="cabin" options={SEATS} value={cabin} onPick={(value) => update({ cabin: value as WizardData["cabin"] })} />
+      <p className="mt-2 text-[14px] text-text-muted">
+        {owned ? `We look for flights in this cabin and ask for a window seat.${cabin === "economy" ? "" : ` ${NO_PRICE}`}` : "We can only use your seat when you’re signed in. Without an account, the cabin follows your spending choice."}
+      </p>
+      <button type="button" onClick={() => { update({ cabin: "" }); document.getElementById("travelers")?.focus(); }} className="absolute right-0 top-0 min-h-9 text-[14px] font-semibold text-primary underline underline-offset-4">Leave the seat out</button>
+    </div>
+  );
+}
+
 export function StepPreferences({ wizard, update }: { wizard: WizardData; update: Update }) {
   const toggle = (value: string) => update({ interests: wizard.interests.includes(value) ? wizard.interests.filter((item) => item !== value) : [...wizard.interests, value] });
   return (
@@ -251,6 +271,12 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
           <span className="block font-semibold">{placeName(options.origins, wizard.origin)} to {destination?.name ?? wizard.destination}</span>
           {formatDay(wizard.startDate)} to {formatDay(wizard.endDate, true)}{nights ? `, ${nights} nights` : ""}, {wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`}
         </ReviewRow>
+        {wizard.cabin ? (
+          <ReviewRow label="Seat" onEdit={() => goTo(1)}>
+            {CABINS[wizard.cabin].name}, by the window
+            {saved && wizard.cabin === "economy" ? null : <span className="block text-[14px] text-text-muted">{saved ? NO_PRICE : "Only used when you’re signed in."}</span>}
+          </ReviewRow>
+        ) : null}
         <ReviewRow label="Cards and points" onEdit={() => goTo(2)}>
           <WalletSummary cards={wallet ? wallet.card_ids ?? [] : wizard.cardIds} points={wallet ? wallet.points_balances ?? {} : wizard.pointsBalances} options={options} />
         </ReviewRow>

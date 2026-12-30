@@ -14,6 +14,10 @@ describe("price warnings a group must see", () => {
     expect(html).toContain(infant);
     expect(html).not.toContain("daily average");
   });
+  it("says in the open that a business trip is priced with an economy flight", () => {
+    const cabin = "The flight is priced in economy, because our sample prices have no business fare for this route. A business seat usually costs more.";
+    expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [cabin] }))).toContain(cabin);
+  });
   it("shows nothing when there is nothing to warn about", () => {
     expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: ["Meals use a daily average."] }))).toBe("");
   });
