@@ -31,6 +31,7 @@ _LLM_PROVIDERS = frozenset(
 # (provider id, enable flag, kill switch) for every provider that could ever be made live.
 LIVE_PROVIDER_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("gondola", "TRIPWISE_GONDOLA_LIVE_ENABLED", "TRIPWISE_GONDOLA_KILL_SWITCH"),
+    ("openbnb", "TRIPWISE_OPENBNB_ENABLED", "TRIPWISE_OPENBNB_KILL_SWITCH"),
     ("open_meteo", "TRIPWISE_OPEN_METEO_ENABLED", "TRIPWISE_OPEN_METEO_KILL_SWITCH"),
     ("kiwi", "TRIPWISE_KIWI_LIVE_ENABLED", "TRIPWISE_KIWI_KILL_SWITCH"),
     ("trivago", "TRIPWISE_TRIVAGO_LIVE_ENABLED", "TRIPWISE_TRIVAGO_KILL_SWITCH"),

@@ -4,6 +4,7 @@ import { formatDay, nightsBetween } from "@/lib/plan/dates";
 import { formatMoney } from "@/lib/plan/money";
 import { linkedAnswers, quickAddress, withSeat } from "@/lib/plan/linked-answers";
 import { exactPlace, linkedDestination, matchingPlaces } from "@/lib/plan/places";
+import { quickAnswer, rentalChoiceVisible } from "@/lib/plan/quick-session";
 import { EMPTY_WIZARD } from "@/lib/wizard/types";
 import { basicsErrors } from "@/lib/wizard/validate";
 
@@ -78,5 +79,21 @@ describe("writing days and money", () => {
     expect(nightsBetween("2027-02-27", "2027-03-03")).toBe(4);
     expect(formatMoney(21021100)).toBe("₹2,10,211");
     expect(formatMoney(1050)).toBe("₹10.50");
+  });
+});
+
+
+describe("rental choice", () => {
+  it("sends a vacation rental only when selected", () => {
+    expect(quickAnswer("stay_preferences", { ...EMPTY_WIZARD, stay: "hotel" })).toBeNull();
+    expect(quickAnswer("stay_preferences", { ...EMPTY_WIZARD, stay: "rental" })).toEqual({
+      lodging_styles: ["vacation_rental"], neighborhood_priorities: [], room_count: 1,
+      room_needs: [], location_price_tradeoff: "no_preference",
+    });
+  });
+  it("is shown only to a signed-in visitor with the feature flag", () => {
+    expect(rentalChoiceVisible(true, "1")).toBe(true);
+    expect(rentalChoiceVisible(false, "1")).toBe(false);
+    expect(rentalChoiceVisible(true, undefined)).toBe(false);
   });
 });

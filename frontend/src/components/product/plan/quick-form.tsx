@@ -17,7 +17,7 @@ import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
 import { linkedAnswers, quickAddress } from "@/lib/plan/linked-answers";
 import { linkedDestination } from "@/lib/plan/places";
-import { startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
+import { rentalChoiceVisible, startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
 import type { WizardData } from "@/lib/wizard/types";
@@ -175,6 +175,13 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
           : step === 2 ? <StepWallet wizard={wizard} update={update} options={options} saved={saved} />
           : step === 3 ? <StepPreferences wizard={wizard} update={update} />
           : <StepReview wizard={wizard} options={options} saved={saved} questions={questions} goTo={goTo} />}
+        {step === 3 && rentalChoiceVisible(owned, process.env.NEXT_PUBLIC_RENTALS_ENABLED) ? (
+          <fieldset className="mt-8 space-y-3">
+            <legend className="mb-2 text-[16px] font-semibold text-text">Where to stay</legend>
+            <label className="flex min-h-11 items-center gap-3"><input type="radio" name="stay" checked={wizard.stay === "hotel"} onChange={() => update({ stay: "hotel" })} />Hotel</label>
+            <label className="flex min-h-11 items-center gap-3"><input type="radio" name="stay" checked={wizard.stay === "rental"} onChange={() => update({ stay: "rental" })} />Airbnb (whole home)</label>
+          </fieldset>
+        ) : null}
         {last && owned ? <StepMustPlanAround value={around} missing={aroundMissing} onPick={(value) => { setAround(value); setAroundMissing(false); }} /> : null}
         {failure ? (
           <p role="alert" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px]">

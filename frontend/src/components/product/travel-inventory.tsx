@@ -26,6 +26,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
         </p>
       ))}
       <p className="text-[15px] text-text-muted">{quote.attribution ?? quote.provider_id}</p>
+      {quote.provider_id === "openbnb" ? <p className="text-[14px] text-text-muted">Found on Airbnb via OpenBnB. Check the price before booking.</p> : null}
       {quote.hotel_loyalty ? <HotelProgram note={quote.hotel_loyalty} /> : null}
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <span>Price found: <MoneyText minor={quote.source_amount_minor} currency={quote.source_currency} /></span>
@@ -35,7 +36,7 @@ function Quote({ quote, label }: { quote: InventoryQuoteSummary; label: string }
       {old && <p role="status" className="text-[14px] text-text-muted">This saved price has expired. It remains in your estimate and has not been refreshed.</p>}
       <p className="text-[14px] text-text-muted">Retrieved {formatMoment(quote.retrieved_at)}.</p>
       {(quote.limitations ?? []).map((limitation) => <p key={limitation} className="text-[14px] text-text-muted">{limitation}</p>)}
-      {quote.deep_link_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={quote.deep_link_url} target="_blank" rel="noopener noreferrer">View provider details</a>}
+      {quote.deep_link_url && <a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-4 hover:underline" href={quote.deep_link_url} target="_blank" rel="noopener noreferrer">{quote.provider_id === "openbnb" ? "View on Airbnb" : "View provider details"}</a>}
     </article>
   );
 }

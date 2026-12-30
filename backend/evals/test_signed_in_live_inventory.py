@@ -263,7 +263,9 @@ def test_confirmed_job_saves_offline_inventory_and_reopens(
         enabled=True,
     )
 
-    def replay_builder(kb: object, *, plan_id: str, now: object, country: str = "IN") -> object:
+    def replay_builder(
+        kb: object, *, plan_id: str, now: object, country: str = "IN", user_id: str | None = None
+    ) -> object:
         return builder(
             kb,
             plan_id=plan_id,
@@ -408,23 +410,37 @@ def test_mismatched_rental_scope_is_rejected_before_provider_dispatch(
     monkeypatch.setenv("TRIPWISE_KIWI_LIVE_ENABLED", "1")
     spec = _spec()
     service = build_travel_service(
-        _seeded_kb(tmp_path), plan_id="rental-mismatch", now=lambda: NOW,
+        _seeded_kb(tmp_path),
+        plan_id="rental-mismatch",
+        now=lambda: NOW,
         gateway_factories=_fixture_factories(tmp_path),
         gateway_budget_db_path=tmp_path / "budget.sqlite",
     )
     party = TravelerMix(adults=1)
     flight = FlightSearchRequest(
-        origin="DEL", destination="SIN", depart_date=spec.start_date,
-        return_date=spec.end_date, travelers=party, cabin="economy", currency="INR",
+        origin="DEL",
+        destination="SIN",
+        depart_date=spec.start_date,
+        return_date=spec.end_date,
+        travelers=party,
+        cabin="economy",
+        currency="INR",
     )
     hotel = HotelSearchRequest(
-        city="Singapore", check_in=spec.start_date, check_out=spec.end_date,
-        travelers=party, rooms=1, style="balanced", currency="INR",
+        city="Singapore",
+        check_in=spec.start_date,
+        check_out=spec.end_date,
+        travelers=party,
+        rooms=1,
+        style="balanced",
+        currency="INR",
     )
-    rental = hotel.model_copy(update={
-        "property_kinds": {"vacation_rental"},
-        "check_out": spec.end_date + timedelta(days=1),
-    })
+    rental = hotel.model_copy(
+        update={
+            "property_kinds": {"vacation_rental"},
+            "check_out": spec.end_date + timedelta(days=1),
+        }
+    )
     with pytest.raises(ValueError, match="confirmed stay scope"):
         asyncio.run(service.search(flight, hotel, rental=rental))
     assert not (tmp_path / "budget.sqlite").exists()

@@ -78,3 +78,18 @@ def test_callback_decodes_issuer_and_rejects_duplicate_parameters():
     assert status == 200 and result.iss == "https://issuer.example" and result.state == "s"
     result, status = request("code=a&code=b&state=s")
     assert status == 400 and result.code is None
+
+
+def test_credential_requests_reject_unapproved_hosts_before_dispatch():
+    import httpx2
+
+    from gateway.travel.adapters.openbnb.hosted_oauth import validate_oauth_request
+
+    asyncio.run(validate_oauth_request(httpx2.Request("POST", "https://mcp.openbnb.ai/token")))
+    for url in (
+        "https://evil.example/token",
+        "http://mcp.openbnb.ai/token",
+        "https://mcp.openbnb.ai:444/token",
+    ):
+        with pytest.raises(ValueError):
+            asyncio.run(validate_oauth_request(httpx2.Request("POST", url)))

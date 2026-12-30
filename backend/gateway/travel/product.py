@@ -122,7 +122,7 @@ class RentalDiscovery(BaseModel):
     check_out: date
     travelers: TravelerMix
     retrieved_at: AwareDatetime
-    origin: Literal["synthetic_fixture", "openbnb_stdio_live"]
+    origin: Literal["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]
     limitations: list[str] = Field(default_factory=list)
 
 

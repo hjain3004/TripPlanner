@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
+from urllib.parse import urlsplit
 
+import httpx2
 from mcp.client.auth import OAuthClientProvider
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 
@@ -17,6 +19,13 @@ from gateway.travel.adapters.gondola.oauth import (
 
 ENDPOINT = "https://mcp.openbnb.ai/mcp"
 REDIRECT_URI = "http://127.0.0.1:8735/openbnb-oauth-callback"
+
+
+async def validate_oauth_request(request: httpx2.Request) -> None:
+    """Refuse any SDK discovery, token or refresh request outside the approved host."""
+    url = urlsplit(str(request.url))
+    if url.scheme != "https" or url.netloc != "mcp.openbnb.ai":
+        raise ValueError("OpenBnB OAuth request rejected by endpoint policy")
 
 
 class OpenBnBTokenStore(KeychainTokenStore):

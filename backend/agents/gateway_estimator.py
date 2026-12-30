@@ -437,9 +437,7 @@ def _summary_quote(
     if evidence.deep_link_url is not None and deep_link_url is None:
         limitations.append("Provider detail link was omitted because it was not a safe HTTPS URL.")
     if domain == "flight" and isinstance(quote, FlightQuote):
-        price_note = flight_price_note(
-            provider_id=evidence.provider_id, trip_type=quote.trip_type
-        )
+        price_note = flight_price_note(provider_id=evidence.provider_id, trip_type=quote.trip_type)
         if price_note is not None:
             limitations.append(price_note)
     if (
@@ -573,11 +571,13 @@ def estimate_confirmed_inventory(
             diagnostics.append(_GROUP_HOTEL_UNVERIFIED)
     home_ccy = home_currency(spec)
     flight, flight_diags = _select_live_flight_candidate(live_flights, spec, kb, home_ccy)
-    hotel, hotel_diags = (
-        _select_live_hotel_candidate(live_hotels, spec, kb, home_ccy, itinerary=itinerary)
-        if live_hotels
-        else (None, [])
-    )
+    rental_candidates = [q for q in current_hotels if q.evidence.provider_id == "openbnb"]
+    hotel, hotel_diags = _select_rental_candidate(rental_candidates, spec, kb, home_ccy)
+    if hotel is None and live_hotels:
+        hotel, fallback_diags = _select_live_hotel_candidate(
+            live_hotels, spec, kb, home_ccy, itinerary=itinerary
+        )
+        hotel_diags.extend(fallback_diags)
     diagnostics.extend(flight_diags)
     diagnostics.extend(hotel_diags)
     if flight is None:
@@ -752,9 +752,7 @@ def estimate_confirmed_inventory(
                     currency=home_ccy,
                     available_channels=hotel.purchasable_channels,
                     merchant_hint=(
-                        hotel.name
-                        if hotel.evidence.provider_id.startswith("sample_")
-                        else None
+                        hotel.name if hotel.evidence.provider_id.startswith("sample_") else None
                     ),
                 )
             )
@@ -987,6 +985,59 @@ def _hotel_area_matches(
     lat = sum(p[0] for p in anchors) / len(anchors)
     lon = sum(p[1] for p in anchors) / len(anchors)
     return haversine_km(quote.lat, quote.lon, lat, lon) <= 3.0
+
+
+def _select_rental_candidate(
+    quotes: list[HotelQuote], spec: TripSpec, kb: KnowledgeBase, home_ccy: str
+) -> tuple[HotelQuote | None, list[GatewayDiagnostic]]:
+    eligible: list[tuple[tuple[int, int, str], HotelQuote]] = []
+    minimum = {"budget": 8000, "balanced": 9000, "luxury": 9600}[spec.style]
+    diagnostics: list[GatewayDiagnostic] = []
+    for quote in quotes:
+        if (
+            quote.evidence.provider_id != "openbnb"
+            or quote.evidence.status == "stale"
+            or party_size(quote.travelers) != spec.travelers
+            or not hotel_price_scope(quote).cost_eligible
+            or quote.review_score_scaled is None
+            or quote.review_score_scaled < minimum
+            or quote.review_count is None
+            or quote.review_count < 3
+        ):
+            continue
+        if not _can_convert_currency(quote.currency, home_ccy, kb):
+            diagnostics.append(
+                GatewayDiagnostic(
+                    code="missing_fx_rate",
+                    domain="hotel",
+                    provider_id="openbnb",
+                    message="Rental price has no available home-currency FX rate.",
+                )
+            )
+            continue
+        converted = price_in_home(quote.total_minor, quote.currency, home_ccy, kb)
+        eligible.append(((converted, -quote.review_score_scaled, quote.id), quote))
+    if eligible:
+        diagnostics.append(
+            GatewayDiagnostic(
+                code="rental_citywide",
+                domain="hotel",
+                provider_id="openbnb",
+                message="Rental was searched city-wide, not in your planned neighbourhood.",
+            )
+        )
+        return min(eligible, key=lambda item: item[0])[1], diagnostics
+    if quotes:
+        diagnostics.append(
+            GatewayDiagnostic(
+                code="no_matching_stay",
+                domain="hotel",
+                provider_id="openbnb",
+                message="No rental met the price and review requirements; "
+                "a hotel fallback is used.",
+            )
+        )
+    return None, diagnostics
 
 
 def _select_live_hotel_candidate(

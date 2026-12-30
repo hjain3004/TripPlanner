@@ -49,10 +49,10 @@ from gateway.travel.errors import TravelGatewayError
 from gateway.travel.identity import hotel_quote_id
 
 PROVIDER_ID = "openbnb"
-Origin = Literal["synthetic_fixture", "openbnb_stdio_live"]
+Origin = Literal["synthetic_fixture", "openbnb_stdio_live", "openbnb_hosted_live"]
 TERMS_VERSION = (
     "unreviewed: airbnb-tos-2026-02-05 s11.1 prohibits automated access; "
-    "openbnb-mcp-0.3.0 MIT; no human approval recorded"
+    "local personal use authorized; redistribution permission unreviewed"
 )
 ATTRIBUTION = "Listing data from Airbnb via the unaffiliated OpenBnB community MCP"
 SOURCE_METHOD_WARNING = (
@@ -215,6 +215,10 @@ def _normalize_one(
         "mandatory fees and taxes are included only as far as the completeness flag says.",
         "Provider-side location resolution is unverified; the query city is reported as given.",
     ]
+    if item.tripwise_exact_itemized_total and origin == "openbnb_hosted_live":
+        notes.append(
+            "Exact total taken from a reconciled itemization; the displayed total was rounded up."
+        )
     if origin == "synthetic_fixture":
         notes.append("Synthetic offline fixture; not live inventory.")
     if title == REDACTED:

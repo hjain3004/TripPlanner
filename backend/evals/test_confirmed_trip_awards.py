@@ -107,12 +107,15 @@ def _plan(
     )
     builder = _REAL_BUILDER or planning_api.build_travel_service
 
-    def replay(kb: object, *, plan_id: str, now: object, country: str = "IN") -> object:
+    def replay(
+        kb: object, *, plan_id: str, now: object, country: str = "IN", user_id: str | None = None
+    ) -> object:
         return builder(
             kb,
             plan_id=plan_id,
             now=lambda: instant,
             country=country,
+            user_id=user_id,
             gateway_factories=factories,
             gateway_budget_db_path=tmp_path / "budget.sqlite",
         )
@@ -323,14 +326,28 @@ def test_a_refreshed_report_drops_seats_seen_for_another_date() -> None:
     from gateway.travel.product import AwardSeatSighting, TravelInventorySummary
 
     row = AwardSeatSighting(
-        sighting_id="s", provider_id="seats_aero", program_id="united", program_name="United",
-        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27), cabin="economy",
-        travelers=1, points_total=9000, last_seen_at=NOW, retrieved_at=NOW, status="cached",
+        sighting_id="s",
+        provider_id="seats_aero",
+        program_id="united",
+        program_name="United",
+        origin="DEL",
+        destination="SIN",
+        depart_date=date(2026, 12, 27),
+        cabin="economy",
+        travelers=1,
+        points_total=9000,
+        last_seen_at=NOW,
+        retrieved_at=NOW,
+        status="cached",
     )
     before: Any = SimpleNamespace(travel_inventory=TravelInventorySummary(award_sightings=[row]))
     same = FlightSearchRequest(
-        origin="DEL", destination="SIN", depart_date=date(2026, 12, 27),
-        return_date=date(2026, 12, 30), travelers=TravelerMix(adults=1), cabin="economy",
+        origin="DEL",
+        destination="SIN",
+        depart_date=date(2026, 12, 27),
+        return_date=date(2026, 12, 30),
+        travelers=TravelerMix(adults=1),
+        cabin="economy",
         currency="INR",
     )
     moved = same.model_copy(update={"depart_date": date(2026, 12, 28)})

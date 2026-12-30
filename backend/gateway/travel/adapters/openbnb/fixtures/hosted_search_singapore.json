@@ -1,0 +1,28 @@
+{
+  "_fixture_provenance": "synthetic values; field shapes observed during hosted OpenBnB smoke test. No live listing content retained.",
+  "_fixture_meta": {
+    "status": "estimated",
+    "origin": "synthetic_fixture"
+  },
+  "payload": {
+    "searchUrl": "https://www.airbnb.com/s/Singapore/homes?checkin=2027-03-17&checkout=2027-03-21&adults=2&children=0&infants=0&currency=USD",
+    "searchResults": [
+      {
+        "id": "12345678",
+        "url": "https://www.airbnb.com/rooms/12345678",
+        "structuredContent": {
+          "primaryLine": "Entire rental unit in Singapore"
+        },
+        "structuredDisplayPrice": {
+          "primaryLine": {
+            "accessibilityLabel": "$500 USD total, originally $600 USD"
+          },
+          "explanationData": {
+            "priceDetails": "4 nights: $450 USD, Service fee: $50 USD, Total: $500 USD"
+          }
+        },
+        "avgRatingA11yLabel": "4.95 out of 5 average rating, 12 reviews"
+      }
+    ]
+  }
+}

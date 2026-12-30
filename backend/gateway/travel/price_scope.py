@@ -62,6 +62,20 @@ def hotel_price_scope(quote: HotelQuote) -> QuotePriceScope:
             travelers=travelers,
             rooms=quote.rooms,
         )
+    if provider == "openbnb":
+        verified = (
+            quote.property_kind == "vacation_rental"
+            and quote.rooms == 1
+            and quote.evidence.completeness != "partial"
+            and quote.evidence.deep_link_url is not None
+            and "Provider states the total is before taxes." not in quote.evidence.notes
+        )
+        return QuotePriceScope(
+            basis="party_total" if verified else "unknown",
+            scope_verified=verified,
+            travelers=travelers,
+            rooms=quote.rooms,
+        )
     if (
         provider != "trivago"
         or quote.evidence.completeness == "partial"

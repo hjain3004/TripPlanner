@@ -61,9 +61,7 @@ def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bo
 def _in_economy(quote: FlightQuote, *, instead_of: str) -> FlightQuote:
     """The same price, saying that it is not for the cabin the traveler chose."""
     notes = [economy_fare_note(instead_of), *quote.evidence.notes]
-    return quote.model_copy(
-        update={"evidence": quote.evidence.model_copy(update={"notes": notes})}
-    )
+    return quote.model_copy(update={"evidence": quote.evidence.model_copy(update={"notes": notes})})
 
 
 class TravelInventoryService:
@@ -324,7 +322,7 @@ class TravelInventoryService:
                         ):
                             continue
                         hotels.append(quote)
-                        hotel_scopes[quote.id] = QuotePriceScope(basis="unknown", rooms=quote.rooms)
+                        hotel_scopes[quote.id] = hotel_price_scope(quote)
                     if not outcome.incomplete and not outcome.quotes:
                         diagnostics.append(
                             GatewayDiagnostic(
@@ -340,7 +338,12 @@ class TravelInventoryService:
                             code="provider_unavailable",
                             domain="hotel",
                             provider_id="openbnb",
-                            message="Rental discovery was unavailable; eligible fallback remains.",
+                            message=(
+                                "Rental discovery cannot search two rooms; hotel options "
+                                "remain, but their two-room totals are not verified."
+                                if rental.rooms > 1
+                                else "Rental discovery was unavailable; eligible fallback remains."
+                            ),
                         )
                     )
                 break

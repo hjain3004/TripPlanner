@@ -17,6 +17,7 @@ from gateway.travel.adapters.openbnb.hosted_oauth import (
     HostedOAuthStorage,
     OpenBnBClientInfoStore,
     OpenBnBTokenStore,
+    validate_oauth_request,
 )
 
 CALLBACK_PATH = "/openbnb-oauth-callback"
@@ -65,7 +66,10 @@ def _make_handler(result: _CallbackResult) -> type[BaseHTTPRequestHandler]:
 
 
 def validate_authorization_url(url: str) -> None:
-    scopes = [value for key, value in parse_qsl(urlparse(url).query) if key == "scope"]
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.netloc != "mcp.openbnb.ai":
+        raise ValueError("OpenBnB authorization endpoint is not allowlisted")
+    scopes = [value for key, value in parse_qsl(parsed.query) if key == "scope"]
     if any(scopes) or len(scopes) > 1:
         raise ValueError("Unexpected OAuth scope requested")
 
@@ -102,7 +106,7 @@ async def bootstrap() -> None:
             auth=provider,
             timeout=30,
             follow_redirects=False,
-            headers={"User-Agent": "TripWise/1.0"},
+            event_hooks={"request": [validate_oauth_request]},
         ) as client:
             async with streamable_http_client(ENDPOINT, http_client=client) as (read, write):
                 async with ClientSession(read, write) as session:
