@@ -918,12 +918,12 @@ def _unknown_multiple(extraction: CuratorExtraction) -> list[str]:
     ]
 
 
-def unreadable_values(extraction: CuratorExtraction) -> list[str]:
+def unreadable_values(extraction: CuratorExtraction, country: Country) -> list[str]:
     """Values copied from the page that no number can be made of, for the reader to copy again."""
     problems = []
     for record in extraction.records:
         try:
-            _parse(record.table, record)
+            _parse(record.table, record, country)
         except ValueError as error:
             problems.append(f"{record.table}/{record.id}: {record.field_path}: {_short(error)}")
     return problems

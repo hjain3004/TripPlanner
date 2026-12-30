@@ -23,7 +23,9 @@ class Money:
 
 MONEY: Final[Mapping[Country, Money]] = {
     "IN": Money("INR", "rupee", "rupee", r"₹|\brs\b|\bre\b|\binr\b|\brupees?\b|\bpais[ea]\b", 1800),
-    "AE": Money("AED", "dirham", "fils", r"\baed\b|\bdhs?\b|\bdirhams?\b|\bfils\b", 500),
+    "AE": Money(
+        "AED", "dirham", "fils", r"\baed\b|\bdhs?\b|\bdirhams?\b|\bfils\b|\u20c3|\ueadf", 500
+    ),
     "US": Money(
         "USD", "dollar", "cent", r"(?<![a-z])\$|\bus\$|\busd\b|\bdollars?\b|\bcents?\b|¢", 0
     ),

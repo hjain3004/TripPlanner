@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import pytest
 
+from ingestion.auto_facts import unreadable_values
+from ingestion.countries import other_money
 from ingestion.parsing import (
     UnresolvedValueError,
     cashback_rate,
     parse_field_value,
     parse_rate_micro,
 )
+from ingestion.staging import EXTRACTION_SCHEMA, CuratorExtraction
 
 
 @pytest.mark.parametrize(
@@ -94,3 +97,93 @@ def test_a_list_that_opens_with_cashback_lends_the_word_to_its_later_rates() -> 
 )
 def test_a_list_that_leaves_any_doubt_is_not_read_as_cashback(raw: str) -> None:
     assert cashback_rate(raw) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "points", "amount"),
+    [
+        ("1.5 Example Points per AED 100", 3, 20_000),
+        ("3.5 Example Rewards /  1 Spend", 7, 200),
+        ("0.5 Example Rewards per 1 spent", 1, 200),
+        ("2 Points for every AED 1,000 spent", 2, 100_000),
+        ("1.25 miles per USD 1", 5, 400),
+        ("0.5 Example Reward for every d 1 spent", 1, 200),
+        ("For every  1 spend in the UAE (local currency)3.5Example rewards", 7, 200),
+        ("For every AED 100 spent, earn 1.5 points", 3, 20_000),
+    ],
+)
+def test_a_part_point_becomes_whole_points_on_a_larger_amount(
+    raw: str, points: int, amount: int
+) -> None:
+    assert parse_field_value("base_earn.points", raw, expected=0, currency="AED") == points
+    assert parse_field_value("earn.per_amount_minor", raw, expected=0, currency="AED") == amount
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "1.5",  # the amount is missing, so half a point cannot be stored
+        "up to 1.5 Points per AED 100",
+        "0.4% Points per AED 100",
+        "0 Points per AED 100",
+        "1.5 Points per AED 0",
+        "1.5 Points per AED 100 on weekends",
+        "For every 1 spend abroad Up to 1.5 points",
+        "For every 1 spend above 5,000 1.5 points",
+    ],
+)
+def test_an_unclear_part_point_is_refused(raw: str) -> None:
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value("base_earn.points", raw, expected=0, currency="AED")
+
+
+def test_the_dirham_sign_a_pdf_copies_as_d_is_read_only_for_an_aed_card() -> None:
+    field = "value_micro_major_per_point"
+    raw = "400,000 Example Rewards (d 1,000)"
+    assert parse_field_value(field, raw, expected=0, currency="AED") == 2_500
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value(field, raw, expected=0, currency="USD")
+
+
+def test_a_calculator_that_answers_what_points_buy_in_cashback_gives_their_worth() -> None:
+    field = "value_micro_major_per_point"
+    raw = "50,000 Example Rewards?\n 200 Cashback"
+    assert parse_field_value(field, raw, expected=0, currency="AED") == 4_000
+    with pytest.raises(UnresolvedValueError):  # no currency printed, so only the bank's own
+        parse_field_value(field, raw, expected=0, currency="INR")
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value(field, "50,000 Example Rewards? 200 Shopping", expected=0, currency="AED")
+
+
+@pytest.mark.parametrize("sign", ["\u20c3", "\ueadf"])
+def test_the_new_dirham_sign_counts_as_aed(sign: str) -> None:
+    fee = parse_field_value("annual_fee_minor", f"{sign} 1,200", expected=0, currency="AED")
+    rate = f"1.5 Example Points per {sign}1 spent"
+    worth = f"50,000 Example Rewards?\n{sign} 200 Cashback"
+    field = "value_micro_major_per_point"
+    assert fee == 120_000
+    assert parse_field_value("base_earn.points", rate, expected=0, currency="AED") == 3
+    assert parse_field_value(field, worth, expected=0, currency="AED") == 4_000
+    assert other_money(f"{sign}1,200", "IN") == other_money(f"{sign}1,200", "US") == "AED"
+    assert other_money(f"{sign}1,200", "AE") is None
+
+
+def test_a_reader_is_told_about_values_in_the_cards_own_currency() -> None:
+    raw = "50,000 Example Rewards?\n200 Cashback"
+    extraction = CuratorExtraction.model_validate(
+        {
+            "schema_version": EXTRACTION_SCHEMA,
+            "curator_id": "example",
+            "records": [
+                {
+                    "table": "point_valuations",
+                    "id": "example-all-cashback-val",
+                    "field_path": "value_micro_major_per_point",
+                    "raw_value": raw,
+                    "quote": raw,
+                }
+            ],
+        }
+    )
+    assert unreadable_values(extraction, "AE") == []
+    assert unreadable_values(extraction, "IN")

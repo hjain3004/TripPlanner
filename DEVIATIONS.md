@@ -1485,6 +1485,22 @@ The owner approved six free searches; each was sent once, for Delhi to Singapore
 - **Files:** `ingestion/{auto_facts,parsing,countries,insert_validation,staging,validation,review,reading_pack}.py`,
   `evals/test_cards_us_uae.py`.
 
+## 2026-12-29 — Part points, the new dirham sign and points worth in dirhams
+
+- **Question (spec 02, 05):** UAE banks print rates such as "1.5 points per AED 100", but a stored rate
+  has whole points. Some pages also use the new dirham sign, and some state a point's worth only as
+  an example ("50,000 points = AED 200").
+- **Decision:** a part point is stored as whole points on a larger amount (1.5 per 100 becomes 3 per
+  200), with the arithmetic in code. The app rounds down on each payment, so a small payment can show
+  slightly fewer points than the bank gives, never more. The dirham sign (U+20C3, and U+EADF in one
+  bank's web font) counts as AED, so such an amount is also refused on a card of another country. A
+  worth given as an example is divided and rounded down. "Up to" rates stay out.
+- **Also:** the check a reader runs now uses the card's own country; it read every value as rupees.
+- **Limit:** a monthly limit on a card's ordinary points has no field, so the app can overstate points
+  for someone who spends past it.
+- **Files:** `ingestion/parsing.py`, `ingestion/countries.py`, `ingestion/auto_facts.py`,
+  `ingestion/card_batch.py`, `evals/test_parsing_printed_amounts.py`.
+
 ## 2026-12-29 — A bank's list of cashback rates may say the word once
 
 - **Question (spec 05):** some fee sheets print one list, "6% cashback on dining, 2% on groceries",

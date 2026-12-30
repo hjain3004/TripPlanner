@@ -93,7 +93,8 @@ def _scaled(value: Decimal, scale: int) -> int:
     return int(result)
 
 
-_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|SGD)"
+# The new dirham sign is U+20C3; FAB's web font still has it at U+EADF.
+_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD)"
 _UNIT = r"(?:rupee|dollar|dirham)s?"
 _HUNDREDTH = r"(?:paise|paisa|p|cents?|¢|fils)"
 # How banks print "no charge". "Waived" is not here: it always has a condition.
@@ -130,6 +131,25 @@ _WORTH = re.compile(
     rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
     re.IGNORECASE,
 )
+# "3.5 Example Rewards per AED 1 spent": the whole phrase, because half a point cannot be stored.
+_POINTS_PER = re.compile(
+    r"(\d+(?:\.\d+)?)\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
+    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*)(?:\s+spen[dt])?",
+    re.IGNORECASE,
+)
+# The same, printed the other way round: "For every AED 1 spent abroad, earn 3.5 Example Rewards".
+_PER_POINTS = re.compile(
+    rf"for every\s+(?:{_CURRENCY}\s*)?(\d[\d,]*)\s+spen[dt]\b(?:(?!up\s+to\b)[^\d%])*?"
+    r"(\d+(?:\.\d+)?)\s*(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)",
+    re.IGNORECASE,
+)
+# "400,000 Example Rewards (d 1,000)", where the new dirham sign comes out of a PDF as the letter d,
+# and "What can you do with 50,000 Example Rewards? 200 Cashback" on a bank's calculator.
+_WORTH_IN_DIRHAMS = re.compile(
+    r"(\d[\d,]*)\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|rewards?)\s*"
+    r"(?:\((?:AED|d)\s*(\d[\d,]*)\s*\)|\?\s*(?:(?:AED|\u20c3|\ueadf)\s*)?(\d[\d,]*)\s+cash\s?-?back)",
+    re.IGNORECASE,
+)
 _PAISE = re.compile(
     rf"(\d+(?:\.\d+)?)\s*{_HUNDREDTH}(?:\s*(?:/|per)\s*(?:reward )?(?:point|mile))?", re.IGNORECASE
 )
@@ -160,6 +180,24 @@ def cashback_rate(raw: Any) -> tuple[int, int] | None:
         return bp // 100, 10_000
     shared = gcd(bp, 10_000)
     return bp // shared, 10_000 // shared * 100
+
+
+def points_rate(raw: Any) -> tuple[int, int] | None:
+    """ "1.5 points per AED 100" as (3 points, per 20,000 fils): whole points, never rounded."""
+    if isinstance(raw, int) or raw is None:
+        return None
+    text = _text(raw)
+    if match := _POINTS_PER.fullmatch(text):
+        rate, spent = match[1], match[2]
+    elif match := _PER_POINTS.fullmatch(text):
+        rate, spent = match[2], match[1]
+    else:
+        return None
+    points, blocks = _decimal(rate).as_integer_ratio()
+    amount = parse_money_minor(spent) * blocks
+    if points == 0 or amount == 0:
+        raise UnresolvedValueError("a rate needs points and an amount above zero")
+    return _bounded_integer(points, label="points"), _bounded_integer(amount, label="amount")
 
 
 def parse_money_minor(raw: Any) -> int:
@@ -336,6 +374,9 @@ def parse_field_value(field_path: str, raw: Any, *, expected: Any, currency: str
         if rate is not None:
             per_amount = rate[1] if currency == "INR" else rate[1] // 100
             return rate[0] if leaf == "points" else per_amount
+        printed = points_rate(raw)
+        if printed is not None:
+            return printed[0] if leaf == "points" else printed[1]
     if leaf == "max_points" and not isinstance(raw, int):
         # A limit printed in money, which only a cashback rate may use (see ``auto_facts``).
         amount = re.sub(rf"^{_CURRENCY}\s*", "", _text(raw), flags=re.IGNORECASE)
@@ -348,6 +389,12 @@ def parse_field_value(field_path: str, raw: Any, *, expected: Any, currency: str
         return parse_basis_points(raw)
     if leaf == "value_micro_major_per_point" and cashback_rate(raw) is not None:
         return cashback_point_micro(currency)
+    if leaf == "value_micro_major_per_point" and currency == "AED" and not isinstance(raw, int):
+        if worth := _WORTH_IN_DIRHAMS.fullmatch(_text(raw)):
+            points = parse_points(worth[1])
+            if points == 0:
+                raise UnresolvedValueError("a value needs at least one point")
+            return parse_rate_micro(worth[2] or worth[3]) // points  # never rounded up
     if leaf == "rate_micro" or leaf == "value_micro_major_per_point":
         return parse_rate_micro(raw)
     if leaf in {"ratio_from", "ratio_to"}:

@@ -422,7 +422,7 @@ def check_answers(
             else:
                 extraction, problems = draft_problems(CardDraft.model_validate(given), pack)
                 if extraction is not None:
-                    problems = unreadable_values(extraction)
+                    problems = unreadable_values(extraction, entry.country)
         except (ValidationError, ValueError) as error:
             problems = [str(error)]
         found[entry.doc_id] = problems
