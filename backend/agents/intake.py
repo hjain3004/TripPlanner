@@ -121,6 +121,27 @@ def _intake_without_model(
     return IntakeResult(trip_spec=spec, assumptions=assumptions)
 
 
+RULES_READ_NOTE = (
+    "Our AI could not read your request, so simple rules read it. Please check the dates, places "
+    "and number of travelers. Anything else you asked for, such as food, access or children's "
+    "needs, may be missing."
+)
+
+
+def _rules_after_failure(
+    raw_request: str,
+    kb: KnowledgeBase,
+    authority: TripSpec | None,
+    today: date | None,
+    wallet_supplied: bool,
+) -> IntakeResult | None:
+    """The rules' reading when the model failed, or None when they cannot read the trip."""
+    result = _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
+    if result.trip_spec is None or result.needs_clarification:
+        return None
+    return result.model_copy(update={"assumptions": [*result.assumptions, RULES_READ_NOTE]})
+
+
 def run_intake(
     raw_request: str,
     kb: KnowledgeBase,
@@ -162,17 +183,9 @@ def run_intake(
     except ModelNotUsed:
         return _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
     except LLMTimeoutError as exc:
-        fallback = _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
-        if fallback.trip_spec is not None and not fallback.needs_clarification:
-            return fallback.model_copy(
-                update={
-                    "assumptions": [
-                        *fallback.assumptions,
-                        "Our AI could not read your request, so simple rules read it. "
-                        "Please check the dates, places and number of travelers.",
-                    ]
-                }
-            )
+        fallback = _rules_after_failure(raw_request, kb, authority, today, wallet_supplied)
+        if fallback is not None:
+            return fallback
         return IntakeResult(
             runtime_error=f"intake failed: {exc}",
             runtime_error_code=llm_error_code(exc),
@@ -191,17 +204,9 @@ def run_intake(
                 runtime_error_code=llm_error_code(exc),
                 needs_clarification=False,
             )
-        fallback = _intake_without_model(raw_request, kb, authority, today, wallet_supplied)
-        if fallback.trip_spec is not None and not fallback.needs_clarification:
-            return fallback.model_copy(
-                update={
-                    "assumptions": [
-                        *fallback.assumptions,
-                        "Our AI could not read your request, so simple rules read it. "
-                        "Please check the dates, places and number of travelers.",
-                    ]
-                }
-            )
+        fallback = _rules_after_failure(raw_request, kb, authority, today, wallet_supplied)
+        if fallback is not None:
+            return fallback
         return IntakeResult(
             runtime_error=f"intake failed: {message}",
             runtime_error_code=llm_error_code(exc),

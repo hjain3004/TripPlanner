@@ -89,7 +89,7 @@ function TripFigures({ trip }: { trip: TripDetailOut }) {
   const { version } = useShownVersion(trip);
   if (!version.data || !readablePlan(version.data.report)) return null;
   const saved = version.data.report as unknown as FinalReport;
-  return <VerdictFigures totals={saved.budget_totals} confidence={saved.confidence} />;
+  return <VerdictFigures totals={saved.budget_totals} confidence={saved.confidence} overBudget={saved.over_budget} />;
 }
 
 function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => void }) {

@@ -14,6 +14,8 @@ interface VerdictHeaderProps {
   startDate?: string | null;
   endDate?: string | null;
   confidence?: number;
+  /** The cost before discounts is above the budget the traveler gave. */
+  overBudget?: boolean;
   /** When and for how many, under the title. */
   intro?: ReactNode;
   /** The city's name when the page knows it; otherwise the code is shown. */
@@ -39,7 +41,7 @@ function confidenceLabel(score?: number): string {
   return "Low";
 }
 
-export function VerdictHeader({ totals, destination, days, startDate, endDate, confidence, intro, destinationName, children }: VerdictHeaderProps) {
+export function VerdictHeader({ totals, destination, days, startDate, endDate, confidence, overBudget, intro, destinationName, children }: VerdictHeaderProps) {
   const length = planLengthLabel(days, startDate, endDate);
   const name = destinationName ?? destination;
   return (
@@ -49,36 +51,43 @@ export function VerdictHeader({ totals, destination, days, startDate, endDate, c
       title={<>Your {length ? `${length} ` : ""}{name} plan</>}
       intro={intro}
     >
-      <VerdictFigures totals={totals} confidence={confidence} />
+      <VerdictFigures totals={totals} confidence={confidence} overBudget={overBudget} />
       {children}
     </PageCover>
   );
 }
 
 /** What the plan costs, set large on a cover. A place without prices says so instead of showing zeros. */
-export function VerdictFigures({ totals, confidence }: Pick<VerdictHeaderProps, "totals" | "confidence">) {
+export function VerdictFigures({ totals, confidence, overBudget }: Pick<VerdictHeaderProps, "totals" | "confidence" | "overBudget">) {
   useReducedMotionSafe();
   if (totals.gross_minor === 0) return <p className="mt-6 text-[17px] font-semibold">No prices for this trip yet</p>;
   return (
-    <dl data-motion="verdict" className="mt-8 flex flex-wrap items-end gap-x-12 gap-y-5">
-      <div className="flex flex-col-reverse">
-        <dt className="mt-1 text-[15px] text-on-deep-muted">Effective cost</dt>
-        <dd className="text-[40px] font-bold leading-none tracking-[-0.035em] tabular-nums sm:text-[52px]"><CountUp valueMinor={totals.effective_cost_minor} /></dd>
-      </div>
-      <div className="flex flex-col-reverse">
-        <dt className="mt-1 text-[15px] text-on-deep-muted">Gross cost</dt>
-        <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums"><CountUp valueMinor={totals.gross_minor} /></dd>
-      </div>
-      <div className="flex flex-col-reverse">
-        <dt className="mt-1 text-[15px] text-on-deep-muted">Savings</dt>
-        <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-accent-3 tabular-nums"><CountUp valueMinor={totals.gross_minor - totals.effective_cost_minor} /></dd>
-      </div>
-      {confidence != null && (
+    <>
+      <dl data-motion="verdict" className="mt-8 flex flex-wrap items-end gap-x-12 gap-y-5">
         <div className="flex flex-col-reverse">
-          <dt className="mt-1 text-[15px] text-on-deep-muted">Confidence</dt>
-          <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em]">{confidenceLabel(confidence)}</dd>
+          <dt className="mt-1 text-[15px] text-on-deep-muted">Effective cost</dt>
+          <dd className="text-[40px] font-bold leading-none tracking-[-0.035em] tabular-nums sm:text-[52px]"><CountUp valueMinor={totals.effective_cost_minor} /></dd>
         </div>
+        <div className="flex flex-col-reverse">
+          <dt className="mt-1 text-[15px] text-on-deep-muted">Gross cost</dt>
+          <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums"><CountUp valueMinor={totals.gross_minor} /></dd>
+        </div>
+        <div className="flex flex-col-reverse">
+          <dt className="mt-1 text-[15px] text-on-deep-muted">Savings</dt>
+          <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-accent-3 tabular-nums"><CountUp valueMinor={totals.gross_minor - totals.effective_cost_minor} /></dd>
+        </div>
+        {confidence != null && (
+          <div className="flex flex-col-reverse">
+            <dt className="mt-1 text-[15px] text-on-deep-muted">Confidence</dt>
+            <dd className="text-[24px] font-semibold leading-none tracking-[-0.02em]">{confidenceLabel(confidence)}</dd>
+          </div>
+        )}
+      </dl>
+      {overBudget && (
+        <p data-testid="over-budget" className="mt-6 w-fit rounded-lg bg-surface px-4 py-2.5 text-[15px] font-semibold text-warning-text">
+          The estimated cost before discounts is above the budget you stated.
+        </p>
       )}
-    </dl>
+    </>
   );
 }

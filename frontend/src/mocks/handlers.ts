@@ -245,6 +245,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
       { line_id: "poi:poi_001", label: "Gardens by the Bay", card_id: "hdfc-infinia", channel: "pos_abroad", action_sentence: "Use HDFC Infinia for 3.3% net reward return overseas" },
     ],
     confidence: 0.85,
+    over_budget: false,
     assumptions: ["Sample data used — verify before booking"],
     flights_pick: null,
     hotel_pick: null,

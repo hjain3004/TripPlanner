@@ -205,6 +205,7 @@ class FinalReport(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     provenance_warnings: list[str] = Field(default_factory=list)
     confidence: float
+    over_budget: bool = False
     caveats: list[str] = Field(default_factory=list)
     summary: str = ""
     itinerary_overview: str = ""

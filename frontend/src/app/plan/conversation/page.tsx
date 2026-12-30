@@ -31,7 +31,7 @@ import {
 } from "@/lib/api";
 import { interpretSessionPlanningSessionsSessionIdInterpretPost } from "@/lib/api/generated/sdk.gen";
 import { needsInterpretation, payloadForValue, valueFromPayload } from "@/components/product/conversational/answer-payload";
-import { answerProblem, keepAnswers, travelersGiven } from "@/components/product/conversational/kept-answers";
+import { answerProblem, keepAnswers, startingAnswer, travelersGiven } from "@/components/product/conversational/kept-answers";
 import { AssistanceStatus, ContradictionReview, InterpretationControl } from "@/components/product/conversational/interview-assistance";
 import { presentBrief } from "@/components/product/conversational/brief-presentation";
 import { basicsFromAnswer, tripProblem } from "@/components/product/conversational/trip-essentials-control";
@@ -45,7 +45,7 @@ function hasPendingAssistance(session: SessionOut | null | undefined): boolean {
 }
 function valueForAnswer(session: SessionOut, questionId: string): AnswerValue {
   const answer = session.answers[questionId as keyof typeof session.answers];
-  if (!answer || answer.delegated || !answer.payload) return answer?.delegated ? "no_preference" : null;
+  if (!answer || answer.delegated || !answer.payload) return answer?.delegated ? "no_preference" : startingAnswer(questionId);
   const definition = (session.question_catalog ?? []).find((item) => item.id === questionId);
   return definition ? valueFromPayload(definition, answer.payload) : null;
 }

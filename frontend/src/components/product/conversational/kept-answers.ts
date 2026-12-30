@@ -1,4 +1,5 @@
 import { failureFrom } from "@/lib/api/failure";
+import type { AnswerValue } from "./conversational-types";
 
 /** Going back makes the server let go of an answer. The page still knows it, so the question comes back filled in. */
 export function keepAnswers<T extends object>(before: T, now: T): T {
@@ -15,4 +16,9 @@ export function answerProblem(error: unknown, otherwise: string): string {
 export function travelersGiven(trip: unknown): number | undefined {
   const travelers = (trip as { travelers?: unknown } | null | undefined)?.travelers;
   return typeof travelers === "number" ? travelers : undefined;
+}
+
+/** What a question starts from before anything is answered. One traveler is shown, so one traveler is what is sent. */
+export function startingAnswer(questionId: string): AnswerValue {
+  return questionId === "trip_essentials" ? { travelers: 1 } : null;
 }

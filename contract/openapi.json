@@ -9663,6 +9663,11 @@
             "type": "number",
             "title": "Confidence"
           },
+          "over_budget": {
+            "type": "boolean",
+            "title": "Over Budget",
+            "default": false
+          },
           "caveats": {
             "items": {
               "type": "string"

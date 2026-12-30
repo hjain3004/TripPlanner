@@ -19,7 +19,12 @@ from agents.models import (
     SelectedHotelArea,
     TripSpec,
 )
-from agents.no_model import NO_MODEL_CAVEAT, explain_without_model
+from agents.no_model import (
+    NO_MODEL_CAVEAT,
+    OVER_BUDGET_NOTE,
+    explain_without_model,
+    is_over_budget,
+)
 from core.db import KnowledgeBase
 from core.models import (
     Channel,
@@ -398,11 +403,13 @@ def _report_confidence(optimizer_confidence: float, estimate: EstimatorResult) -
 
     Sample flight and hotel seeds carry manual_curation with confidence 0.5, which
     would display as Medium (>= 0.5) on the page. Cap those below 0.5 so any plan
-    built on sample prices shows Low confidence.
+    built on sample prices shows Low confidence. A plan with no flight or no hotel price
+    leaves out its largest costs, so it is no better than one with sample prices.
     """
     confidence = optimizer_confidence
     for pick in (estimate.flight, estimate.hotel):
         if pick is None:
+            confidence = min(confidence, 0.4)
             continue
         confidence = min(confidence, pick.provenance.confidence)
         if pick.provenance.needs_verification and pick.provenance.source_type == "manual_curation":
@@ -425,7 +432,12 @@ def build_final_report(
     kb: KnowledgeBase | None = None,
 ) -> FinalReport:
     optimizer = kernel.optimizer_result
-    caveats = [*map(_public_caveat, critic_caveats), *explainer.caveats]
+    # ``over_budget`` puts an overrun beside the totals, so the note is not repeated here.
+    caveats = [
+        caveat
+        for caveat in (*map(_public_caveat, critic_caveats), *explainer.caveats)
+        if caveat != OVER_BUDGET_NOTE
+    ]
     
     # Enrich itinerary items with rendering data
     poi_map = {p.id: p for p in retrieval.pois}
@@ -460,6 +472,7 @@ def build_final_report(
             estimate, optimizer, kernel.transfer_advice
         ),
         confidence=_report_confidence(optimizer.confidence, estimate),
+        over_budget=is_over_budget(spec, estimate.costed_trip),
         caveats=caveats,
         summary=explainer.summary,
         itinerary_overview=explainer.itinerary_overview,

@@ -49,6 +49,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
                 startDate={report.trip_spec?.start_date}
                 endDate={report.trip_spec?.end_date}
                 confidence={report.confidence}
+                overBudget={report.over_budget}
               />
             </div>
             <div className="justify-self-center md:justify-self-end">
@@ -69,6 +70,7 @@ export function ResultsView({ report, onRetry, destinationArtifact }: ResultsVie
             startDate={report.trip_spec?.start_date}
             endDate={report.trip_spec?.end_date}
             confidence={report.confidence}
+            overBudget={report.over_budget}
           />
         )}
 

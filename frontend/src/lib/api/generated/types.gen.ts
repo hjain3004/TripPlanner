@@ -2505,6 +2505,10 @@ export type FinalReport = {
      */
     confidence: number;
     /**
+     * Over Budget
+     */
+    over_budget?: boolean;
+    /**
      * Caveats
      */
     caveats?: Array<string>;
