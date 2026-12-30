@@ -603,3 +603,89 @@ def test_schema_enforcement_failed_settles_and_raises_typed_error(tmp_path: Path
     assert calls == 1
     # Billed on Anthropic direct API: 100*2 + 20*10 = 400 micro-USD
     assert db.plan_committed_micro_usd("p1") == 400
+
+
+def test_default_plan_budget_is_6_calls_and_180_seconds(tmp_path: Path) -> None:
+    from agents.claude_client import PlanBudget
+
+    budget = PlanBudget(clock=lambda: 10.0)
+    assert budget.max_calls == 6
+    assert budget.deadline == 190.0
+
+    client, _ = make_client(tmp_path, lambda r: httpx.Response(200))
+    assert client.budget.max_calls == 6
+
+
+def test_timeout_s_and_repair_effort_from_node_settings(tmp_path: Path) -> None:
+    from agents.claude_client import AnthropicNodeSettings
+
+    seen_timeouts: list[float] = []
+    seen_bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_timeouts.append(request.extensions["timeout"]["read"])
+        seen_bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_56",
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 100, "output_tokens": 50},
+                "content": [
+                    {"type": "thinking", "thinking": "internal thought"},
+                    {"type": "text", "text": json.dumps({"city": "SIN", "days": 3})},
+                ],
+            },
+        )
+
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    client = AnthropicMessagesClient(
+        model="claude-sonnet-5-6",
+        node_models={"planner": "claude-sonnet-5-6"},
+        node_settings={
+            "planner": AnthropicNodeSettings(
+                max_tokens=8000, effort="low", repair_effort="high", timeout_s=120
+            ),
+            "planner_repair": AnthropicNodeSettings(max_tokens=16000, effort="high", timeout_s=120),
+            "explainer": AnthropicNodeSettings(max_tokens=4096, effort="low", timeout_s=30),
+        },
+        ledger=db,
+        gate=ThreadingDispatchGate(2),
+        plan_id="p_limits",
+        user_id="u1",
+        api_key="test-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    res = client.complete_json(node="planner", system="s", user="u", schema=DummySchema)
+    assert res.city == "SIN"
+    assert seen_timeouts[0] == 120.0
+    assert seen_bodies[0]["max_tokens"] == 8000
+    assert seen_bodies[0]["output_config"]["effort"] == "low"
+    assert "thinking" not in seen_bodies[0]
+
+    # Repair call uses planner's model override, 16000 max_tokens, high effort, and 120s timeout
+    client.complete_json(node="planner_repair", system="s", user="u", schema=DummySchema)
+    assert seen_timeouts[1] == 120.0
+    assert seen_bodies[1]["model"] == "claude-sonnet-5-6"
+    assert seen_bodies[1]["max_tokens"] == 16000
+    assert seen_bodies[1]["output_config"]["effort"] == "high"
+
+    # Explainer uses 30s timeout and 4096 max_tokens
+    client.complete_json(node="explainer", system="s", user="u", schema=DummySchema)
+    assert seen_timeouts[2] == 30.0
+    assert seen_bodies[2]["max_tokens"] == 4096
+    assert seen_bodies[2]["output_config"]["effort"] == "low"
+
+
+def test_haiku_refusal_fallback_is_rejected(tmp_path: Path) -> None:
+    db = LLMSpendLedger(tmp_path / "llm_spend.sqlite3", caps(), now=lambda: NOW)
+    with pytest.raises(ValueError, match="Haiku"):
+        AnthropicMessagesClient(
+            model="claude-sonnet-5-6",
+            ledger=db,
+            gate=ThreadingDispatchGate(2),
+            plan_id="p_fb",
+            user_id="u1",
+            api_key="test-key",
+            refusal_fallback_model="claude-haiku-5-5",
+        )

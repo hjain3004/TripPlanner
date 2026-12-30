@@ -69,7 +69,8 @@ def check_offline(env: Mapping[str, str] = os.environ) -> None:
     cfg = load_agent_config()
     if cfg.anthropic:
         summary = ", ".join(
-            f"{k}(max_tokens={v.max_tokens}, effort={v.effort}, thinking={v.thinking})"
+            f"{k}(max_tokens={v.max_tokens}, effort={v.effort}, "
+            f"repair_effort={v.repair_effort}, thinking={v.thinking}, timeout_s={v.timeout_s})"
             for k, v in sorted(cfg.anthropic.items())
         )
         print(f"  Per-step config loaded: {summary}")
@@ -123,8 +124,38 @@ def check_mock_run() -> None:
     assert simulated_count <= bound - FRAMING_TOKENS + 64
     print("  Simulated count_tokens check: passed bound assertion")
 
-    # Negative budget check with per_plan_micro_usd = 1
+    # Negative budget check with per_plan_micro_usd = 1 AND zero transport calls
+    import json
+
+    import httpx
+
+    from agents.claude_client import AnthropicMessagesClient, AnthropicNodeSettings
+    from agents.llm import LLMSchemaEnforcementFailed
+    from agents.llm_factory import ThreadingDispatchGate
+
+    class _MockReply(BaseModel):
+        ok: bool
+
+    cfg = load_agent_config()
+    node_settings = {
+        k: AnthropicNodeSettings(
+            max_tokens=v.max_tokens,
+            effort=v.effort,
+            thinking=v.thinking,
+            timeout_s=v.timeout_s,
+            repair_effort=v.repair_effort,
+        )
+        for k, v in (cfg.anthropic or {}).items()
+    }
+
     with tempfile.TemporaryDirectory() as tmp_dir:
+        zero_calls = 0
+
+        def _should_not_send(_req: httpx.Request) -> httpx.Response:
+            nonlocal zero_calls
+            zero_calls += 1
+            return httpx.Response(200)
+
         low_caps = SpendCaps(
             per_plan_micro_usd=1,
             per_day_micro_usd=5000000,
@@ -133,17 +164,92 @@ def check_mock_run() -> None:
             paid_plans_per_user_per_day=5,
         )
         ledger = LLMSpendLedger(Path(tmp_dir) / "llm_spend.sqlite3", low_caps)
+        client = AnthropicMessagesClient(
+            model="claude-sonnet-5-6",
+            ledger=ledger,
+            gate=ThreadingDispatchGate(2),
+            plan_id="p_neg",
+            user_id="u1",
+            api_key="mock-preflight-key",
+            node_settings=node_settings,
+            http_client=httpx.Client(transport=httpx.MockTransport(_should_not_send)),
+        )
         try:
-            ledger.reserve(
-                plan_id="p1",
-                user_id="u1",
-                node="intake",
-                model="claude-sonnet-5-5",
-                amount_micro_usd=1000,
-            )
+            client.complete_json(node="planner", system="s", user="u", schema=_MockReply)
             raise AssertionError("Should have raised LLMBudgetExceeded")
         except LLMBudgetExceeded:
-            print("  Budget exceeded check (per_plan_micro_usd=1): passed")
+            assert zero_calls == 0
+            print("  Budget exceeded check (per_plan_micro_usd=1, 0 HTTP calls): passed")
+
+    # 5.6-style replies: thinking block before text block, limits, schema_enforcement_failed
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        seen: list[tuple[float, dict[str, Any]]] = []
+        mode = ["ok"]
+
+        def _mock_56(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            seen.append((request.extensions["timeout"]["read"], body))
+            if mode[0] == "sef":
+                return httpx.Response(
+                    200,
+                    json={
+                        "id": "msg_sef",
+                        "stop_reason": "schema_enforcement_failed",
+                        "usage": {"input_tokens": 50, "output_tokens": 10},
+                        "content": [],
+                    },
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "id": "msg_56",
+                    "stop_reason": "end_turn",
+                    "usage": {"input_tokens": 80, "output_tokens": 40},
+                    "content": [
+                        {"type": "thinking", "thinking": "planning thoughts"},
+                        {"type": "text", "text": json.dumps({"ok": True})},
+                    ],
+                },
+            )
+
+        caps = SpendCaps.from_env(mock_env)
+        ledger = LLMSpendLedger(Path(tmp_dir) / "llm_spend.sqlite3", caps)
+        client = AnthropicMessagesClient(
+            model="claude-sonnet-5-6",
+            ledger=ledger,
+            gate=ThreadingDispatchGate(2),
+            plan_id="p_56",
+            user_id="u1",
+            api_key="mock-preflight-key",
+            node_settings=node_settings,
+            http_client=httpx.Client(transport=httpx.MockTransport(_mock_56)),
+        )
+        res = client.complete_json(node="planner", system="s", user="u", schema=_MockReply)
+        assert res.ok is True
+        assert seen[0][0] == 120.0
+        assert seen[0][1]["max_tokens"] == 8000
+        assert seen[0][1]["output_config"]["effort"] == "low"
+        assert "thinking" not in seen[0][1]
+        assert "temperature" not in seen[0][1]
+
+        client.complete_json(node="planner_repair", system="s", user="u", schema=_MockReply)
+        assert seen[1][0] == 120.0
+        assert seen[1][1]["max_tokens"] == 16000
+        assert seen[1][1]["output_config"]["effort"] == "high"
+
+        client.complete_json(node="explainer", system="s", user="u", schema=_MockReply)
+        assert seen[2][0] == 30.0
+        assert seen[2][1]["max_tokens"] == 4096
+        assert seen[2][1]["output_config"]["effort"] == "low"
+
+        mode[0] = "sef"
+        try:
+            client.complete_json(node="planner", system="s", user="u", schema=_MockReply)
+            raise AssertionError("Should have raised LLMSchemaEnforcementFailed")
+        except LLMSchemaEnforcementFailed:
+            pass
+        assert ledger.plan_committed_micro_usd("p_56") > 0
+        print("  5.6-style mock reply checks (thinking block, limits, repair, SEF): passed")
 
     print("\nMock preflight suite complete: all offline and simulated checks passed.")
 

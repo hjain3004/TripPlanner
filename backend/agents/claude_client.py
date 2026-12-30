@@ -58,6 +58,8 @@ class AnthropicNodeSettings:
     max_tokens: int
     effort: Literal["low", "medium", "high"] = "medium"
     thinking: Literal["off", "adaptive"] = "off"
+    timeout_s: int | None = None
+    repair_effort: Literal["low", "medium", "high"] | None = None
 
 
 class PlanBudget:
@@ -66,13 +68,13 @@ class PlanBudget:
     def __init__(
         self,
         *,
-        max_calls: int = 25,
+        max_calls: int = 6,
         deadline: float | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
         self.max_calls = max_calls
         self.clock = clock or time.monotonic
-        self.deadline = deadline if deadline is not None else (self.clock() + 60.0)
+        self.deadline = deadline if deadline is not None else (self.clock() + 180.0)
         self.calls_made = 0
         self._lock = threading.Lock()
 
@@ -129,13 +131,17 @@ class AnthropicMessagesClient:
         effective_max_calls = (
             max_calls
             if max_calls is not None
-            else int(os.environ.get("TRIPWISE_LLM_MAX_CALLS", "25"))
+            else int(os.environ.get("TRIPWISE_LLM_MAX_CALLS", "6"))
         )
         self.budget = budget or PlanBudget(
             max_calls=effective_max_calls,
             deadline=deadline,
             clock=clock,
         )
+        if refusal_fallback_model and refusal_fallback_model.startswith("claude-haiku-"):
+            raise ValueError(
+                "Haiku models are not supported as a server-side refusal fallback by Anthropic"
+            )
         self.refusal_fallback_model = refusal_fallback_model
 
     def _get_client(self, timeout_s: float) -> httpx.Client:
@@ -158,7 +164,11 @@ class AnthropicMessagesClient:
         return redacted[:500]
 
     def model_for(self, node: str) -> str:
-        return self.node_models.get(node) or self.model
+        if node in self.node_models:
+            return self.node_models[node]
+        if node == "planner_repair" and "planner" in self.node_models:
+            return self.node_models["planner"]
+        return self.model
 
     def _format_thinking(
         self, model: str, settings: AnthropicNodeSettings | None
@@ -189,9 +199,14 @@ class AnthropicMessagesClient:
         effective_model = self.model_for(node)
         effective_max_tokens = settings.max_tokens if settings else max_tokens
         effective_effort = settings.effort if settings is not None else "medium"
+        effective_timeout_s = (
+            settings.timeout_s
+            if settings is not None and settings.timeout_s is not None
+            else timeout_s
+        )
 
         use_envelope = tools is not None or (
-            node == "planner" and issubclass(schema, DraftItinerary)
+            node in ("planner", "planner_repair") and issubclass(schema, DraftItinerary)
         )
         target_schema: type[BaseModel] = PlannerTurn if use_envelope else schema
 
@@ -238,7 +253,7 @@ class AnthropicMessagesClient:
         # Retry loop: at most 1 retry (max 2 attempts)
         for attempt in range(2):
             rem = self._remaining_deadline()
-            if rem < timeout_s:
+            if rem < effective_timeout_s:
                 raise LLMTimeoutError("deadline exceeded before dispatch")
 
             # 1. Acquire gate FIRST
@@ -249,7 +264,7 @@ class AnthropicMessagesClient:
             try:
                 # Re-check deadline once gate acquired
                 rem = self._remaining_deadline()
-                if rem < timeout_s:
+                if rem < effective_timeout_s:
                     raise LLMTimeoutError("deadline exceeded after gate acquisition")
 
                 # Count every actual attempt against plan-wide call ceiling
@@ -266,9 +281,9 @@ class AnthropicMessagesClient:
                     amount_micro_usd=reserve_amount,
                 )
 
-                client = self._get_client(timeout_s)
+                client = self._get_client(effective_timeout_s)
                 rem = self._remaining_deadline()
-                if rem < timeout_s:
+                if rem < effective_timeout_s:
                     self.ledger.release(reservation_id)
                     raise LLMTimeoutError("deadline exceeded before dispatch")
                 try:
@@ -276,7 +291,7 @@ class AnthropicMessagesClient:
                         f"{self.base_url}/v1/messages",
                         headers=headers,
                         json=payload,
-                        timeout=min(float(timeout_s), rem),
+                        timeout=min(float(effective_timeout_s), rem),
                     )
                 except (httpx.TimeoutException, httpx.NetworkError) as exc:
                     self.ledger.mark_uncertain(reservation_id)
@@ -400,7 +415,7 @@ class AnthropicMessagesClient:
                         else 2.0
                     )
                     rem = self._remaining_deadline()
-                    if attempt == 0 and (retry_after + timeout_s <= rem):
+                    if attempt == 0 and (retry_after + effective_timeout_s <= rem):
                         time.sleep(retry_after)
                         continue
                     raise LLMProviderUnavailable("rate limit exceeded", reason="rate_limited")
@@ -433,7 +448,7 @@ class AnthropicMessagesClient:
 
                 if status in (500, 502, 503, 529):
                     rem = self._remaining_deadline()
-                    if attempt == 0 and (2.0 + timeout_s <= rem):
+                    if attempt == 0 and (2.0 + effective_timeout_s <= rem):
                         time.sleep(2.0)
                         continue
                     raise LLMProviderUnavailable(

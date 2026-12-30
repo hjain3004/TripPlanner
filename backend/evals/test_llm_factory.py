@@ -145,14 +145,34 @@ def _anthropic_env(tmp_path: Path, **extra: str) -> dict[str, str]:
 def test_factory_loads_per_step_config_from_yaml(tmp_path: Path) -> None:
     client = build_llm_client("pipeline", user_id="u123", env=_anthropic_env(tmp_path))
     assert isinstance(client, AnthropicMessagesClient)
+    assert client.budget.max_calls == 6
     assert client.node_settings["intake"].max_tokens == 2048
-    assert client.node_settings["intake"].effort == "medium"
-    assert client.node_settings["planner"].max_tokens == 4096
-    assert client.node_settings["planner"].effort == "high"
+    assert client.node_settings["intake"].effort == "low"
+    assert client.node_settings["intake"].timeout_s == 30
+    assert client.node_settings["planner"].max_tokens == 8000
+    assert client.node_settings["planner"].effort == "low"
+    assert client.node_settings["planner"].repair_effort == "high"
+    assert client.node_settings["planner"].timeout_s == 120
+    assert client.node_settings["planner_repair"].max_tokens == 16000
+    assert client.node_settings["planner_repair"].effort == "high"
+    assert client.node_settings["planner_repair"].timeout_s == 120
     assert client.node_settings["critic"].max_tokens == 1024
     assert client.node_settings["critic"].effort == "medium"
-    assert client.node_settings["explainer"].max_tokens == 2048
-    assert client.node_settings["explainer"].effort == "medium"
+    assert client.node_settings["critic"].timeout_s == 30
+    assert client.node_settings["explainer"].max_tokens == 4096
+    assert client.node_settings["explainer"].effort == "low"
+    assert client.node_settings["explainer"].timeout_s == 30
+
+
+def test_factory_rejects_haiku_refusal_fallback(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Haiku"):
+        build_llm_client(
+            "pipeline",
+            user_id="u123",
+            env=_anthropic_env(
+                tmp_path, TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL="claude-haiku-5-5"
+            ),
+        )
 
 
 def test_factory_raises_clearly_on_bad_anthropic_config(

@@ -160,6 +160,10 @@ def build_llm_client(
         api_key = env.get("ANTHROPIC_API_KEY", "").strip()
         refusal_fallback = env.get("TRIPWISE_ANTHROPIC_REFUSAL_FALLBACK_MODEL", "").strip() or None
         if refusal_fallback is not None:
+            if refusal_fallback.startswith("claude-haiku-"):
+                raise ValueError(
+                    "Haiku models are not supported as a server-side refusal fallback by Anthropic"
+                )
             price_for(refusal_fallback)
 
         node_settings: dict[str, AnthropicNodeSettings] = {}
@@ -176,6 +180,8 @@ def build_llm_client(
                         max_tokens=node_val.max_tokens,
                         effort=node_val.effort,
                         thinking=node_val.thinking,
+                        timeout_s=node_val.timeout_s,
+                        repair_effort=node_val.repair_effort,
                     )
                 elif isinstance(node_val, dict):
                     node_settings[node_name] = AnthropicNodeSettings(**node_val)

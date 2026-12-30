@@ -19,7 +19,9 @@ class LLMNodeConfig(BaseModel):
 class AnthropicNodeConfig(BaseModel):
     max_tokens: int = Field(gt=0)
     effort: Literal["low", "medium", "high"] = "medium"
+    repair_effort: Literal["low", "medium", "high"] | None = None
     thinking: Literal["off", "adaptive"] = "off"
+    timeout_s: int = Field(default=30, gt=0)
 
 
 class EstimatorConfig(BaseModel):
