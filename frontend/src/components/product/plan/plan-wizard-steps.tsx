@@ -17,7 +17,8 @@ import type { PlanOptionsOut, UserWallet } from "@/lib/api";
 import { programName, sourceName } from "@/lib/advisor/names";
 import { groupCards, SEARCH_ABOVE } from "@/lib/plan/card-groups";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
-import { CABINS } from "@/lib/plan/linked-answers";
+import { titleOf } from "@/components/journey/inside/rooms";
+import { CABINS, roomsFor } from "@/lib/plan/linked-answers";
 import { placeName } from "@/lib/plan/places";
 import type { SceneName } from "@/lib/scenes/scenes";
 import type { MustPlanAround } from "@/lib/plan/quick-session";
@@ -258,6 +259,7 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
   const nights = nightsBetween(wizard.startDate, wizard.endDate);
   const destination = options.destinations.find((place) => place.code === wizard.destination);
   const wallet = saved?.state === "ready" ? saved.wallet : null;
+  const rooms = roomsFor(wizard.rooms, wizard.destination);
   return (
     <div className="space-y-6">
       {questions.length > 0 ? (
@@ -276,6 +278,15 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
             {CABINS[wizard.cabin].name}, by the window
             {saved && wizard.cabin === "economy" ? null : <span className="block text-[14px] text-text-muted">{saved ? NO_PRICE : "Only used when you’re signed in."}</span>}
           </ReviewRow>
+        ) : null}
+        {rooms.length > 0 ? (
+          <div className="border-b border-border py-4">
+            <dt className="text-[14px] text-text-muted">From your visit</dt>
+            <dd className="mt-1 text-[16px] leading-relaxed text-text">
+              {rooms.map((room) => <span key={room.id} className="block">{titleOf(room)}</span>)}
+              <span className="block text-[14px] text-text-muted">A reminder of what you liked. The plan picks its own hotel and doesn&rsquo;t know these rooms yet.</span>
+            </dd>
+          </div>
         ) : null}
         <ReviewRow label="Cards and points" onEdit={() => goTo(2)}>
           <WalletSummary cards={wallet ? wallet.card_ids ?? [] : wizard.cardIds} points={wallet ? wallet.points_balances ?? {} : wizard.pointsBalances} options={options} />

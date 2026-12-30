@@ -25,9 +25,13 @@
   pointer-events: auto;
 }
 .next.next:hover { background: var(--jr-button-hover); }
-/* Doubled, as above. */
-.onward.onward { position: absolute; right: calc(56 * var(--u)); bottom: calc(158 * var(--u)); color: var(--jr-button-text); text-shadow: none; opacity: 0; transition: opacity var(--jr-intro) var(--jr-ease), background var(--jr-press) ease; }
-.onward.onward[data-on="true"] { opacity: 1; }
+/* The words of the flight step back while the visitor is inside a hotel or a sight. */
+.over { transition: opacity var(--jr-intro) var(--jr-ease); }
+.over[data-away="true"] { opacity: 0; }
+/* What to do at a sight: go inside, or fly on. */
+.onward { position: absolute; right: calc(56 * var(--u)); bottom: calc(158 * var(--u)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; transition: opacity var(--jr-intro) var(--jr-ease); }
+.onward[data-on="true"] { opacity: 1; }
+.onward .next { color: var(--jr-button-text); text-shadow: none; transition: background var(--jr-press) ease; }
 
 /* The name of a sight comes into focus letter by letter, as the camera comes to rest. */
 .chapter b i { font-style: normal; white-space: pre; opacity: 0; filter: blur(.22em); transition: opacity .2s linear, filter .2s linear; }
@@ -108,6 +112,8 @@
 .fits[data-fit="small"] .places { inset: auto calc(var(--edge) + 84px) 10px auto; display: flex; gap: 20px; width: auto; transform: none; }
 .fits[data-fit="small"] .places a { width: auto; padding: 0; font-size: 15px; }
 .fits[data-fit="small"] .places a::before { top: auto; bottom: 6px; width: 100%; }
+.words p.mine { margin-bottom: calc(12 * var(--u)); }
+.mine span { display: block; font-weight: 600; }
 .words .tag { margin-bottom: calc(10 * var(--u)); font-size: max(14px, 14.5 * var(--u)); font-weight: 600; }
 .fits:not([data-fit="wide"]) .words > .begin { display: inline-block; }
 .fits:not([data-fit="wide"]) .words > .begin + .back { margin-left: 20px; }

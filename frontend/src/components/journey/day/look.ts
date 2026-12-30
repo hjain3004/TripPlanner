@@ -7,6 +7,8 @@ export type Look = {
   sides: number;
   down: number;
   up: number;
+  /** Where the scenery stops before the picture does: to the left, to the right, and up to which height. No window may show beyond. */
+  ends?: { left: number; right: number; up: number };
 };
 /** Where the head is turned, away from the film camera, and how fast it still turns. */
 export type Turn = { yaw: number; pitch: number; yawSpeed: number; pitchSpeed: number };
@@ -26,11 +28,11 @@ export function sightOf(look: Look, aspect: number, part: { width: number; heigh
 /** Keeps the whole window inside the wide picture. A head held up or down sees more to the sides, so it can turn less. */
 export function keepInside(look: Look, sight: Sight, yaw: number, pitch: number): { yaw: number; pitch: number } {
   const half = Math.atan(sight.y) / DEGREE;
-  const low = Math.min(0, look.down + half - look.pitch), high = Math.max(0, look.up - half - look.pitch);
+  const low = Math.min(0, look.down + half - look.pitch), high = Math.max(0, (look.ends?.up ?? look.up) - half - look.pitch);
   const held = clamp(pitch, low, high), tilt = (look.pitch + held) * DEGREE;
   const widest = Math.atan2(sight.x, Math.max(0.05, Math.cos(tilt) - Math.abs(sight.y * Math.sin(tilt)))) / DEGREE;
-  const most = Math.max(0, look.sides - widest);
-  return { yaw: clamp(yaw, -most, most), pitch: held };
+  const left = Math.max(0, (look.ends?.left ?? look.sides) - widest), right = Math.max(0, (look.ends?.right ?? look.sides) - widest);
+  return { yaw: clamp(yaw, -left, right), pitch: held };
 }
 
 /** The hand holds the picture: what was under it stays under it. `across` and `down` are parts of the window's width and height. */

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { PlaceOption } from "@/lib/api";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
 import { formatMoney } from "@/lib/plan/money";
-import { linkedAnswers, quickAddress, withSeat } from "@/lib/plan/linked-answers";
+import { roomsOf } from "@/components/journey/inside/rooms";
+import { linkedAnswers, quickAddress, roomsFor, withRooms, withSeat } from "@/lib/plan/linked-answers";
 import { exactPlace, linkedDestination, matchingPlaces } from "@/lib/plan/places";
 import { quickAnswer, rentalChoiceVisible } from "@/lib/plan/quick-session";
 import { EMPTY_WIZARD } from "@/lib/wizard/types";
@@ -42,7 +43,7 @@ describe("what else a link has answered", () => {
     expect(read("quick=1&to=SIN&seat=premium")).toEqual({ cabin: "premium" });
     expect(read("likes=nature,food&spend=luxury")).toEqual({ interests: ["food", "nature"], budgetStyle: "luxury" });
   });
-  it.each(["", "seat=", "seat=first", "seat=toString", "seat=__proto__", "likes=", "likes=golf,%3Cscript%3E", "spend=free"])("ignores %j", (link) => expect(read(link)).toEqual({}));
+  it.each(["", "seat=", "seat=first", "seat=toString", "seat=__proto__", "likes=", "likes=golf,%3Cscript%3E", "spend=free", "rooms=", "rooms=attic,__proto__"])("ignores %j", (link) => expect(read(link)).toEqual({}));
   it("survives signing in on the way", () => {
     const wizard = { ...EMPTY_WIZARD, destination: "LON", cabin: "business", interests: ["nature", "food"], budgetStyle: "luxury" } as const;
     const address = quickAddress({ ...wizard, interests: [...wizard.interests] });
@@ -54,6 +55,22 @@ describe("what else a link has answered", () => {
     expect(withSeat("/plan?quick=1&to=SIN&from=window", "economy")).toBe("/plan?quick=1&to=SIN&from=window&seat=economy");
     expect(withSeat("/how-it-works", "economy")).toBe("/how-it-works");
     expect(withSeat("/plan?quick=1", "")).toBe("/plan?quick=1");
+  });
+});
+
+describe("rooms chosen inside the hotels", () => {
+  const chosen = roomsOf(["dinner", "club"]);
+  it("come along to the planner with what they say about the visitor", () => {
+    const href = withRooms("/plan?quick=1&to=SIN&seat=economy", chosen);
+    expect(href).toBe("/plan?quick=1&to=SIN&seat=economy&likes=food&rooms=club,dinner");
+    expect(linkedAnswers(new URLSearchParams(href.split("?")[1]))).toEqual({ cabin: "economy", interests: ["food"], rooms: ["club", "dinner"] });
+    expect(withRooms("/journey/plan", chosen)).toBe("/journey/plan");
+    expect(withRooms("/plan?quick=1", [])).toBe("/plan?quick=1");
+  });
+  it("show only with their own city, and survive signing in", () => {
+    expect(roomsFor(["club", "eye"], "SIN").map(({ id }) => id)).toEqual(["club"]);
+    expect(roomsFor(["club", "eye"], "LON").map(({ id }) => id)).toEqual(["eye"]);
+    expect(quickAddress({ ...EMPTY_WIZARD, destination: "SIN", rooms: ["club"] })).toBe("/plan?quick=1&to=SIN&rooms=club");
   });
 });
 

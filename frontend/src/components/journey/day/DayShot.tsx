@@ -8,7 +8,10 @@ import { CabinSound } from "../cabin/cabin-sound";
 import { CABIN_ARRIVAL, CABIN_PICTURE } from "../cabin/cabin-picture";
 import { placeFor } from "../cabin/cabin-place";
 import { holdLastPicture } from "../opening/last-picture";
-import { withSeat } from "@/lib/plan/linked-answers";
+import { Inside } from "../inside/Inside";
+import { useChosen } from "../inside/chosen";
+import { roomsIn, roomsOf, titleOf, type Room } from "../inside/rooms";
+import { withRooms, withSeat } from "@/lib/plan/linked-answers";
 import seat from "../../../themes/cabin.module.css";
 import { DAYS, HOME, dayAt, folderOf, titleAt, type Day } from "./days";
 import { closestStop, lineAt, nextStop, OUT, secondAt } from "./day-path";
@@ -29,6 +32,11 @@ const FORWARD = new Set(["ArrowDown", "ArrowRight", "PageDown", " "]);
 const BACKWARD = new Set(["ArrowUp", "ArrowLeft", "PageUp"]);
 /** With Shift the arrow keys turn the head: degrees across and up. */
 const TURNS: Record<string, readonly [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 7], ArrowDown: [0, -7] };
+
+/** The address while the visitor is inside a room, so that the browser's Back leads out of it. */
+const INSIDE = "#inside";
+/** A press moves less than this many pixels; more is a drag. */
+const PRESS = 5;
 
 /** The seats of the seat page, `/seats`. */
 const SEATS: Record<string, string> = { economy: "Economy", premium: "Premium", business: "Business" };
@@ -94,6 +102,11 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
   const [sound, setSound] = useState(false);
   const [looked, setLooked] = useState(false);
   const gripRef = useRef({ x: 0, y: 0 });
+  /** What can be entered, and where the visitor is. The flight waits meanwhile. */
+  const [inside, setInside] = useState<{ title: string; rooms: readonly Room[]; room: Room | null } | null>(null);
+  const insideRef = useRef(false);
+  const cameFromRef = useRef<Element | null>(null);
+  const chosen = useChosen();
   const { stops, place, end } = day, last = stops.length - 1, sights = stops.slice(0, last);
 
   useEffect(() => {
@@ -220,10 +233,30 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
     goTo(nextStop(from, direction, day.stops.map((stop) => stop.at)));
   }, [day, goTo, open]);
 
+  const stepIn = useCallback((title: string, rooms: readonly Room[]) => {
+    if (!rooms.length || insideRef.current || leavingRef.current || changingRef.current) return;
+    insideRef.current = true;
+    cameFromRef.current = document.activeElement;
+    window.history.pushState(null, "", `${location.pathname}${location.search}${INSIDE}`);
+    setInside({ title, rooms, room: rooms.length === 1 ? rooms[0] ?? null : null });
+  }, []);
+  const stepOut = useCallback(() => { if (insideRef.current) window.history.back(); }, []);
+  const onRoom = useCallback((room: Room | null) => setInside((now) => now && { ...now, room }), []);
+  useEffect(() => {
+    const onBack = () => {
+      if (!insideRef.current || location.hash === INSIDE) return;
+      insideRef.current = false;
+      setInside(null);
+      requestAnimationFrame(() => { if (cameFromRef.current instanceof HTMLElement) cameFromRef.current.focus({ preventScroll: true }); });
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+
   useEffect(() => {
     const listening = new AbortController(), { signal } = listening;
     window.addEventListener("keydown", (event) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (insideRef.current || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
       const onControl = event.target instanceof HTMLElement && event.target.closest("a, button") !== null;
       const head = event.shiftKey ? TURNS[event.key] : undefined;
       if (head) { event.preventDefault(); sceneRef.current?.nudge(...head); }
@@ -234,7 +267,7 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
     // The film moves with the wheel and rests when it does. A trackpad goes on rolling for a while, softer and softer.
     let quiet = 0;
     window.addEventListener("wheel", (event) => {
-      if (event.ctrlKey || !event.deltaY || !open || leavingRef.current || changingRef.current) return;
+      if (insideRef.current || event.ctrlKey || !event.deltaY || !open || leavingRef.current || changingRef.current) return;
       clearTimeout(quiet);
       sceneRef.current?.roll(event.deltaY * (WHEEL_UNITS[event.deltaMode] ?? 1), quiet === 0);
       quiet = window.setTimeout(() => { quiet = 0; sceneRef.current?.settle(); }, 200);
@@ -259,6 +292,9 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
     else sceneRef.current?.drag(second);
   };
 
+  const here = view.near && !view.moving && view.out ? stops[view.stop] : undefined, doors = roomsOf(here?.inside ?? []);
+  const enter = () => stepIn(here?.name ?? place, doors);
+
   /** At a stop the picture itself can be dragged, to look around. */
   const look = (event: PointerEvent<HTMLDivElement>) => {
     const { currentTarget: pane, pointerId, clientX, clientY } = event;
@@ -269,8 +305,12 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
       return;
     }
     if (!pane.hasPointerCapture(pointerId)) return;
-    if (event.type === "pointerup" || event.type === "pointercancel") sceneRef.current?.release();
-    else {
+    const pressed = Math.hypot(clientX - gripRef.current.x, clientY - gripRef.current.y) < PRESS;
+    if (event.type === "pointerup" || event.type === "pointercancel") {
+      sceneRef.current?.release();
+      // The sight stands in the middle. Pressing it leads inside too, like the button.
+      if (event.type === "pointerup" && pressed && !view.turned && Math.abs(clientX / pane.clientWidth - 0.5) < 0.3) enter();
+    } else if (!pressed || view.turned) {
       sceneRef.current?.look((clientX - gripRef.current.x) / pane.clientWidth, (clientY - gripRef.current.y) / pane.clientHeight);
       setLooked(true);
     }
@@ -311,7 +351,8 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
   };
 
   const soundButton = (look: string | undefined) => <button type="button" className={look} aria-pressed={sound} onClick={toggleSound}>{sound ? "Sound off" : "Sound"}</button>;
-  const planHref = withSeat(end.href.replace(/([?&]from=)[\w-]+/, `$1${CABIN_ARRIVAL}`), cabin), planned = end.href.startsWith("/plan");
+  const rooms = roomsIn(day.id), mine = rooms.filter(({ id }) => chosen.includes(id));
+  const planHref = withRooms(withSeat(end.href.replace(/([?&]from=)[\w-]+/, `$1${CABIN_ARRIVAL}`), cabin), mine), planned = end.href.startsWith("/plan");
   const anyHref = withSeat(`/plan?quick=1&from=${CABIN_ARRIVAL}`, cabin); // a city the planner knows, for the visitor who ends in one it does not
   const following = stops[view.next], carry = cabin ? `?seat=${cabin}` : "", waits = clouds && open && !begun, ask = (view.near && !view.moving) || waits;
 
@@ -325,7 +366,7 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
       <p ref={countRef} className={`${seat.count} ${clouds ? styles.above : styles.number}`} data-gone={open && !late} aria-hidden="true">0</p>
       <div className={styles.cover} data-on={covered} aria-hidden="true" />
 
-      <div ref={wallRef} className={`${seat.wall} ${styles.wall}`} inert={!view.inSeat}>
+      <div ref={wallRef} className={`${seat.wall} ${styles.wall}`} inert={!view.inSeat || inside !== null}>
         <header className={`${seat.header} ${styles.top}`}>
           <Link href={HOME.href} prefetch={false} onClick={visitHome}>TripWise</Link>
           <nav aria-label="TripWise">
@@ -342,9 +383,11 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
             <>
               <h2>{end.title}</h2>
               {cabin && <p>Your window seat: {SEATS[cabin]}. <Link href="/seats" prefetch={false}>Change it</Link></p>}
+              {mine.length > 0 && <p className={styles.mine}>In your trip:{mine.map((room) => <span key={room.id}>{titleOf(room)}</span>)}</p>}
               <p>{end.text}</p>
               <Link className={seat.plan} href={planHref} onClick={(event) => void leave(event, planHref, planned)}>{end.action}</Link>
               {!planned && <Link className={`${seat.around} ${styles.back}`} href={anyHref} onClick={(event) => void leave(event, anyHref, true)}>Plan another city</Link>}
+              {rooms.length > 0 && <button type="button" className={`${seat.around} ${styles.back}`} onClick={() => stepIn(`Inside ${place}`, rooms)}>{mine.length > 0 ? "Change your rooms and places" : "Choose where to stay"}</button>}
               <button type="button" className={`${seat.around} ${styles.back}`} onClick={() => goTo(0)}>Back to the morning</button>
             </>
           ) : (
@@ -366,13 +409,14 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
         {soundButton(`${seat.sound} ${styles.noise}`)}
       </div>
 
-      <div className={seat.air}>
+      <div className={`${seat.air} ${styles.over}`} data-away={inside !== null} inert={inside !== null}>
         <div className={styles.look} data-testid="journey-look" data-on={view.free} aria-hidden="true" onPointerDown={look} onPointerMove={look} onPointerUp={look} onPointerCancel={look} />
         <p className={styles.hint} data-on={view.free && !looked} aria-hidden={!view.free || looked}>Drag to look around</p>
         {clouds && <p className={styles.hint} data-on={waits} aria-hidden={!waits}>Scroll to fly through the day</p>}
         <button type="button" className={`${seat.pill} ${styles.ahead}`} data-on={view.turned && !view.moving} inert={!view.turned || view.moving} onClick={() => sceneRef.current?.lookAhead()}>Look ahead</button>
         <div className={seat.controls} data-on={view.out}>
           <button type="button" className={seat.pill} onClick={() => goTo(0)}>Back to your seat</button>
+          {rooms.length > 0 && <button type="button" className={seat.pill} onClick={() => stepIn(`Inside ${place}`, rooms)}>Hotels and places</button>}
           {soundButton(seat.pill)}
         </div>
         {view.waiting && <p className={seat.waiting} role="status">Loading the next sight</p>}
@@ -384,7 +428,10 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
               </div>
             ))}
           </div>
-          {following && <button type="button" className={`${styles.next} ${styles.onward}`} data-on={ask} inert={!ask} onClick={() => goTo(following.at)}>{view.next === last ? "Back to your seat for the night" : `Next: ${following.name}`}</button>}
+          <div className={styles.onward} data-on={ask} inert={!ask}>
+            {doors.length > 0 && <button type="button" className={styles.next} onClick={enter}>Step inside</button>}
+            {following && <button type="button" className={doors.length > 0 ? seat.pill : styles.next} onClick={() => goTo(following.at)}>{view.next === last ? "Back to your seat for the night" : `Next: ${following.name}`}</button>}
+          </div>
           <div className={styles.sun} aria-hidden="true" onPointerDown={drag} onPointerMove={drag} onPointerUp={drag} onPointerCancel={drag} />
           <ol className={styles.line} aria-label={`The day over ${place}`}>
             {stops.map(({ time, name, at }, i) => (
@@ -396,6 +443,7 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
           <p className={styles.credit}>{day.credit}</p>
         </div>
       </div>
+      {inside && <Inside {...inside} way={view.inSeat ? "Back to your seat" : "Back to the flight"} onRoom={onRoom} onClose={stepOut} />}
     </section>
   );
 }

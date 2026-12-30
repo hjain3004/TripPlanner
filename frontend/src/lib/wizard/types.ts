@@ -14,6 +14,8 @@ export interface WizardData {
   stay: "hotel" | "rental";
   /** The seat chosen on the way here; "" when none was. */
   cabin: "" | "economy" | "premium" | "business";
+  /** Hotel rooms and places chosen on the way here, by their names in `ROOMS`. */
+  rooms: string[];
 }
 
 export const EMPTY_WIZARD: WizardData = {
@@ -29,4 +31,5 @@ export const EMPTY_WIZARD: WizardData = {
   interests: [],
   stay: "hotel",
   cabin: "",
+  rooms: [],
 };
