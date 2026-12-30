@@ -1573,7 +1573,7 @@ def _decision(
             impact = ActionImpact.model_validate(data["impact"])
             service = build_travel_service(
                 get_kb(),
-                plan_id=f"{session_id}:cp4",
+                plan_id=f"{session_id}:cp4:{proposal_id}",
                 now=lambda: now,
                 country=loaded.workspace.brief.home.home_country,
                 user_id=user.id,
