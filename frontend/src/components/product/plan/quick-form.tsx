@@ -15,8 +15,7 @@ import { failureFrom, unwrap } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
-import { linkedAnswers, quickAddress } from "@/lib/plan/linked-answers";
-import { linkedDestination } from "@/lib/plan/places";
+import { answersFromLink, linkIdentity, quickAddress, withLeaving } from "@/lib/plan/linked-answers";
 import { rentalChoiceVisible, startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
@@ -33,8 +32,6 @@ interface QuickFormProps {
   basicsDone: boolean;
   /** What planning asked for last time, if it came back with questions. */
   questions: string[];
-  /** The destination the address asked for, as written there. */
-  asked: string | null;
   /** The address to go to: the plan being made, or the guided questions when they are needed. */
   onStarted: (address: string) => void;
 }
@@ -52,19 +49,18 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 
 export function QuickForm(props: QuickFormProps) {
   const options = usePlanOptions();
-  const { wizard, onChange, asked } = props;
+  const { wizard, onChange } = props;
   const link = useSearchParams().toString();
   const filled = useRef<string | null>(null);
   // Once for each link, so that a visitor who clears the box is not overruled.
   useEffect(() => {
-    const known = linkedAnswers(new URLSearchParams(link));
-    if (!options.data || !(asked || Object.keys(known).length > 0) || filled.current === link) return;
+    const identity = linkIdentity(link);
+    if (!options.data || filled.current === identity) return;
     const first = filled.current === null;
-    filled.current = link;
-    if (first && wizard.destination) return; // back at a form that was filled in before
-    const destination = linkedDestination(options.data.destinations, asked);
-    if (destination || Object.keys(known).length > 0) onChange({ ...wizard, ...known, ...(destination && { destination }) });
-  }, [asked, link, onChange, options.data, wizard]);
+    filled.current = identity;
+    const next = answersFromLink(wizard, new URLSearchParams(link), options.data, first);
+    if (next) onChange(next);
+  }, [link, onChange, options.data, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
   }
@@ -79,7 +75,7 @@ export function QuickForm(props: QuickFormProps) {
   return <Steps {...props} options={options.data} />;
 }
 
-function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: Omit<QuickFormProps, "asked"> & { options: PlanOptionsOut }) {
+function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: QuickFormProps & { options: PlanOptionsOut }) {
   const { status } = useSession();
   const saved = useSavedWallet(status === "signed-in");
   const [step, setStep] = useState(questions.length > 0 ? STEPS.length : basicsDone ? 2 : 1);
@@ -133,6 +129,9 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
 
   const update = (patch: Partial<WizardData>) => {
     onChange({ ...wizard, ...patch });
+    if (patch.origin !== undefined && patch.origin !== wizard.origin) {
+      window.history.replaceState(null, "", `${window.location.pathname}?${withLeaving(window.location.search, patch.origin)}`);
+    }
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };
   const goTo = (next: number) => { moved.current = true; setWay(next > step ? "on" : "back"); setStep(next); };

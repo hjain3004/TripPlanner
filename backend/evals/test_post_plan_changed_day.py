@@ -237,8 +237,11 @@ def test_every_note_about_the_plan_is_replaced_not_repeated(
         changed = change_day(kb, changed, index, brief=brief, patch=pace_patch("relaxed"))
         assert len(set(changed.caveats)) == len(changed.caveats)
     text = "\n".join(changed.caveats)
-    for part in ("above the budget you stated", "not checked for: vegan", "is closed on"):
+    for part in ("not checked for: vegan", "is closed on"):
         assert text.count(part) == 1
+    # The page shows the overrun beside the totals, so it is a flag and not one more note.
+    assert changed.over_budget is True
+    assert "above the budget you stated" not in text
 
 
 def test_new_dates_give_full_days_and_fresh_notes(kb: KnowledgeBase, report: FinalReport) -> None:

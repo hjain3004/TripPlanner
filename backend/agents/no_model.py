@@ -43,7 +43,7 @@ from core.itinerary.compose import (
     haversine_km,
     validate_day_travel_budget,
 )
-from core.models import POI, SpendCategory
+from core.models import POI, CostedTrip, SpendCategory
 from core.travel_taxonomy import canonical_overlap, spend_category_for_tags
 
 # Straight-line day diameter cap (km). Paired with DAILY_TRAVEL_BUDGET_MIN, this replaces the
@@ -98,6 +98,7 @@ NO_MODEL_CAVEAT = (
     "No AI model was used for this plan. Fixed rules read the request and arranged the days, and "
     "the text is a standard template."
 )
+OVER_BUDGET_NOTE = "The estimated cost before discounts is above the budget you stated."
 RULE_CHECK_CAVEAT = (
     "Only fixed checks ran on this plan (opening days, travel time, pace, budget). "
     "No AI model reviewed it."
@@ -245,6 +246,13 @@ def _check_dietary_strict(
                 )
 
 
+def is_over_budget(spec: TripSpec, trip: CostedTrip) -> bool:
+    """Whether the cost before discounts is above the stated budget, in the same currency."""
+    if spec.budget_minor is None or spec.budget_currency != trip.home_currency:
+        return False
+    return sum(line.amount_minor for line in trip.lines) > spec.budget_minor
+
+
 def check_without_model(
     spec: TripSpec,
     itinerary: DraftItinerary,
@@ -347,7 +355,7 @@ def check_without_model(
             )
         else:
             gross_minor = sum(line.amount_minor for line in trip.lines)
-            if gross_minor > spec.budget_minor:
+            if is_over_budget(spec, trip):
                 over_band = (
                     strict
                     and gross_minor * BUDGET_BAND_TOLERANCE_DEN
@@ -355,7 +363,7 @@ def check_without_model(
                 )
                 add(
                     "budget",
-                    "The estimated cost before discounts is above the budget you stated.",
+                    OVER_BUDGET_NOTE,
                     severity="blocking" if over_band else "warning",
                 )
 

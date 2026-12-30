@@ -23,7 +23,7 @@ import { EMPTY_WIZARD, type WizardData } from "@/lib/wizard/types";
  * The address says what is on screen, so a reload or a shared bookmark lands in the same place:
  * `?session=` a signed-in visitor's plan, from the guided questions or the quick form, `?job=` one
  * made without an account, `?quick=1` the quick form.
- * `&to=SIN` fills in the form's destination, `&seat=`, `&likes=` and `&spend=` what was chosen on the way.
+ * `&to=SIN` fills in the form's destination, `&leaving=DEL` where the trip starts, `&seat=`, `&likes=` and `&spend=` what was chosen on the way.
  */
 export function PlanScreen() {
   const router = useRouter();
@@ -68,7 +68,7 @@ export function PlanScreen() {
           <Button variant="outline" className="mt-3 min-h-11" onClick={retry}>Try again</Button>
         </div>
       ) : null}
-      <QuickForm basicsDone={basicsDone && !asked} wizard={wizard} onChange={setWizard} questions={questions} asked={asked} onStarted={(address) => { setQuestions([]); setStarted(address); router.push(address); }} />
+      <QuickForm basicsDone={basicsDone && !asked} wizard={wizard} onChange={setWizard} questions={questions} onStarted={(address) => { setQuestions([]); setStarted(address); router.push(address); }} />
     </PlanFrame>
     </Turn>
   );

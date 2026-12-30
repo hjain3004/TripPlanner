@@ -273,7 +273,8 @@ def test_intake_falls_back_to_rules_with_plain_note_on_ai_error(
     assert res.trip_spec is not None
     assert res.trip_spec.origin_city == "DEL"
     assert res.trip_spec.destination_city == "SIN"
-    assert any("simple rules read it" in a for a in res.assumptions)
+    (note,) = [a for a in res.assumptions if "simple rules read it" in a]
+    assert "may be missing" in note  # the rules drop needs such as food and access
 
     # Also verify vague / unreadable requests stay ERROR with same code.
     from agents.llm import llm_error_code

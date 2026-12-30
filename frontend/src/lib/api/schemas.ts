@@ -187,6 +187,7 @@ const finalReportSchema = z.object({
   provenance_warnings: z.array(z.string()).optional(),
   booking_checklist: z.array(z.string()).optional(),
   confidence: z.number(),
+  over_budget: z.boolean().optional(),
   status: z.enum(["needs_clarification", "ok", "error"]).optional(),
   region_capability: regionCapabilitySchema.nullable().optional(),
   freshness: sectionFreshnessSchema.optional(),
