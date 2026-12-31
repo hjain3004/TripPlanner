@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 
+from agents.explainer_brief import payment_reason
 from agents.llm import LLMClient, ModelNotUsed, complete_with_repair
 from agents.models import (
     BudgetTotals,
@@ -153,6 +154,7 @@ def _payment_rows(
             channel=assignment.channel.value,
             offers=[offer.offer_id for offer in assignment.offers_applied],
             action_sentence=_payment_sentence(assignment, kb),
+            why=payment_reason(assignment, kb),
         )
         for assignment in sorted(assignments, key=lambda row: row.line.id)
     ]
