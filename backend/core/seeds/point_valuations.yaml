@@ -3715,3 +3715,611 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: currency, path.'
+- id: au-altura-plus-voucher-val
+  card_id: au-altura-plus
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-ananta-voucher-val
+  card_id: au-ananta
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-cs-voucher-val
+  card_id: au-cs
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-laksya-voucher-val
+  card_id: au-laksya
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-prathama-voucher-val
+  card_id: au-prathama
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-tejas-voucher-val
+  card_id: au-tejas
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-traverse-voucher-val
+  card_id: au-traverse
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-vetta-voucher-val
+  card_id: au-vetta
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-xcite-ultra-voucher-val
+  card_id: au-xcite-ultra
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-xcite-voucher-val
+  card_id: au-xcite
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: au-zenith-voucher-val
+  card_id: au-zenith
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.au.bank.in/ausfb-reward-points-ausfb-credit-card-reward-points-usage-tnc_2ndjune23.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-aura-voucher-val
+  card_id: axis-aura
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-indianoil-voucher-val
+  card_id: axis-indianoil
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-kwik-voucher-val
+  card_id: axis-kwik
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-magnus-voucher-val
+  card_id: axis-magnus
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-my-wings-voucher-val
+  card_id: axis-my-wings
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-my-zone-easy-voucher-val
+  card_id: axis-my-zone-easy
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-my-zone-voucher-val
+  card_id: axis-my-zone
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-neo-voucher-val
+  card_id: axis-neo
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-platinum-voucher-val
+  card_id: axis-platinum
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-pride-platinum-voucher-val
+  card_id: axis-pride-platinum
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-pride-signature-voucher-val
+  card_id: axis-pride-signature
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: axis-titanium-smart-traveler-voucher-val
+  card_id: axis-titanium-smart-traveler
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-platinum-edge-cashback-val
+  card_id: hdfc-platinum-edge
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/claim-rewards/rewards-redemption-form.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-platinum-times-cashback-val
+  card_id: hdfc-platinum-times
+  path: cashback
+  value_micro_major_per_point: 150000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/claim-rewards/rewards-redemption-form.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-solitaire-cashback-val
+  card_id: hdfc-solitaire
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/claim-rewards/rewards-redemption-form.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-811-cashback-val
+  card_id: kotak-811
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-811-credit-card/rewards-redemption.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-811-voucher-val
+  card_id: kotak-811
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-811-credit-card/rewards-redemption.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-mojo-platinum-voucher-val
+  card_id: kotak-mojo-platinum
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/stories-in-focus/cards/credit-cards/unlock-premier-reward-points-with-mojo-platinum-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-royale-signature-cashback-val
+  card_id: kotak-royale-signature
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Royale_Rewards%20Program%20Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-royale-signature-voucher-val
+  card_id: kotak-royale-signature
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Royale_Rewards%20Program%20Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-zen-signature-cashback-val
+  card_id: kotak-zen-signature
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Zen_Rewards%20Program%20Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-zen-signature-voucher-val
+  card_id: kotak-zen-signature
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Zen_Rewards%20Program%20Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-choice-voucher-val
+  card_id: rbl-platinum-choice
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-classic-voucher-val
+  card_id: rbl-platinum-classic
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-classic-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-max-voucher-val
+  card_id: rbl-platinum-max
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-max-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-plus-voucher-val
+  card_id: rbl-platinum-plus
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-plus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-prime-voucher-val
+  card_id: rbl-platinum-prime
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-prime-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
