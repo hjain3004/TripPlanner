@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { plainStep, SiteLink, sitesIn } from "./step-text";
 
 export interface SavedTicks {
   /** The ticked steps, by place. Undefined until they are loaded. */
@@ -66,13 +67,14 @@ export function BookingChecklist({ steps, saved }: BookingChecklistProps) {
                   disabled={waiting}
                   onClick={() => toggle(i)}
                   className="flex min-h-14 w-full cursor-pointer items-center gap-4 py-3 text-left transition-colors hover:bg-accent-2 disabled:cursor-default disabled:hover:bg-transparent"
-                  aria-label={`${checked.has(i) ? "Uncheck" : "Check"}: ${step}`}
+                  aria-label={`${checked.has(i) ? "Uncheck" : "Check"}: ${plainStep(step)}`}
                 >
                   <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors ${checked.has(i) ? "border-primary bg-primary text-text-on-primary" : "border-text-faint bg-surface"}`}>
                     {checked.has(i) ? <CheckIcon className="size-4 stroke-3" /> : null}
                   </span>
-                  <span className={`text-[16px] ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>{step}</span>
+                  <span className={`text-[16px] ${checked.has(i) ? "text-text-muted line-through" : "text-text"}`}>{plainStep(step)}</span>
                 </button>
+                {sitesIn(step).map((address) => <p key={address} className="-mt-2 pb-2 pl-10 text-[15px] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center"><SiteLink address={address}>{`Open ${plainStep(address)}`}</SiteLink></p>)}
               </li>
             ))}
           </ul>

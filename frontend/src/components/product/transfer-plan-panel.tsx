@@ -6,6 +6,7 @@ import { programName } from "@/lib/advisor/names";
 import { formatMoney } from "@/lib/plan/money";
 import { MoneyText } from "./money-text";
 import { StepBeam } from "./points-route";
+import { StepText } from "./step-text";
 import { TrustChip } from "./trust-chip";
 import { WhyThis } from "./why-this";
 
@@ -44,7 +45,19 @@ export function TransferPlanPanel({ advice, currency }: TransferPlanPanelProps) 
         <span className="text-text">{advice.recommendation.reason}</span>
       </p>
 
-      {advice.plans.map((plan) => (
+      {/* Someone told to pay cash must not also be shown how to move points: a transfer cannot be undone. */}
+      {kind === "PAY_CASH" ? advice.plans.length > 0 && (
+        <WhyThis summary="See the points option we compared">
+          <ul className="space-y-3">
+            {advice.plans.map((plan) => (
+              <li key={plan.id}>
+                {plan.points_consumed.toLocaleString()} {programName(plan.source_currency)} points for {plan.award.origin} to {plan.award.destination}, {plan.award.cabin}, booked with {programName(plan.award.program_id)}.
+                {plan.value_per_point_micro > 0 && <> Each point would be worth {formatMoney(Math.trunc(plan.value_per_point_micro / 10_000), currency)}{beforeTaxes(plan)}.</>}
+              </li>
+            ))}
+          </ul>
+        </WhyThis>
+      ) : advice.plans.map((plan) => (
         <article key={plan.id} className="rounded-lg border border-border bg-surface px-5 pt-5 sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h3 className="text-[18px] font-semibold text-text">{programName(plan.source_currency)}</h3>
@@ -102,7 +115,7 @@ export function TransferPlanPanel({ advice, currency }: TransferPlanPanelProps) 
             <div className="border-t border-border py-5">
               <h4 className="text-[15px] font-semibold text-warning-text">Before you transfer</h4>
               <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[15px] text-text">
-                {plan.checklist_steps.map((step, i) => <li key={i}>{step}</li>)}
+                {plan.checklist_steps.map((step, i) => <li key={i}><StepText step={step} /></li>)}
               </ol>
             </div>
           )}
@@ -116,7 +129,7 @@ export function TransferPlanPanel({ advice, currency }: TransferPlanPanelProps) 
         </article>
       ))}
 
-      {fellShort("Infeasible options")}
+      {fellShort("Options you don’t have enough for")}
     </div>
   );
 }
