@@ -24,6 +24,8 @@ from gateway.places.adapters.tripadvisor.location_id_store import (
 from gateway.places.adapters.tripadvisor.locations_transport import (
     TripadvisorLocationsTransport,
     extract_location_rating_fields,
+    haversine_meters,
+    normalize_place_name,
     select_matching_catalog_item,
 )
 from gateway.places.adapters.tripadvisor.recommendations_transport import (
@@ -64,6 +66,51 @@ def _describe_shape(value: Any, *, depth: int = 0, max_depth: int = 5) -> Any:
             for k, v in sorted(value.items())
         }
     return type(value).__name__
+
+
+def _print_match_diagnostics(item: Any) -> None:
+    """Print zero-content diagnostics explaining why a catalog item matched or missed."""
+    if not isinstance(item, dict):
+        print("catalog.diag: item_not_dict")
+        return
+    nested = item.get("location")
+    inner: dict[str, Any] = nested if isinstance(nested, dict) else item
+    coords = inner.get("coordinates")
+    distance_m: int | None = None
+    if isinstance(coords, dict):
+        lat = coords.get("latitude")
+        lon = coords.get("longitude")
+        if (
+            isinstance(lat, (int, float))
+            and not isinstance(lat, bool)
+            and isinstance(lon, (int, float))
+            and not isinstance(lon, bool)
+        ):
+            distance_m = round(haversine_meters(LAT, LON, float(lat), float(lon)))
+    norm_target = normalize_place_name(PLACE_NAME)
+    names = inner.get("names")
+    raw_names: list[str] = []
+    if isinstance(names, list):
+        for entry in names:
+            if isinstance(entry, dict) and isinstance(entry.get("value"), str):
+                raw_names.append(entry["value"])
+    exact = any(normalize_place_name(n) == norm_target for n in raw_names)
+    substr = any(
+        (norm_target in normalize_place_name(n) or normalize_place_name(n) in norm_target)
+        and bool(normalize_place_name(n))
+        for n in raw_names
+    )
+    addresses = inner.get("addresses")
+    country_match: bool | None = None
+    if isinstance(addresses, list) and addresses and isinstance(addresses[0], dict):
+        cc = addresses[0].get("country_code")
+        if isinstance(cc, str):
+            country_match = cc.upper() == COUNTRY_CODE
+    print(f"catalog.diag.distance_m: {distance_m}")
+    print(f"catalog.diag.name_count: {len(raw_names)}")
+    print(f"catalog.diag.name_exact: {exact}")
+    print(f"catalog.diag.name_substring: {substr}")
+    print(f"catalog.diag.country_match: {country_match}")
 
 
 def _print_err(step: str, err: PlaceGatewayError, summary: tuple[str | None, str | None]) -> None:
@@ -120,6 +167,7 @@ def main() -> int:
         print(f"catalog.top_types: {_describe_shape(cat_payload)}")
         if items:
             print(f"catalog.first_item_types: {_describe_shape(items[0])}")
+            _print_match_diagnostics(items[0])
 
         matched = select_matching_catalog_item(
             items, target_name=PLACE_NAME, target_lat=LAT, target_lon=LON
