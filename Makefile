@@ -38,7 +38,8 @@ dev-api: seed ## Run the API locally with no AI model, key or cost (http://local
 # Every live source on. Keys come from the ignored backend/.env; each source has a kill switch.
 LIVE_SOURCES := TRIPWISE_GATEWAY_LIVE_ENABLED=1 TRIPWISE_KIWI_LIVE_ENABLED=1 \
   TRIPWISE_TRIVAGO_LIVE_ENABLED=1 TRIPWISE_SEATS_AERO_LIVE_ENABLED=1 \
-  TRIPWISE_GONDOLA_LIVE_ENABLED=1 TRIPWISE_OPENBNB_ENABLED=1 TRIPWISE_OPEN_METEO_ENABLED=1
+  TRIPWISE_GONDOLA_LIVE_ENABLED=1 TRIPWISE_OPENBNB_ENABLED=1 TRIPWISE_OPEN_METEO_ENABLED=1 \
+  TRIPWISE_TRIPADVISOR_LIVE_ENABLED=1
 
 dev-live: seed ## Run the API locally with every live price source on, and say what each still needs
 	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \

@@ -77,11 +77,12 @@ def source_states(
         if root and Path(root).is_dir()
         else "needs its server installed: see docs/DEPLOYMENT.md"
     )
-    states["Tripadvisor (places)"] = (
-        "needs TRIPWISE_TRIPADVISOR_API_KEY"
-        if not env.get("TRIPWISE_TRIPADVISOR_API_KEY", "").strip()
-        else "key found, but its live connection is not built yet"
-    )
+    if "tripadvisor" not in on:
+        states["Tripadvisor (places)"] = "off"
+    elif not env.get("TRIPWISE_TRIPADVISOR_API_KEY", "").strip():
+        states["Tripadvisor (places)"] = "needs TRIPWISE_TRIPADVISOR_API_KEY"
+    else:
+        states["Tripadvisor (places)"] = READY
     return states
 
 

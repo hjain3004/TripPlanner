@@ -239,7 +239,7 @@ def test_every_new_search_stays_shut_while_its_switch_is_off() -> None:
     assert replies.calls == []
 
 
-@pytest.mark.parametrize("name", ["KIWI", "TRIVAGO", "SEATS_AERO"])
+@pytest.mark.parametrize("name", ["KIWI", "TRIVAGO", "SEATS_AERO", "TRIPADVISOR"])
 def test_the_public_site_refuses_to_start_with_a_live_source_on(
     name: str, tmp_path: Path
 ) -> None:

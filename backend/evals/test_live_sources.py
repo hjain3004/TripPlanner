@@ -13,6 +13,7 @@ ALL_ON = {
     for name in (
         "KIWI_LIVE_ENABLED", "TRIVAGO_LIVE_ENABLED", "SEATS_AERO_LIVE_ENABLED",
         "GONDOLA_LIVE_ENABLED", "OPENBNB_ENABLED", "OPEN_METEO_ENABLED",
+        "TRIPADVISOR_LIVE_ENABLED",
     )
 }
 
@@ -46,8 +47,7 @@ def test_a_sign_in_makes_a_source_ready_and_no_secret_is_shown() -> None:
     )
     env = {**ALL_ON, "TRIPWISE_OPENBNB_USER_IDS": "a", "TRIPWISE_TRIPADVISOR_API_KEY": "secret-key"}
     found = states(env, saved)
-    assert found["Gondola"] == found["OpenBnB"] == READY
-    assert "not built yet" in found["Tripadvisor"]
+    assert found["Gondola"] == found["OpenBnB"] == found["Tripadvisor"] == READY
     assert "secret" not in str(found)
 
 
