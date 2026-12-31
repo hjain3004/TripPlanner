@@ -122,7 +122,7 @@ describe("the booking checklist", () => {
   it("shows the ticks kept with a saved trip", () => {
     const html = renderToStaticMarkup(createElement(BookingChecklist, { steps, saved: { done: [1], onToggle: () => undefined } }));
     expect(html).toContain('aria-label="Uncheck: Book the hotel"');
-    expect(html).toContain('aria-label="Check: VERIFY (blocking): check seats"');
+    expect(html).toContain('aria-label="Check: Check this first: check seats"');
     expect(html).toContain("50%");
   });
   it("ticks and unticks one step at a time, in order", () => {

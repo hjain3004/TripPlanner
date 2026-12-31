@@ -200,7 +200,7 @@ function Steps({ basicsDone, wizard, onChange, questions, onStarted, options }: 
 
       {status === "signed-out" ? (
         <p className="mt-10 border-t border-border pt-5 text-[14px] text-text-muted">
-          Want to keep this plan? <Link href={signInHref(backHere)} className="font-semibold text-primary underline underline-offset-4">Sign in</Link> before you make it. A plan made without an account can&rsquo;t be saved later.
+          Want to keep this plan? <Link href={signInHref(backHere)} className="font-semibold text-primary underline underline-offset-4">Sign in</Link>{" "}before you make it. A plan made without an account can&rsquo;t be saved later.
         </p>
       ) : null}
     </div>
