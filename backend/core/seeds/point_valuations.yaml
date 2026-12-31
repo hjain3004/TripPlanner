@@ -5107,3 +5107,99 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from PickMyCard, a card review site, not the bank. Not
       checked by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-cashback-val
+  card_id: hsbc-us-elite
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-portal-flights-val
+  card_id: hsbc-us-elite
+  path: portal_flights
+  value_micro_major_per_point: 15000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-portal-hotels-val
+  card_id: hsbc-us-elite
+  path: portal_hotels
+  value_micro_major_per_point: 15000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-cashback-val
+  card_id: hsbc-us-premier
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-portal-flights-val
+  card_id: hsbc-us-premier
+  path: portal_flights
+  value_micro_major_per_point: 12500
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-portal-hotels-val
+  card_id: hsbc-us-premier
+  path: portal_hotels
+  value_micro_major_per_point: 12500
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'

@@ -7069,7 +7069,7 @@
   name: HSBC RuPay Cashback
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -7077,15 +7077,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hsbc.bank.in/credit-cards/products/rupay-cashback-credit-card/
-    source_type: official_page
+    source_url: https://www.hsbc.bank.in/content/dam/hsbc/in/documents/credit-cards/rupay-cashback/hsbc-rupay-most-important-tncs.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hsbc-in-taj
   issuer: HSBC
   network: null
@@ -7143,7 +7142,7 @@
   name: HSBC Visa Platinum
   annual_fee_minor: 0
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -7151,12 +7150,62 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/
+    source_url: https://www.hsbc.bank.in/content/dam/hsbc/in/documents/platinum_mostimp_tnc.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: hsbc-us-elite
+  issuer: HSBC
+  network: mastercard
+  country: US
+  name: HSBC Elite
+  annual_fee_minor: 49500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.us.hsbc.com/content/hsbc/us/en_us.dpws-footnotes.json
     source_type: official_page
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.us.hsbc.com/credit-cards/products/elite/;
+      forex_markup_bp from https://www.us.hsbc.com/credit-cards/products/elite/; lounge_intl_visits_per_year
+      from https://www.us.hsbc.com/credit-cards/products/elite/. Not quoted from the page: base_earn.currency,
+      country, fee_currency, forex_markup_tax_bp, issuer, network.'
+- id: hsbc-us-premier
+  issuer: HSBC
+  network: mastercard
+  country: US
+  name: HSBC Premier
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.us.hsbc.com/content/hsbc/us/en_us.dpws-footnotes.json
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.us.hsbc.com/credit-cards/products/premier/;
+      forex_markup_bp from https://www.us.hsbc.com/credit-cards/products/premier/. Not quoted from the
+      page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer, network.'
