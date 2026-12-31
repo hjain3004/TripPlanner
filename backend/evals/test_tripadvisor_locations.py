@@ -32,6 +32,7 @@ from gateway.places.adapters.tripadvisor.recommendations_transport import (
     TripadvisorRecommendationsTransport,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 CATALOG_POI = {
     "place_id": "sg-gardens-by-the-bay",
@@ -112,11 +113,11 @@ def _make_transport(
     client = httpx.Client(transport=httpx.MockTransport(handler))
     transport = TripadvisorLocationsTransport(
         ledger=used_ledger,
+        http_client=HttpxTripadvisorClient(client),
         id_store=used_store,
         api_key=api_key,
         live_enabled=live_enabled,
         kill_switch=kill_switch,
-        client=client,
     )
     return transport, used_ledger, used_store
 
@@ -415,7 +416,10 @@ def test_locked_ledger_during_settlement_returns_typed_error_and_leaves_reserved
         transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={"search_results": []}))
     )
     rec = TripadvisorRecommendationsTransport(
-        ledger=ledger, api_key="placeholder-key", live_enabled=True, client=rec_client
+        ledger=ledger,
+        http_client=HttpxTripadvisorClient(rec_client),
+        api_key="placeholder-key",
+        live_enabled=True,
     )
     with pytest.raises(PlaceGatewayError) as exc_rec:
         rec.search(
@@ -438,7 +442,10 @@ def test_locked_ledger_during_settlement_returns_typed_error_and_leaves_reserved
         transport=httpx.MockTransport(lambda _r: httpx.Response(200, json=_details_hit()))
     )
     loc = TripadvisorLocationsTransport(
-        ledger=ledger, api_key="placeholder-key", live_enabled=True, client=loc_client
+        ledger=ledger,
+        http_client=HttpxTripadvisorClient(loc_client),
+        api_key="placeholder-key",
+        live_enabled=True,
     )
     with pytest.raises(PlaceGatewayError) as exc_loc:
         loc.get_location_details(2149128)

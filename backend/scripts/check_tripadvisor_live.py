@@ -32,6 +32,7 @@ from gateway.places.adapters.tripadvisor.recommendations_transport import (
     tripadvisor_live_enabled,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 # Catalog POI: sg-gardens-by-the-bay (backend/core/seeds/pois.yaml)
 POI_NAME = "Gardens by the Bay"
@@ -119,7 +120,9 @@ def main() -> int:
 
     ledger = open_shared_tripadvisor_ledger()
     before = ledger.get_status()
-    transport = TripadvisorRecommendationsTransport(ledger=ledger)
+    transport = TripadvisorRecommendationsTransport(
+        ledger=ledger, http_client=HttpxTripadvisorClient()
+    )
     request = RecommendationSearchRequest(
         query=POI_NAME,
         geo=RecommendationGeo(

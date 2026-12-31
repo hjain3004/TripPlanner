@@ -22,6 +22,7 @@ from core.db import KnowledgeBase, load_kb, seed_database
 from gateway.places.adapters.tripadvisor.budget import TripadvisorEntityLedger
 from gateway.places.adapters.tripadvisor.location_id_store import TripadvisorLocationIdStore
 from gateway.places.adapters.tripadvisor.locations_transport import TripadvisorLocationsTransport
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 
 def _catalog_hit(loc_id: int = 2149128, *, name: str = "Gardens by the Bay") -> dict[str, Any]:
@@ -77,10 +78,10 @@ def _setup_app(
     client_http = httpx.Client(transport=httpx.MockTransport(handler))
     transport = TripadvisorLocationsTransport(
         ledger=ledger,
+        http_client=HttpxTripadvisorClient(client_http),
         id_store=id_store,
         api_key="test-key-placeholder-12345" if live_enabled else "",
         live_enabled=live_enabled,
-        client=client_http,
     )
 
     app.dependency_overrides[get_kb] = lambda: kb

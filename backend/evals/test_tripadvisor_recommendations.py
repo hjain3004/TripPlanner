@@ -25,6 +25,7 @@ from gateway.places.adapters.tripadvisor.recommendations_transport import (
     tripadvisor_live_enabled,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 
 def _sample_request() -> RecommendationSearchRequest:
@@ -58,10 +59,10 @@ def _make_transport(
     client = httpx.Client(transport=httpx.MockTransport(handler))
     transport = TripadvisorRecommendationsTransport(
         ledger=used_ledger,
+        http_client=HttpxTripadvisorClient(client),
         api_key=api_key,
         live_enabled=live_enabled,
         kill_switch=kill_switch,
-        client=client,
     )
     return transport, used_ledger
 

@@ -24,9 +24,9 @@ import sqlite3
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
+from urllib.parse import urlparse
 
-import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gateway.places.adapters.tripadvisor.budget import (
@@ -34,6 +34,20 @@ from gateway.places.adapters.tripadvisor.budget import (
     TripadvisorEntityLedger,
 )
 from gateway.places.registry import PlaceGatewayError, redact_secret
+
+
+class TripadvisorHttpClient(Protocol):
+    """Minimal single-shot HTTP sender injected from outside ``gateway/places/``."""
+
+    def request(
+        self,
+        method: Literal["GET", "POST"],
+        url: str,
+        *,
+        headers: dict[str, str],
+        json_body: dict[str, Any] | None = None,
+        timeout_seconds: float = 20.0,
+    ) -> tuple[int, bytes]: ...
 
 RECOMMENDATIONS_SEARCH_URL = "https://terra.tripadvisor.com/api/recommendations/search?version=1"
 ALLOWED_HOST = "terra.tripadvisor.com"
@@ -227,8 +241,12 @@ def _error_for_status(status: int) -> PlaceGatewayError:
 
 
 def _assert_fixed_url(url: str) -> None:
-    parsed = httpx.URL(url)
-    if parsed.scheme != "https" or parsed.host != ALLOWED_HOST or parsed.path != ALLOWED_PATH:
+    parsed = urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != ALLOWED_HOST
+        or parsed.path != ALLOWED_PATH
+    ):
         raise ValueError("Tripadvisor recommendations URL must match the fixed HTTPS endpoint")
 
 
@@ -239,11 +257,11 @@ class TripadvisorRecommendationsTransport:
         self,
         *,
         ledger: TripadvisorEntityLedger,
+        http_client: TripadvisorHttpClient | None = None,
         api_key: str | None = None,
         live_enabled: bool | None = None,
         kill_switch: bool | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
-        client: httpx.Client | None = None,
         env: Mapping[str, str] | None = None,
     ) -> None:
         if not isinstance(ledger, TripadvisorEntityLedger):
@@ -257,6 +275,7 @@ class TripadvisorRecommendationsTransport:
 
         source = os.environ if env is None else env
         self._ledger = ledger
+        self._http_client = http_client
         self._api_key = (
             api_key
             if api_key is not None
@@ -273,7 +292,6 @@ class TripadvisorRecommendationsTransport:
             else _is_truthy(source, "TRIPWISE_TRIPADVISOR_KILL_SWITCH")
         )
         self._timeout_seconds = timeout_seconds
-        self._client = client
         self.last_error_summary: tuple[str | None, str | None] = (None, None)
 
     def _check_switches(self) -> None:
@@ -289,19 +307,6 @@ class TripadvisorRecommendationsTransport:
             raise PlaceGatewayError(
                 "authentication_failed", "TRIPWISE_TRIPADVISOR_API_KEY is not set."
             )
-
-    def _read_bounded_body(self, response: httpx.Response) -> bytes:
-        chunks: list[bytes] = []
-        total = 0
-        for chunk in response.iter_bytes():
-            total += len(chunk)
-            if total > MAX_RESPONSE_BYTES:
-                raise PlaceGatewayError(
-                    "invalid_response",
-                    f"Tripadvisor response exceeded {MAX_RESPONSE_BYTES} bytes.",
-                )
-            chunks.append(chunk)
-        return b"".join(chunks)
 
     def _safe_settle_ambiguous(self, call_id: str) -> None:
         try:
@@ -347,6 +352,10 @@ class TripadvisorRecommendationsTransport:
 
     def _dispatch_json(self, request: RecommendationSearchRequest) -> tuple[int, dict[str, Any]]:
         self._check_switches()
+        if self._http_client is None:
+            raise PlaceGatewayError(
+                "provider_unavailable", "Tripadvisor HTTP client is not configured."
+            )
         self.last_error_summary = (None, None)
         payload = request.model_dump(exclude_none=True)
         call_id = f"rec_{uuid.uuid4().hex[:16]}"
@@ -367,73 +376,50 @@ class TripadvisorRecommendationsTransport:
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
-        timeout = httpx.Timeout(self._timeout_seconds)
-        owns_client = self._client is None
-        client = (
-            self._client
-            if self._client is not None
-            else httpx.Client(follow_redirects=False, timeout=timeout)
-        )
-
-        settled = False
         try:
-            with client.stream(
+            status, raw_bytes = self._http_client.request(
                 "POST",
                 RECOMMENDATIONS_SEARCH_URL,
                 headers=headers,
-                json=payload,
-                follow_redirects=False,
-                timeout=timeout,
-            ) as response:
-                status = response.status_code
-
-                if 300 <= status < 400:
-                    self._safe_settle_ambiguous(call_id)
-                    settled = True
-                    raise PlaceGatewayError(
-                        "invalid_response",
-                        f"Tripadvisor returned unexpected redirect status {status}.",
-                    )
-
-                if status >= 400:
-                    try:
-                        err_body = self._read_bounded_body(response)
-                    except PlaceGatewayError:
-                        err_body = b""
-                    self.last_error_summary = self._capture_error_summary(err_body)
-                    self._safe_release(call_id)
-                    settled = True
-                    raise _error_for_status(status)
-
-                if status != 200:
-                    self._safe_settle_ambiguous(call_id)
-                    settled = True
-                    raise PlaceGatewayError(
-                        "invalid_response",
-                        f"Tripadvisor returned unexpected status {status}.",
-                    )
-
-                raw_bytes = self._read_bounded_body(response)
-        except PlaceGatewayError as err:
-            if not settled:
-                self._safe_settle_ambiguous(call_id)
-            raise PlaceGatewayError(err.code, _scrub(err.message, self._api_key)) from None
-        except httpx.TimeoutException as exc:
-            if not settled:
-                self._safe_settle_ambiguous(call_id)
+                json_body=payload,
+                timeout_seconds=self._timeout_seconds,
+            )
+        except TimeoutError as exc:
+            self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "timeout", _scrub(f"Tripadvisor request timed out: {exc}", self._api_key)
             ) from None
-        except httpx.RequestError as exc:
-            if not settled:
-                self._safe_settle_ambiguous(call_id)
+        except ConnectionError as exc:
+            self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "provider_unavailable",
-                _scrub(f"Tripadvisor request failed: {type(exc).__name__}", self._api_key),
+                _scrub(f"Tripadvisor request failed: {exc}", self._api_key),
             ) from None
-        finally:
-            if owns_client:
-                client.close()
+        except Exception as exc:
+            self._safe_settle_ambiguous(call_id)
+            raise PlaceGatewayError(
+                "invalid_response",
+                _scrub(str(exc), self._api_key),
+            ) from None
+
+        if 300 <= status < 400:
+            self._safe_settle_ambiguous(call_id)
+            raise PlaceGatewayError(
+                "invalid_response",
+                f"Tripadvisor returned unexpected redirect status {status}.",
+            )
+
+        if status >= 400:
+            self.last_error_summary = self._capture_error_summary(raw_bytes)
+            self._safe_release(call_id)
+            raise _error_for_status(status)
+
+        if status != 200:
+            self._safe_settle_ambiguous(call_id)
+            raise PlaceGatewayError(
+                "invalid_response",
+                f"Tripadvisor returned unexpected status {status}.",
+            )
 
         try:
             decoded = json.loads(raw_bytes.decode("utf-8"))

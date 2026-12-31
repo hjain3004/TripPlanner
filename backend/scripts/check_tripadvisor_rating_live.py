@@ -31,6 +31,7 @@ from gateway.places.adapters.tripadvisor.recommendations_transport import (
     tripadvisor_live_enabled,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 PLACE_ID = "sg-gardens-by-the-bay"
 PLACE_NAME = "Gardens by the Bay"
@@ -84,7 +85,11 @@ def main() -> int:
     before = ledger.get_status()
     print(f"ledger_before: {before}")
 
-    transport = TripadvisorLocationsTransport(ledger=ledger, id_store=id_store)
+    transport = TripadvisorLocationsTransport(
+        ledger=ledger,
+        id_store=id_store,
+        http_client=HttpxTripadvisorClient(),
+    )
 
     # Step 1: Catalog search (at most 1 lookup)
     cached = id_store.get(PLACE_ID)

@@ -22,6 +22,7 @@ from api.auth import current_user, require_csrf
 from api.limits import RATE_LIMIT_RESPONSES, enforce_rate
 from api.wallet import get_kb
 from core.db import KnowledgeBase
+from core.strict import WholeNumbers
 from gateway.catalog.activate import active_catalog_path
 from gateway.catalog.regions import Region, get_region
 from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
@@ -32,6 +33,7 @@ from gateway.places.adapters.tripadvisor.recommendations_transport import (
     tripadvisor_live_enabled,
 )
 from gateway.places.registry import PlaceGatewayError
+from gateway.tripadvisor_http import HttpxTripadvisorClient
 
 router = APIRouter(prefix="/places", tags=["places"])
 
@@ -43,7 +45,7 @@ UnavailableReason = Literal[
 ]
 
 
-class TripadvisorRatingRequest(BaseModel):
+class TripadvisorRatingRequest(WholeNumbers):
     model_config = ConfigDict(extra="forbid")
 
     destination: str = Field(min_length=1, max_length=100)
@@ -77,7 +79,11 @@ def get_tripadvisor_transport() -> TripadvisorLocationsTransport | None:
         return None
     ledger = open_shared_tripadvisor_ledger()
     id_store = open_shared_tripadvisor_id_store()
-    return TripadvisorLocationsTransport(ledger=ledger, id_store=id_store)
+    return TripadvisorLocationsTransport(
+        ledger=ledger,
+        id_store=id_store,
+        http_client=HttpxTripadvisorClient(),
+    )
 
 
 def _resolve_region(destination: str) -> tuple[Region | None, str]:
