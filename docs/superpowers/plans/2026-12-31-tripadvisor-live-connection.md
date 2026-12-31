@@ -3,6 +3,69 @@
 Written 2026-12-31 for the agent who builds it. It stands on its own. It replaces every older
 Tripadvisor plan in this folder; where they disagree, follow this one.
 
+## CHANGE OF ROUTE (2026-12-31, after live request 1). Read this first; it wins over the text below
+
+Live request 1 got a 403: the owner's key does not include agentic search. Step 1 (`25946d3`) was reviewed and
+is accepted. Leave its agentic transport in place, connected to nothing, in case the owner gets access. **Do
+not send another agentic request.**
+
+Build only the **"Tripadvisor rating" button** now, with the standard endpoints. The search box waits.
+
+### How a press works
+
+1. **Find the Location ID, once per place.** `GET /catalog/locations/search` with the place's name as `query`,
+   its city as `geo_name`, its `country_code`, and **`size=1`**. Billed per result returned, so at most 1
+   lookup. Accept the result only if it passes the 300 m and name rules in step 2 below.
+2. **Remember it.** Tripadvisor allows its Location ID to be stored, and nothing else. Keep our `place_id`, the
+   Location ID and the date in a small SQLite file beside the ledger. Also keep "no match" for 30 days, so the
+   same miss is not paid for twice. Store no name, rating, count, link or coordinates from Tripadvisor.
+3. **Allow it.** `POST /allowlist` with `operation_type` **`APPEND`** and that one ID. It is not billed.
+   **Never send `OVERWRITE` or `DELETE`: `OVERWRITE` wipes the owner's list.** Fix `APPEND` in code. If this
+   call answers 403 or 404, the account may not use an allowlist; carry on to 4.
+4. **Read the rating.** `GET /locations/{id}`. Billed 1 lookup. Show `traveler_ratings.overall` (`rating`,
+   `count`) and `urls.tripadvisor.main`. A 404 here means "not available", not a rating of zero.
+
+So the first press on a place costs at most 2 lookups, and later presses cost 1. Do not show the rating from
+the catalog search itself: Tripadvisor says that endpoint is for setup, not for showing to travelers.
+
+### Rules for these calls
+
+- Same safety as the first transport: fixed host, a fixed list of these three paths, HTTPS, no redirects, no
+  retry, 512 KB limit, key only in the header, every switch checked before every call.
+- Location IDs must be whole numbers before they go into a path.
+- Reserve 1 lookup before each billed call. A search with no result uses 0; a 4xx or 5xx uses 0; a timeout or
+  an unreadable answer uses 1.
+- Two people pressing the same new place at once must cause one search, not two.
+
+### Two fixes to step 1, offline
+
+- A 4xx answer now hides why it was refused. In the check script only, print the error's `title` and `detail`,
+  with secrets removed and cut to 200 characters.
+- If the ledger is locked while a call is being settled, a raw `sqlite3.OperationalError` escapes. Return the
+  usual typed error, and leave the lookup reserved so the count stays on the safe side.
+
+### Lookup budget from here: at most 4 more lookups in the whole task
+
+1. **After the offline tests pass:** one run of the four steps above for `sg-gardens-by-the-bay`. At most 2
+   lookups. Print status codes, field names and types, match yes or no, and lookups used. No content.
+   **Then stop.** The owner reads the dashboard: usage should have gone up by the number the ledger shows.
+2. **At the end:** one press of the real button on that same place, which should cost exactly 1.
+3. The fourth is a spare. Use it only after telling the owner why.
+
+If the catalog search or the details call answers 401 or 403, stop. Do not try other endpoints.
+
+### What changes in the steps below
+
+- **Step 2:** the body of `POST /places/tripadvisor` is `destination` + `place_id` only. Leave out the free-text
+  query and its rules. `results` becomes one `result`: `rating`, `review_count`, `tripadvisor_url`.
+- **Step 3:** the button only. No search box, no review quotes. The place name and the review count link to the
+  Tripadvisor page.
+- **Step 5:** replaced by the budget above.
+- **Tests:** drop those about free text and typing. Add: a second press on the same place sends no search; a
+  remembered miss sends nothing; only `APPEND` can ever be sent; the saved file holds no Tripadvisor content.
+
+Everything else below still applies.
+
 ## Goal
 
 A signed-in traveler looking at a planned trip can:
@@ -118,10 +181,11 @@ temporary folder. Reserve 1 before each call.
 - An answer of 200 uses 1. A 4xx or 5xx answer uses 0.
 - A timeout, a cut connection or an unreadable 200 uses 1, because it may have been billed.
 
-**Live request 1.** The key is in `/Users/himanshu_jain/TripPlanner/backend/.env`. Never open, print or copy
-that file. Load it in the same command that runs your check script:
+**Live request 1.** The key is in `/Users/himanshu_jain/TripPlanner/backend/.env`, next to other private keys
+that this task does not need. Never open, print, copy, link or `source` that file. Take only the Tripadvisor
+key, in the same command that runs your check script, and never with `set -x`:
 
-    ( set -a; . /Users/himanshu_jain/TripPlanner/backend/.env; set +a; TRIPWISE_TRIPADVISOR_LIVE_ENABLED=1 $PY -m scripts.<your check> )
+    ( export TRIPWISE_TRIPADVISOR_API_KEY="$(sed -nE 's/^(export )?TRIPWISE_TRIPADVISOR_API_KEY=//p' /Users/himanshu_jain/TripPlanner/backend/.env | tr -d "\"'")"; TRIPWISE_TRIPADVISOR_LIVE_ENABLED=1 $PY -m scripts.<your check> )
 
 Look up one well-known Singapore place from our own catalog, using its coordinates and `limit` 3. Print only:
 the status code, field names and types, how many results came back, whether one matched, and the time taken.
@@ -181,7 +245,8 @@ together, in one commit.
 
 ## Step 5. Live requests 2 and 3
 
-Only after every offline check passes. With a local test account and a real planned trip, use one request for
+Only after every offline check passes. Start the API with that same one-key command and
+`TRIPWISE_LLM_PROVIDER=deterministic`, so no AI model is used. With a local test account and a real planned trip, use one request for
 the search box and one for the place button. Confirm that both show correctly and that the ledger went up by
 exactly 2. Take no screenshots of the results.
 
