@@ -140,6 +140,11 @@ def main() -> int:
         after = ledger.get_status()
         print(f"error_code: {err.code}")
         print(f"error_message: {err.message}")
+        title, detail = transport.last_error_summary
+        if title:
+            print(f"error_title: {title}")
+        if detail:
+            print(f"error_detail: {detail}")
         print(f"elapsed_ms: {elapsed_ms}")
         print(f"ledger_before: {before}")
         print(f"ledger_after: {after}")

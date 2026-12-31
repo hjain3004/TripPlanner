@@ -274,6 +274,7 @@ class TripadvisorRecommendationsTransport:
         )
         self._timeout_seconds = timeout_seconds
         self._client = client
+        self.last_error_summary: tuple[str | None, str | None] = (None, None)
 
     def _check_switches(self) -> None:
         if self._kill_switch:
@@ -302,8 +303,51 @@ class TripadvisorRecommendationsTransport:
             chunks.append(chunk)
         return b"".join(chunks)
 
+    def _safe_settle_ambiguous(self, call_id: str) -> None:
+        try:
+            self._ledger.settle_ambiguous_failure(call_id)
+        except sqlite3.OperationalError:
+            pass
+
+    def _safe_release(self, call_id: str) -> None:
+        try:
+            self._ledger.release(call_id)
+        except sqlite3.OperationalError:
+            pass
+
+    def _safe_reconcile(self, call_id: str, actual_entities: int) -> None:
+        try:
+            self._ledger.reconcile(call_id=call_id, actual_entities=actual_entities)
+        except TripadvisorBudgetExhaustedError:
+            raise PlaceGatewayError(
+                "budget_exhausted", "Tripadvisor lifetime lookup limit reached."
+            ) from None
+        except sqlite3.OperationalError:
+            raise PlaceGatewayError(
+                "provider_unavailable", "Tripadvisor lookup ledger is busy."
+            ) from None
+
+    def _capture_error_summary(self, raw_bytes: bytes) -> tuple[str | None, str | None]:
+        """Extract redacted, 200-char-capped (title, detail) for check scripts only."""
+        try:
+            parsed = json.loads(raw_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return (None, None)
+        if not isinstance(parsed, dict):
+            return (None, None)
+        raw_title = parsed.get("title")
+        raw_detail = (
+            parsed.get("detail") if parsed.get("detail") is not None else parsed.get("message")
+        )
+        title = _scrub(str(raw_title), self._api_key)[:200] if isinstance(raw_title, str) else None
+        detail = (
+            _scrub(str(raw_detail), self._api_key)[:200] if isinstance(raw_detail, str) else None
+        )
+        return (title, detail)
+
     def _dispatch_json(self, request: RecommendationSearchRequest) -> tuple[int, dict[str, Any]]:
         self._check_switches()
+        self.last_error_summary = (None, None)
         payload = request.model_dump(exclude_none=True)
         call_id = f"rec_{uuid.uuid4().hex[:16]}"
 
@@ -344,7 +388,7 @@ class TripadvisorRecommendationsTransport:
                 status = response.status_code
 
                 if 300 <= status < 400:
-                    self._ledger.settle_ambiguous_failure(call_id)
+                    self._safe_settle_ambiguous(call_id)
                     settled = True
                     raise PlaceGatewayError(
                         "invalid_response",
@@ -352,12 +396,17 @@ class TripadvisorRecommendationsTransport:
                     )
 
                 if status >= 400:
-                    self._ledger.release(call_id)
+                    try:
+                        err_body = self._read_bounded_body(response)
+                    except PlaceGatewayError:
+                        err_body = b""
+                    self.last_error_summary = self._capture_error_summary(err_body)
+                    self._safe_release(call_id)
                     settled = True
                     raise _error_for_status(status)
 
                 if status != 200:
-                    self._ledger.settle_ambiguous_failure(call_id)
+                    self._safe_settle_ambiguous(call_id)
                     settled = True
                     raise PlaceGatewayError(
                         "invalid_response",
@@ -367,26 +416,17 @@ class TripadvisorRecommendationsTransport:
                 raw_bytes = self._read_bounded_body(response)
         except PlaceGatewayError as err:
             if not settled:
-                try:
-                    self._ledger.settle_ambiguous_failure(call_id)
-                except sqlite3.OperationalError:
-                    pass
+                self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(err.code, _scrub(err.message, self._api_key)) from None
         except httpx.TimeoutException as exc:
             if not settled:
-                try:
-                    self._ledger.settle_ambiguous_failure(call_id)
-                except sqlite3.OperationalError:
-                    pass
+                self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "timeout", _scrub(f"Tripadvisor request timed out: {exc}", self._api_key)
             ) from None
         except httpx.RequestError as exc:
             if not settled:
-                try:
-                    self._ledger.settle_ambiguous_failure(call_id)
-                except sqlite3.OperationalError:
-                    pass
+                self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "provider_unavailable",
                 _scrub(f"Tripadvisor request failed: {type(exc).__name__}", self._api_key),
@@ -398,24 +438,18 @@ class TripadvisorRecommendationsTransport:
         try:
             decoded = json.loads(raw_bytes.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            self._ledger.settle_ambiguous_failure(call_id)
+            self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "invalid_response", "Tripadvisor returned unreadable JSON."
             ) from None
 
         if not isinstance(decoded, dict):
-            self._ledger.settle_ambiguous_failure(call_id)
+            self._safe_settle_ambiguous(call_id)
             raise PlaceGatewayError(
                 "invalid_response", "Tripadvisor response was not a JSON object."
             )
 
-        try:
-            self._ledger.reconcile(call_id=call_id, actual_entities=1)
-        except TripadvisorBudgetExhaustedError:
-            raise PlaceGatewayError(
-                "budget_exhausted", "Tripadvisor lifetime lookup limit reached."
-            ) from None
-
+        self._safe_reconcile(call_id, actual_entities=1)
         return status, decoded
 
     def search_raw(self, request: RecommendationSearchRequest) -> tuple[int, dict[str, Any]]:

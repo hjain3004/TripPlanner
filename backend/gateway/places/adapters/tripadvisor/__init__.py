@@ -15,6 +15,22 @@ from gateway.places.adapters.tripadvisor.live_transport import (
     LiveTripadvisorMcpTransport,
     redact_secret,
 )
+from gateway.places.adapters.tripadvisor.location_id_store import (
+    LocationIdRecord,
+    TripadvisorLocationIdStore,
+    default_tripadvisor_id_cache_path,
+    open_shared_tripadvisor_id_store,
+    validate_location_id,
+)
+from gateway.places.adapters.tripadvisor.locations_transport import (
+    PlaceRatingLookupResult,
+    TripadvisorLocationsTransport,
+    extract_location_rating_fields,
+    haversine_meters,
+    is_valid_tripadvisor_url,
+    normalize_place_name,
+    select_matching_catalog_item,
+)
 from gateway.places.adapters.tripadvisor.normalize import (
     normalize_tripadvisor_category,
     normalize_tripadvisor_location,
@@ -56,4 +72,16 @@ __all__ = [
     "default_tripadvisor_ledger_path",
     "open_shared_tripadvisor_ledger",
     "tripadvisor_live_enabled",
+    "LocationIdRecord",
+    "TripadvisorLocationIdStore",
+    "default_tripadvisor_id_cache_path",
+    "open_shared_tripadvisor_id_store",
+    "validate_location_id",
+    "PlaceRatingLookupResult",
+    "TripadvisorLocationsTransport",
+    "extract_location_rating_fields",
+    "haversine_meters",
+    "is_valid_tripadvisor_url",
+    "normalize_place_name",
+    "select_matching_catalog_item",
 ]
