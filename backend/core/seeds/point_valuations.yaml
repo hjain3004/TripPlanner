@@ -5011,3 +5011,99 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-live-plus-cashback-val
+  card_id: hsbc-in-live-plus
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/live-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: hsbc-in-premier-voucher-val
+  card_id: hsbc-in-premier
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-rupay-cashback-cashback-val
+  card_id: hsbc-in-rupay-cashback
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/rupay-cashback-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: hsbc-in-taj-voucher-val
+  card_id: hsbc-in-taj
+  path: voucher
+  value_micro_major_per_point: 666666
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/taj/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-travelone-portal-flights-val
+  card_id: hsbc-in-travelone
+  path: portal_flights
+  value_micro_major_per_point: 1860000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/cards/hsbc-travelone
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from TravelWith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-visa-platinum-voucher-val
+  card_id: hsbc-in-visa-platinum
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.pickmycard.in/cards/hsbc-visa-platinum
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from PickMyCard, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
