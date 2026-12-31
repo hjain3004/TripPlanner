@@ -1061,14 +1061,10 @@ export const handlers = [
   http.get("*/planning/options", () => HttpResponse.json(PLAN_OPTIONS)),
   http.post("*/places/tripadvisor", () =>
     HttpResponse.json({
-      status: "found",
+      status: "not_found",
       reason: null,
       read_at: new Date().toISOString(),
-      result: {
-        rating: 4.2,
-        review_count: 123,
-        tripadvisor_url: "https://www.tripadvisor.com/Attraction_Review-test-123.html",
-      },
+      result: null,
     })
   ),
   http.get("*/planning/sessions", () => HttpResponse.json([])),

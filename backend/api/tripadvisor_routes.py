@@ -27,7 +27,10 @@ from gateway.catalog.activate import active_catalog_path
 from gateway.catalog.regions import Region, get_region
 from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
 from gateway.places.adapters.tripadvisor.location_id_store import open_shared_tripadvisor_id_store
-from gateway.places.adapters.tripadvisor.locations_transport import TripadvisorLocationsTransport
+from gateway.places.adapters.tripadvisor.locations_transport import (
+    TripadvisorLocationsTransport,
+    normalize_place_name,
+)
 from gateway.places.adapters.tripadvisor.recommendations_transport import (
     open_shared_tripadvisor_ledger,
     tripadvisor_live_enabled,
@@ -103,21 +106,21 @@ def _resolve_region(destination: str) -> tuple[Region | None, str]:
 
 def _lookup_catalog_place(
     kb: KnowledgeBase, destination: str, place_id: str
-) -> tuple[str, str, str, float | None, float | None] | None:
-    """Return ``(name, city, country_code, lat, lon)`` from our KB or active catalog."""
+) -> tuple[str, str, str, float | None, float | None, bool] | None:
+    """Return ``(name, city, country_code, lat, lon, unique_in_city)`` from our KB or catalog."""
     region, city_name = _resolve_region(destination)
     country_code = region.country_code if region is not None else ""
 
+    seen: dict[str, tuple[str, float | None, float | None]] = {}
     for poi in kb.pois(city_name):
-        if poi.id == place_id:
-            return (poi.name, city_name, country_code, poi.lat, poi.lon)
+        seen[poi.id] = (poi.name, poi.lat, poi.lon)
 
     if region is not None:
         try:
             catalog_path = active_catalog_path(default_catalog_root(), catalog_id=region.catalog_id)
             if catalog_path and catalog_path.exists():
                 for candidate in SnapshotPlaceAdapter(catalog_path)._load():
-                    if candidate.place_id != place_id:
+                    if candidate.place_id in seen:
                         continue
                     lat: float | None = None
                     lon: float | None = None
@@ -136,10 +139,25 @@ def _lookup_catalog_place(
                             ):
                                 lat = float(raw_lat)
                                 lon = float(raw_lon)
-                    return (name, city_name, country_code, lat, lon)
+                    seen[candidate.place_id] = (name, lat, lon)
         except Exception:
-            return None
-    return None
+            pass
+
+    target = seen.get(place_id)
+    if target is None:
+        return None
+    target_name, target_lat, target_lon = target
+    norm_target = normalize_place_name(
+        target_name, city=city_name, country_code=country_code
+    )
+    matching_count = sum(
+        1
+        for other_name, _o_lat, _o_lon in seen.values()
+        if norm_target
+        and normalize_place_name(other_name, city=city_name, country_code=country_code)
+        == norm_target
+    )
+    return (target_name, city_name, country_code, target_lat, target_lon, matching_count == 1)
 
 
 def _reason_for_error(code: str) -> UnavailableReason:
@@ -183,7 +201,7 @@ def lookup_tripadvisor_rating(
             read_at=now,
         )
 
-    place_name, city_name, country_code, lat, lon = place
+    place_name, city_name, country_code, lat, lon, name_is_unique = place
     if lat is None or lon is None:
         return TripadvisorRatingResponse(status="not_found", read_at=now)
 
@@ -205,6 +223,7 @@ def lookup_tripadvisor_rating(
             country_code=country_code,
             lat=lat,
             lon=lon,
+            name_is_unique_in_city=name_is_unique,
         )
     except PlaceGatewayError as err:
         if err.code == "no_results":

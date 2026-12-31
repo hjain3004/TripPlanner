@@ -158,13 +158,13 @@ def test_id_store_saves_no_tripadvisor_content_and_expires_no_match_after_30_day
     store.put_match("sg-gardens-by-the-bay", 2149128, now=t0)
     store.put_no_match("sg-missing", now=t0)
 
-    # Verify table schema holds ONLY place_id, location_id, status, checked_at
+    # Verify table schema holds ONLY place_id, location_id, status, checked_at, allowlist_done
     conn = sqlite3.connect(store.db_path)
     try:
         cols = [row[1] for row in conn.execute("PRAGMA table_info(tripadvisor_location_ids)")]
     finally:
         conn.close()
-    assert cols == ["place_id", "location_id", "status", "checked_at"]
+    assert cols == ["place_id", "location_id", "status", "checked_at", "allowlist_done"]
 
     assert store.get("sg-missing", now=t0 + timedelta(days=29)) is not None
     assert store.get("sg-missing", now=t0 + timedelta(days=30)) is None
@@ -451,3 +451,256 @@ def test_locked_ledger_during_settlement_returns_typed_error_and_leaves_reserved
         loc.get_location_details(2149128)
     assert exc_loc.value.code == "provider_unavailable"
     assert ledger.get_status()["reserved"] == 2
+
+
+# --- TDD regression tests for fixes 1–5 (2026-12-31 review) ---
+
+
+def test_fix1_substring_name_rejected_and_normalized_equality_handles_the_city_country() -> None:
+    # Substring match ("Gardens by the Bay East" vs "Gardens by the Bay") MUST be rejected
+    substring_item = [
+        {
+            "location": {
+                "id": 10,
+                "names": [{"value": "Gardens by the Bay East"}],
+                "addresses": [{"country_code": "SG"}],
+                "coordinates": {"latitude": 1.2816, "longitude": 103.8636},
+            }
+        }
+    ]
+    assert (
+        select_matching_catalog_item(
+            substring_item,
+            target_name="Gardens by the Bay",
+            target_lat=1.2816,
+            target_lon=103.8636,
+            target_city="Singapore",
+            target_country_code="SG",
+        )
+        is None
+    )
+
+    # Leading "the", punctuation, accents, city and country name are ignored for equality
+    normalized_item = [
+        {
+            "location": {
+                "id": 11,
+                "names": [{"value": "The Gardens by the Bay, Singapore!"}],
+                "addresses": [{"country_code": "SG"}],
+                "coordinates": {"latitude": 1.2816, "longitude": 103.8636},
+            }
+        }
+    ]
+    matched = select_matching_catalog_item(
+        normalized_item,
+        target_name="Gardens by the Bay",
+        target_lat=1.2816,
+        target_lon=103.8636,
+        target_city="Singapore",
+        target_country_code="SG",
+    )
+    assert matched is not None
+    assert matched["id"] == 11
+
+    # Wrong country code MUST be rejected even when name and coords match
+    wrong_country = [
+        {
+            "location": {
+                "id": 12,
+                "names": [{"value": "Gardens by the Bay"}],
+                "addresses": [{"country_code": "MY"}],
+                "coordinates": {"latitude": 1.2816, "longitude": 103.8636},
+            }
+        }
+    ]
+    assert (
+        select_matching_catalog_item(
+            wrong_country,
+            target_name="Gardens by the Bay",
+            target_lat=1.2816,
+            target_lon=103.8636,
+            target_city="Singapore",
+            target_country_code="SG",
+        )
+        is None
+    )
+
+
+def test_fix2_distance_allows_up_to_2km_only_when_name_unique_in_city() -> None:
+    # ~1.0 km north of 1.2816, 103.8636
+    item_1km = [
+        {
+            "location": {
+                "id": 20,
+                "names": [{"value": "Gardens by the Bay"}],
+                "addresses": [{"country_code": "SG"}],
+                "coordinates": {"latitude": 1.2906, "longitude": 103.8636},
+            }
+        }
+    ]
+    # Non-unique name -> capped at 300 m -> rejected
+    assert (
+        select_matching_catalog_item(
+            item_1km,
+            target_name="Gardens by the Bay",
+            target_lat=1.2816,
+            target_lon=103.8636,
+            target_city="Singapore",
+            target_country_code="SG",
+            name_is_unique_in_city=False,
+        )
+        is None
+    )
+    # Unique exact name within 2 km -> accepted
+    matched = select_matching_catalog_item(
+        item_1km,
+        target_name="Gardens by the Bay",
+        target_lat=1.2816,
+        target_lon=103.8636,
+        target_city="Singapore",
+        target_country_code="SG",
+        name_is_unique_in_city=True,
+    )
+    assert matched is not None
+    assert matched["id"] == 20
+
+    # ~2.5 km north -> rejected even when unique
+    item_2500m = [
+        {
+            "location": {
+                "id": 21,
+                "names": [{"value": "Gardens by the Bay"}],
+                "addresses": [{"country_code": "SG"}],
+                "coordinates": {"latitude": 1.3041, "longitude": 103.8636},
+            }
+        }
+    ]
+    assert (
+        select_matching_catalog_item(
+            item_2500m,
+            target_name="Gardens by the Bay",
+            target_lat=1.2816,
+            target_lon=103.8636,
+            target_city="Singapore",
+            target_country_code="SG",
+            name_is_unique_in_city=True,
+        )
+        is None
+    )
+
+
+def test_fix3_allowlist_timeout_retries_append_and_migrates_old_rows(tmp_path: Path) -> None:
+    # Simulate an existing DB created BEFORE allowlist_done column existed
+    db_path = tmp_path / "legacy_ids.sqlite"
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        """
+        CREATE TABLE tripadvisor_location_ids (
+            place_id TEXT PRIMARY KEY,
+            location_id INTEGER,
+            status TEXT NOT NULL CHECK (status IN ('matched', 'no_match')),
+            checked_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "INSERT INTO tripadvisor_location_ids VALUES (?, ?, 'matched', ?)",
+        ("sg-legacy", 55555, datetime(2027, 1, 1, tzinfo=UTC).isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+    store = TripadvisorLocationIdStore(db_path)
+    legacy = store.get("sg-legacy")
+    assert legacy is not None
+    assert legacy.location_id == 55555
+    assert legacy.allowlist_done is False
+
+    # Now test timeout during APPEND on a fresh place -> next press retries APPEND before details
+    append_calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal append_calls
+        if request.url.path == "/api/catalog/locations/search":
+            return httpx.Response(200, json=_catalog_hit(2149128))
+        if request.url.path == "/api/allowlist":
+            append_calls += 1
+            if append_calls == 1:
+                raise httpx.ReadTimeout("append timed out")
+            return httpx.Response(200, json={"added": 1})
+        return httpx.Response(200, json=_details_hit())
+
+    transport, _ledger_obj, fresh_store = _make_transport(tmp_path, handler)
+    with pytest.raises(PlaceGatewayError) as exc_info:
+        transport.lookup_place_rating(**CATALOG_POI)
+    assert exc_info.value.code == "timeout"
+
+    cached = fresh_store.get("sg-gardens-by-the-bay")
+    assert cached is not None
+    assert cached.allowlist_done is False
+
+    # Second press skips catalog, retries APPEND, marks done, and fetches details
+    second = transport.lookup_place_rating(**CATALOG_POI)
+    assert second.status == "found"
+    assert second.catalog_called is False
+    assert second.allowlist_called is True
+    assert second.details_called is True
+    assert append_calls == 2
+    after = fresh_store.get("sg-gardens-by-the-bay")
+    assert after is not None
+    assert after.allowlist_done is True
+
+    # Third press skips both catalog AND APPEND
+    third = transport.lookup_place_rating(**CATALOG_POI)
+    assert third.status == "found"
+    assert third.allowlist_called is False
+    assert append_calls == 2
+
+
+def test_fix4_two_separate_transports_share_per_place_lock(tmp_path: Path) -> None:
+    cat_calls = 0
+    cat_lock = threading.Lock()
+    ledger = _ledger(tmp_path)
+    store = _store(tmp_path)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal cat_calls
+        if request.url.path == "/api/catalog/locations/search":
+            with cat_lock:
+                cat_calls += 1
+            time.sleep(0.06)
+            return httpx.Response(200, json=_catalog_hit(2149128))
+        if request.url.path == "/api/allowlist":
+            return httpx.Response(200, json={"added": 1})
+        return httpx.Response(200, json=_details_hit())
+
+    t_a = TripadvisorLocationsTransport(
+        ledger=ledger,
+        http_client=HttpxTripadvisorClient(httpx.Client(transport=httpx.MockTransport(handler))),
+        id_store=store,
+        api_key="placeholder-key",
+        live_enabled=True,
+    )
+    t_b = TripadvisorLocationsTransport(
+        ledger=ledger,
+        http_client=HttpxTripadvisorClient(httpx.Client(transport=httpx.MockTransport(handler))),
+        id_store=store,
+        api_key="placeholder-key",
+        live_enabled=True,
+    )
+    out: list[Any] = []
+    th1 = threading.Thread(target=lambda: out.append(t_a.lookup_place_rating(**CATALOG_POI)))
+    th2 = threading.Thread(target=lambda: out.append(t_b.lookup_place_rating(**CATALOG_POI)))
+    th1.start()
+    th2.start()
+    th1.join(timeout=5)
+    th2.join(timeout=5)
+
+    assert cat_calls == 1
+    assert len(out) == 2
+    assert all(r.status == "found" for r in out)
+
+
+def test_fix5_check_script_never_writes_no_match() -> None:
+    script_path = Path("scripts/check_tripadvisor_rating_live.py")
+    assert "put_no_match" not in script_path.read_text(encoding="utf-8")

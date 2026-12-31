@@ -32,6 +32,7 @@ import unicodedata
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlencode, urlparse
 
@@ -58,12 +59,82 @@ CATALOG_SEARCH_PATH = "/api/catalog/locations/search"
 ALLOWLIST_PATH = "/api/allowlist"
 LOCATION_DETAILS_PREFIX = "/api/locations/"
 MATCH_RADIUS_METERS = 300.0
+UNIQUE_EXACT_MATCH_RADIUS_METERS = 2000.0
+
+_COUNTRY_NAMES_BY_CODE: dict[str, tuple[str, ...]] = {
+    "SG": ("singapore",),
+    "IN": ("india",),
+    "AE": ("united arab emirates", "uae"),
+    "US": ("united states", "united states of america", "usa"),
+    "JP": ("japan",),
+    "FR": ("france",),
+    "GB": ("united kingdom", "uk"),
+    "TH": ("thailand",),
+    "IT": ("italy",),
+    "ES": ("spain",),
+    "DE": ("germany",),
+    "VN": ("vietnam",),
+    "ID": ("indonesia",),
+    "MY": ("malaysia",),
+    "AU": ("australia",),
+    "CH": ("switzerland",),
+}
+
+# Shared across transport instances so concurrent requests for the same uncached place
+# perform exactly one catalog search even when each request creates its own transport.
+_SHARED_PLACE_LOCKS_GUARD = threading.Lock()
+_SHARED_PLACE_LOCKS: dict[tuple[str, str], threading.Lock] = {}
 
 
-def normalize_place_name(text: str) -> str:
+def _shared_lock_for_place(db_path: str, place_id: str) -> threading.Lock:
+    key = (str(Path(db_path).resolve()), place_id)
+    with _SHARED_PLACE_LOCKS_GUARD:
+        lock = _SHARED_PLACE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _SHARED_PLACE_LOCKS[key] = lock
+        return lock
+
+
+def _base_normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9]+", " ", stripped.lower()).strip()
+
+
+def normalize_place_name(
+    text: str,
+    *,
+    city: str | None = None,
+    country_code: str | None = None,
+    country_name: str | None = None,
+) -> str:
+    """Normalize a place name for strict equality matching.
+
+    Ignores case, accents, punctuation, a leading ``the``, and optional city/country names.
+    """
+    base = _base_normalize(text)
+    if not base:
+        return ""
+    cleaned = re.sub(r"^the\s+", "", base).strip()
+    strip_phrases: list[str] = []
+    if city:
+        norm_city = _base_normalize(city)
+        if norm_city:
+            strip_phrases.append(norm_city)
+    if country_name:
+        norm_country = _base_normalize(country_name)
+        if norm_country:
+            strip_phrases.append(norm_country)
+    if country_code:
+        strip_phrases.extend(_COUNTRY_NAMES_BY_CODE.get(country_code.strip().upper(), ()))
+    # Longest phrases first so multi-word country names strip cleanly before shorter parts.
+    without_geo = cleaned
+    for phrase in sorted(set(strip_phrases), key=len, reverse=True):
+        without_geo = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", " ", without_geo)
+    without_geo = re.sub(r"\s+", " ", without_geo).strip()
+    without_geo = re.sub(r"^the\s+", "", without_geo).strip()
+    return without_geo if without_geo else cleaned
 
 
 def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -122,40 +193,62 @@ def _extract_coords(item: Mapping[str, Any]) -> tuple[float, float] | None:
     return (float(lat), float(lon))
 
 
+def _extract_country_code(item: Mapping[str, Any]) -> str | None:
+    addresses = item.get("addresses")
+    if not isinstance(addresses, list):
+        return None
+    for entry in addresses:
+        if isinstance(entry, Mapping):
+            raw = entry.get("country_code")
+            if isinstance(raw, str) and raw.strip():
+                return raw.strip().upper()
+    return None
+
+
 def _match_score(
     item: Mapping[str, Any],
     *,
     target_name: str,
     target_lat: float,
     target_lon: float,
+    target_city: str | None = None,
+    target_country_code: str | None = None,
+    name_is_unique_in_city: bool = False,
     max_distance_m: float = MATCH_RADIUS_METERS,
-) -> tuple[int, float] | None:
-    """Return ``(name_rank, distance_m)`` if within 300 m and name matches, else ``None``.
+) -> float | None:
+    """Return distance in meters on strict match, else ``None``.
 
-    ``name_rank``: 0 = exact normalized match, 1 = substring match. Lower is better.
+    Rules:
+    - Country code, if given by the result, must match ``target_country_code``.
+    - Names must be strictly equal after ignoring case, accents, punctuation, a leading ``the``,
+      and the city/country name. No substring matching.
+    - Distance must be <= 300 m, or <= 2 km when ``name_is_unique_in_city`` is True.
     """
+    if target_country_code and target_country_code.strip():
+        result_cc = _extract_country_code(item)
+        if result_cc is not None and result_cc != target_country_code.strip().upper():
+            return None
     coords = _extract_coords(item)
     if coords is None:
         return None
+    allowed_distance = (
+        UNIQUE_EXACT_MATCH_RADIUS_METERS if name_is_unique_in_city else max_distance_m
+    )
     distance = haversine_meters(target_lat, target_lon, coords[0], coords[1])
-    if distance > max_distance_m:
+    if distance > allowed_distance:
         return None
-    norm_target = normalize_place_name(target_name)
+    norm_target = normalize_place_name(
+        target_name, city=target_city, country_code=target_country_code
+    )
     if not norm_target:
         return None
-    best_rank: int | None = None
     for raw_name in _extract_names(item):
-        norm_cand = normalize_place_name(raw_name)
-        if not norm_cand:
-            continue
-        if norm_cand == norm_target:
-            best_rank = 0
-            break
-        if norm_target in norm_cand or norm_cand in norm_target:
-            best_rank = 1 if best_rank is None else min(best_rank, 1)
-    if best_rank is None:
-        return None
-    return (best_rank, distance)
+        norm_cand = normalize_place_name(
+            raw_name, city=target_city, country_code=target_country_code
+        )
+        if norm_cand and norm_cand == norm_target:
+            return distance
+    return None
 
 
 def _unwrap_catalog_item(entry: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -171,23 +264,29 @@ def select_matching_catalog_item(
     target_name: str,
     target_lat: float,
     target_lon: float,
+    target_city: str | None = None,
+    target_country_code: str | None = None,
+    name_is_unique_in_city: bool = False,
     max_distance_m: float = MATCH_RADIUS_METERS,
 ) -> dict[str, Any] | None:
     """Select the single best matching catalog item (unwrapped), or ``None`` if absent or tied."""
-    scored: list[tuple[tuple[int, float], dict[str, Any]]] = []
+    scored: list[tuple[float, dict[str, Any]]] = []
     for entry in items:
         if not isinstance(entry, dict):
             continue
         unwrapped = _unwrap_catalog_item(entry)
-        score = _match_score(
+        distance = _match_score(
             unwrapped,
             target_name=target_name,
             target_lat=target_lat,
             target_lon=target_lon,
+            target_city=target_city,
+            target_country_code=target_country_code,
+            name_is_unique_in_city=name_is_unique_in_city,
             max_distance_m=max_distance_m,
         )
-        if score is not None:
-            scored.append((score, dict(unwrapped)))
+        if distance is not None:
+            scored.append((distance, dict(unwrapped)))
     if not scored:
         return None
     scored.sort(key=lambda pair: pair[0])
@@ -281,17 +380,19 @@ class TripadvisorLocationsTransport:
             else _is_truthy(source, "TRIPWISE_TRIPADVISOR_KILL_SWITCH")
         )
         self._timeout_seconds = timeout_seconds
-        self._place_locks_guard = threading.Lock()
-        self._place_locks: dict[str, threading.Lock] = {}
         self.last_error_summary: tuple[str | None, str | None] = (None, None)
 
-    def _lock_for_place(self, place_id: str) -> threading.Lock:
-        with self._place_locks_guard:
-            lock = self._place_locks.get(place_id)
-            if lock is None:
-                lock = threading.Lock()
-                self._place_locks[place_id] = lock
-            return lock
+    def _run_allowlist_append(self, place_id: str, location_id: int) -> None:
+        assert self._id_store is not None
+        try:
+            self.allowlist_append(location_id)
+        except PlaceGatewayError as err:
+            # Account may not use an allowlist: record done and carry on on 403/404.
+            if err.code in ("permission_denied", "no_results"):
+                self._id_store.mark_allowlist_done(place_id, location_id)
+                return
+            raise
+        self._id_store.mark_allowlist_done(place_id, location_id)
 
     def _check_switches(self) -> None:
         if self._kill_switch:
@@ -540,6 +641,7 @@ class TripadvisorLocationsTransport:
         country_code: str,
         lat: float,
         lon: float,
+        name_is_unique_in_city: bool = False,
     ) -> PlaceRatingLookupResult:
         """Run the 4-step rating lookup, caching only the numeric Location ID (or 30-day miss)."""
         if self._id_store is None:
@@ -549,21 +651,24 @@ class TripadvisorLocationsTransport:
         catalog_called = False
         allowlist_called = False
         location_id: int | None = None
+        need_allowlist = False
 
         cached = self._id_store.get(place_id)
         if cached is not None:
             if cached.status == "no_match":
                 return PlaceRatingLookupResult(status="not_found")
             location_id = cached.location_id
+            need_allowlist = not cached.allowlist_done
         else:
-            lock = self._lock_for_place(place_id)
+            lock = _shared_lock_for_place(self._id_store.db_path, place_id)
             with lock:
-                # Re-check after acquiring the lock so two concurrent callers search only once.
+                # Re-check after acquiring the shared lock so concurrent requests search once.
                 cached = self._id_store.get(place_id)
                 if cached is not None:
                     if cached.status == "no_match":
                         return PlaceRatingLookupResult(status="not_found")
                     location_id = cached.location_id
+                    need_allowlist = not cached.allowlist_done
                 else:
                     catalog_called = True
                     _cat_status, cat_payload = self.catalog_search(
@@ -578,6 +683,9 @@ class TripadvisorLocationsTransport:
                         target_name=place_name,
                         target_lat=lat,
                         target_lon=lon,
+                        target_city=city,
+                        target_country_code=country_code,
+                        name_is_unique_in_city=name_is_unique_in_city,
                     )
                     if matched is None:
                         self._id_store.put_no_match(place_id)
@@ -591,15 +699,8 @@ class TripadvisorLocationsTransport:
                         return PlaceRatingLookupResult(
                             status="not_found", catalog_called=True
                         )
-                    self._id_store.put_match(place_id, location_id)
-
-                    allowlist_called = True
-                    try:
-                        self.allowlist_append(location_id)
-                    except PlaceGatewayError as err:
-                        # Account may not use an allowlist: carry on to details on 403/404.
-                        if err.code not in ("permission_denied", "no_results"):
-                            raise
+                    self._id_store.put_match(place_id, location_id, allowlist_done=False)
+                    need_allowlist = True
 
         if location_id is None:
             return PlaceRatingLookupResult(
@@ -607,6 +708,10 @@ class TripadvisorLocationsTransport:
                 catalog_called=catalog_called,
                 allowlist_called=allowlist_called,
             )
+
+        if need_allowlist:
+            allowlist_called = True
+            self._run_allowlist_append(place_id, location_id)
 
         try:
             _det_status, det_payload = self.get_location_details(location_id)

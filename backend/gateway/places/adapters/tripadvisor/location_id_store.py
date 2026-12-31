@@ -50,10 +50,11 @@ class LocationIdRecord:
     status: Literal["matched", "no_match"]
     location_id: int | None
     checked_at: datetime
+    allowlist_done: bool = False
 
 
 class TripadvisorLocationIdStore:
-    """Thread-safe SQLite store holding only ``(place_id, location_id, status, checked_at)``."""
+    """Thread-safe SQLite store holding only ID-mapping columns and ``allowlist_done``."""
 
     def __init__(self, db_path: Path | str, *, busy_timeout_s: float = 5.0) -> None:
         self._db_path = str(db_path)
@@ -83,10 +84,20 @@ class TripadvisorLocationIdStore:
                             place_id TEXT PRIMARY KEY,
                             location_id INTEGER,
                             status TEXT NOT NULL CHECK (status IN ('matched', 'no_match')),
-                            checked_at TEXT NOT NULL
+                            checked_at TEXT NOT NULL,
+                            allowlist_done INTEGER NOT NULL DEFAULT 0
                         )
                         """
                     )
+                    cols = {
+                        str(row[1])
+                        for row in conn.execute("PRAGMA table_info(tripadvisor_location_ids)")
+                    }
+                    if "allowlist_done" not in cols:
+                        conn.execute(
+                            "ALTER TABLE tripadvisor_location_ids "
+                            "ADD COLUMN allowlist_done INTEGER NOT NULL DEFAULT 0"
+                        )
             finally:
                 conn.close()
 
@@ -99,7 +110,7 @@ class TripadvisorLocationIdStore:
             conn = self._connect()
             try:
                 row = conn.execute(
-                    "SELECT place_id, location_id, status, checked_at "
+                    "SELECT place_id, location_id, status, checked_at, allowlist_done "
                     "FROM tripadvisor_location_ids WHERE place_id = ?",
                     (place_id,),
                 ).fetchone()
@@ -119,6 +130,7 @@ class TripadvisorLocationIdStore:
                 status="no_match",
                 location_id=None,
                 checked_at=checked_at,
+                allowlist_done=False,
             )
         raw_id = row["location_id"]
         if raw_id is None:
@@ -128,10 +140,16 @@ class TripadvisorLocationIdStore:
             status="matched",
             location_id=validate_location_id(raw_id),
             checked_at=checked_at,
+            allowlist_done=bool(row["allowlist_done"]),
         )
 
     def put_match(
-        self, place_id: str, location_id: int, *, now: datetime | None = None
+        self,
+        place_id: str,
+        location_id: int,
+        *,
+        allowlist_done: bool = False,
+        now: datetime | None = None,
     ) -> None:
         validated = validate_location_id(location_id)
         checked_at = (datetime.now(UTC) if now is None else now).isoformat()
@@ -142,14 +160,32 @@ class TripadvisorLocationIdStore:
                     conn.execute(
                         """
                         INSERT INTO tripadvisor_location_ids
-                        (place_id, location_id, status, checked_at)
-                        VALUES (?, ?, 'matched', ?)
+                        (place_id, location_id, status, checked_at, allowlist_done)
+                        VALUES (?, ?, 'matched', ?, ?)
                         ON CONFLICT(place_id) DO UPDATE SET
                             location_id = excluded.location_id,
                             status = excluded.status,
-                            checked_at = excluded.checked_at
+                            checked_at = excluded.checked_at,
+                            allowlist_done = excluded.allowlist_done
                         """,
-                        (place_id, validated, checked_at),
+                        (place_id, validated, checked_at, 1 if allowlist_done else 0),
+                    )
+            finally:
+                conn.close()
+
+    def mark_allowlist_done(self, place_id: str, location_id: int) -> None:
+        validated = validate_location_id(location_id)
+        with self._lock:
+            conn = self._connect()
+            try:
+                with conn:
+                    conn.execute(
+                        """
+                        UPDATE tripadvisor_location_ids
+                        SET allowlist_done = 1
+                        WHERE place_id = ? AND location_id = ? AND status = 'matched'
+                        """,
+                        (place_id, validated),
                     )
             finally:
                 conn.close()
@@ -163,12 +199,13 @@ class TripadvisorLocationIdStore:
                     conn.execute(
                         """
                         INSERT INTO tripadvisor_location_ids
-                        (place_id, location_id, status, checked_at)
-                        VALUES (?, NULL, 'no_match', ?)
+                        (place_id, location_id, status, checked_at, allowlist_done)
+                        VALUES (?, NULL, 'no_match', ?, 0)
                         ON CONFLICT(place_id) DO UPDATE SET
                             location_id = NULL,
                             status = 'no_match',
-                            checked_at = excluded.checked_at
+                            checked_at = excluded.checked_at,
+                            allowlist_done = 0
                         """,
                         (place_id, checked_at),
                     )

@@ -87,19 +87,19 @@ def _print_match_diagnostics(item: Any) -> None:
             and not isinstance(lon, bool)
         ):
             distance_m = round(haversine_meters(LAT, LON, float(lat), float(lon)))
-    norm_target = normalize_place_name(PLACE_NAME)
+    norm_target = normalize_place_name(
+        PLACE_NAME, city=CITY, country_code=COUNTRY_CODE
+    )
     names = inner.get("names")
     raw_names: list[str] = []
     if isinstance(names, list):
         for entry in names:
             if isinstance(entry, dict) and isinstance(entry.get("value"), str):
                 raw_names.append(entry["value"])
-    exact = any(normalize_place_name(n) == norm_target for n in raw_names)
-    substr = any(
-        (norm_target in normalize_place_name(n) or normalize_place_name(n) in norm_target)
-        and bool(normalize_place_name(n))
-        for n in raw_names
-    )
+    norm_candidates = [
+        normalize_place_name(n, city=CITY, country_code=COUNTRY_CODE) for n in raw_names
+    ]
+    exact = any(bool(nc) and nc == norm_target for nc in norm_candidates)
     addresses = inner.get("addresses")
     country_match: bool | None = None
     if isinstance(addresses, list) and addresses and isinstance(addresses[0], dict):
@@ -109,7 +109,6 @@ def _print_match_diagnostics(item: Any) -> None:
     print(f"catalog.diag.distance_m: {distance_m}")
     print(f"catalog.diag.name_count: {len(raw_names)}")
     print(f"catalog.diag.name_exact: {exact}")
-    print(f"catalog.diag.name_substring: {substr}")
     print(f"catalog.diag.country_match: {country_match}")
 
 
@@ -120,6 +119,38 @@ def _print_err(step: str, err: PlaceGatewayError, summary: tuple[str | None, str
         print(f"{step}.error_title: {summary[0]}")
     if summary[1]:
         print(f"{step}.error_detail: {summary[1]}")
+
+
+def _is_unique_in_singapore_catalog() -> bool:
+    """Count exact normalized matches for PLACE_NAME in our own KB and active Singapore catalog."""
+    from agents.retrieval import default_catalog_root
+    from core.db import DB_PATH, load_kb
+    from gateway.catalog.activate import active_catalog_path
+    from gateway.catalog.regions import get_region
+    from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
+
+    names: dict[str, str] = {}
+    if DB_PATH.exists():
+        for poi in load_kb(DB_PATH).pois(CITY):
+            names[poi.id] = poi.name
+    region = get_region("SIN")
+    if region is not None:
+        cat_path = active_catalog_path(default_catalog_root(), catalog_id=region.catalog_id)
+        if cat_path and cat_path.exists():
+            for cand in SnapshotPlaceAdapter(cat_path)._load():
+                if cand.place_id in names:
+                    continue
+                for cl in cand.claims:
+                    if cl.field == "name" and isinstance(cl.value, str) and cl.value:
+                        names[cand.place_id] = cl.value
+                        break
+    target_norm = normalize_place_name(PLACE_NAME, city=CITY, country_code=COUNTRY_CODE)
+    matches = sum(
+        1
+        for name in names.values()
+        if normalize_place_name(name, city=CITY, country_code=COUNTRY_CODE) == target_norm
+    )
+    return matches == 1
 
 
 def main() -> int:
@@ -141,13 +172,17 @@ def main() -> int:
     # Step 1: Catalog search (at most 1 lookup)
     cached = id_store.get(PLACE_ID)
     loc_id: int | None = None
+    need_allowlist = False
     if cached is not None:
         print(f"cache_hit: {cached.status}")
         if cached.status == "no_match":
             print(f"ledger_after: {ledger.get_status()}")
             return 0
         loc_id = cached.location_id
+        need_allowlist = not cached.allowlist_done
     else:
+        name_is_unique = _is_unique_in_singapore_catalog()
+        print(f"catalog.diag.name_is_unique_in_city: {name_is_unique}")
         t0 = time.monotonic()
         try:
             cat_status, cat_payload = transport.catalog_search(
@@ -170,35 +205,48 @@ def main() -> int:
             _print_match_diagnostics(items[0])
 
         matched = select_matching_catalog_item(
-            items, target_name=PLACE_NAME, target_lat=LAT, target_lon=LON
+            items,
+            target_name=PLACE_NAME,
+            target_lat=LAT,
+            target_lon=LON,
+            target_city=CITY,
+            target_country_code=COUNTRY_CODE,
+            name_is_unique_in_city=name_is_unique,
         )
         print(f"catalog.matched: {matched is not None}")
         if matched is None:
-            id_store.put_no_match(PLACE_ID)
             print(f"ledger_after: {ledger.get_status()}")
             return 0
         try:
             loc_id = validate_location_id(matched.get("id"))
         except ValueError:
-            id_store.put_no_match(PLACE_ID)
             print("catalog.valid_location_id: False")
             print(f"ledger_after: {ledger.get_status()}")
             return 0
 
-        id_store.put_match(PLACE_ID, loc_id)
+        id_store.put_match(PLACE_ID, loc_id, allowlist_done=False)
+        need_allowlist = True
         print(f"cached_location_id: {loc_id}")
 
-        # Step 3: Allowlist APPEND (0 lookups)
+    if loc_id is None:
+        print(f"ledger_after: {ledger.get_status()}")
+        return 0
+
+    # Step 3: Allowlist APPEND (0 lookups) — runs whenever not yet marked done
+    if need_allowlist:
         t1 = time.monotonic()
         try:
             allow_status, allow_payload = transport.allowlist_append(loc_id)
+            id_store.mark_allowlist_done(PLACE_ID, loc_id)
             print(f"allowlist.status_code: {allow_status}")
             print(f"allowlist.elapsed_ms: {int((time.monotonic() - t1) * 1000)}")
             print(f"allowlist.top_types: {_describe_shape(allow_payload)}")
         except PlaceGatewayError as err:
             _print_err("allowlist", err, transport.last_error_summary)
             print(f"allowlist.elapsed_ms: {int((time.monotonic() - t1) * 1000)}")
-            if err.code not in ("permission_denied", "no_results"):
+            if err.code in ("permission_denied", "no_results"):
+                id_store.mark_allowlist_done(PLACE_ID, loc_id)
+            else:
                 print(f"ledger_after: {ledger.get_status()}")
                 return 1
 
