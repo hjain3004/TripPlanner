@@ -109,7 +109,8 @@ _NOTHING = re.compile(
 # How banks print that some spending earns no points at all.
 _NO_POINTS = re.compile(
     r"no (?:[a-z]+ ){0,2}(?:points?|miles?|coins?|cash\s?-?back)"
-    r"|(?:will |are |is |do |does )?not (?:be )?(?:given|earned|earn|accrued|awarded|eligible)",
+    r"|(?:will |are |is |do |does )?not (?:be )?(?:given|earned|earn|accrued|awarded|eligible)"
+    r"|(?:is |are )?excluded from (?:earning )?(?:reward )?(?:points?|miles?|coins?|cash\s?-?back)",
     re.IGNORECASE,
 )
 _CASHBACK = re.compile(

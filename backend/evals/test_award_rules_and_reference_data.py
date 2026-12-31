@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -150,4 +150,4 @@ def test_a_missing_or_impossible_date_fails(tmp_path: Path, row: str) -> None:
 
 
 def test_the_stored_facts_have_usable_dates() -> None:
-    assert [f for f in check(CATALOGS, today=date.today()) if f.level == "error"] == []
+    assert [f for f in check(CATALOGS, today=datetime.now(UTC).date()) if f.level == "error"] == []

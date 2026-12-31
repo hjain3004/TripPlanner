@@ -222,3 +222,16 @@ def test_a_rate_printed_as_a_percentage_or_in_a_list_is_read(
 def test_a_percentage_that_is_not_plainly_a_points_rate_is_refused(raw: str) -> None:
     with pytest.raises(UnresolvedValueError):
         parse_field_value("base_earn.points", raw, expected=0)
+
+
+@pytest.mark.parametrize(
+    "printed", ["excluded from Reward Points", "are excluded from earning reward points"]
+)
+def test_spending_the_bank_excludes_from_points_earns_none(printed: str) -> None:
+    """AU's ixigo page: "International transactions are excluded from Reward Points"."""
+    assert parse_field_value("earn.points", printed, expected=0) == 0
+
+
+def test_an_exclusion_from_something_else_is_not_a_rate_of_nothing() -> None:
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value("earn.points", "excluded from lounge access", expected=0)
