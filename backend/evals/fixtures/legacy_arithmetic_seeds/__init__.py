@@ -56,6 +56,13 @@ def with_legacy_transfer_seeds(kb: KnowledgeBase) -> KnowledgeBase:
     if all(v.card_id != "voyager-prime" for v in valuations):
         valuations.append(_legacy_voyager_valuation())
 
+    awards = _load(LEGACY_SEEDS_DIR / "award_chart_entries.yaml", AwardChartEntry)
+    # Trips compare an award in the flight's own cabin, and the sample flights are economy.
+    awards += [
+        award.model_copy(update={"id": f"{award.id}-economy", "cabin": "economy"})
+        for award in awards
+    ]
+
     return KnowledgeBase.from_models(
         cards=cards,
         reward_rules=kb.rules_for_cards(card_ids),
@@ -69,5 +76,5 @@ def with_legacy_transfer_seeds(kb: KnowledgeBase) -> KnowledgeBase:
         loyalty_programs=_load(LEGACY_SEEDS_DIR / "loyalty_programs.yaml", LoyaltyProgram),
         transfer_edges=_load(LEGACY_SEEDS_DIR / "transfer_edges.yaml", TransferEdge),
         transfer_bonuses=_load(LEGACY_SEEDS_DIR / "transfer_bonuses.yaml", TransferBonus),
-        award_chart_entries=_load(LEGACY_SEEDS_DIR / "award_chart_entries.yaml", AwardChartEntry),
+        award_chart_entries=awards,
     )

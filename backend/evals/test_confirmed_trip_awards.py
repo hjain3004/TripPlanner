@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from core.loyalty.catalog_loader import load_bank_transfer_rates
 from evals.test_gateway_pipeline_wiring import _fixture_factories, _itinerary, _seeded_kb, _spec
 from gateway.travel.adapters.seats_aero.adapter import SeatsAeroAdapter
 from gateway.travel.errors import TravelGatewayError
@@ -454,11 +455,38 @@ def test_flight_details_the_source_left_out_or_garbled_stay_out(
     assert not {"flight_numbers", "arrives_local", "total_minutes"} & set(row)
 
 
+def _atlas_rates_that_end(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The shipped list, with Atlas at the 1 to 2 rate Axis ended on 31 December 2026."""
+    shipped = load_bank_transfer_rates()
+    others = [edge for edge in shipped.transfer_edges if edge.from_id != "axis-atlas"]
+    ending = [
+        edge.model_copy(
+            update={
+                "id": f"ended-{edge.id}",
+                "ratio_from": 1,
+                "ratio_to": 2,
+                "first_day": None,
+                "last_day": date(2026, 12, 31),
+            }
+        )
+        for edge in shipped.transfer_edges
+        if edge.from_id == "axis-atlas"
+        and edge.to_id in {"krisflyer", "aeroplan", "united-mileageplus"}
+    ]
+    path = tmp_path / "bank_transfer_rates.yaml"
+    path.write_text(
+        shipped.model_copy(update={"transfer_edges": [*others, *ending]}).model_dump_json(),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("core.loyalty.catalog_loader.BANK_RATES_PATH", path)
+
+
 def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from gateway.travel.product import TravelInventorySummary, refresh_inventory_freshness
 
+    _atlas_rates_that_end(monkeypatch, tmp_path)
     held = {"hdfc-infinia": 36_000, "axis-atlas": 10_000}
     _, _, report = _plan(monkeypatch, tmp_path, _Transport(ROWS), balances=held)
     rows = {row["program_id"]: row for row in report["travel_inventory"]["award_sightings"]}

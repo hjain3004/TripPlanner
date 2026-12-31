@@ -18,14 +18,15 @@ def _flight_cash_price_minor(estimate: EstimatorResult) -> int:
     return 0
 
 
-def _award_target(spec: TripSpec, home_currency: str) -> AwardTarget:
+def _award_target(spec: TripSpec, estimate: EstimatorResult) -> AwardTarget:
+    # Miles for one cabin only compare fairly with a cash fare in that same cabin.
     return AwardTarget(
         origin=spec.origin_city,
         destination=spec.destination_city,
-        cabin="business",
+        cabin=estimate.flight.cabin if estimate.flight is not None else "business",
         trip_type="round_trip",
         travelers=spec.travelers,
-        home_currency=home_currency,
+        home_currency=estimate.costed_trip.home_currency,
     )
 
 
@@ -116,7 +117,7 @@ def run_kernel(
         )
 
     transfer_advice = find_transfer_plans(
-        _award_target(spec, estimate.costed_trip.home_currency),
+        _award_target(spec, estimate),
         spec.wallet,
         kb,
         baseline,

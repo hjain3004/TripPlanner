@@ -860,6 +860,10 @@ export type AwardChartEntry = {
      */
     fees_currency: string;
     /**
+     * Fees Known
+     */
+    fees_known?: boolean;
+    /**
      * Operating Airline Hint
      */
     operating_airline_hint?: string | null;
@@ -6120,12 +6124,16 @@ export type Recommendation = {
      * Reason
      */
     reason: string;
+    /**
+     * Max Taxes Minor
+     */
+    max_taxes_minor?: number | null;
 };
 
 /**
  * RecommendationKind
  */
-export type RecommendationKind = 'REDEEM' | 'PAY_CASH' | 'NO_DATA';
+export type RecommendationKind = 'REDEEM' | 'PAY_CASH' | 'CHECK_TAXES' | 'NO_DATA';
 
 /**
  * RecomputeRequest

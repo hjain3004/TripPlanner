@@ -280,6 +280,8 @@ def _allowed_currency_strings(estimate: EstimatorResult, kernel: KernelResult) -
     values.update(line.amount_minor for line in estimate.costed_trip.lines)
     values.update(assignment.benefit_minor for assignment in kernel.optimizer_result.assignments)
     if kernel.transfer_advice is not None:
+        if kernel.transfer_advice.recommendation.max_taxes_minor is not None:
+            values.add(kernel.transfer_advice.recommendation.max_taxes_minor)
         for plan in kernel.transfer_advice.plans:
             values.update(
                 {
