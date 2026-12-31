@@ -25,7 +25,6 @@ from pathlib import Path
 from typing import TypeVar
 from uuid import uuid4
 
-import yaml
 from pydantic import BaseModel
 from sqlalchemy import Text, create_engine, select
 from sqlalchemy.exc import DatabaseError
@@ -52,6 +51,7 @@ from core.models import (
     Channel as ChannelEnum,
 )
 from core.runtime_paths import state_path
+from core.yaml_reader import read_yaml
 
 SEEDS_DIR = Path(__file__).parent / "seeds"
 REFERENCE_FX_PATH = Path(__file__).parent / "reference_fx_rates.yaml"
@@ -460,7 +460,7 @@ _T = TypeVar("_T", bound=BaseModel)
 def _load(path: Path, model: type[_T]) -> list[_T]:
     if not path.exists():
         return []
-    raw = yaml.safe_load(path.read_text()) or []
+    raw = read_yaml(path.read_text()) or []
     return [model.model_validate(row) for row in raw]
 
 

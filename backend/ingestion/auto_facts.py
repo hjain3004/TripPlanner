@@ -37,6 +37,7 @@ from pydantic import BaseModel, ValidationError
 
 from core.db import seed_database
 from core.models import SpendCategory
+from core.yaml_reader import read_yaml
 from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.countries import MONEY, Country, in_country, other_money
@@ -1319,7 +1320,7 @@ def _new_files(seeds_dir: Path, plans: Sequence[_Plan]) -> dict[str, bytes]:
 
 
 def _typed(text: str, model: type[BaseModel]) -> list[dict[str, Any]]:
-    return [model.model_validate(row).model_dump() for row in yaml.safe_load(text)]
+    return [model.model_validate(row).model_dump() for row in read_yaml(text)]
 
 
 def _replace(path: Path, body: bytes) -> None:

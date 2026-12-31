@@ -13,6 +13,7 @@ from core.awards.reality_profiles import (
     AwardRealityProfile,
 )
 from core.models import Card, Offer, PointValuation, RewardRule
+from core.yaml_reader import read_yaml
 from ingestion.validation import _flatten
 from welcome.models import CardAcquisitionOffer
 
@@ -70,7 +71,7 @@ class SeedRowSource:
                 for pid, profile in sorted(AWARD_REALITY_PROFILES.items())
             }
             if path.is_file():
-                raw_overlay = yaml.safe_load(path.read_bytes()) or []
+                raw_overlay = read_yaml(path.read_bytes()) or []
                 if not isinstance(raw_overlay, list):
                     raise SeedRowError(
                         "current_row_missing", f"seed file is not a list: {path.name}"
@@ -79,7 +80,7 @@ class SeedRowSource:
                     if isinstance(item, dict) and isinstance(item.get("program_id"), str):
                         merged[item["program_id"]] = item
             return [merged[key] for key in sorted(merged)]
-        raw = yaml.safe_load(path.read_bytes())
+        raw = read_yaml(path.read_bytes())
         if not isinstance(raw, list):
             raise SeedRowError("current_row_missing", f"seed file is not a list: {path.name}")
         return [value for value in raw if isinstance(value, dict)]
