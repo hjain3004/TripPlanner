@@ -235,3 +235,69 @@ def test_spending_the_bank_excludes_from_points_earns_none(printed: str) -> None
 def test_an_exclusion_from_something_else_is_not_a_rate_of_nothing() -> None:
     with pytest.raises(UnresolvedValueError):
         parse_field_value("earn.points", "excluded from lounge access", expected=0)
+
+
+@pytest.mark.parametrize(
+    ("raw", "points", "amount"),
+    [
+        ("1.5 points per dollar spent", 3, 200),
+        ("1.5x miles for every dollar", 3, 200),
+        ("2X miles per dollar", 2, 100),
+        ("2 Example® miles for every $1", 2, 100),
+        ("2 Example ® miles for every $1", 2, 100),
+        ("1.5 points for every $1 you spend", 3, 200),
+    ],
+)
+def test_points_for_each_dollar_are_read(raw: str, points: int, amount: int) -> None:
+    assert parse_field_value("base_earn.points", raw, expected=1, currency="USD") == points
+    assert (
+        parse_field_value("base_earn.per_amount_minor", raw, expected=1, currency="USD") == amount
+    )
+
+
+def test_cash_rewards_are_read_as_cashback() -> None:
+    assert cashback_rate("2% cash rewards") == cashback_rate("2% cash back") == (2, 10_000)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "25,000 online bonus points offer (a $250 value)",
+        "60,000 online bonus points offer — a $600 value",
+        "52,800 miles per year, that’s $ 528",
+        "10,000 ThankYou® Points for a $100 direct deposit",
+        "10,000 bonus miles (equal to $100 towards travel)",
+        "540,000 miles in your first year, a $5,400 value",
+        "20,000 bonus points after spending $1,000 in the first 3 months of account opening, "
+        "redeemable for $200 in gift cards",
+        "60,000 bonus points after spending $4,000 in the first 3 months of account opening, "
+        "redeemable for $600 in gift cards or travel rewards",
+    ],
+)
+def test_a_number_of_points_with_its_dollar_value_gives_the_worth(raw: str) -> None:
+    assert parse_rate_micro(raw) == 10_000
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "75,000 bonus points, up to a $750 value",
+        "75,000 bonus points and a $300 credit, a $1,050 value",
+        "60,000 points after $4,000 in purchases — a $600 value",
+        "60,000 bonus points after spending $4,000, redeemable for up to $600 in gift cards",
+        "60,000 bonus points redeemable for $600 in onboard credit",
+    ],
+)
+def test_a_value_that_is_a_limit_or_covers_more_is_not_read(raw: str) -> None:
+    with pytest.raises(UnresolvedValueError):
+        parse_rate_micro(raw)
+
+
+@pytest.mark.parametrize("raw", ["Foreign Transaction None", "Foreign Purchase Transaction None"])
+def test_a_fee_table_that_prints_none_for_foreign_payments_means_no_fee(raw: str) -> None:
+    assert parse_field_value("forex_markup_bp", raw, expected=1) == 0
+
+
+def test_none_alone_is_not_read_as_no_fee() -> None:
+    with pytest.raises(UnresolvedValueError):
+        parse_field_value("forex_markup_bp", "None", expected=1)

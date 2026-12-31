@@ -6070,3 +6070,947 @@
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Changed: annual_fee_minor, forex_markup_bp, lounge_intl_visits_per_year. The rest is
       older.'
+- id: bofa-air-france-klm
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Air France KLM
+  annual_fee_minor: 8900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-allways-rewards
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Allways Rewards
+  annual_fee_minor: 5900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079148&productoffercode=MP&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: bofa-atmos-ascent
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Atmos Rewards Ascent
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081060&productoffercode=RS&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: bofa-atmos-summit
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Atmos Rewards Summit
+  annual_fee_minor: 39500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-customized-cash-rewards
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Customized Cash Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079537&productoffercode=8H&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: bofa-norwegian-cruise-line
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Norwegian Cruise Line
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-premium-rewards
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Premium Rewards
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-premium-rewards-elite
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Premium Rewards Elite
+  annual_fee_minor: 55000
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp, lounge_intl_visits_per_year. The rest is
+      older.'
+- id: bofa-royal-one
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Royal ONE
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-royal-one-plus
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Royal ONE Plus
+  annual_fee_minor: 9900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-travel-rewards
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Travel Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: bofa-unlimited-cash-rewards
+  issuer: Bank of America
+  network: null
+  country: US
+  name: Unlimited Cash Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4082058&productoffercode=6E&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: capital-one-quicksilver
+  issuer: Capital One
+  network: null
+  country: US
+  name: Quicksilver Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-quicksilver-student
+  issuer: Capital One
+  network: null
+  country: US
+  name: Quicksilver Student Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-quicksilverone
+  issuer: Capital One
+  network: null
+  country: US
+  name: QuicksilverOne Rewards
+  annual_fee_minor: 3900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilverone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-savor
+  issuer: Capital One
+  network: null
+  country: US
+  name: Savor Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-savor-student
+  issuer: Capital One
+  network: null
+  country: US
+  name: Savor Student Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-spark-cash-plus
+  issuer: Capital One
+  network: null
+  country: US
+  name: Spark Cash Plus
+  annual_fee_minor: 15000
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-spark-cash-select
+  issuer: Capital One
+  network: null
+  country: US
+  name: Spark 1.5% Cash Select
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-select/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-venture
+  issuer: Capital One
+  network: null
+  country: US
+  name: Venture Rewards
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-venture-x
+  issuer: Capital One
+  network: null
+  country: US
+  name: Venture X Rewards
+  annual_fee_minor: 39500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture-x/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: capital-one-ventureone
+  issuer: Capital One
+  network: null
+  country: US
+  name: VentureOne Rewards
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 5
+    per_amount_minor: 400
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/ventureone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-aadvantage-business
+  issuer: Citi
+  network: null
+  country: US
+  name: AAdvantage Business
+  annual_fee_minor: 9900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-aadvantage-executive
+  issuer: Citi
+  network: null
+  country: US
+  name: AAdvantage Executive
+  annual_fee_minor: 69500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-aadvantage-globe
+  issuer: Citi
+  network: null
+  country: US
+  name: AAdvantage Globe
+  annual_fee_minor: 35000
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=bb2ab4c39c0e68839eadc12dcaf5e6a2222f74277dec27e68cd0e3b4b83d63d6
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: citi-aadvantage-mileup
+  issuer: Citi
+  network: null
+  country: US
+  name: AAdvantage MileUp
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=c9af21074c2c8dbb2d811448862184e86b1ad9fb462f574eec01f7707ea4f56e
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: citi-aadvantage-platinum-select
+  issuer: Citi
+  network: null
+  country: US
+  name: AAdvantage Platinum Select
+  annual_fee_minor: 9900
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-att-points-plus
+  issuer: Citi
+  network: null
+  country: US
+  name: AT&T Points Plus
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-costco-anywhere
+  issuer: Citi
+  network: null
+  country: US
+  name: Costco Anywhere
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/costco-anywhere-visa-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-costco-anywhere-business
+  issuer: Citi
+  network: null
+  country: US
+  name: Costco Anywhere Business
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/costco-anywhere-visa-business-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-double-cash
+  issuer: Citi
+  network: null
+  country: US
+  name: Double Cash
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-double-cash-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-strata
+  issuer: Citi
+  network: null
+  country: US
+  name: Strata
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: citi-strata-elite
+  issuer: Citi
+  network: null
+  country: US
+  name: Strata Elite
+  annual_fee_minor: 59500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-strata-elite-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: citi-strata-premier
+  issuer: Citi
+  network: null
+  country: US
+  name: Strata Premier
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-strata-premier-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: discover-it-cash-back
+  issuer: Discover
+  network: null
+  country: US
+  name: Discover it Cash Back
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/cash-back/it-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
+- id: discover-it-chrome
+  issuer: Discover
+  network: null
+  country: US
+  name: Discover it Chrome
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/cash-back/chrome/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
+- id: discover-it-miles
+  issuer: Discover
+  network: null
+  country: US
+  name: Discover it Miles
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 3
+    per_amount_minor: 200
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/travel/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
+- id: discover-it-student-cash-back
+  issuer: Discover
+  network: null
+  country: US
+  name: Discover it Student Cash Back
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/student-credit-card/it-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
+- id: discover-it-student-chrome
+  issuer: Discover
+  network: null
+  country: US
+  name: Discover it Student Chrome
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/student-credit-card/chrome-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
+- id: wells-fargo-active-cash
+  issuer: Wells Fargo
+  network: visa
+  country: US
+  name: Active Cash
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: 300
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/active-cash-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor, forex_markup_bp. The rest is older.'
+- id: wells-fargo-signify-business-cash
+  issuer: Wells Fargo
+  network: null
+  country: US
+  name: Signify Business Cash
+  annual_fee_minor: 0
+  fee_currency: USD
+  forex_markup_bp: null
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'

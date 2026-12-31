@@ -14,11 +14,18 @@ const CARD_NAMES: Record<string, string> = {
   "hsbc-travel": "HSBC Travel",
   "standard-chartered-ultimate": "Standard Chartered Ultimate",
   "axis-flipkart-axisbank": "Flipkart Axis Bank",
+  "bofa-air-france-klm": "Bank of America Air France KLM",
+  "bofa-royal-one": "Bank of America Royal ONE",
+  "bofa-royal-one-plus": "Bank of America Royal ONE Plus",
+  "capital-one-quicksilverone": "Capital One QuicksilverOne",
+  "capital-one-ventureone": "Capital One VentureOne",
+  "citi-aadvantage-mileup": "Citi AAdvantage MileUp",
+  "citi-att-points-plus": "Citi AT&T Points Plus",
 };
 
 /** The card's name when we know it, otherwise its id written as words: cards are added without a code change. */
 export function cardLabel(cardId: string): string {
-  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-").replace(/^hsbc-ae-/, "hsbc-")).replace(/^Enbd /, "Emirates NBD ");
+  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-").replace(/^hsbc-ae-/, "hsbc-")).replace(/^Enbd /, "Emirates NBD ").replace(/^Bofa /, "Bank of America ").replace(/^Citi Aadvantage /, "Citi AAdvantage ").replace(/^Discover It /, "Discover it ");
 }
 
 /** What to do at the till for one thing in the plan. */

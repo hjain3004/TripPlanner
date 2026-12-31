@@ -2073,3 +2073,1015 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: bofa-premium-rewards-elite-travel-dining
+  card_id: bofa-premium-rewards-elite
+  description: 2 points per USD 1 on flights, hotels, car rental, ota, dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  - ota
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-premium-rewards-travel-dining
+  card_id: bofa-premium-rewards
+  description: 2 points per USD 1 on flights, hotels, car rental, ota, dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  - ota
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: capital-one-quicksilver-portal
+  card_id: capital-one-quicksilver
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-quicksilver-student-portal
+  card_id: capital-one-quicksilver-student
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-quicksilverone-portal
+  card_id: capital-one-quicksilverone
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilverone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-savor-everyday
+  card_id: capital-one-savor
+  description: 3 points per USD 1 on dining, grocery
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: capital-one-savor-portal
+  card_id: capital-one-savor
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-savor-student-everyday
+  card_id: capital-one-savor-student
+  description: 3 points per USD 1 on dining, grocery
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: capital-one-savor-student-portal
+  card_id: capital-one-savor-student
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-spark-cash-plus-portal
+  card_id: capital-one-spark-cash-plus
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-spark-cash-select-portal
+  card_id: capital-one-spark-cash-select
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-select/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-venture-portal
+  card_id: capital-one-venture
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-venture-x-portal
+  card_id: capital-one-venture-x
+  description: 10 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 10
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture-x/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-venture-x-portal-flights
+  card_id: capital-one-venture-x
+  description: 5 points per USD 1 on flights paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture-x/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: capital-one-ventureone-portal
+  card_id: capital-one-ventureone
+  description: 5 points per USD 1 on hotels, car rental paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/ventureone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: bofa-air-france-klm-dining
+  card_id: bofa-air-france-klm
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079102&productoffercode=8S&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-allways-rewards-dining
+  card_id: bofa-allways-rewards
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079148&productoffercode=MP&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-atmos-ascent-transit
+  card_id: bofa-atmos-ascent
+  description: 2 points per USD 1 on transit
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - transit
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081060&productoffercode=RS&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-atmos-summit-dining
+  card_id: bofa-atmos-summit
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081112&productoffercode=S2&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-norwegian-cruise-line-travel
+  card_id: bofa-norwegian-cruise-line
+  description: 2 points per USD 1 on flights, hotels
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079074&productoffercode=9Y&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-royal-one-grocery
+  card_id: bofa-royal-one
+  description: 2 points per USD 1 on grocery
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081180&productoffercode=E3&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: bofa-royal-one-plus-travel-dining
+  card_id: bofa-royal-one-plus
+  description: 2 points per USD 1 on flights, hotels, dining, grocery
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081136&productoffercode=7F&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-aadvantage-globe-dining
+  card_id: citi-aadvantage-globe
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=bb2ab4c39c0e68839eadc12dcaf5e6a2222f74277dec27e68cd0e3b4b83d63d6
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-aadvantage-globe-transit
+  card_id: citi-aadvantage-globe
+  description: 2 points per USD 1 on transit
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - transit
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=bb2ab4c39c0e68839eadc12dcaf5e6a2222f74277dec27e68cd0e3b4b83d63d6
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-aadvantage-mileup-grocery
+  card_id: citi-aadvantage-mileup
+  description: 2 points per USD 1 on grocery
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=c9af21074c2c8dbb2d811448862184e86b1ad9fb462f574eec01f7707ea4f56e
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-aadvantage-platinum-select-dining
+  card_id: citi-aadvantage-platinum-select
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=099a1ba209270c842337b4dd167cd7b312a45b750eb38b7500425070b7e6f642
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-dining
+  card_id: citi-strata
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-elite-dining
+  card_id: citi-strata-elite
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=3568ca84082f4a93f78264b254c15cb176db0a6e665912f1f40fce60e9513058
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-elite-portal
+  card_id: citi-strata-elite
+  description: 12 points per USD 1 on hotels, car rental, attractions paid on the bank's travel site
+  earn:
+    points: 12
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  - attractions
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=3568ca84082f4a93f78264b254c15cb176db0a6e665912f1f40fce60e9513058
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: citi-strata-elite-portal-flights
+  card_id: citi-strata-elite
+  description: 6 points per USD 1 on flights paid on the bank's travel site
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=3568ca84082f4a93f78264b254c15cb176db0a6e665912f1f40fce60e9513058
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: citi-strata-grocery
+  card_id: citi-strata
+  description: 3 points per USD 1 on grocery
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-portal
+  card_id: citi-strata
+  description: 5 points per USD 1 on hotels, car rental, attractions paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  - attractions
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: citi-strata-premier-air
+  card_id: citi-strata-premier
+  description: 3 points per USD 1 on flights
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-premier-dining
+  card_id: citi-strata-premier
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-premier-grocery
+  card_id: citi-strata-premier
+  description: 3 points per USD 1 on grocery
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. The earning
+      terms printed on the page give no limit for this rate.'
+- id: citi-strata-premier-hotels
+  card_id: citi-strata-premier
+  description: 3 points per USD 1 on hotels paid direct with the hotel or on a booking site or abroad
+    or in shops at home
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels:
+  - direct_hotel
+  - ota_generic
+  - pos_abroad
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
+- id: citi-strata-premier-portal
+  card_id: citi-strata-premier
+  description: 10 points per USD 1 on hotels, car rental, attractions paid on the bank's travel site
+  earn:
+    points: 10
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  - car_rental
+  - attractions
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/displayterms?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      The earning terms printed on the page give no limit for this rate.'
