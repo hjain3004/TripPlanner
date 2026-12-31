@@ -1,6 +1,8 @@
 # Points-transfer rates read from the banks' own pages. Written by ``ingestion.auto_transfers``.
 # Two AI readings agreed on each rate; no person checked it. A card's rates here
 # replace all of its older rates in ``reference_catalog.yaml``.
+# HDFC Infinia is the exception: one reading of a third-party list (points.casa), added by hand on
+# 2026-12-31 because HDFC's site could not be opened. The owner approved the rates that day.
 programs:
 - id: axis-horizon
   kind: card_currency
@@ -119,6 +121,84 @@ programs:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: airasia-rewards
+  kind: airline
+  name: AirAsia rewards
+  alliance: null
+  booking_url: https://www.airasia.com/rewards/
+  provenance:
+    source_url: https://www.airasia.com/rewards/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
+- id: etihad-guest
+  kind: airline
+  name: Etihad Airways Etihad Guest
+  alliance: null
+  booking_url: https://www.etihadguest.com/
+  provenance:
+    source_url: https://www.etihadguest.com/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
+- id: finnair-avios
+  kind: airline
+  name: Finnair Plus (Avios)
+  alliance: oneworld
+  booking_url: https://www.finnair.com/en/finnair-plus
+  provenance:
+    source_url: https://www.finnair.com/en/finnair-plus
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
+- id: spiceclub
+  kind: airline
+  name: SpiceJet SpiceClub
+  alliance: null
+  booking_url: https://www.spicejet.com/spiceclub
+  provenance:
+    source_url: https://www.spicejet.com/spiceclub
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
+- id: thai-royal-orchid
+  kind: airline
+  name: Thai Airways Royal Orchid Plus
+  alliance: Star Alliance
+  booking_url: https://www.thaiairways.com/en/rop/index.page
+  provenance:
+    source_url: https://www.thaiairways.com/en/rop/index.page
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
+- id: vietnam-lotusmiles
+  kind: airline
+  name: Vietnam Airlines Lotusmiles
+  alliance: SkyTeam
+  booking_url: https://www.vietnamairlines.com/en/lotusmiles
+  provenance:
+    source_url: https://www.vietnamairlines.com/en/lotusmiles
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person."
 transfer_edges:
 - id: bank-axis-atlas-accor-all-2027-01-01
   from_id: axis-atlas
@@ -2321,3 +2401,377 @@ transfer_edges:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: list-hdfc-infinia-krisflyer
+  from_id: hdfc-infinia
+  to_id: krisflyer
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-flying-blue
+  from_id: hdfc-infinia
+  to_id: flying-blue
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-finnair-avios
+  from_id: hdfc-infinia
+  to_id: finnair-avios
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-airasia-rewards
+  from_id: hdfc-infinia
+  to_id: airasia-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-vietnam-lotusmiles
+  from_id: hdfc-infinia
+  to_id: vietnam-lotusmiles
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-spiceclub
+  from_id: hdfc-infinia
+  to_id: spiceclub
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-ihg-one-rewards
+  from_id: hdfc-infinia
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-radisson-rewards
+  from_id: hdfc-infinia
+  to_id: radisson-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-wyndham-rewards
+  from_id: hdfc-infinia
+  to_id: wyndham-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-maharaja-club
+  from_id: hdfc-infinia
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-aeroplan
+  from_id: hdfc-infinia
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-ba-avios
+  from_id: hdfc-infinia
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-qatar-avios
+  from_id: hdfc-infinia
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-etihad-guest
+  from_id: hdfc-infinia
+  to_id: etihad-guest
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-cathay-asia-miles
+  from_id: hdfc-infinia
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-avianca-lifemiles
+  from_id: hdfc-infinia
+  to_id: avianca-lifemiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-turkish-miles-and-smiles
+  from_id: hdfc-infinia
+  to_id: turkish-miles-and-smiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-united-mileageplus
+  from_id: hdfc-infinia
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-thai-royal-orchid
+  from_id: hdfc-infinia
+  to_id: thai-royal-orchid
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-accor-all
+  from_id: hdfc-infinia
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-marriott-bonvoy
+  from_id: hdfc-infinia
+  to_id: marriott-bonvoy
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."
+- id: list-hdfc-infinia-club-itc
+  from_id: hdfc-infinia
+  to_id: club-itc
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 100
+  transfer_time_hours_typical: 24
+  transfer_time_hours_max: 72
+  provenance:
+    source_url: https://points.casa/tools/transfers/from-infinia/
+    source_type: manual_curation
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: "Read from a third-party list on 2026-12-31, because HDFC's own site could not be opened. Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives 0 to 3 days for a transfer; the smallest transfer is the app's earlier figure."

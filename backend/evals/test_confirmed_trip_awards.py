@@ -505,10 +505,16 @@ def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
     )
     assert atlas["rate_last_day"] == "2026-12-31"
     assert all(mark["needs_verification"] for r in (infinia, atlas) for mark in r["provenance"])
-    # Axis's own list has these two for Atlas. No rate is stored for Infinia, so it is not named.
-    for program, needed in (("united", 20_500), ("aeroplan", 16_500)):
-        (route,) = rows[program]["point_routes"]
-        assert (route["source_id"], route["points_needed"]) == ("axis-atlas", needed)
+    # Two Infinia points make one mile with these, and one Atlas mile makes two.
+    for program, atlas_needs, infinia_needs in (
+        ("united", 20_500, 82_000),
+        ("aeroplan", 16_500, 66_000),
+    ):
+        routes = rows[program]["point_routes"]
+        assert {route["source_id"]: route["points_needed"] for route in routes} == {
+            "axis-atlas": atlas_needs,
+            "hdfc-infinia": infinia_needs,
+        }
     # Reopened after the rate ended, the old rate is gone and the other one stays.
     later = refresh_inventory_freshness(
         TravelInventorySummary.model_validate(report["travel_inventory"]),
@@ -521,7 +527,8 @@ def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
 def test_a_seat_the_traveler_can_reach_is_not_pushed_out_by_cheaper_ones(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    cheap = [_row(f"cheap{n}", "lifemiles", 20_000 + n, stops=0) for n in range(8)]
+    # Infinia points cannot move to Alaska.
+    cheap = [_row(f"cheap{n}", "alaska", 20_000 + n, stops=0) for n in range(8)]
     rows = [*cheap, _row("reach", "singapore", 50_000, stops=0)]
     _, _, report = _plan(monkeypatch, tmp_path, _Transport(rows), balances={"hdfc-infinia": 60_000})
     shown = report["travel_inventory"]["award_sightings"]
