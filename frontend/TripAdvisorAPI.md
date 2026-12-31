@@ -148,7 +148,7 @@ Free-text search by name or address against the full catalog.
 | `page` | integer ≥1 | 1-based |
 | `size` | integer ≤20 | default 20 |
 
-Response: `data[]` of `{ location, matched_value }` + `pagination` (`page`, `size`, `total_elements`, `total_pages`). Errors: 400, 429, 500.
+Response: `data[]` of `{ location, matched_value }` + `pagination` (`page`, `size`, `total_elements`, `total_pages`). Errors: 400, 429, 500. *(Verified live 2026-12-31 with `?version=1&size=1`: each item wraps the object under `location`, with `names` as an array of `{language, primary, value}`, `overall_rating` as `{count, icon_url, rating}`, and `urls.tripadvisor` as `{main, photos, questions_answers, write_review}`.)*
 
 #### `GET /catalog/locations/nearby` — Search Nearby Locations Catalog
 Same catalog projection, ordered by proximity or rating within a radius or bounding box.
@@ -224,13 +224,13 @@ Query param: `locale` (array). Body:
 | Field | Type | Notes |
 |---|---|---|
 | `query` | string, required | free text; destination inferred if no geo given |
-| `geo` | object, required | `{name}` \| `{geo_id}` \| `{search_area: {centroid_latitude, centroid_longitude, search_radius_meters}}` |
+| `geo` | object, required | `{name}` \| `{id}` \| `{search_area: {centroid_latitude, centroid_longitude, search_radius_meters}}` *(corrected 2026-12-31: official v1 schema uses `id`, not `geo_id`)* |
 | `limit` | int32, default 5 | |
 | `top_level_categories` | array of enum | Accommodation/Experience/Attraction/Eat & Drink |
 | `exclude_location_ids` | array of int32 | pagination simulation |
 | `response_preference` | enum, default `quality` | `quality` \| `speed` |
 
-Response: `search_results[]` (typed `location`/`experience`) + `review_sources[]` (`id`, `snippet`). Errors: 400, 404, 429, 500. Rate limit: 10 req/s standard; access provisioned per-partner today.
+Response: `search_results[]` (typed `location`/`experience`) + `review_sources[]` (`id`, `snippet`). Errors: 400, 403, 404, 429, 500. Rate limit: 10 req/s standard; access provisioned per-partner today *(verified 2026-12-31: self-service Discover keys receive HTTP 403 on `POST /recommendations/search?version=1`)*.
 
 ### 8.5 Feed File API
 
