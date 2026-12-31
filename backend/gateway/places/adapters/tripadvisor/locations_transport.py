@@ -160,6 +160,13 @@ def _match_score(
     return (best_rank, distance)
 
 
+def _unwrap_catalog_item(entry: Mapping[str, Any]) -> Mapping[str, Any]:
+    nested = entry.get("location")
+    if isinstance(nested, Mapping):
+        return nested
+    return entry
+
+
 def select_matching_catalog_item(
     items: list[Any],
     *,
@@ -168,20 +175,21 @@ def select_matching_catalog_item(
     target_lon: float,
     max_distance_m: float = MATCH_RADIUS_METERS,
 ) -> dict[str, Any] | None:
-    """Select the single best matching catalog item, or ``None`` if no match or tied."""
+    """Select the single best matching catalog item (unwrapped), or ``None`` if absent or tied."""
     scored: list[tuple[tuple[int, float], dict[str, Any]]] = []
     for entry in items:
         if not isinstance(entry, dict):
             continue
+        unwrapped = _unwrap_catalog_item(entry)
         score = _match_score(
-            entry,
+            unwrapped,
             target_name=target_name,
             target_lat=target_lat,
             target_lon=target_lon,
             max_distance_m=max_distance_m,
         )
         if score is not None:
-            scored.append((score, entry))
+            scored.append((score, dict(unwrapped)))
     if not scored:
         return None
     scored.sort(key=lambda pair: pair[0])

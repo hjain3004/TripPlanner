@@ -20,6 +20,7 @@ from agents.retrieval import destinations_with_places
 from api.wallet import get_kb
 from core.db import KnowledgeBase
 from gateway.catalog.regions import get_region
+from gateway.places.adapters.tripadvisor.recommendations_transport import tripadvisor_live_enabled
 from gateway.travel.registry import live_prices_enabled
 
 router = APIRouter(prefix="/planning", tags=["planning"])
@@ -55,6 +56,7 @@ class PlanOptionsOut(BaseModel):
     min_nights: int
     max_nights: int
     max_travelers: int
+    tripadvisor_available: bool = False
 
 
 def _place(code: str, name: str, *, available: bool, prices_available: bool) -> PlaceOption:
@@ -123,4 +125,5 @@ def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOu
         min_nights=MIN_NIGHTS,
         max_nights=MAX_NIGHTS,
         max_travelers=MAX_TRAVELERS,
+        tripadvisor_available=tripadvisor_live_enabled(),
     )

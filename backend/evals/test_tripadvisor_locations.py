@@ -52,13 +52,24 @@ def _store(tmp_path: Path) -> TripadvisorLocationIdStore:
 
 
 def _catalog_hit(loc_id: int = 2149128, *, name: str = "Gardens by the Bay") -> dict[str, Any]:
+    """Wrapped ``data[].location`` shape verified against Terra ``?version=1``."""
     return {
         "data": [
             {
-                "id": loc_id,
-                "names": {"name": name, "localized_name": name},
-                "coordinates": {"latitude": 1.2816, "longitude": 103.8636},
-                "overall_rating": 4.8,  # test value; must NOT be shown by button flow
+                "location": {
+                    "id": loc_id,
+                    "geo": "Singapore",
+                    "geo_id": 294265,
+                    "names": [{"language": "en", "primary": True, "value": name}],
+                    "coordinates": {"latitude": 1.2816, "longitude": 103.8636},
+                    "overall_rating": {"count": 999, "rating": 4.8, "icon_url": ""},
+                    "urls": {
+                        "official": "https://example.org",
+                        "tripadvisor": {
+                            "main": "https://www.tripadvisor.com/Attraction_Review-test-1.html"
+                        },
+                    },
+                }
             }
         ],
         "pagination": {"page": 1, "size": 1, "total_elements": 1, "total_pages": 1},
