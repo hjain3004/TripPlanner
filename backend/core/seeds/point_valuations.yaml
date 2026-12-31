@@ -5011,3 +5011,403 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: currency, path.'
+- id: indusind-cashin-cashback-val
+  card_id: indusind-cashin
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/cashin-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: indusind-celesta-cashback-val
+  card_id: indusind-celesta
+  path: cashback
+  value_micro_major_per_point: 750000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Celesta-2019-Benefit-Guide-27-05-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-cred-cashback-val
+  card_id: indusind-cred
+  path: cashback
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/CRED-IndusInd-Bank-ruPay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-cred-flights-val
+  card_id: indusind-cred
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/CRED-IndusInd-Bank-ruPay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-cred-hotels-val
+  card_id: indusind-cred
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/CRED-IndusInd-Bank-ruPay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-crest-cashback-val
+  card_id: indusind-crest
+  path: cashback
+  value_micro_major_per_point: 750000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Crest-Benefit-Guide-5-June-2024.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-eazydiner-cashback-val
+  card_id: indusind-eazydiner
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/Changes-to-Your-EazyDiner-Signature-CreditCard.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-eazydiner-platinum-cashback-val
+  card_id: indusind-eazydiner-platinum
+  path: cashback
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/eazydiner-platinum-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-legend-cashback-val
+  card_id: indusind-legend
+  path: cashback
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Legend_Benefit_Guide_2024.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-nexxt-cashback-val
+  card_id: indusind-nexxt
+  path: cashback
+  value_micro_major_per_point: 750000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Nexxt_Card_Benefit_Guide_13x7cm_06-03-2024-(2)-(3).pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-pinnacle-cashback-val
+  card_id: indusind-pinnacle
+  path: cashback
+  value_micro_major_per_point: 750000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pinnacle-Benefit-Guide_27-5-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-pioneer-heritage-cashback-val
+  card_id: indusind-pioneer-heritage
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Heritage_Benefit-Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-pioneer-private-cashback-val
+  card_id: indusind-pioneer-private
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pioneer-Private-BG.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-master-cashback-val
+  card_id: indusind-platinum-master
+  path: cashback
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-master-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-master-voucher-val
+  card_id: indusind-platinum-master
+  path: voucher
+  value_micro_major_per_point: 600000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-master-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-rupay-cashback-val
+  card_id: indusind-platinum-rupay
+  path: cashback
+  value_micro_major_per_point: 350000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Platinum-RuPay-Benefit-Guide-revised.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-rupay-voucher-val
+  card_id: indusind-platinum-rupay
+  path: voucher
+  value_micro_major_per_point: 600000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-visa-cashback-val
+  card_id: indusind-platinum-visa
+  path: cashback
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-visa-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-platinum-visa-voucher-val
+  card_id: indusind-platinum-visa
+  path: voucher
+  value_micro_major_per_point: 600000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-visa-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-samman-cashback-val
+  card_id: indusind-samman
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/samman-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: indusind-solitaire-cashback-val
+  card_id: indusind-solitaire
+  path: cashback
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-tiger-cashback-val
+  card_id: indusind-tiger
+  path: cashback
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-tiger-voucher-val
+  card_id: indusind-tiger
+  path: voucher
+  value_micro_major_per_point: 400000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-pioneer-legacy-cashback-val
+  card_id: indusind-pioneer-legacy
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Legacy-Benefit-Guide_27-5-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: indusind-cashin-plus-cashback-val
+  card_id: indusind-cashin-plus
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/cashinplus-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'

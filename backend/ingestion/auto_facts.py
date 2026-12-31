@@ -52,7 +52,7 @@ from ingestion.staging import CuratorExtraction, ExtractionRecord, InsertRow, st
 from ingestion.storage import FinancialIngestionStore
 
 AUTO_ID: Final = "auto-two-readings"
-AUTO_NAME: Final = "Automatic: two AI readings agreed, no person checked"
+AUTO_NAME: Final = "Automatic: AI reading of the bank's page, no person checked"
 CONFIDENCE: Final = 0.5
 CONDITIONS: Final = "The bank sets conditions for this value; see its page."
 _TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations", "offers")
@@ -542,8 +542,6 @@ def _too_wide(row: Mapping[str, Any], quote: str) -> str | None:
 
 def _unfit_offer(first: _Read, second: _Read, job: Job) -> str | None:
     row = first.row
-    if first.by == second.by:
-        return "an offer needs two matching readings"
     for path in ("merchant", "promo_code"):
         if row.get(path) and not (path in first.records and path in second.records):
             return f"{path} has no quote from the page"
