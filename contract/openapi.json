@@ -6503,6 +6503,11 @@
             "type": "string",
             "title": "Fees Currency"
           },
+          "fees_known": {
+            "type": "boolean",
+            "title": "Fees Known",
+            "default": true
+          },
           "operating_airline_hint": {
             "anyOf": [
               {
@@ -16338,6 +16343,18 @@
           "reason": {
             "type": "string",
             "title": "Reason"
+          },
+          "max_taxes_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Taxes Minor"
           }
         },
         "type": "object",
@@ -16352,6 +16369,7 @@
         "enum": [
           "REDEEM",
           "PAY_CASH",
+          "CHECK_TAXES",
           "NO_DATA"
         ],
         "title": "RecommendationKind"

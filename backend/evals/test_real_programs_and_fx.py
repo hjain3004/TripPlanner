@@ -7,8 +7,17 @@ from pathlib import Path
 
 from agents.kernel import _baseline_valuations, run_kernel
 from agents.models import EstimatorResult, TripSpec
-from core.db import SEEDS_DIR, load_kb, load_reference_fx_rates, load_seeded_kb, seed_database
+from core.db import (
+    SEEDS_DIR,
+    _load,
+    load_kb,
+    load_reference_fx_rates,
+    load_seeded_kb,
+    seed_database,
+)
+from core.loyalty.catalog_loader import load_loyalty_reference_catalog
 from core.models import (
+    AwardChartEntry,
     Channel,
     CostedTrip,
     RecommendationKind,
@@ -26,7 +35,13 @@ def test_core_seeds_contain_no_fictional_loyalty_programs(tmp_path: Path) -> Non
     assert counts["loyalty_programs"] == 0
     assert counts["transfer_edges"] == 0
     assert counts["transfer_bonuses"] == 0
-    assert counts["award_chart_entries"] == 0
+    # Award prices are allowed since 2026-12-30, but only for real programs with a named source.
+    awards = _load(SEEDS_DIR / "award_chart_entries.yaml", AwardChartEntry)
+    assert counts["award_chart_entries"] == len(awards)
+    assert {award.program_id for award in awards} <= {
+        program.id for program in load_loyalty_reference_catalog().programs
+    }
+    assert all((award.provenance.source_url or "").startswith("https://") for award in awards)
     kb = load_kb(db_path)
     assert kb.programs() == []
     assert kb.transfer_edges() == []

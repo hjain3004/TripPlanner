@@ -1,7 +1,7 @@
 """Axis Atlas transfer rates change on 1 January 2027; the old ones must stop being used then.
 
 Most tests here leave out the bank's own list, so the older rates end and nothing follows them. The
-last ones use the list the app ships, which has the rates for both sides of the change.
+last ones use the list the app ships, which holds only the rates from 1 January 2027.
 """
 
 from __future__ import annotations
@@ -168,23 +168,22 @@ def test_other_cards_keep_their_rates(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("partner", "before", "after"),
+    ("partner", "needed"),
     [
-        ("Hilton Honors", 30_000, 60_000),
-        ("Accor", 120_000, 120_000),
-        ("Marriott Bonvoy", None, None),  # not on the bank's list, so the older rate is not used
+        ("Hilton Honors", 60_000),
+        ("Accor", 120_000),
+        ("Marriott Bonvoy", None),  # not on the bank's list, so the older rate is not used
     ],
 )
-def test_the_banks_own_list_gives_the_rate_on_each_side_of_the_change(
+def test_the_shipped_list_has_only_the_rates_from_january(
     listed: TestClient,
     partner: str,
-    before: int | None,
-    after: int | None,
+    needed: int | None,
 ) -> None:
     question = f"How many Axis Atlas points do I need for 60,000 {partner} points?"
-    for day, needed in ((LAST_DAY, before), (CHANGE_DAY, after)):
+    for day, points in ((LAST_DAY, None), (CHANGE_DAY, needed)):
         (option,) = _ask(listed, question, day)["computed_result"]["options"]
         assert (option["route_found"], option["source_points_needed"]) == (
-            needed is not None,
-            needed,
+            points is not None,
+            points,
         )

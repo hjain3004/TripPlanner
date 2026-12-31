@@ -63,10 +63,14 @@ def build_checklist(
             f"({_usual_time(step.transfer_time_hours_typical)}, "
             f"up to {step.transfer_time_hours_max} hours{suffix})."
         )
+    taxes = (
+        f"{_fees(plan.total_fees_minor, plan.award.fees_currency)} in taxes and fees"
+        if plan.award.fees_known
+        else "taxes and fees, which the airline's price list does not give"
+    )
     rows.append(
         f"Book on {program.name} for "
-        f"{plan.award.miles_cost:,} miles per person ({_people(plan.travelers)}) plus "
-        f"{_fees(plan.total_fees_minor, plan.award.fees_currency)} in taxes and fees."
+        f"{plan.award.miles_cost:,} miles per person ({_people(plan.travelers)}) plus {taxes}."
     )
     if plan.leftover_miles:
         rows.append(f"{plan.leftover_miles:,} miles will be left over in {program.name}.")

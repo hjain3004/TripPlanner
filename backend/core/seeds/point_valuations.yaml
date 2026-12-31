@@ -2,29 +2,31 @@
 - id: infinia-portal-val
   card_id: hdfc-infinia
   path: portal_flights
-  value_micro_major_per_point: 1000000   # ₹1.00/pt — VERIFY
+  value_micro_major_per_point: 1000000   # "Flights and hotel bookings ₹1"
   currency: INR
   min_points: 0
-  conditions: assumes redemption via SmartBuy portal flights
+  conditions: On flights and hotels booked with HDFC SmartBuy, up to 150,000 points a month.
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.hdfc.bank.in/credit-cards/infinia-credit-card
+    source_type: official_page
+    last_verified: 2026-10-30
     verified_by: UNVERIFIED
     needs_verification: true
-    confidence: 0.5
-- id: atlas-transfer-val
+    confidence: 0.8
+- id: atlas-edge-mile-val
   card_id: axis-atlas
-  path: transfer_airline
-  value_micro_major_per_point: 800000    # ₹0.80/pt — VERIFY
+  path: portal_flights
+  value_micro_major_per_point: 1000000   # "1 EDGE Mile is equal to ₹1/-"
   currency: INR
   min_points: 500                        # Axis miles transfer page, 27 December 2026
-  conditions: assumes 2:1-ish airline transfer sweet spot
+  conditions: On Axis Travel EDGE bookings; airline transfers are worked out separately.
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-atlas-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
-    confidence: 0.5
+    confidence: 0.8
 - id: sbi-cashback-val
   card_id: sbi-cashback
   path: cashback
