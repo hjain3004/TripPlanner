@@ -36,6 +36,7 @@ from pydantic import BaseModel, ValidationError
 
 from core.db import KnowledgeBase
 from core.models import Card, Offer, PointValuation, RewardRule
+from core.yaml_reader import read_yaml
 from ingestion.activation import (
     BUNDLE_SCHEMA,
     ActivationBundle,
@@ -617,7 +618,7 @@ class ControlledApplier:
             original = path.read_bytes()
             if hashlib.sha256(original).hexdigest() != bundle.seed_files[filename]:
                 raise ApplyRefused("stale_bundle", f"{filename} changed since the bundle was built")
-            raw = yaml.safe_load(original)
+            raw = read_yaml(original)
             replacements = {i.entry_key[1]: i.row for i in items if i.outcome.operation == "update"}
             out: list[dict[str, Any]] = []
             for raw_row in raw:
@@ -630,7 +631,7 @@ class ControlledApplier:
             model = SUPPORTED_TABLES[table][1]
             reloaded = [
                 model.model_validate(r).model_dump(mode="json")
-                for r in yaml.safe_load(contents[filename])
+                for r in read_yaml(contents[filename])
             ]
             planned = [model.model_validate(r).model_dump(mode="json") for r in out]
             if reloaded != planned:

@@ -2757,7 +2757,7 @@
   name: Diners Club Miles
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 4
@@ -2765,15 +2765,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/diners-club-miles-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-freedom
   issuer: HDFC Bank
   network: null
@@ -2781,7 +2780,7 @@
   name: Freedom
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -2789,15 +2788,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/freedom-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-intermiles-diners-club
   issuer: HDFC Bank
   network: diners
@@ -2856,7 +2854,7 @@
   name: IRCTC
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -2864,16 +2862,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/irctc-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-jetprivilege-titanium
   issuer: HDFC Bank
   network: null
@@ -2957,7 +2953,7 @@
   name: Millennia
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -2965,15 +2961,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/millennia-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-money-back
   issuer: HDFC Bank
   network: null
@@ -2981,7 +2976,7 @@
   name: MoneyBack
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -2989,17 +2984,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/money-back-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf;
-      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-moneyback-plus
   issuer: HDFC Bank
   network: null
@@ -3007,7 +2999,7 @@
   name: MoneyBack Plus
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3015,15 +3007,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/moneyback-plus-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-paytm-digital
   issuer: HDFC Bank
   network: null
@@ -3031,7 +3022,7 @@
   name: Paytm Digital
   annual_fee_minor: 14900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3039,15 +3030,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/paytm-digital-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-paytm-mobile
   issuer: HDFC Bank
   network: null
@@ -3079,7 +3069,7 @@
   name: Paytm Select
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3087,16 +3077,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/paytm-select-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-pine-labs
   issuer: HDFC Bank
   network: null
@@ -3104,7 +3092,7 @@
   name: Pine Labs
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3112,15 +3100,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/pine-labs-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-pine-labs-pro
   issuer: HDFC Bank
   network: null
@@ -3128,7 +3115,7 @@
   name: Pine Labs Pro
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 4
@@ -3136,15 +3123,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/pine-labs-pro-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-pixel-go
   issuer: HDFC Bank
   network: null
@@ -3200,7 +3186,7 @@
   name: PIXEL TIMES
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3208,16 +3194,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/pixel-times-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
-      fee was not found.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-platinum-edge
   issuer: HDFC Bank
   network: null
@@ -3225,7 +3209,7 @@
   name: Platinum Edge
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3233,16 +3217,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/platinum-edge-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
-      fee was not found. No worth for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-platinum-times
   issuer: HDFC Bank
   network: null
@@ -3250,7 +3232,7 @@
   name: Platinum Times
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -3258,16 +3240,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/platinum-times-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-regalia-activ
   issuer: HDFC Bank
   network: null
@@ -3275,7 +3255,7 @@
   name: Regalia Activ
   annual_fee_minor: 250000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 4
@@ -3283,15 +3263,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/regalia-activ-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-regalia-first
   issuer: HDFC Bank
   network: null
@@ -3324,7 +3303,7 @@
   name: Retailio
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3332,15 +3311,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/retailio-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-shoppers-stop
   issuer: HDFC Bank
   network: null
@@ -3348,7 +3326,7 @@
   name: Shoppers Stop
   annual_fee_minor: 29900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3356,15 +3334,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/shoppers-stop-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-shoppers-stop-black
   issuer: HDFC Bank
   network: null
@@ -3372,7 +3349,7 @@
   name: Shoppers Stop Black
   annual_fee_minor: 450000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3380,15 +3357,14 @@
     currency: INR
   lounge_intl_visits_per_year: 8
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/shoppers-stop-black-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-solitaire
   issuer: HDFC Bank
   network: null
@@ -3396,7 +3372,7 @@
   name: Solitaire
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -3404,16 +3380,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/solitaire-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-superia
   issuer: HDFC Bank
   network: null
@@ -3421,7 +3395,7 @@
   name: Superia
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -3429,16 +3403,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/superia-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-swiggy
   issuer: HDFC Bank
   network: null
@@ -3446,7 +3418,7 @@
   name: Swiggy
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3454,15 +3426,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-hdfc-bank-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-swiggy-blck
   issuer: HDFC Bank
   network: mastercard
@@ -3470,7 +3441,7 @@
   name: Swiggy BLCK
   annual_fee_minor: 100000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3478,15 +3449,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-blck-hdfc-bank-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-swiggy-ornge
   issuer: HDFC Bank
   network: mastercard
@@ -3494,7 +3464,7 @@
   name: Swiggy Ornge
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3502,15 +3472,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/swiggy-ornge-hdfc-bank-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-tata-neu-infinity
   issuer: HDFC Bank
   network: null
@@ -3518,7 +3487,7 @@
   name: Tata Neu Infinity
   annual_fee_minor: 149900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 200
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -3526,15 +3495,14 @@
     currency: INR
   lounge_intl_visits_per_year: 4
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/tata-neu-infinity-hdfc-bank-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-tata-neu-plus
   issuer: HDFC Bank
   network: null
@@ -3542,7 +3510,7 @@
   name: Tata Neu Plus
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3550,15 +3518,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/tata-neu-plus-hdfc-bank-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-teachers-platinum
   issuer: HDFC Bank
   network: null
@@ -3566,7 +3533,7 @@
   name: Teachers Platinum
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3574,18 +3541,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/teachers-platinum-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: base_earn.per_amount_minor from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf;
-      base_earn.points from https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/generic-mailer-tnc.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its fee on payments abroad was not found, so the app does not use it for those. No worth for its
-      points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-titanium-edge
   issuer: HDFC Bank
   network: null
@@ -3618,7 +3581,7 @@
   name: Titanium Times
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -3626,15 +3589,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/titanium-times-card-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-upi-rupay
   issuer: HDFC Bank
   network: rupay
@@ -3642,7 +3604,7 @@
   name: UPI RuPay
   annual_fee_minor: 9900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -3650,15 +3612,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.hdfc.bank.in/credit-cards/hdfc-bank-upi-rupay-credit-card
-    source_type: official_page
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/personal-mitc/mitc-in-english.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
-      Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: hdfc-visa-signature
   issuer: HDFC Bank
   network: visa
@@ -5496,7 +5457,7 @@
   name: Apollo
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5504,15 +5465,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/apollo-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-bom-simplysave
   issuer: SBI Card
   network: null
@@ -5520,7 +5480,7 @@
   name: BOM SimplySAVE
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5528,15 +5488,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/bom-simplysave-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-club-vistara
   issuer: SBI Card
   network: null
@@ -5544,7 +5503,7 @@
   name: Club Vistara
   annual_fee_minor: 0
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -5552,16 +5511,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/club-vistara-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-doctors
   issuer: SBI Card
   network: null
@@ -5569,7 +5526,7 @@
   name: Doctors
   annual_fee_minor: 149900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5577,15 +5534,14 @@
     currency: INR
   lounge_intl_visits_per_year: 4
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/doctors-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-eternal
   issuer: SBI Card
   network: null
@@ -5593,7 +5549,7 @@
   name: Eternal
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5601,15 +5557,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/eternal-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-flipkart
   issuer: SBI Card
   network: visa
@@ -5617,7 +5572,7 @@
   name: Flipkart
   annual_fee_minor: 50000
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5625,15 +5580,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/flipkart-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-indigo
   issuer: SBI Card
   network: null
@@ -5641,7 +5595,7 @@
   name: IndiGo
   annual_fee_minor: 149900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5649,16 +5603,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-indigo-elite
   issuer: SBI Card
   network: null
@@ -5691,7 +5643,7 @@
   name: KrisFlyer
   annual_fee_minor: 299900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -5699,16 +5651,14 @@
     currency: INR
   lounge_intl_visits_per_year: 4
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/krisflyer-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-landmark
   issuer: SBI Card
   network: visa
@@ -5716,7 +5666,7 @@
   name: Landmark
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5724,15 +5674,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/landmark-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-paytm
   issuer: SBI Card
   network: visa
@@ -5740,7 +5689,7 @@
   name: Paytm
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5748,15 +5697,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/paytm-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-psb-simplysave
   issuer: SBI Card
   network: null
@@ -5764,7 +5712,7 @@
   name: PSB SimplySAVE
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5772,15 +5720,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/psb-simplysave-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sbi-reliance
   issuer: SBI Card
   network: null
@@ -5788,7 +5735,7 @@
   name: Reliance
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -5796,15 +5743,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.sbicard.com/en/personal/credit-cards/reliance-sbi-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.sbicard.com/sbi-card-en/assets/docs/pdf/most-important-terms-and-conditions/mitc-english.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sc-platinum-rewards
   issuer: Standard Chartered India
   network: visa
