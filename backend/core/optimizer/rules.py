@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import cmp_to_key
 
+from core.brands import line_brand
 from core.db import KnowledgeBase
 from core.models import Card, Channel, EarnRate, RewardRule, SpendLineItem
 from core.optimizer.wording import format_amount
@@ -47,6 +48,8 @@ def _category_channel_currency_match(
         return False
     if rule.currencies is not None and line.currency not in rule.currencies:
         return False
+    if rule.brands is not None:
+        return line_brand(line.merchant_hint, line.category) in rule.brands
     return True
 
 
