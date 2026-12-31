@@ -54,13 +54,39 @@ programs:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: indusind-pioneer-heritage
+  kind: card_currency
+  name: IndusInd Bank Pioneer Heritage points
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/pioneer-heritage-credit-card.html
+    source_type: official_page
+    last_verified: &id007 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: indusind-tiger
+  kind: card_currency
+  name: IndusInd Bank Tiger points
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: &id008 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
 - id: kotak-air
   kind: card_currency
   name: Kotak Mahindra Bank Kotak Air points
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: &id007 2026-12-29
+    last_verified: &id009 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -73,7 +99,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id008 2026-12-29
+    last_verified: &id010 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -86,7 +112,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id009 2026-12-29
+    last_verified: &id011 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -99,7 +125,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id010 2026-12-29
+    last_verified: &id012 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -112,7 +138,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id011 2026-12-29
+    last_verified: &id013 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2280,6 +2306,44 @@ transfer_edges:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: bank-indusind-pioneer-heritage-krisflyer
+  from_id: indusind-pioneer-heritage
+  to_id: krisflyer
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/pioneer-heritage-credit-card.html
+    source_type: official_page
+    last_verified: *id007
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-indusind-tiger-krisflyer
+  from_id: indusind-tiger
+  to_id: krisflyer
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: *id008
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
 - id: bank-kotak-air-ba-avios
   from_id: kotak-air
   to_id: ba-avios
@@ -2330,7 +2394,7 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: *id007
+    last_verified: *id009
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2406,7 +2470,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id008
+    last_verified: *id010
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2482,7 +2546,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id009
+    last_verified: *id011
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2558,7 +2622,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id010
+    last_verified: *id012
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2634,7 +2698,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id011
+    last_verified: *id013
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5

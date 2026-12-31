@@ -1000,13 +1000,15 @@ def test_a_rate_wider_than_the_bank_prints_is_left_out(
     assert (f"reward_rules/{CARD}-extra" in result.added) is ok, result.left_out
 
 
-def test_an_offer_only_one_reader_gave_stays_out(bench: Bench) -> None:
+def test_an_offer_only_one_reader_gave_goes_in_labelled_as_unchecked(bench: Bench) -> None:
     records, insert = offer()
     bench.capture.write_text(PAGE.replace("</body>", f"<p>{DEAL}</p></body>"), encoding="utf-8")
     result = bench.add(bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert]))
-    assert OFFER not in bench.rows("offers.yaml")
+    assert f"offers/{OFFER}" in result.added, result.left_out
     assert f"cards/{CARD}" in result.added
-    assert any("two matching readings" in line for line in result.left_out), result.left_out
+    row = bench.rows("offers.yaml")[OFFER]
+    assert row["provenance"]["verified_by"] == "UNVERIFIED"
+    assert "Not checked by a person" in row["provenance"]["notes"]
 
 
 def test_a_card_can_be_shown_by_a_fuller_name_than_the_document_uses(bench: Bench) -> None:

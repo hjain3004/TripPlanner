@@ -7722,3 +7722,570 @@
     notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
       checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer.'
+- id: indusind-avios-visa-infinite
+  issuer: IndusInd Bank
+  network: visa
+  country: IN
+  name: Avios Visa Infinite
+  annual_fee_minor: 500000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Qatar-Airways-BG.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older. Not checked: annual_fee_minor from travelwith.cc,
+      not the bank: https://travelwith.cc/cards/indusind-avios.'
+- id: indusind-cashin
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Cashin
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/cashin-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.'
+- id: indusind-celesta
+  issuer: IndusInd Bank
+  network: amex
+  country: IN
+  name: Celesta
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Celesta-2019-Benefit-Guide-27-05-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.'
+- id: indusind-cred
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: CRED
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/CRED-IndusInd-Bank-ruPay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.'
+- id: indusind-crest
+  issuer: IndusInd Bank
+  network: mastercard
+  country: IN
+  name: Crest
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Crest-Benefit-Guide-5-June-2024.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.'
+- id: indusind-eazydiner
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: EazyDiner
+  annual_fee_minor: 299900
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 4
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/eazydiner-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: indusind-eazydiner-platinum
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: EazyDiner Platinum
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/eazydiner-platinum-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: indusind-jio-bp-mobility
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Jio-bp Mobility
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/jio-bp-mobility-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
+      nothing.'
+- id: indusind-kiwi
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Kiwi
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/indusInd-bank-kiwi-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      No worth for its points was found, so the app counts them as worth nothing.'
+- id: indusind-legend
+  issuer: IndusInd Bank
+  network: visa
+  country: IN
+  name: Legend
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 180
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/legend-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found. Not checked: annual_fee_minor from PickMyCard, not
+      the bank: https://www.pickmycard.in/cards/indusind-legend.'
+- id: indusind-nexxt
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: Nexxt
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/Nexxt-Card-MITC.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: indusind-pinnacle
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: Pinnacle
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pinnacle-Benefit-Guide_27-5-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
+      fee was not found.'
+- id: indusind-pioneer-heritage
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: PIONEER HERITAGE
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Heritage_Benefit-Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.indusind.bank.in/in/en/personal/cards/credit-card/pioneer-heritage-credit-card.html.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
+      Its yearly fee was not found.'
+- id: indusind-pioneer-private
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: PIONEER Private
+  annual_fee_minor: 2500000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pioneer-Private-BG.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: indusind-platinum-master
+  issuer: IndusInd Bank
+  network: mastercard
+  country: IN
+  name: Platinum Master
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 30000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-master-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.'
+- id: indusind-platinum-rupay
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Platinum RuPay
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+- id: indusind-platinum-visa
+  issuer: IndusInd Bank
+  network: visa
+  country: IN
+  name: Platinum Visa
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 30000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-visa-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found. Not checked: annual_fee_minor, forex_markup_bp from
+      PickMyCard, not the bank: https://www.pickmycard.in/cards/indusind-platinum.'
+- id: indusind-samman
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Samman
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: null
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/samman-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
+      Its yearly fee was not found.
+      The 1% is stored as a rule, because the bank caps it at ₹200 in a statement cycle.'
+- id: indusind-solitaire
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: Solitaire
+  annual_fee_minor: 1000000
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: indusind-tiger
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: Tiger
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 150
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found. Not checked: annual_fee_minor from PickMyCard, not the bank:
+      https://www.pickmycard.in/cards/indusind-tiger.'
+- id: indusind-indulge
+  issuer: IndusInd Bank
+  network: visa
+  country: IN
+  name: Indulge
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 180
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Indulge_BG_V2.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found. No worth for its points was found, so the app counts
+      them as worth nothing.'
+- id: indusind-pioneer-legacy
+  issuer: IndusInd Bank
+  network: null
+  country: IN
+  name: PIONEER LEGACY
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 180
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Legacy-Benefit-Guide_27-5-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer. Its yearly fee was not found.'
+- id: indusind-cashin-plus
+  issuer: IndusInd Bank
+  network: rupay
+  country: IN
+  name: Cashin Plus
+  annual_fee_minor: null
+  fee_currency: INR
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/cashinplus-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network. Its yearly fee was not found.'

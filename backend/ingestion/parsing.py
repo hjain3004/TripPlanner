@@ -108,7 +108,8 @@ def _scaled(value: Decimal, scale: int) -> int:
 
 
 # The new dirham sign is U+20C3; FAB's web font still has it at U+EADF.
-_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD)"
+# Older IndusInd PDFs print ₹ as a backtick.
+_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD|`)"
 _UNIT = r"(?:rupee|dollar|dirham)s?"
 _HUNDREDTH = r"(?:paise|paisa|p|cents?|¢|fils)"
 # How banks print "no charge". "Waived" is not here: it always has a condition.
@@ -163,7 +164,7 @@ _WORTH_AS_VALUE = re.compile(
 # "3.5 Example Rewards per AED 1 spent": the whole phrase, because half a point cannot be stored.
 _POINTS_PER = re.compile(
     r"(\d+(?:\.\d+)?)(?:\s*x)?\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
-    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*|dollar|dirham)"
+    rf"(?:/|per|for every|for each|on every)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*|dollar|dirham)"
     r"(?:\s+(?:you\s+)?spen[dt])?",
     re.IGNORECASE,
 )
@@ -176,7 +177,7 @@ _PER_POINTS = re.compile(
 # "3% Reward Points" or "1.5% back as NeuCoins": that many points on 100 spent.
 _POINTS_PERCENT = re.compile(
     r"(\d+(?:\.\d+)?)\s*%\s*(?:[a-z]+\s+){0,6}?"
-    r"(?:reward|(?:cash|neu)\s?)?(?:points?|miles?|coins?|rewards?)",
+    r"(?:reward\s+|(?:cash|neu)\s?)?(?:points?|miles?|coins?|rewards?)",
     re.IGNORECASE,
 )
 # "Rewards points earned on every transaction 3% On Domestic Spends 2%": the last rate listed.
