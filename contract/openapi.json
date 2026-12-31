@@ -4495,6 +4495,70 @@
         }
       }
     },
+    "/places/tripadvisor": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Lookup Tripadvisor Rating",
+        "operationId": "lookup_tripadvisor_rating_places_tripadvisor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripadvisorRatingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripadvisorRatingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRequiredResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Place not found in the local catalog"
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -14286,6 +14350,11 @@
           "max_travelers": {
             "type": "integer",
             "title": "Max Travelers"
+          },
+          "tripadvisor_available": {
+            "type": "boolean",
+            "title": "Tripadvisor Available",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -20072,6 +20141,117 @@
         ],
         "title": "TripWindow",
         "description": "What the stored plan says about *when*. Travel dates, not payment dates."
+      },
+      "TripadvisorRatingRequest": {
+        "properties": {
+          "destination": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Destination"
+          },
+          "place_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "destination",
+          "place_id"
+        ],
+        "title": "TripadvisorRatingRequest"
+      },
+      "TripadvisorRatingResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_found",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "switched off",
+                  "limit reached",
+                  "busy",
+                  "not reachable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TripadvisorRatingResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "read_at"
+        ],
+        "title": "TripadvisorRatingResponse"
+      },
+      "TripadvisorRatingResult": {
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "review_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Count"
+          },
+          "tripadvisor_url": {
+            "type": "string",
+            "title": "Tripadvisor Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tripadvisor_url"
+        ],
+        "title": "TripadvisorRatingResult"
       },
       "User": {
         "properties": {

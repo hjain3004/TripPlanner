@@ -5012,6 +5012,10 @@ export type PlanOptionsOut = {
      * Max Travelers
      */
     max_travelers: number;
+    /**
+     * Tripadvisor Available
+     */
+    tripadvisor_available?: boolean;
 };
 
 /**
@@ -8199,6 +8203,57 @@ export type TripWindow = {
      * Currency
      */
     currency: string;
+};
+
+/**
+ * TripadvisorRatingRequest
+ */
+export type TripadvisorRatingRequest = {
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Place Id
+     */
+    place_id: string;
+};
+
+/**
+ * TripadvisorRatingResponse
+ */
+export type TripadvisorRatingResponse = {
+    /**
+     * Status
+     */
+    status: 'found' | 'not_found' | 'unavailable';
+    /**
+     * Reason
+     */
+    reason?: 'switched off' | 'limit reached' | 'busy' | 'not reachable' | null;
+    /**
+     * Read At
+     */
+    read_at: string;
+    result?: TripadvisorRatingResult | null;
+};
+
+/**
+ * TripadvisorRatingResult
+ */
+export type TripadvisorRatingResult = {
+    /**
+     * Rating
+     */
+    rating?: number | null;
+    /**
+     * Review Count
+     */
+    review_count?: number | null;
+    /**
+     * Tripadvisor Url
+     */
+    tripadvisor_url: string;
 };
 
 /**
@@ -11547,6 +11602,43 @@ export type SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPost
 };
 
 export type SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponse = SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponses[keyof SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponses];
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostData = {
+    body: TripadvisorRatingRequest;
+    path?: never;
+    query?: never;
+    url: '/places/tripadvisor';
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Place not found in the local catalog
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostError = LookupTripadvisorRatingPlacesTripadvisorPostErrors[keyof LookupTripadvisorRatingPlacesTripadvisorPostErrors];
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripadvisorRatingResponse;
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostResponse = LookupTripadvisorRatingPlacesTripadvisorPostResponses[keyof LookupTripadvisorRatingPlacesTripadvisorPostResponses];
 
 export type HealthHealthGetData = {
     body?: never;

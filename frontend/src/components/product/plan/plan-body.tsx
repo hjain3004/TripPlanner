@@ -17,6 +17,8 @@ import { TripMap } from "@/components/product/trip-map";
 import { formatDay } from "@/lib/plan/dates";
 import { TrustChip } from "@/components/product/trust-chip";
 import { Fold } from "@/components/ui/fold";
+import { useSession } from "@/lib/auth/use-session";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { unverifiedFact } from "@/lib/plan/unverified";
 
 /** Every section of a plan under its cover, for a plan just made and for a saved one. Read-only without `onEdit`. */
@@ -34,6 +36,10 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
   const bt = report.budget_totals;
   const currency = planCurrency(report);
   const destination = report.trip_spec?.destination_city ?? "destination";
+  const { status: sessionStatus } = useSession();
+  const { data: planOptions } = usePlanOptions();
+  const tripadvisorEnabled =
+    sessionStatus === "signed-in" && planOptions?.tripadvisor_available === true;
   // With no prices, every card comes back as worth nothing, so there is no advice to give.
   const priced = bt.gross_minor !== 0;
   const assignments = priced ? report.optimizer_result?.assignments ?? [] : [];
@@ -69,6 +75,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
               itinerary={report.itinerary}
               assignments={assignments}
               destination={destination}
+              tripadvisorEnabled={tripadvisorEnabled}
               onEdit={onEdit}
               isRecomputing={isRecomputing}
             />
