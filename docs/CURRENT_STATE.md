@@ -1,5 +1,23 @@
 # Current state
 
+**Real numbers only (2026-12-31, `feat/real-prices-only`; testing starts 2027-01-01):** no made-up number may reach a
+person using the app. The rule is in `CLAUDE.md`. What a trip can use today, as `make dev-live` reports it:
+
+| Source | Gives | State |
+|---|---|---|
+| Kiwi | flight prices | works, no key |
+| Trivago | hotel prices | works, no key |
+| Seats.aero | award seats seen recently | works, no key; never treated as a confirmed seat |
+| Gondola | hotel prices | needs the owner's sign-in in the Mac keychain; its answers were text, not usable prices, when last checked |
+| OpenBnB | homes | paid per search; needs the owner's sign-in and `TRIPWISE_OPENBNB_USER_IDS` |
+| Open-Meteo | weather | needs its server installed (Node 24 or newer) |
+| Tripadvisor | places and ratings, not prices | needs the owner's key, and its live connection is not built |
+
+The app makes at most 20 live searches in 24 hours, over all sites together, and a Kiwi or Trivago price lasts 15 minutes. Production still refuses all of
+these at startup. Card fees, earning rates, transfer rates, award charts, point values and exchange rates are stored
+facts: real, but as old as their date. Places have no ticket prices, daily food and transport costs are left out, and
+the plan says both. Lines below that mention sample prices describe earlier versions.
+
 **Latest backend update (2026-12-20, `feat/financial-data-usability-and-fixes` off `origin/main` `9a17e73`):**
 - **Financial ingestion & controlled publication:** Beyond the older FI0/FI3 notes below, `main` now includes Firecrawl Local change detection, selective Firecrawl `/v2/parse` PDF parsing, newsletter-lead import (`import-newsletter-leads`, carrying zero facts), curator staging (`stage-capture`), durable lifetime credit accounting (`credit-status`), and controlled out-of-repo publication with rollback (`publish-welcome`/`rollback-welcome` -> `TRIPWISE_WELCOME_OFFERS_PATH`, and `publish-award-profile`/`rollback-award-profile` -> `TRIPWISE_AWARD_PROFILES_PATH`). See `reports/firecrawl_ingestion_upgrade.md` and `reports/financial_data_usability_and_fixes.md`.
 - **Advisor & operational award recommendations:** `/advisor/deals`, `/advisor/award-roadmap`, `/advisor/ask`, and `scripts/ask_tripwise.py` now evaluate booking-date, issuer-region, membership-status, passenger-age, and operating-carrier context; distinguish `eligible`, `ineligible`, `eligibility_unknown`, `no_supported_transfer_edge`, and `availability_checked=False`; scope child award discounts (`flying-blue` AF/KL metal, `miles-and-more` LH Group metal); and automatically reload reviewed operational award profiles from `TRIPWISE_AWARD_PROFILES_PATH`. Real financial facts remain pending human owner approval (private packets outside Git); shipped welcome catalog remains empty.
@@ -42,8 +60,8 @@ separates shipped code, disabled experiments, and plans.
   privacy export/delete, and session-snapshotted wallet projection. Known limitations remain
   documented in `reports/a3_wallet_product_wiring.md` (mobile header navigation, running-session
   wallet reconciliation, missing KB card-to-loyalty mapping, and the internal non-CAS wrapper).
-- The frontend's mock environment is the default. The browser API facade and MSW handlers supply
-  deterministic fixture responses; live mode is an explicit environment choice.
+- The frontend uses the real backend unless `NEXT_PUBLIC_API_MODE=mock` is set. The MSW handlers
+  hold invented answers and are for tests only.
 - CP3 adds the required adaptive interview checkpoint, optional free-text interpretation,
   validated answer proposals, contradiction review and honest degraded assistance. Durable
   SQLite CAS reservations cap the interview at two LLM calls across retries, concurrent clients,
@@ -86,7 +104,7 @@ separates shipped code, disabled experiments, and plans.
 
 | Surface | Current evidence | Status |
 |---|---|---|
-| Travel gateway contracts and `SampleAdapter` | `backend/gateway/travel/`, G1 report | shipped, offline/default |
+| Travel gateway contracts and `SampleAdapter` | `backend/gateway/travel/`, G1 report | contracts shipped; the adapter has no prices to give in the app, only in the money tests |
 | Reference importers and catalog gateway | `backend/gateway/reference/`, `catalog/`, G2 report | shipped, offline |
 | Gondola adapter and MCP transport | `backend/gateway/travel/adapters/gondola/`, PR #12, G3.1/G3.2 reports | code and fixtures shipped; registry-disabled by default; `/plan` not wired |
 | Tripadvisor Terra | `backend/gateway/places/adapters/tripadvisor/`, I8A.2.1 report | fixture path shipped; live transport disabled and activation pending |

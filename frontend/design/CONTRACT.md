@@ -17,7 +17,7 @@ section. The Japan sections below still govern the Japan pack, its proof pages a
 - **Frames.** `AppFrame` + `PageCover` for browsing and reading; `SplitFrame` / `PlanFrame` for a
   page with one job, with the trip so far on the picture side. Each frame owns the `main` landmark.
 - **Words.** Say what a button does. Pictures carry no captions; map credits sit once in the footer.
-- **Unchanged.** Rendered fields only, trust badges always visible, samples labelled as samples,
+- **Unchanged.** Rendered fields only, trust badges always visible, no made-up figures (a missing price is said, not filled in),
   light only, semantic tokens only, 44px targets, no motion for people who ask for none.
 
 ---
@@ -111,7 +111,7 @@ transfer paths, provider trust, or availability. Every displayed financial numbe
 a fixture/report artifact and remain covered by no-orphan-number tests.
 
 Every non-trivial fact retains its source, verification date/status, confidence, and
-`needs_verification` meaning. Sample evidence is visibly labeled and must not claim live provider
+`needs_verification` meaning. The site shows no sample evidence. Stored facts must not claim live provider
 access, account synchronization, seat availability, active bonuses, or verified booking inventory
 unless those typed facts exist.
 

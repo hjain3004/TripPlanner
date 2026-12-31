@@ -18,7 +18,6 @@ from core.awards.contracts import (
     ProgramOperationalRules,
 )
 from core.awards.distance_charts import (
-    DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
     REFERENCE_PARTNER_CHARTS,
     lookup_partner_award_band,
@@ -174,7 +173,7 @@ def build_award_booking_roadmap(
     transfer_ratio_from: int = 1,
     transfer_ratio_to: int = 1,
     source_baseline_value_micro: int = 10_000,
-    buy_points_offers: Sequence[BuyPointsOffer] = DEFAULT_BUY_POINTS_OFFERS,
+    buy_points_offers: Sequence[BuyPointsOffer] = (),
     fx_rates: Mapping[tuple[str, str], int] | None = None,
     program_account_age_days: int | None = None,
     user_home_country: str = "US",
@@ -629,7 +628,7 @@ def reverse_engineer_award_claim(
     program_statuses: Mapping[str, str] | None = None,
     passenger_ages: Sequence[int] | None = None,
     charts: Sequence[PartnerAwardChart] | None = None,
-    buy_offers: Sequence[BuyPointsOffer] = DEFAULT_BUY_POINTS_OFFERS,
+    buy_offers: Sequence[BuyPointsOffer] = (),
     operational_rules: Mapping[str, ProgramOperationalRules] = DEFAULT_OPERATIONAL_RULES,
     fx_rates: Mapping[tuple[str, str], int] | None = None,
 ) -> AwardClaimExplanation:

@@ -133,7 +133,7 @@ def test_build_final_report_is_deterministic_and_uses_kernel_numbers(tmp_path) -
     assert report.budget_totals.effective_cost_minor == kernel.optimizer_result.effective_cost_minor
     assert report.payment_strategy
     assert report.payment_strategy[0].line_id.startswith("flight:")
-    assert report.booking_checklist[0].startswith("Verify all sample prices")
+    assert report.booking_checklist[0].startswith("Check every price")
     assert report.caveats == ["Manual caveat."]
     assert report.trace_id == "trace-123"
 

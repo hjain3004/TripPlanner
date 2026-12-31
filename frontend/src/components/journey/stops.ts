@@ -9,7 +9,7 @@ export type CameraPose = {
 
 export type SplatStopConfig = {
   id: string;
-  /** Itinerary poi id in the sample report; decides which ticket is shown. Null when the ticket belongs to a later scene. */
+  /** The stop on the example route; decides which ticket is shown. Null when the ticket belongs to a later scene. */
   poiId: string | null;
   place: string;
   alt: string;

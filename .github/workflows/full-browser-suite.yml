@@ -43,7 +43,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Complete suite (the config builds and starts the app itself)
-        # NEXT_PUBLIC_API_MODE is unset on purpose: the live-integration specs self-skip.
+        # The config uses the mock API unless told otherwise, so the live-integration specs self-skip.
         run: npx playwright test --config=e2e/playwright.config.ts --workers=2 --reporter=line
       - name: Keep traces for failures
         if: failure()

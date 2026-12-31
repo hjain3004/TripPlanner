@@ -88,7 +88,7 @@ export function InterviewPanel({
             const base = value && typeof value === "object" && !Array.isArray(value) ? value : payloadForValue("stay_preferences", value);
             onChange({ ...base, room_count: roomCount ?? 1 } as AnswerValue);
           }} />
-          <p className="text-sm text-text-muted">Sample hotel prices cover one room. Availability and capacity need checking; extra rooms may cost more.</p>
+          <p className="text-sm text-text-muted">Check that a hotel price covers all your rooms before you book.</p>
         </div> : null}
         {assistance}
       </div>

@@ -94,6 +94,8 @@ def _enabled_live_providers() -> list[str]:
 
 @router.get("/health/ready")
 def ready(response: Response) -> dict[str, Any]:
+    from gateway.travel.registry import live_prices_enabled
+
     checks = {
         "data_dir": "ok" if _check_data_dir() else "failed",
         "accounts_db": "ok" if _check_accounts_db() else "failed",
@@ -109,6 +111,7 @@ def ready(response: Response) -> dict[str, Any]:
     return {
         "status": "ready" if ok else "not_ready",
         "checks": checks,
-        "provider_mode": "sample",
+        # Trips only ever show real prices; without a live source they show none.
+        "provider_mode": "live" if live_prices_enabled() else "no_prices",
         "live_providers_enabled": live_providers,
     }

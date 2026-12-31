@@ -68,7 +68,7 @@ Per `AGENTS.md` and `docs/DEVELOPMENT_WORKFLOW.md`:
 
 ### 3.1 Flight Selection, Pricing, and Costing
 - **Current Landed State:**
-  - Estimator uses deterministic sample flights (`SampleFlight` from `core/seeds/sample_flights.yaml`) to build costed trip line items and allocate payment strategies.
+  - Trips use live Kiwi flight prices and Trivago hotel prices when those are on, and no price otherwise. The rows in `core/seeds/sample_flights.yaml` and `sample_hotels.yaml` are inputs to the frozen money tests and are dropped before the app sees them.
   - Gondola MCP adapter live flight search returns `FlightPriceObservation` records from Google Flights (carrier, local departure, round-trip USD price in minor units, stop count). These are attached to `TravelInventoryService` and persisted in planning reports and saved revisions as non-bookable, `verify_required` observations (`reports/gondola_planning_integration.md`).
   - Explicit traveler flight selection budgeting is landed in `backend/api/post_plan.py` (PR #33, `reports/flight_selection_budgeting.md`), supporting explicit traveler flight selection, retained options, traveler-asserted totals with `party_total` vs. `per_traveler` scope, and deterministic payment strategy recomputation.
 - **Remaining Gap:**

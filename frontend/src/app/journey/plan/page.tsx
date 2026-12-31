@@ -16,7 +16,7 @@ const ibmPlexMono = localFont({
 
 export const metadata: Metadata = {
   title: "Japan trip | TripWise",
-  // A preview of the planning workspace with the sample trip; /plan is unchanged.
+  // A preview of the planning workspace with the example route; /plan is unchanged.
   robots: { index: false },
 };
 

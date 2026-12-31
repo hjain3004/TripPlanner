@@ -173,7 +173,7 @@ def _checklist(
     ]
     out = [
         *points_steps,
-        "Verify all sample prices, and the card and offer terms, before you pay.",
+        "Check every price, and the card and offer terms, before you pay.",
     ]
     for assignment in sorted(assignments, key=lambda row: row.line.id):
         line = assignment.line
@@ -246,7 +246,7 @@ def _hotel_area(itinerary: DraftItinerary, estimate: EstimatorResult) -> Selecte
     return SelectedHotelArea(
         id=itinerary.hotel_area_id,
         name=itinerary.hotel_area_id.replace("_", " ").title(),
-        reason="Close to the places in this plan. No sample hotel is listed for it.",
+        reason="Close to the places in this plan. No live hotel price was found for it.",
     )
 
 

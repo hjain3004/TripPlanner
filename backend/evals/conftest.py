@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,34 @@ def _answers_come_before_the_test_trips(monkeypatch: pytest.MonkeyPatch) -> None
     from evals.answer_day import typed_answer
 
     monkeypatch.setattr(conversation, "_typed_answer", typed_answer)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _fixed_prices_for_money_tests() -> Iterator[Any]:
+    """The money tests need amounts that never move, so they keep the old fixed prices.
+
+    The running app never sees those: tests marked ``real_prices_only`` load what it loads.
+    """
+    from core.db import KnowledgeBase
+
+    real = KnowledgeBase.without_made_up_prices
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(KnowledgeBase, "without_made_up_prices", lambda kb: kb)
+        yield real
+
+
+@pytest.fixture(autouse=True)
+def _what_the_app_loads(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    _fixed_prices_for_money_tests: Any,
+) -> None:
+    if request.node.get_closest_marker("real_prices_only") is not None:
+        from core.db import KnowledgeBase
+
+        monkeypatch.setattr(
+            KnowledgeBase, "without_made_up_prices", _fixed_prices_for_money_tests
+        )
 
 
 @pytest.fixture

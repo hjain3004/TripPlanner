@@ -37,10 +37,10 @@ export default function JourneyPage() {
       } />
       <section id="plan" className={styles.next} aria-labelledby="plan-title">
         <div>
-          <h2 id="plan-title">See a sample trip to Japan</h2>
-          <p>Five days from Delhi, with the card to use for each booking. The prices and card terms are examples, not live offers.</p>
+          <h2 id="plan-title">See a route through Japan</h2>
+          <p>Five days from Delhi on a map you can change. It is an example route, so it has no prices.</p>
         </div>
-        <Link href="/journey/plan" className={styles.cta}>Open the sample trip</Link>
+        <Link href="/journey/plan" className={styles.cta}>Open the route</Link>
       </section>
     </main>
   );

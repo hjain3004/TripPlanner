@@ -229,8 +229,7 @@ function OneOf({ legend, name, options, value, onPick }: { legend: string; name:
 
 const SEATS: readonly Choice[] = [["economy", CABINS.economy.name, ArmchairIcon], ["premium", CABINS.premium.name, SofaIcon], ["business", CABINS.business.name, BedSingleIcon]];
 
-/** The sample prices are for economy only; a plan in any other cabin uses one of those and says so. */
-const NO_PRICE = "Our flight prices are for economy only, so a seat like this usually costs more than your plan shows.";
+const NO_PRICE = "If we find no price for this cabin, your plan says so.";
 
 /** The seat somebody sat down in on the way here. Only a trip of the visitor's own can use it, so the form says when it can't. */
 function ChosenSeat({ cabin, owned, update }: { cabin: string; owned: boolean; update: Update }) {
@@ -320,7 +319,7 @@ export function StepReview({ wizard, options, saved, questions, goTo }: {
       ) : origin && !origin.prices_available ? (
         <p className="rounded-lg border border-warning/50 bg-warning/10 px-5 py-4 text-[15px] text-text">We have no flight prices from {origin.name} yet. Your budget will leave the flights out.</p>
       ) : null}
-      <p className="text-[14px] text-text-muted">Flight and hotel prices are samples, not live offers. Nothing is booked.</p>
+      <p className="text-[14px] text-text-muted">We only show prices we found for your dates. If we find none, your plan says so. Nothing is booked.</p>
     </div>
   );
 }

@@ -41,9 +41,9 @@ def test_ready_when_persistence_opens(stores: Path) -> None:
     assert body["checks"] == {"data_dir": "ok", "accounts_db": "ok", "knowledge_base": "ok"}
 
 
-def test_ready_labels_the_deployment_as_sample_mode_with_no_live_provider(stores: Path) -> None:
+def test_ready_says_there_are_no_prices_without_a_live_provider(stores: Path) -> None:
     body = TestClient(app).get("/health/ready").json()
-    assert body["provider_mode"] == "sample"
+    assert body["provider_mode"] == "no_prices"
     assert body["live_providers_enabled"] == []
 
 

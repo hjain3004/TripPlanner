@@ -20,6 +20,7 @@ from agents.retrieval import destinations_with_places
 from api.wallet import get_kb
 from core.db import KnowledgeBase
 from gateway.catalog.regions import get_region
+from gateway.travel.registry import live_prices_enabled
 
 router = APIRouter(prefix="/planning", tags=["planning"])
 
@@ -93,6 +94,7 @@ def _points_programs(kb: KnowledgeBase) -> list[PointsProgramOption]:
 @router.get("/options", response_model=PlanOptionsOut)
 def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOut:
     fillable = set(destinations_with_places(kb))
+    live = live_prices_enabled()
     destinations = []
     for code, name in DESTINATION_NAMES.items():
         region = get_region(code)
@@ -101,12 +103,18 @@ def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOu
                 code,
                 name,
                 available=region is not None and region.label in fillable,
-                prices_available=bool(region and region.budget_supported),
+                prices_available=live
+                or bool(kb.has_sample_prices() and region and region.budget_supported),
             )
         )
     return PlanOptionsOut(
         origins=[
-            _place(code, name, available=True, prices_available=kb.has_sample_flights_from(code))
+            _place(
+                code,
+                name,
+                available=True,
+                prices_available=live or kb.has_sample_flights_from(code),
+            )
             for code, name in ORIGIN_NAMES.items()
         ],
         destinations=destinations,

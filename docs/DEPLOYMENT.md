@@ -1,4 +1,9 @@
-# Deployment (D1): single-instance, sample-mode, production-like local stack
+# Deployment (D1): single-instance, production-like local stack
+
+> **From 1 January 2027 the app shows real prices or none.** This stack refuses every live source in production, so a
+> site deployed from it plans trips **without flight or hotel prices** and says so. Showing prices there means changing
+> the startup check and the network relay on purpose, after reading each provider's terms. "Sample mode" below means
+> "no live sources". For live prices on your own computer, run `make dev-live`.
 
 **Status:** implemented and locally verified (see `reports/d1_deployment_foundation.md`).
 **Not** a public deployment: no cloud account, domain, TLS, or paid service is involved, and
@@ -90,7 +95,7 @@ missing provider credential is never an error: sample mode starts with none.
 | Path in the backend container | Contents | Backed up? |
 |---|---|---|
 | `/data/accounts.sqlite` | users, credentials (Argon2id), sessions, wallets, travel preferences, planning sessions, CP3 interview-call ledger, audit events | **yes - irreplaceable** |
-| `/data/tripwise.sqlite` | the seeded reference knowledge base (cards, rules, sample flights/hotels) | no - rebuilt from the image's seeds on every start |
+| `/data/tripwise.sqlite` | the seeded reference knowledge base (cards, rules; its test-only prices are dropped when the app loads it) | no - rebuilt from the image's seeds on every start |
 | `/data/traces/` | pipeline traces | no - disposable diagnostics |
 | `/app/catalogs/` (optional, read-only mount) | regional place catalogs | no - untracked inputs, see section 13 |
 | process memory | anonymous `POST /plan` jobs, confirmation locks | **lost on every restart** (owned planning jobs are in `accounts.sqlite`: see section 9) |
@@ -146,7 +151,7 @@ public build args and a test fails if a secret-shaped name appears.
 | `GET /api/health` | legacy constant `{"status":"ok"}` (unchanged) |
 | `GET /healthz` | the proxy itself |
 
-`/health/ready` also reports `"provider_mode": "sample"` (a fixed label of this profile) and
+`/health/ready` also reports `"provider_mode"` (`"no_prices"` here, `"live"` when flight prices are on) and
 `"live_providers_enabled": []` (computed from the real registries and flags - this is the field that
 carries information; the network isolation in section 1 is the stronger guarantee). These endpoints are excluded from
 the OpenAPI contract. Container health checks use readiness, so `docker compose up --wait` and

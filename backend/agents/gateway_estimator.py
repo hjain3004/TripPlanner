@@ -117,7 +117,7 @@ def _select_flight_winner(
 ) -> tuple[FlightQuote | None, list[str]]:
     if not quotes:
         return None, [
-            f"No sample flight price is listed from {spec.origin_city} to "
+            f"No live flight price was found from {spec.origin_city} to "
             f"{spec.destination_city}, so flights are not in the budget."
         ]
     winner = min(
@@ -132,7 +132,7 @@ def _select_hotel_winner(
 ) -> tuple[HotelQuote | None, list[str]]:
     if not quotes:
         return None, [
-            f"No sample hotel price is listed for {city}, so a hotel is not in the budget."
+            f"No live hotel price was found for {city}, so a hotel is not in the budget."
         ]
     # Casefold to match legacy KnowledgeBase.sample_hotels(city, style, area)'s
     # own casefold comparison (core/db.py) -- SampleAdapter does not filter by
@@ -639,14 +639,14 @@ def estimate_confirmed_inventory(
         left_out.append(
             "No flight price we have can be used for this trip, so flights are not in the budget."
             if snapshot.flights
-            else f"No sample flight price is listed from {spec.origin_city} to "
+            else f"No live flight price was found from {spec.origin_city} to "
             f"{spec.destination_city}, so flights are not in the budget."
         )
     if hotel is None:
         left_out.append(
             "No hotel price we have can be used for this trip, so a hotel is not in the budget."
             if snapshot.hotels
-            else f"No sample hotel price is listed for {destination_city(spec)}, "
+            else f"No live hotel price was found for {destination_city(spec)}, "
             "so a hotel is not in the budget."
         )
     only_sample = (flight is not None or hotel is not None) and all(
@@ -1121,7 +1121,7 @@ def _select_live_hotel_candidate(
                 domain="hotel",
                 message=(
                     "No live stay has confirmed stars and location matching your comfort "
-                    "level and planned area; the budget uses a sample stay instead."
+                    "level and planned area."
                 ),
             )
         )

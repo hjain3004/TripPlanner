@@ -4,13 +4,16 @@ This is the navigation page for the current TripPlanner repository. It is a map,
 specification. When documents disagree, use the authority order below and record a deviation before
 changing behavior.
 
+**Real numbers only from 1 January 2027:** see that section in `CLAUDE.md`. It wins over any older page here that
+mentions sample prices.
+
 ## Read in this order
 
 1. [Current state](CURRENT_STATE.md) — what is actually on this reconciliation branch, what is enabled, and what is
    still planned.
 2. [Infrastructure](INFRASTRUCTURE.md) — runtime boundaries, persistence, provider profile, and
    verification surfaces.
-   Deployment (D1, single-instance sample-mode stack): [Deployment guide](DEPLOYMENT.md) and `reports/d1_deployment_foundation.md`.
+   Deployment (D1, single-instance stack, no live prices yet): [Deployment guide](DEPLOYMENT.md) and `reports/d1_deployment_foundation.md`.
    AWS deployment (files written, nothing provisioned): [setup](../infra/terraform/README.md),
    [AWS deployment plan](AWS_DEPLOYMENT_PLAN.md),
    [AWS cost and capacity](AWS_COST_AND_CAPACITY.md), [AWS operations runbook](AWS_OPERATIONS_RUNBOOK.md),

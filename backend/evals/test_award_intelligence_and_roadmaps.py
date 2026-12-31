@@ -199,6 +199,7 @@ def test_scenario_5_jfk_doh_buy_finnair_bridge_and_lax_doh_jetblue() -> None:
         "business",
         claimed_cash_total_minor=97_500,
         currency="USD",
+        buy_offers=DEFAULT_BUY_POINTS_OFFERS,
     )
     assert jfk_doh.claim_plausible is True
     finnair_matches = [

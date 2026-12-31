@@ -69,7 +69,7 @@ def _pick_flight(spec: TripSpec, kb: KnowledgeBase) -> tuple[SampleFlight | None
         )
     if not matches:
         return None, [
-            f"No sample flight price is listed from {spec.origin_city} to "
+            f"No live flight price was found from {spec.origin_city} to "
             f"{spec.destination_city}, so flights are not in the budget."
         ]
     return min(matches, key=lambda row: (row.price_minor, row.stops, row.id)), assumptions
@@ -94,7 +94,7 @@ def _pick_hotel(
     same_style = kb.sample_hotels(city, spec.style)
     if not same_style:
         return None, [
-            f"No sample {spec.style} hotel price is listed for {city}, "
+            f"No live {spec.style} hotel price was found for {city}, "
             "so a hotel is not in the budget."
         ]
 
@@ -190,10 +190,11 @@ def per_diem_lines(spec: TripSpec, kb: KnowledgeBase) -> tuple[list[SpendLineIte
     # because _pick_flight/_pick_hotel already degrade gracefully but this
     # unconditionally required an FX rate. Matches their (value, assumptions)
     # return shape.
-    if region and not region.budget_supported:
-        city = region.city_name
+    # The daily amounts are sample figures too, so they are used only beside sample prices.
+    if not kb.has_sample_prices() or (region and not region.budget_supported):
+        city = region.city_name if region else destination_city(spec)
         return [], [
-            f"There are no daily costs (per-diem) for {city} yet, "
+            f"We have no real daily costs for {city} yet, "
             "so food and local transport are not in the budget."
         ]
 

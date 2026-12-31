@@ -2,8 +2,8 @@ import { createClient } from "./generated/client/client.gen";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
-export const MOCK_MODE =
-  process.env.NEXT_PUBLIC_API_MODE === "mock" || !process.env.NEXT_PUBLIC_API_MODE;
+/** The invented answers in `src/mocks` are for tests only, so they have to be asked for by name. */
+export const MOCK_MODE = process.env.NEXT_PUBLIC_API_MODE === "mock";
 
 async function mockReadyFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") await (await import("@/mocks/start")).startMocks();
