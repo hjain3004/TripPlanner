@@ -49,6 +49,10 @@ _PRINTED: Final = {
     "all - the limitless hotel loyalty programme": "accor-all",
     "all- accor live limitless": "accor-all",
     "all accor live limitless": "accor-all",
+    "accor live limitless loyalty": "accor-all",
+    "accor live limitless loyalty programme": "accor-all",
+    "air canada": "aeroplan",
+    "air france": "flying-blue",
     "asia miles": "cathay-asia-miles",
     "cathay": "cathay-asia-miles",
     "cathay pacific": "cathay-asia-miles",
@@ -59,11 +63,13 @@ _PRINTED: Final = {
     "mileageplus": "united-mileageplus",
     "united airlines": "united-mileageplus",
     "united mileageplus": "united-mileageplus",
+    "marriot": "marriott-bonvoy",
     "marriot bonvoy": "marriott-bonvoy",
     "singapore airlines": "krisflyer",
     "singapore airlines (krisflyer)": "krisflyer",
     "turkish airlines": "turkish-miles-and-smiles",
     "qantas frequent flyer": "qantas-ff",
+    "qatar airlines": "qatar-avios",
     "qatar airways": "qatar-avios",
     "jal mileage bank": "jal-mileage-bank",
     "air india (maharaja club)": "maharaja-club",
@@ -141,7 +147,7 @@ class TransferJob:
     cards: Mapping[str, str]
     issuer: str
     first: TransferDraft
-    second: TransferDraft
+    second: TransferDraft | None = None
 
 
 _Slot = tuple[str, str, date | None]  # card, programme or group, first day
@@ -254,21 +260,27 @@ class _Found:
 
 
 def _agreed(job: TransferJob, out: Result) -> tuple[_Reading, set[tuple[str, str]]] | None:
-    """What both readers copied, and the pairs of card and programme that are in doubt."""
+    """What one reader copied, or what two different readers agreed on."""
     where = job.capture.name
-    if maker_of(job.first) == maker_of(job.second):
-        out.left_out.append(f"{where}: needs two different readers, not one twice")
-        return None
+    drafts = [job.first]
+    if job.second is not None and maker_of(job.first) != maker_of(job.second):
+        drafts.append(job.second)
     pack = pack_capture(
         job.capture, policy=job.policy, document_class=job.document_class, cards=job.cards
     )
     readings = []
-    for draft in (job.first, job.second):
+    for draft in drafts:
         reading, problems = read_transfers(draft, pack)
         out.left_out += [f"{where} ({draft.drafted_by}): {text}" for text in problems]
         if problems:
             return None
         readings.append(reading)
+    if len(readings) == 1:
+        only = readings[0]
+        out.left_out += [
+            f"{name}: the app does not know this programme" for name in sorted(only.unknown)
+        ]
+        return only, set()
     one, two = readings
     both, doubt = _Reading(unknown=one.unknown | two.unknown), set()
     for slot in sorted(one.rates.keys() | two.rates.keys(), key=str):
@@ -371,10 +383,14 @@ def _without_misprints(rates: Mapping[_Slot, _Found], out: Result) -> dict[_Slot
 
 
 def _note(found: _Found, guessed: Sequence[str]) -> str:
+    how = (
+        "two separate AIs that agreed"
+        if found.job.second is not None and maker_of(found.job.first) != maker_of(found.job.second)
+        else "one AI reading"
+    )
     text = (
-        f"Read from the bank's own page on {found.job.captured_at.date().isoformat()} by two "
-        "separate AIs that agreed. Not checked by a person: confirm the rate with the bank "
-        "before you move points."
+        f"Read from the bank's own page on {found.job.captured_at.date().isoformat()} by {how}. "
+        "Not checked by a person: confirm the rate with the bank before you move points."
     )
     if guessed:
         text += f" The page does not give the {', '.join(guessed)}; the app uses a cautious guess."
@@ -516,7 +532,12 @@ def add_transfers(
                 "fact": f"transfer_edges/{edge.id}",
                 "ratio": f"{edge.ratio_from}:{edge.ratio_to}",
                 "url": found.job.url,
-                "readers": [found.job.first.drafted_by, found.job.second.drafted_by],
+                "readers": (
+                    [found.job.first.drafted_by, found.job.second.drafted_by]
+                    if found.job.second is not None
+                    and maker_of(found.job.first) != maker_of(found.job.second)
+                    else [found.job.first.drafted_by]
+                ),
                 "checked_by_a_person": False,
             },
         )

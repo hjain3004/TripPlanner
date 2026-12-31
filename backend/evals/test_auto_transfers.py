@@ -216,9 +216,20 @@ def test_an_announced_change_ends_the_old_rate_and_starts_the_new_one(bench: Ben
     assert rows["example-blue", "aeroplan", None] == (5, 4, None)
 
 
-def test_one_maker_twice_or_an_invented_quote_adds_nothing(bench: Bench) -> None:
+def test_one_reading_adds_a_transfer_rate_and_an_invented_quote_adds_nothing(bench: Bench) -> None:
     before = bench.rates.read_bytes()
-    assert not bench.add(bench.table(makers=("gemini-4", "gemini-3"))).added
+    one_only = bench.table(makers=("gemini-4", "gemini-3"))
+    added = bench.add(one_only)
+    assert "transfer_edges/bank-example-gold-aeroplan" in added.added
+    edge = next(
+        e
+        for e in load_bank_transfer_rates(bench.rates).transfer_edges
+        if e.from_id == "example-gold" and e.to_id == "aeroplan"
+    )
+    assert "one AI reading" in str(edge.provenance.notes)
+    assert "not checked by a person" in str(edge.provenance.notes).casefold()
+    undo(added.apply_id, data_dir=bench.root / "data", now=lambda: NOW)
+    assert bench.rates.read_bytes() == before
     invented = [{**RATES[0], "quote": "Aeroplan 1:2 9:9"}]
     result = bench.add(bench.table({"rates": invented}))
     assert not result.added and bench.rates.read_bytes() == before
@@ -289,6 +300,23 @@ def test_a_rate_that_has_not_started_is_not_used(
     for day, want in ((date(2026, 12, 31), (1, 2)), (date(2027, 1, 1), (2, 1))):
         edges = kb_with_current_transfer_rates(kb, day).edges_from(["example-gold"])
         assert [(e.ratio_from, e.ratio_to) for e in edges if e.to_id == "aeroplan"] == [want]
+
+
+def test_a_rate_with_one_reader_and_no_second_draft_goes_in(bench: Bench) -> None:
+    job = bench.table()
+    single = TransferJob(
+        capture=job.capture,
+        url=job.url,
+        policy=job.policy,
+        document_class=job.document_class,
+        captured_at=job.captured_at,
+        cards=job.cards,
+        issuer=job.issuer,
+        first=job.first,
+        second=None,
+    )
+    result = bench.add(single)
+    assert "transfer_edges/bank-example-gold-aeroplan" in result.added
 
 
 def test_the_shipped_rates_file_loads_and_is_all_unchecked() -> None:

@@ -49,6 +49,7 @@ def test_a_points_worth_is_read_as_banks_print_it() -> None:
     assert parse_rate_micro("1 Travel Credit = Rs. 0.50") == 500_000
     assert parse_rate_micro("1 Reward Point = 1 Rupee") == 1_000_000
     assert parse_rate_micro("4 Travel Credits = Re. 1") == 250_000
+    assert parse_rate_micro("1,000 Reward Points will be equivalent to ₹100") == 100_000
     with pytest.raises(UnresolvedValueError):
         parse_rate_micro("up to 25p/point")
 

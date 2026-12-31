@@ -4178,7 +4178,7 @@
   network: visa
   country: IN
   name: Essentia Platinum
-  annual_fee_minor: null
+  annual_fee_minor: 74900
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4188,22 +4188,20 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/essentia-platinum-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. Its yearly fee was not found.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: kotak-indigo
   issuer: Kotak Mahindra Bank
   network: rupay
   country: IN
   name: IndiGo
-  annual_fee_minor: null
+  annual_fee_minor: 150000
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4213,23 +4211,20 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indigo-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/key-fact-statement/kfs-indigo-kotak-credit-card-new.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. Its yearly fee was not found. No worth for its points was found, so the app counts them
-      as worth nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: kotak-indigo-xl
   issuer: Kotak Mahindra Bank
   network: null
   country: IN
   name: Indigo XL
-  annual_fee_minor: null
+  annual_fee_minor: 300000
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4239,17 +4234,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/indigo-xl-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/key-fact-statement/kfs-indigo-kotak-xl-new.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: kotak-league-platinum
   issuer: Kotak Mahindra Bank
   network: null
@@ -4279,7 +4271,7 @@
   network: visa
   country: IN
   name: Mojo Platinum
-  annual_fee_minor: null
+  annual_fee_minor: 100000
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4289,16 +4281,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/mojo-platinum-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. Its yearly fee was not found.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: kotak-privy-league-signature
   issuer: Kotak Mahindra Bank
   network: visa
@@ -4329,7 +4319,7 @@
   network: null
   country: IN
   name: Royale Signature
-  annual_fee_minor: null
+  annual_fee_minor: 99900
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4339,16 +4329,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/royale-signature-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its yearly fee was not found.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: kotak-solitaire
   issuer: Kotak Mahindra Bank
   network: null
@@ -4378,7 +4366,7 @@
   network: null
   country: IN
   name: Zen Signature
-  annual_fee_minor: null
+  annual_fee_minor: 150000
   fee_currency: INR
   forex_markup_bp: 350
   forex_markup_tax_bp: 1800
@@ -4388,16 +4376,14 @@
     currency: INR
   lounge_intl_visits_per_year: 3
   provenance:
-    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/zen-signature-credit-card.html
-    source_type: official_page
-    last_verified: 2026-12-29
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
-      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its yearly fee was not found.'
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: annual_fee_minor. The rest is older.'
 - id: rbl-apex
   issuer: RBL Bank
   network: null
@@ -7014,3 +7000,101 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Changed: annual_fee_minor. The rest is older.'
+- id: kotak-air-plus
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Kotak Air+
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: kotak-air-plus-prime
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Kotak Air+ Prime
+  annual_fee_minor: 300000
+  fee_currency: INR
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 2
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer.'
+- id: kotak-cashback-plus-prime
+  issuer: Kotak Mahindra Bank
+  network: null
+  country: IN
+  name: Kotak Cashback+ Prime
+  annual_fee_minor: 75000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/t-and-c-cb-plus-prime.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.kotak.bank.in/content/dam/Kotak/files/key-fact-statement/kfs-cashback-plus-prime-credit-card.pdf;
+      forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/key-fact-statement/kfs-cashback-plus-prime-credit-card.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: kotak-upi-rupay
+  issuer: Kotak Mahindra Bank
+  network: rupay
+  country: IN
+  name: Kotak UPI RuPay
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-upi-rupay-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.kotak.bank.in/content/dam/Kotak/files/key-fact-statement/KFS-Kotak-UPI-Rupay-CC.pdf.
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
+      network.'
