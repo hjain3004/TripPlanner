@@ -31,6 +31,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Final, Protocol
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ValidationError
@@ -61,6 +62,8 @@ _OPTIONAL: Final = ("lounge_intl_visits_per_year", "network")
 _MAY_BE_MISSING: Final = ("annual_fee_minor", "forex_markup_bp")  # not every bank prints them
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
+# Card review sites the owner allows for what a bank does not print. They only fill blanks.
+_REVIEW_SITES: Final = {"www.pickmycard.in": "PickMyCard"}
 # Words a reader chooses. They are never compared, and never copied into the app.
 _WORDING: Final = ("id", "name", "description", "conditions", "title")
 
@@ -86,6 +89,10 @@ class Job:
     issuer: str | None = None  # the bank's name as the app writes it
     country: Country = "IN"
     shown_as: Mapping[str, str] = field(default_factory=dict)  # card -> a fuller name to show
+
+
+def _review_site(job: Job) -> str | None:
+    return _REVIEW_SITES.get(urlsplit(job.url).hostname or "")
 
 
 @dataclass
@@ -618,6 +625,9 @@ def _label(
         if len(readers) > 1
         else "from one AI reading of the bank's own page"
     )
+    site = _review_site(job)
+    if site is not None:
+        how = f"from {site}, a card review site, not the bank"
     note = f"Added automatically on {now.date().isoformat()}: {how}. Not checked by a person."
     if borrowed:
         where = "; ".join(f"{path} from {url}" for path, url in sorted(borrowed.items()))
@@ -626,7 +636,11 @@ def _label(
         note += f" Not quoted from the page: {', '.join(typed_in)}."
     return {
         "source_url": job.url,
-        "source_type": "tnc_pdf" if job.document_class is PageKind.TNC_PDF else "official_page",
+        "source_type": "crawl_draft"
+        if site is not None
+        else "tnc_pdf"
+        if job.document_class is PageKind.TNC_PDF
+        else "official_page",
         "last_verified": job.captured_at.date().isoformat(),
         "verified_by": "UNVERIFIED",
         "needs_verification": True,
@@ -946,12 +960,16 @@ def _plan_update(
             )
             return None
     changed: dict[str, ExtractionRecord] = {}
+    site = _review_site(job)
     for path in sorted(one.records.keys() | two.records.keys()):
         if path in _WORDING:
             continue
         if path not in one.records or path not in two.records or path in differing:
             out.left_out.append(f"{name} {path}: the readers disagree")
         elif one.flat.get(path) != before.get(path):
+            if site is not None and before.get(path) is not None:
+                out.left_out.append(f"{name} {path}: {site} only fills blanks")
+                continue
             reason = _unfit(key, one, two, [path], job, limit_known=no_limit)
             if reason is not None:
                 out.left_out.append(f"{name} {path}: {reason}")
@@ -974,6 +992,13 @@ def _plan_update(
     if key[0] == "offers":
         row["title"] = _offer_title(row)
     readers = _readers(one, two)
+    if site is not None:  # the card stays the bank's; only the filled blanks are the site's
+        notes = str(label["notes"] or "")
+        if "forex_markup_bp" in changed:
+            notes = notes.replace(_NO_FEE_NOTE, "")
+        filled = f" Not checked: {', '.join(changed)} from {site}, not the bank: {job.url}."
+        row["provenance"] = {**label, "notes": (notes + filled).strip()}
+        return _Plan(job, key, row, tuple(changed.values()), None, (), readers)
     row["provenance"] = _label(job, now, [], readers=readers)
     row["provenance"]["notes"] += f" Changed: {', '.join(changed)}. The rest is older."
     if no_limit and key[0] == "reward_rules" and row.get("cap") is None:
@@ -1217,6 +1242,7 @@ def _record(
 ) -> None:
     """Put one fact through the same evidence checks and decision log a person's review uses."""
     job, (table, row_id) = plan.job, plan.key
+    source = _review_site(job) or "the bank's own page"
     stamp = hashlib.sha256(job.policy.model_dump_json().encode()).hexdigest()[:8]
     policy = job.policy.model_copy(update={"policy_id": f"{job.policy.policy_id}-{stamp}"})
     target = WatchTarget(
@@ -1258,7 +1284,7 @@ def _record(
         DecisionRequest(
             proposal_id=proposal.proposal_id,
             action="approve",
-            reason="Read by AI from the bank's own page; no person checked this fact.",
+            reason=(f"Read by AI from {source}; no person checked this fact."),
             expected_version=proposal.version,
             client_event_id=uuid.uuid4().hex,
             curator_confidence=CONFIDENCE,
@@ -1293,13 +1319,33 @@ def _write_row(text: str, row: Mapping[str, Any]) -> str:
     return "".join(lines[:start]) + _yaml_row(row) + "".join(lines[end:])
 
 
-def _new_files(seeds_dir: Path, plans: Sequence[_Plan]) -> dict[str, bytes]:
+def _now_worth_something(
+    plans: Sequence[_Plan], current: Mapping[Key, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Cards whose points just got a worth, without the note that none was found."""
+    held = dict(current) | {plan.key: plan.row for plan in plans}
+    rows = []
+    valued = (plan.row["card_id"] for plan in plans if plan.key[0] == "point_valuations")
+    for card in dict.fromkeys(valued):
+        row = copy.deepcopy(held["cards", card])
+        notes = str(row["provenance"]["notes"] or "")
+        if _NO_WORTH_NOTE in notes:
+            row["provenance"]["notes"] = notes.replace(_NO_WORTH_NOTE, "")
+            rows.append(row)
+    return rows
+
+
+def _new_files(
+    seeds_dir: Path, plans: Sequence[_Plan], renoted: Sequence[dict[str, Any]] = ()
+) -> dict[str, bytes]:
     """The changed seed files, proved to change only these rows and to load."""
     files: dict[str, bytes] = {}
-    for table in dict.fromkeys(plan.key[0] for plan in plans):
+    tables = [plan.key[0] for plan in plans] + ["cards" for _ in renoted]
+    for table in dict.fromkeys(tables):
         name, model = SUPPORTED_TABLES[table]
         before = (seeds_dir / name).read_text(encoding="utf-8")
         text, rows = before, [plan.row for plan in plans if plan.key[0] == table]
+        rows += renoted if table == "cards" else []
         for row in rows:
             text = _write_row(text, row)
         expected = {str(row["id"]): row for row in _typed(before, model)}
@@ -1391,7 +1437,7 @@ def add_facts(
     if not passed:
         return out
 
-    files = _new_files(seeds_dir, passed)
+    files = _new_files(seeds_dir, passed, _now_worth_something(passed, current))
     if any((seeds_dir / name).read_bytes() != body for name, body in started.items()):
         raise AutoFactsError("the seed files changed while the facts were being checked")
     saved = data_dir / "applied" / run_id

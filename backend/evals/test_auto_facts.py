@@ -93,6 +93,7 @@ def rule(row_id: str, quote: str, points: str, category: str, cap: str | None) -
 class Bench:
     def __init__(self, root: Path) -> None:
         self.root = root
+        self.url = URL
         self.seeds = root / "seeds"
         shutil.copytree(SEEDS_DIR, self.seeds)
         self.capture = root / "gold.html"
@@ -115,6 +116,12 @@ class Bench:
             }
         )
 
+    def outside(self) -> None:
+        """From here on the saved copy is a card review site's, not the bank's."""
+        self.url = "https://www.pickmycard.in/cards/example-gold"
+        site = {"domain": "www.pickmycard.in", "source_url": self.url, "owner": "PickMyCard"}
+        self.policy = self.policy.model_copy(update={"policy_id": "pickmycard", **site})
+
     def draft(self, who: str, records: Any = None, inserts: Any = None) -> CardDraft:
         pack = pack_capture(
             self.capture,
@@ -135,7 +142,7 @@ class Bench:
     def add(self, first: CardDraft, second: CardDraft | None = None, **over: Any) -> Any:
         job = Job(
             capture=self.capture,
-            url=URL,
+            url=self.url,
             policy=self.policy,
             document_class=PageKind.CARD_PAGE,
             captured_at=over.pop("captured_at", NOW),
@@ -515,6 +522,17 @@ def test_a_card_whose_bank_gives_no_worth_for_its_points_says_so(bench: Bench) -
     assert "No worth for its points was found" in notes
 
 
+def test_a_worth_found_later_takes_that_note_off_the_card(bench: Bench) -> None:
+    bench.add(bench.draft("one", CARD_RECORDS, [CARD_INSERT]))
+    before = bench.rows("cards.yaml")
+    result = bench.add(bench.draft("one", [WORTH_RECORD], [WORTH_INSERT]))
+    assert result.added == [f"point_valuations/{WORTH}"], result.left_out
+    after = bench.rows("cards.yaml")
+    assert "No worth for its points" not in after[CARD]["provenance"]["notes"]
+    after[CARD]["provenance"]["notes"] = before[CARD]["provenance"]["notes"]
+    assert after == before
+
+
 def test_a_card_whose_bank_prints_no_foreign_fee_says_so(bench: Bench) -> None:
     records = [r for r in ALL_RECORDS if r["field_path"] != "forex_markup_bp"]
     result = bench.add(bench.draft("one", records))
@@ -522,6 +540,35 @@ def test_a_card_whose_bank_prints_no_foreign_fee_says_so(bench: Bench) -> None:
     row = bench.rows("cards.yaml")[CARD]
     assert row["forex_markup_bp"] is None
     assert "fee on payments abroad was not found" in row["provenance"]["notes"]
+
+
+def test_a_review_site_fills_a_blank_and_is_named_beside_the_banks_page(bench: Bench) -> None:
+    bench.add(bench.draft("one", [CARD_RECORDS[0], *CARD_RECORDS[2:]], [CARD_INSERT]))
+    bench.outside()
+    result = bench.add(bench.draft("one", [CARD_RECORDS[1], WORTH_RECORD], [WORTH_INSERT]))
+    assert result.added == BOTH, result.left_out
+    row = bench.rows("cards.yaml")[CARD]
+    assert row["forex_markup_bp"] == 350
+    label = row["provenance"]
+    assert (label["source_url"], label["source_type"]) == (URL, "official_page")
+    assert f"forex_markup_bp from PickMyCard, not the bank: {bench.url}" in label["notes"]
+    assert "fee on payments abroad was not found" not in label["notes"]
+    worth = bench.rows("point_valuations.yaml")[WORTH]["provenance"]
+    assert (worth["source_url"], worth["source_type"]) == (bench.url, "crawl_draft")
+    assert "PickMyCard, a card review site, not the bank" in worth["notes"]
+    assert "bank's own page" not in worth["notes"]
+
+
+def test_a_review_site_never_replaces_what_the_app_already_says(bench: Bench) -> None:
+    bench.add(bench.draft("one"))
+    before = bench.bytes()
+    bench.outside()
+    bench.capture.write_text(PAGE.replace("mark-up is 3.5%", "mark-up is 2.5%"), encoding="utf-8")
+    quote = "Foreign currency mark-up is 2.5% on every payment abroad."
+    result = bench.add(bench.draft("one", [rec("forex_markup_bp", "2.5%", quote)], []))
+    assert result.added == []
+    assert any("PickMyCard only fills blanks" in line for line in result.left_out)
+    assert bench.bytes() == before
 
 
 def test_only_the_spending_both_readers_named_gets_the_rate(bench: Bench) -> None:
