@@ -4499,3 +4499,515 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: currency, path.'
+- id: bofa-customized-cash-rewards-cashback-val
+  card_id: bofa-customized-cash-rewards
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: bofa-unlimited-cash-rewards-cashback-val
+  card_id: bofa-unlimited-cash-rewards
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-quicksilver-cashback-val
+  card_id: capital-one-quicksilver
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-quicksilver-student-cashback-val
+  card_id: capital-one-quicksilver-student
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilver-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-quicksilverone-cashback-val
+  card_id: capital-one-quicksilverone
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/quicksilverone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-savor-cashback-val
+  card_id: capital-one-savor
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-savor-student-cashback-val
+  card_id: capital-one-savor-student
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/savor-student/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-spark-cash-plus-cashback-val
+  card_id: capital-one-spark-cash-plus
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: capital-one-spark-cash-select-cashback-val
+  card_id: capital-one-spark-cash-select
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.capitalone.com/small-business/credit-cards/spark-cash-select/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: citi-costco-anywhere-business-cashback-val
+  card_id: citi-costco-anywhere-business
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.citi.com/credit-cards/costco-anywhere-visa-business-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: citi-costco-anywhere-cashback-val
+  card_id: citi-costco-anywhere
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.citi.com/credit-cards/costco-anywhere-visa-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: citi-double-cash-cashback-val
+  card_id: citi-double-cash
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-double-cash-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: discover-it-cash-back-cashback-val
+  card_id: discover-it-cash-back
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.discover.com/credit-cards/cash-back/it-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: discover-it-chrome-cashback-val
+  card_id: discover-it-chrome
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.discover.com/credit-cards/cash-back/chrome/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: discover-it-student-cash-back-cashback-val
+  card_id: discover-it-student-cash-back
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.discover.com/credit-cards/student-credit-card/it-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: discover-it-student-chrome-cashback-val
+  card_id: discover-it-student-chrome
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://www.discover.com/credit-cards/student-credit-card/chrome-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: wells-fargo-active-cash-cashback-val
+  card_id: wells-fargo-active-cash
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/active-cash-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: wells-fargo-signify-business-cash-cashback-val
+  card_id: wells-fargo-signify-business-cash
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: Cashback is stored as points of one cent each.
+  provenance:
+    source_url: https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: bofa-premium-rewards-cashback-val
+  card_id: bofa-premium-rewards
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: bofa-premium-rewards-elite-cashback-val
+  card_id: bofa-premium-rewards-elite
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: bofa-travel-rewards-cashback-val
+  card_id: bofa-travel-rewards
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-venture-portal-flights-val
+  card_id: capital-one-venture
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-venture-portal-hotels-val
+  card_id: capital-one-venture
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-venture-x-portal-flights-val
+  card_id: capital-one-venture-x
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture-x/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-venture-x-portal-hotels-val
+  card_id: capital-one-venture-x
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/venture-x/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-ventureone-portal-flights-val
+  card_id: capital-one-ventureone
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/ventureone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: capital-one-ventureone-portal-hotels-val
+  card_id: capital-one-ventureone
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.capitalone.com/credit-cards/ventureone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: discover-it-miles-cashback-val
+  card_id: discover-it-miles
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://www.discover.com/credit-cards/travel/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-strata-premier-portal-flights-val
+  card_id: citi-strata-premier
+  path: portal_flights
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-strata-premier-portal-hotels-val
+  card_id: citi-strata-premier
+  path: portal_hotels
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-strata-premier-voucher-val
+  card_id: citi-strata-premier
+  path: voucher
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=b4f44d635737c18b3f6ceae68080193cdbbe117f356db46f4205bbf8cd3b54b2
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-strata-voucher-val
+  card_id: citi-strata
+  path: voucher
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: null
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'

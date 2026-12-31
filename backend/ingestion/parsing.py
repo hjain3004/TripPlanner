@@ -102,6 +102,7 @@ _NOTHING = re.compile(
     rf"{_CURRENCY}?\s*(?:nil|zero|free|life\s?-?time[\s-]free(?: (?:credit )?card)?"
     r"|no (?:annual |joining )?fees?"
     r"|(?:no|zero|\$0) foreign (?:currency )?(?:transaction|conversion|exchange) fees?"
+    r"|foreign (?:purchase )?transactions? none"
     # Several fees named together count only when the yearly one comes last.
     r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
     re.IGNORECASE,
@@ -114,7 +115,7 @@ _NO_POINTS = re.compile(
     re.IGNORECASE,
 )
 _CASHBACK = re.compile(
-    r"(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?:[a-z]+\s+){0,2}cash\s?-?back"
+    r"(\d+(?:\.\d+)?)\s*%\s*\*?\s*(?:[a-z]+\s+){0,2}cash(?:\s?-?back| rewards?)"
     r"|cash\s?-?back of (\d+(?:\.\d+)?)\s*%",
     re.IGNORECASE,
 )
@@ -132,10 +133,23 @@ _WORTH = re.compile(
     rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
     re.IGNORECASE,
 )
+# "25,000 online bonus points offer (a $250 value)" and "52,800 miles per year, that's $528".
+# Nothing with a figure or "up to" may stand between the points and the money.
+_WORTH_AS_VALUE = re.compile(
+    r"(\d[\d,]*)\s+(?:[a-z]+\s+){0,3}?(?:points?|miles?)"
+    r"(?:\s+(?:offer|per year|in your first year))?\s*[,(—–-]?\s*"
+    rf"(?:a ({_CURRENCY}\s*\d[\d,]*) value\)?|that[’']s ({_CURRENCY}\s*\d[\d,]*)"
+    rf"|for a ({_CURRENCY}\s*\d[\d,]*) (?:direct deposit|statement credit)"
+    rf"|equal to ({_CURRENCY}\s*\d[\d,]*) towards? travel\)?"
+    rf"|(?:after spending {_CURRENCY}\s*\d[\d,]* in the first \d+ months of account opening, )?"
+    rf"redeemable for ({_CURRENCY}\s*\d[\d,]*) in gift cards(?: or travel rewards)?)",
+    re.IGNORECASE,
+)
 # "3.5 Example Rewards per AED 1 spent": the whole phrase, because half a point cannot be stored.
 _POINTS_PER = re.compile(
-    r"(\d+(?:\.\d+)?)\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
-    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*)(?:\s+spen[dt])?",
+    r"(\d+(?:\.\d+)?)(?:\s*x)?\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
+    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*|dollar|dirham)"
+    r"(?:\s+(?:you\s+)?spen[dt])?",
     re.IGNORECASE,
 )
 # The same, printed the other way round: "For every AED 1 spent abroad, earn 3.5 Example Rewards".
@@ -207,7 +221,7 @@ def points_rate(raw: Any) -> tuple[int, int] | None:
     """ "1.5 points per AED 100" as (3 points, per 20,000 fils): whole points, never rounded."""
     if isinstance(raw, int) or raw is None:
         return None
-    text = _text(raw)
+    text = re.sub(r"\s*[®™℠]", "", _text(raw))
     if match := _POINTS_PER.fullmatch(text):
         rate, spent = match[1], match[2]
     elif match := _PER_POINTS.fullmatch(text) or _LISTED_RATE.fullmatch(text):
@@ -371,6 +385,12 @@ def parse_rate_micro(raw: Any) -> int:
         if points == 0:
             raise UnresolvedValueError("a value needs at least one point")
         return parse_rate_micro(worth[2]) // points  # never rounded up
+    if value := _WORTH_AS_VALUE.fullmatch(re.sub(r"\s*[®™℠]", "", text)):
+        points = parse_points(value[1])
+        if points == 0:
+            raise UnresolvedValueError("a value needs at least one point")
+        money = next(filter(None, value.groups()[1:]))
+        return parse_rate_micro(money) // points
     if paise := _PAISE.fullmatch(text):
         return _scaled(_decimal(paise[1]), 10_000)
     text = re.sub(rf"^{_CURRENCY}\s*", "", text, flags=re.I)

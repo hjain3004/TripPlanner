@@ -20,6 +20,13 @@ describe("how to pay for one thing in a plan", () => {
     ["icici-hpcl-coral", "ICICI HPCL Coral"],
     ["kotak-indigo-xl", "Kotak Indigo XL"],
     ["sc-ultimate", "Standard Chartered Ultimate"],
+    ["bofa-premium-rewards-elite", "Bank of America Premium Rewards Elite"],
+    ["bofa-air-france-klm", "Bank of America Air France KLM"],
+    ["citi-aadvantage-mileup", "Citi AAdvantage MileUp"],
+    ["citi-att-points-plus", "Citi AT&T Points Plus"],
+    ["capital-one-ventureone", "Capital One VentureOne"],
+    ["capital-one-quicksilverone", "Capital One QuicksilverOne"],
+    ["discover-it-miles", "Discover it Miles"],
   ])("writes the bank's name properly for %s", (id, name) => {
     expect(cardLabel(id)).toBe(name);
   });

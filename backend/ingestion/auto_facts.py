@@ -360,7 +360,10 @@ def _best_case(record: ExtractionRecord) -> bool:
 # earns nothing. An advertisement for the same rate does not say that.
 _EARNS_NOTHING: Final = re.compile(r"\b(?:won['’]t|don['’]t|(?:do|does|will) not) earn\b", re.I)
 _NOT_A_LIMIT: Final = re.compile(
-    r"\bnot limited to\b|\bwithout limit(?:ation)?\b|\bno (?:limit|maximum)\b", re.I
+    r"\bnot limited to\b|\bwithout limit(?:ation)?\b|\bno (?:limits?|maximum|caps?)\b"
+    # When points are counted, not how many.
+    r"|\bcharged to the card each billing cycle\b|\bon your monthly credit card statement\b",
+    re.I,
 )
 _A_LIMIT: Final = re.compile(
     r"\b(?:up to|until|first|max(?:imum)?|cap(?:s|ped)?|limit(?:s|ed)?|ceiling|combined|at most"
@@ -369,6 +372,36 @@ _A_LIMIT: Final = re.compile(
     r"|\bafter (?:the |your |you |that\b|reaching|spending|\$)",
     re.I,
 )
+
+
+# "There's no limit to the amount of points you can earn with this card": all of its rates.
+_NO_LIMIT_AT_ALL: Final = re.compile(
+    r"\bno (?:limit|cap) (?:to|on) (?:the )?(?:amount of )?(?:points|miles|rewards|cash back)"
+    r" (?:you can earn|earned)\b",
+    re.I,
+)
+# "Earn unlimited 3% cash back on dining, plus 1% on the rest": only the first of the two rates.
+_UNLIMITED_RATE: Final = re.compile(
+    r"\bunlimited \d+(?:\.\d+)?\s*(?:%|X\b|(?=[a-z]))(?:(?!\bunlimited\b).)*?"
+    r"(?=\s\d+(?:\.\d+)?\s*(?:%|X\b|(?:[a-z]+ )?(?:points?|miles?)\b)|\bunlimited\b|$)",
+    re.I,
+)
+# A limit on spending or on points, not the days a welcome offer lasts.
+_SPENDING_LIMIT: Final = re.compile(
+    r"\b(?:up to|first|exceed(?:s|ing)?|(?:no|not) more than|maximum of|limited to|capped at)"
+    r" (?:an? |the )?(?:maximum (?:of )?)?"
+    r"(?:(?:combined |total )?\$\s?\d|\d[\d,]* (?:points|miles)\b)"
+    r"|\bcombined (?:eligible )?(?:purchases|spend)|\bthereafter\b",
+    re.I,
+)
+# "Late payment: up to $41" and "up to $120 in statement credits" are not about earning...
+_FEE_OR_CREDIT: Final = re.compile(
+    r"\b(?:credits?|fees?|late payment|authorized users?|reimbursed|travel value|question"
+    r"|hotel benefit)\b|\$[\d,]+ (?:off|back on)\b|^up to \$\d\d\.?(?: See footnote.*)?$",
+    re.I,
+)
+# ... unless the same line prints a rate.
+_A_RATE: Final = re.compile(r"\d\s*(?:%|X\b|(?:[a-z]+ )?(?:points?|miles?)\b)", re.I)
 
 
 # "5% Cash Back on hotels:" or "How you can use your points:", at the start of a sentence.
@@ -428,11 +461,21 @@ def _terms_without_limit(job: Job, pack: ReadingPack) -> tuple[str, ...]:
     """The page's own earning terms, without the parts that a limit is or could be about."""
     if job.country != "US" or job.document_class is not PageKind.CARD_PAGE:
         return ()  # elsewhere the limit is often only in a separate document
-    lines = (" ".join(line.split()) for page in pack.pages for line in page.text.splitlines())
+    lines = [" ".join(line.split()) for page in pack.pages for line in page.text.splitlines()]
+    # The bank says there is none, or this is its terms page and that page names none.
+    says_none = any(map(_NO_LIMIT_AT_ALL.search, lines)) or (
+        "terms" in urlsplit(job.url).path.casefold() and any(map(_EARNS_NOTHING.search, lines))
+    )
+    none_at_all = says_none and not any(
+        _SPENDING_LIMIT.search(line) and (_A_RATE.search(line) or not _FEE_OR_CREDIT.search(line))
+        for line in lines
+    )
     found: list[str] = []
     for line in lines:
         if _EARNS_NOTHING.search(line):
             found += _parts_without_limit(line, job) if _limits(line) else [line]
+        elif not _limits(line):
+            found += [line] if none_at_all else _UNLIMITED_RATE.findall(line)
     return tuple(found)
 
 
@@ -1012,6 +1055,9 @@ _ONE_TIMES = re.compile(
     r"(?:is given\s+)?(?:per|for every|for each|on every)\b"
     # Banks in the US print "3X points" and explain it as "1 point per $1".
     r"|(?<![\d.])1\s+(?:\w+\s+)?(?:point|mile)s?\s+(?:per|for every|for each)\s+"
+    r"(?:(?:US)?\$1(?![\d.,]*\d)|dollar\b)"
+    # "2X miles per dollar" needs no explaining.
+    r"|\d\s?X\s+(?:points?|miles?)\s+(?:per|for every|for each)\s+"
     r"(?:(?:US)?\$1(?![\d.,]*\d)|dollar\b)",
     re.IGNORECASE,
 )

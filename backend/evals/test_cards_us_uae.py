@@ -74,7 +74,12 @@ class Bank:
         )
 
     def add(
-        self, card_id: str, country: Country, says: dict[str, tuple[str, str]], more: Any = None
+        self,
+        card_id: str,
+        country: Country,
+        says: dict[str, tuple[str, str]],
+        more: Any = None,
+        url: str = URL,
     ) -> Any:
         """Two readers answer the page. Neither is trusted for the country or the currency."""
         extra_text, extra_records, extra_inserts = more or ("", [], [])
@@ -133,7 +138,7 @@ class Bank:
 
         job = Job(
             capture=capture,
-            url=URL,
+            url=url,
             policy=self.policy,
             document_class=PageKind.CARD_PAGE,
             captured_at=NOW,
@@ -317,6 +322,91 @@ def test_a_us_rate_stays_out_when_its_terms_are_missing_or_name_a_limit(
     assert "cards/us-one" in result.added
     assert "reward_rules/us-one-dining" not in result.added
     assert any("no limit" in line for line in result.left_out)
+
+
+UNLIMITED = "Earn unlimited 3 points for every $1 on dining, plus 1 point on the rest."
+STATED = "There's no limit to the amount of points you can earn with the card."
+
+
+def stated(quote: str, page: str) -> tuple[str, list[Any], list[Any]]:
+    return dining([("earn.points", "3", quote), ("earn.per_amount_minor", "$1", quote)], page)
+
+
+@pytest.mark.parametrize(
+    ("quote", "page"),
+    [
+        ("unlimited 3 points for every $1 on dining", f"<p>{UNLIMITED}</p>"),
+        ("unlimited 3 points for every $1 on dining", f"<p>1% with no limits. {UNLIMITED}</p>"),
+        (THREE, f"<p>{THREE}</p><p>{STATED}</p>"),
+        (THREE, f"<p>{THREE}</p><p>{STATED}</p><p>Up to $120 in statement credits.</p>"),
+    ],
+)
+def test_a_us_rate_the_bank_calls_unlimited_needs_no_other_terms(
+    bank: Bank, quote: str, page: str
+) -> None:
+    result = bank.add("us-one", "US", US_POINTS, stated(quote, page))
+    assert result.left_out == []
+    note = bank.row("reward_rules.yaml", "us-one-dining")["provenance"]["notes"]
+    assert "the page give no limit for this rate" in note
+
+
+@pytest.mark.parametrize(
+    ("quote", "page"),
+    [
+        # Only the other rate is called unlimited.
+        (THREE, f"<p>Earn unlimited 1 point on everything. {THREE}</p>"),
+        # A limit in the same sentence, or anywhere on a page that says "no limit" in general.
+        ("unlimited 3 points for every $1 on dining", f"<p>{UNLIMITED} First $1,500 only.</p>"),
+        (THREE, f"<p>{THREE}</p><p>{STATED}</p><p>3 points on up to $500 a month.</p>"),
+        (THREE, f"<p>{THREE}</p><p>{STATED}</p><p>On the first $2,500 each quarter.</p>"),
+        (THREE, f"<p>{THREE}</p><p>{STATED}</p><p>3% back as a credit on up to $900.</p>"),
+    ],
+)
+def test_no_limit_on_one_rate_says_nothing_about_a_limited_one(
+    bank: Bank, quote: str, page: str
+) -> None:
+    result = bank.add("us-one", "US", US_POINTS, stated(quote, page))
+    assert "reward_rules/us-one-dining" not in result.added
+
+
+TERMS_URL = "https://www.example-bank.test/cards/displayterms?card=one"
+LATE = "Late payment: up to $41."
+HOTEL = "Once a year, enjoy up to $300 off a hotel stay of 2 nights."
+POSTED = "Earn 1 point for every $1 of purchases charged to the card each billing cycle."
+
+
+@pytest.mark.parametrize(
+    ("page", "url", "goes_in"),
+    [
+        (f"<p>{THREE}</p><p>{NOT_COUNTED}</p><p>{LATE}</p>", TERMS_URL, True),
+        (f"<p>{THREE}</p><p>{NOT_COUNTED}</p><p>{HOTEL}</p>", TERMS_URL, True),
+        (f"<p>{POSTED} {THREE}</p><p>{NOT_COUNTED}</p>", TERMS_URL, True),
+        (f"<p>{POSTED} {THREE} 900 points a month.</p><p>{NOT_COUNTED}</p>", TERMS_URL, False),
+        (f"<p>{THREE}</p><p>{NOT_COUNTED}</p>", URL, False),  # an advertisement
+        (f"<p>{THREE}</p>", TERMS_URL, False),  # says nothing about what earns nothing
+        (f"<p>{THREE}</p><p>{NOT_COUNTED}</p><p>On up to $6,000 spent.</p>", TERMS_URL, False),
+        (f"<p>{THREE}</p><p>{NOT_COUNTED}</p><p>First $6,000 in purchases.</p>", TERMS_URL, False),
+        (
+            f"<p>{THREE}</p><p>{NOT_COUNTED}</p><p>Up to a maximum of $900 in points.</p>",
+            TERMS_URL,
+            False,
+        ),
+    ],
+)
+def test_a_us_banks_separate_terms_page_shows_there_is_no_limit(
+    bank: Bank, page: str, url: str, goes_in: bool
+) -> None:
+    result = bank.add("us-one", "US", US_POINTS, three(page), url=url)
+    assert ("reward_rules/us-one-dining" in result.added) is goes_in
+
+
+def test_a_multiple_printed_per_dollar_needs_no_other_line(bank: Bank) -> None:
+    line = "Earn unlimited 2X miles per dollar on every purchase."
+    says = US_POINTS | {"points": ("2X miles per dollar", line)}
+    says["amount"] = says["points"]
+    assert "cards/us-one" in bank.add("us-one", "US", says).added
+    earn = {"points": 2, "per_amount_minor": 100, "currency": "USD"}
+    assert bank.row("cards.yaml", "us-one")["base_earn"] == earn
 
 
 SEASONAL = (
