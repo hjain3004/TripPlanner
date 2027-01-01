@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agents.intake import validate_trip_spec
 from core.db import KnowledgeBase
 from core.models import OptimizationPrefs, UserWallet
-from core.trip_models import TripSpec
+from core.trip_models import MIN_TRIP_NIGHTS, TripSpec, trip_length_problem
 
 # The fields a model must reproduce exactly. Anything else on TripSpec is a preference.
 IDENTITY_FIELDS: tuple[str, ...] = (
@@ -80,10 +80,11 @@ def project_structured_trip_spec(inp: StructuredTripInput, kb: KnowledgeBase) ->
     nights = (inp.end_date - inp.start_date).days
     if inp.end_date <= inp.start_date:
         problems.append("end date must be after the start date")
-    if not 3 <= nights <= 7:
-        problems.append("trip must be 3 to 7 nights")
+    if inp.end_date > inp.start_date and (length_problem := trip_length_problem(nights)):
+        problems.append(length_problem)
+    if trip_length_problem(nights) is not None:
         # Keep going on a valid fallback so cards and route are reported in the same pass.
-        end_date = inp.start_date + timedelta(days=3)
+        end_date = inp.start_date + timedelta(days=MIN_TRIP_NIGHTS)
     try:
         spec = TripSpec(
             home_country=inp.home_country,

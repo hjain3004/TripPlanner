@@ -10,6 +10,20 @@ from core.place_codes import normalize_place_code
 
 HOME_CURRENCY_BY_COUNTRY = {"IN": "INR", "AE": "AED", "US": "USD"}
 
+# A trip is as long as the traveler wants. The ceiling only keeps dates and searches sane:
+# a year is longer than any trip, and no live search or day plan is built past it.
+MIN_TRIP_NIGHTS = 1
+MAX_TRIP_NIGHTS = 365
+
+
+def trip_length_problem(nights: int) -> str | None:
+    """Why a number of nights cannot be planned, or None when it can."""
+    if nights < MIN_TRIP_NIGHTS:
+        return "the trip must end at least one day after it starts"
+    if nights > MAX_TRIP_NIGHTS:
+        return f"a trip can be at most {MAX_TRIP_NIGHTS} nights long"
+    return None
+
 
 class TripSpec(BaseModel):
     home_country: Literal["IN", "AE", "US"]
@@ -43,9 +57,9 @@ class TripSpec(BaseModel):
         return value.strip().upper()
 
     @model_validator(mode="after")
-    def validate_kernel_range(self) -> TripSpec:
-        if not 3 <= self.nights <= 7:
-            raise ValueError("Kernel MVP supports trips of 3 to 7 nights")
+    def validate_trip_length(self) -> TripSpec:
+        if (problem := trip_length_problem(self.nights)) is not None:
+            raise ValueError(problem)
         return self
 
 

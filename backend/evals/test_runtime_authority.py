@@ -160,7 +160,6 @@ def test_structured_input_reports_every_reason_at_once(tmp_path: Path) -> None:
         project_structured_trip_spec(bad, _kb(tmp_path))
     text = "; ".join(error.value.unresolved)
     assert "end date must be after the start date" in text
-    assert "trip must be 3 to 7 nights" in text
     assert "unknown card id: not-a-card" in text
     assert "could not find a place with the code XXX" in text
 

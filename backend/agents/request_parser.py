@@ -20,13 +20,19 @@ from agents.places import home_country_of, place_name, prepared_names, what_plac
 from core.db import KnowledgeBase
 from core.models import UserWallet
 from core.travel_taxonomy import TravelCategory, canonical_travel_category
-from core.trip_models import HOME_CURRENCY_BY_COUNTRY, TripSpec
+from core.trip_models import (
+    HOME_CURRENCY_BY_COUNTRY,
+    MAX_TRIP_NIGHTS,
+    MIN_TRIP_NIGHTS,
+    TripSpec,
+    trip_length_problem,
+)
 from gateway.catalog import world
 
 Style = Literal["budget", "balanced", "luxury"]
 Pace = Literal["relaxed", "moderate", "packed"]
 
-MIN_NIGHTS, MAX_NIGHTS = 3, 7
+MIN_NIGHTS, MAX_NIGHTS = MIN_TRIP_NIGHTS, MAX_TRIP_NIGHTS
 MAX_REQUEST_CHARS = 2000
 DATE_EXAMPLE = "for example 10 Feb 2027 to 15 Feb 2027"
 
@@ -552,11 +558,8 @@ def parse_trip_request(
             problems.append("the end date must be after the start date")
         elif start < today:
             problems.append(f"the start date {start.isoformat()} has already passed")
-        elif not MIN_NIGHTS <= (end - start).days <= MAX_NIGHTS:
-            problems.append(
-                f"trips can be {MIN_NIGHTS} to {MAX_NIGHTS} nights long; "
-                f"your dates give {(end - start).days}"
-            )
+        elif (length_problem := trip_length_problem((end - start).days)) is not None:
+            problems.append(f"{length_problem}; your dates give {(end - start).days}")
 
     travelers = _read_travelers(without_dates)
     if travelers == 0 or (travelers or 1) > 20:

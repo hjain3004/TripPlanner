@@ -25,6 +25,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.place_codes import normalize_place_code
+from core.trip_models import trip_length_problem
 
 
 class QuestionId(StrEnum):
@@ -84,9 +85,8 @@ class TripEssentialsPayload(BaseModel):
     def validate_kernel_range(self) -> TripEssentialsPayload:
         if self.end_date <= self.start_date:
             raise ValueError("end_date must be after start_date")
-        nights = (self.end_date - self.start_date).days
-        if not 3 <= nights <= 7:
-            raise ValueError("Kernel MVP supports trips of 3 to 7 nights")
+        if (problem := trip_length_problem((self.end_date - self.start_date).days)) is not None:
+            raise ValueError(problem)
         return self
 
 

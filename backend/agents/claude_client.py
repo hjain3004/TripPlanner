@@ -283,7 +283,8 @@ class AnthropicMessagesClient:
     ) -> T | Any:
         settings = self.node_settings.get(node)
         effective_model = self.model_for(node)
-        effective_max_tokens = settings.max_tokens if settings else max_tokens
+        # The configured size is a floor: a long trip's day plan may ask for more.
+        effective_max_tokens = max(settings.max_tokens, max_tokens) if settings else max_tokens
         effective_effort = settings.effort if settings is not None else "medium"
         effective_timeout_s = (
             settings.timeout_s

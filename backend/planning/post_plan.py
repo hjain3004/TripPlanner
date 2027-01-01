@@ -42,6 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from core.models import Channel, UserWallet
 from core.trip_models import (
+    MAX_TRIP_NIGHTS,
     AddItem,
     ItineraryEdit,
     MoveItem,
@@ -68,8 +69,8 @@ MAX_COMMAND_CHARS = 2000
 MAX_DAY_THEME_CHARS = 60
 MAX_CLARIFICATION_CHOICES = 8
 
-# Itinerary days a Kernel MVP trip can have (3-7 nights, plus a possible extra day).
-MAX_ITINERARY_DAYS = 8
+# Itinerary days a trip can have: its nights, plus a possible extra day.
+MAX_ITINERARY_DAYS = MAX_TRIP_NIGHTS + 1
 
 
 class PostPlanInputError(ValueError):
@@ -1581,7 +1582,8 @@ def _rule_dates(norm: str, original: str, context: RoutingContext) -> PostPlanAc
         entries = _essentials_patch(context.brief, start_date=start, end_date=end)
     except ValueError:
         raise _clarify(
-            "ambiguous_date", "Trips here run 3 to 7 nights. What start and end dates do you want?"
+            "ambiguous_date",
+            "Those dates do not make a trip. What start and end dates do you want?",
         ) from None
     return ProviderInvalidatingChange(patch=BriefPatch(entries=entries))
 
