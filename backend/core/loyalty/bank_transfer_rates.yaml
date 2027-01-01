@@ -56,13 +56,52 @@ programs:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: hsbc-in-premier
+  kind: card_currency
+  name: HSBC Premier points
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: &id007 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: hsbc-in-travelone
+  kind: card_currency
+  name: HSBC TravelOne points
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: &id008 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: hsbc-in-visa-platinum
+  kind: card_currency
+  name: HSBC Visa Platinum points
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: &id009 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
 - id: kotak-air
   kind: card_currency
   name: Kotak Mahindra Bank Kotak Air points
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: &id007 2026-12-29
+    last_verified: &id010 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -75,7 +114,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id008 2026-12-29
+    last_verified: &id011 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -88,7 +127,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id009 2026-12-29
+    last_verified: &id012 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -101,7 +140,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id010 2026-12-29
+    last_verified: &id013 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -114,7 +153,7 @@ programs:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: &id011 2026-12-29
+    last_verified: &id014 2026-12-29
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2040,6 +2079,804 @@ transfer_edges:
     notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
       by a person: confirm the rate with the bank before you move points. The page does not give the smallest
       transfer, transfer time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-accor-all
+  from_id: hsbc-in-premier
+  to_id: accor-all
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-ba-avios
+  from_id: hsbc-in-premier
+  to_id: ba-avios
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-flying-blue
+  from_id: hsbc-in-premier
+  to_id: flying-blue
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-ihg-one-rewards
+  from_id: hsbc-in-premier
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-jal-mileage-bank
+  from_id: hsbc-in-premier
+  to_id: jal-mileage-bank
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-krisflyer
+  from_id: hsbc-in-premier
+  to_id: krisflyer
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-maharaja-club
+  from_id: hsbc-in-premier
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-marriott-bonvoy
+  from_id: hsbc-in-premier
+  to_id: marriott-bonvoy
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-qantas-ff
+  from_id: hsbc-in-premier
+  to_id: qantas-ff
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-qatar-avios
+  from_id: hsbc-in-premier
+  to_id: qatar-avios
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-shangri-la-circle
+  from_id: hsbc-in-premier
+  to_id: shangri-la-circle
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-turkish-miles-and-smiles
+  from_id: hsbc-in-premier
+  to_id: turkish-miles-and-smiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-united-mileageplus
+  from_id: hsbc-in-premier
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-premier-wyndham-rewards
+  from_id: hsbc-in-premier
+  to_id: wyndham-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/rewards/
+    source_type: official_page
+    last_verified: *id007
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-accor-all
+  from_id: hsbc-in-travelone
+  to_id: accor-all
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-ba-avios
+  from_id: hsbc-in-travelone
+  to_id: ba-avios
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-flying-blue
+  from_id: hsbc-in-travelone
+  to_id: flying-blue
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-ihg-one-rewards
+  from_id: hsbc-in-travelone
+  to_id: ihg-one-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-jal-mileage-bank
+  from_id: hsbc-in-travelone
+  to_id: jal-mileage-bank
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-krisflyer
+  from_id: hsbc-in-travelone
+  to_id: krisflyer
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-maharaja-club
+  from_id: hsbc-in-travelone
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-marriott-bonvoy
+  from_id: hsbc-in-travelone
+  to_id: marriott-bonvoy
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-qantas-ff
+  from_id: hsbc-in-travelone
+  to_id: qantas-ff
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-qatar-avios
+  from_id: hsbc-in-travelone
+  to_id: qatar-avios
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-shangri-la-circle
+  from_id: hsbc-in-travelone
+  to_id: shangri-la-circle
+  ratio_from: 5
+  ratio_to: 1
+  min_transfer: 5
+  increment: 5
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-turkish-miles-and-smiles
+  from_id: hsbc-in-travelone
+  to_id: turkish-miles-and-smiles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-united-mileageplus
+  from_id: hsbc-in-travelone
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-travelone-wyndham-rewards
+  from_id: hsbc-in-travelone
+  to_id: wyndham-rewards
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 1
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/rewards/
+    source_type: official_page
+    last_verified: *id008
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-accor-all
+  from_id: hsbc-in-visa-platinum
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-ba-avios
+  from_id: hsbc-in-visa-platinum
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-flying-blue
+  from_id: hsbc-in-visa-platinum
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-ihg-one-rewards
+  from_id: hsbc-in-visa-platinum
+  to_id: ihg-one-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-jal-mileage-bank
+  from_id: hsbc-in-visa-platinum
+  to_id: jal-mileage-bank
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-krisflyer
+  from_id: hsbc-in-visa-platinum
+  to_id: krisflyer
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-maharaja-club
+  from_id: hsbc-in-visa-platinum
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-marriott-bonvoy
+  from_id: hsbc-in-visa-platinum
+  to_id: marriott-bonvoy
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-qantas-ff
+  from_id: hsbc-in-visa-platinum
+  to_id: qantas-ff
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-qatar-avios
+  from_id: hsbc-in-visa-platinum
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-shangri-la-circle
+  from_id: hsbc-in-visa-platinum
+  to_id: shangri-la-circle
+  ratio_from: 10
+  ratio_to: 1
+  min_transfer: 10
+  increment: 10
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-turkish-miles-and-smiles
+  from_id: hsbc-in-visa-platinum
+  to_id: turkish-miles-and-smiles
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-united-mileageplus
+  from_id: hsbc-in-visa-platinum
+  to_id: united-mileageplus
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 3
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-hsbc-in-visa-platinum-wyndham-rewards
+  from_id: hsbc-in-visa-platinum
+  to_id: wyndham-rewards
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/visa-platinum/rewards/
+    source_type: official_page
+    last_verified: *id009
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
 - id: bank-kotak-air-ba-avios
   from_id: kotak-air
   to_id: ba-avios
@@ -2090,7 +2927,7 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: *id007
+    last_verified: *id010
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2166,7 +3003,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id008
+    last_verified: *id011
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2242,7 +3079,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id009
+    last_verified: *id012
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2318,7 +3155,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id010
+    last_verified: *id013
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
@@ -2394,7 +3231,7 @@ transfer_edges:
   provenance:
     source_url: https://webassets.rbl.bank.in/document/credit-cards/rbl-miles-transfer-programme.pdf
     source_type: tnc_pdf
-    last_verified: *id011
+    last_verified: *id014
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5

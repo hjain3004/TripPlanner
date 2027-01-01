@@ -3085,3 +3085,33 @@
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
       The earning terms printed on the page give no limit for this rate.'
+- id: hsbc-in-travelone-travel-fx
+  card_id: hsbc-in-travelone
+  description: 4 points per INR 100 on flights, ota, forex general, up to 50,000 points a calendar month
+  earn:
+    points: 4
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - ota
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 50000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/hsbc-travelone
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from TravelWith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
