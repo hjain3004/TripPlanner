@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import Engine, delete, event, func, select, update
+from sqlalchemy import Engine, Select, delete, event, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,9 @@ from accounts.db import (
     ACCOUNTS_DB_PATH,
     ChecklistTicksRow,
     PlanningJobRow,
+    PlanningQueueRow,
     PlanningSessionRow,
+    PlanningWorkerRow,
     PostPlanOperationRow,
     PostPlanResultRow,
     PostPlanWorkspaceRow,
@@ -82,6 +84,7 @@ from accounts.models import (
 from accounts.models import (
     Session as SessionRecord,
 )
+from storage.database import begin_exclusive, database_url, json_get
 
 
 class DuplicateEmailError(ValueError):
@@ -387,6 +390,11 @@ MAX_FAILED_ATTEMPTS = 10
 LOCKOUT_DURATION = timedelta(minutes=15)
 SESSION_TTL = timedelta(days=14)
 LAST_SEEN_PRECISION = timedelta(minutes=1)  # one write a minute, not one per request
+# A serving process says it is alive every WORKER_HEARTBEAT; after WORKER_STALE_AFTER of
+# silence its queued and running plans are treated as lost.
+WORKER_HEARTBEAT = timedelta(seconds=15)
+WORKER_STALE_AFTER = timedelta(seconds=45)
+QueueAdmission = Literal["running", "waiting", "owner_full", "queue_full"]
 
 
 def hash_token(token: str) -> str:
@@ -398,8 +406,8 @@ _account_engine_lock = threading.RLock()
 
 
 @lru_cache(maxsize=128)
-def _cached_accounts_engine(db_path: Path) -> Engine:
-    engine = create_accounts_engine(db_path)
+def _cached_accounts_engine(db_path: Path, url: str | None = None) -> Engine:
+    engine = create_accounts_engine(db_path, url=url)
 
     @event.listens_for(engine, "engine_disposed")
     def _invalidate_disposed_engine(_engine: Engine) -> None:
@@ -417,9 +425,17 @@ class AccountStore:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
+    @property
+    def engine(self) -> Engine:
+        return self._engine
+
     @classmethod
     def open(cls, db_path: Path = ACCOUNTS_DB_PATH) -> AccountStore:
+        url = database_url()
         with _account_engine_lock:
+            if url is not None:
+                # One shared database: the path of a local file no longer matters.
+                return cls(_cached_accounts_engine(ACCOUNTS_DB_PATH, url))
             return cls(_cached_accounts_engine(Path(db_path).resolve()))
 
     # -- users -------------------------------------------------------------- #
@@ -1139,13 +1155,16 @@ class AccountStore:
 
     @staticmethod
     def _begin_write(session: Session) -> None:
-        """Take SQLite's write lock up front so check-then-write is atomic.
+        """Take the accounts write lock up front so check-then-write is atomic.
+
+        SQLite: its file write lock (``BEGIN IMMEDIATE``). PostgreSQL: an advisory lock
+        every accounts writer takes, so the same serialisation holds across processes.
 
         Replay, limit and numbering decisions all read before they write; under
         deferred locking two writers could both pass the same check. Acquiring the
         lock first makes the second writer wait, then see the first one's rows.
         """
-        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        begin_exclusive(session, "tripwise-accounts")
 
     @staticmethod
     def _replay_trip_event(
@@ -1622,21 +1641,21 @@ class AccountStore:
 
         A revision row's payload embeds the whole report (up to 2 MiB), so a list
         view that parsed payloads would read every report a user has ever saved.
-        ``json_extract`` pulls just the small fields inside SQLite.
+        ``json_get`` pulls just the small fields inside the database.
         """
         if not trip_ids:
             return {}
-        report = func.json_extract(TripRevisionRow.payload, "$.report_json")
+        report = json_get(TripRevisionRow.payload, "$.report_json", as_text=True)
         rows = session.execute(
             select(
                 TripRevisionRow.trip_id,
                 TripRevisionRow.revision,
-                func.json_extract(TripRevisionRow.payload, "$.trace_id"),
-                func.json_extract(TripRevisionRow.payload, "$.schema_version"),
-                func.json_extract(TripRevisionRow.payload, "$.created_at"),
-                func.json_extract(report, _COST_PATH),
-                func.json_extract(report, _GROSS_PATH),
-                func.json_extract(report, _CURRENCY_PATH),
+                json_get(TripRevisionRow.payload, "$.trace_id"),
+                json_get(TripRevisionRow.payload, "$.schema_version"),
+                json_get(TripRevisionRow.payload, "$.created_at"),
+                json_get(report, _COST_PATH),
+                json_get(report, _GROSS_PATH),
+                json_get(report, _CURRENCY_PATH),
             ).where(TripRevisionRow.trip_id.in_(trip_ids))
         ).all()
         grouped: dict[str, list[RevisionMeta]] = {trip_id: [] for trip_id in trip_ids}
@@ -2541,8 +2560,14 @@ class AccountStore:
         query = select(PlanningJobRow).where(
             PlanningJobRow.status.in_(self._ACTIVE_JOB_STATUSES)
         )
+        # Another serving process that is still alive keeps its jobs.
+        other_and_dead = (PlanningJobRow.process_id != process_id) & (
+            PlanningJobRow.process_id.not_in(self._live_workers(now))
+        )
         if own_worker_alive:
-            query = query.where(PlanningJobRow.process_id != process_id)
+            query = query.where(other_and_dead)
+        else:
+            query = query.where((PlanningJobRow.process_id == process_id) | other_and_dead)
         for column, value in (
             (PlanningJobRow.job_id, job_id),
             (PlanningJobRow.user_id, user_id),
@@ -2569,7 +2594,7 @@ class AccountStore:
         return marked
 
     def interrupt_orphaned_planning_jobs(self, *, process_id: str, now: datetime) -> list[str]:
-        """Startup sweep: every queued/running job not owned by this process is interrupted."""
+        """Startup sweep: queued/running jobs of processes that are no longer alive."""
         with Session(self._engine) as db:
             self._begin_write(db)
             marked = self._interrupt_orphans(db, process_id=process_id, now=now)
@@ -2674,6 +2699,10 @@ class AccountStore:
                 row.process_id == process_id and worker_alive
             ):
                 return self._job_from_row(row)
+            if row.process_id != process_id and db.scalar(
+                self._live_workers(now).where(PlanningWorkerRow.process_id == row.process_id)
+            ):
+                return self._job_from_row(row)  # running in another live process
         with Session(self._engine) as db:
             self._begin_write(db)
             self._interrupt_orphans(
@@ -2826,6 +2855,207 @@ class AccountStore:
             ).all()
             items = [self._job_from_row(r) for r in rows]
         return sorted(items, key=lambda j: (j.created_at, j.job_id))
+
+    # -- serving processes and the planning queue ---------------------------- #
+    #
+    # Several processes may serve the site. Each records a heartbeat; a planning job or
+    # queue slot belongs to a process, and a process silent for WORKER_STALE_AFTER has
+    # lost its workers. The queue holds the site-wide limit on plans running at once:
+    # ``running`` rows hold a slot, ``waiting`` rows wait for one in arrival order.
+
+    _QUEUE_LOCK = "tripwise-planning-queue"
+
+    def heartbeat_worker(
+        self, process_id: str, *, now: datetime, host: str = "", generation: str = ""
+    ) -> None:
+        """Record that ``process_id`` is alive. The first beat of a new server start on a
+        host also retires every process an earlier start left there, with its slots."""
+        with Session(self._engine) as db:
+            begin_exclusive(db, self._QUEUE_LOCK)
+            row = db.get(PlanningWorkerRow, process_id)
+            if row is None:
+                if host:
+                    earlier = select(PlanningWorkerRow.process_id).where(
+                        PlanningWorkerRow.host == host,
+                        PlanningWorkerRow.generation != generation,
+                    )
+                    db.execute(
+                        delete(PlanningQueueRow).where(PlanningQueueRow.process_id.in_(earlier))
+                    )
+                    db.execute(
+                        delete(PlanningWorkerRow).where(
+                            PlanningWorkerRow.host == host,
+                            PlanningWorkerRow.generation != generation,
+                        )
+                    )
+                db.add(
+                    PlanningWorkerRow(
+                        process_id=process_id,
+                        heartbeat_at=now.isoformat(),
+                        host=host,
+                        generation=generation,
+                    )
+                )
+            else:
+                row.heartbeat_at = now.isoformat()
+            db.commit()
+
+    def deregister_worker(self, process_id: str) -> None:
+        """A clean shutdown: this process's slots go at once, not after the silence."""
+        with Session(self._engine) as db:
+            begin_exclusive(db, self._QUEUE_LOCK)
+            db.execute(delete(PlanningQueueRow).where(PlanningQueueRow.process_id == process_id))
+            db.execute(delete(PlanningWorkerRow).where(PlanningWorkerRow.process_id == process_id))
+            db.commit()
+
+    @staticmethod
+    def _live_workers(now: datetime) -> Select[str]:
+        return select(PlanningWorkerRow.process_id).where(
+            PlanningWorkerRow.heartbeat_at >= (now - WORKER_STALE_AFTER).isoformat()
+        )
+
+    def _purge_dead_slots(self, db: Session, *, process_id: str, now: datetime) -> None:
+        """Queue lock held. Drop slots of processes that stopped, never this one's."""
+        db.execute(
+            delete(PlanningQueueRow).where(
+                PlanningQueueRow.process_id != process_id,
+                PlanningQueueRow.process_id.not_in(self._live_workers(now)),
+            )
+        )
+
+    def enqueue_planning(
+        self,
+        job_id: str,
+        *,
+        owner_key: str,
+        process_id: str,
+        now: datetime,
+        max_running: int,
+        max_waiting: int,
+        per_owner: int,
+    ) -> QueueAdmission:
+        """Take a slot (``running``), a place in line (``waiting``), or neither."""
+        with Session(self._engine) as db:
+            begin_exclusive(db, self._QUEUE_LOCK)
+            self._purge_dead_slots(db, process_id=process_id, now=now)
+            mine = db.scalar(
+                select(func.count())
+                .select_from(PlanningQueueRow)
+                .where(PlanningQueueRow.owner_key == owner_key)
+            )
+            if int(mine or 0) >= per_owner:
+                db.commit()
+                return "owner_full"
+            running = int(
+                db.scalar(
+                    select(func.count())
+                    .select_from(PlanningQueueRow)
+                    .where(PlanningQueueRow.state == "running")
+                )
+                or 0
+            )
+            waiting = int(
+                db.scalar(
+                    select(func.count())
+                    .select_from(PlanningQueueRow)
+                    .where(PlanningQueueRow.state == "waiting")
+                )
+                or 0
+            )
+            if running < max_running and waiting == 0:
+                state: QueueAdmission = "running"
+            elif waiting < max_waiting:
+                state = "waiting"
+            else:
+                db.commit()
+                return "queue_full"
+            db.add(
+                PlanningQueueRow(
+                    job_id=job_id,
+                    owner_key=owner_key,
+                    process_id=process_id,
+                    state=state,
+                    enqueued_at=now.isoformat(),
+                )
+            )
+            db.commit()
+        return state
+
+    def claim_planning_turn(
+        self, job_id: str, *, process_id: str, now: datetime, max_running: int
+    ) -> bool | None:
+        """Start the longest-waiting plans while slots are free. ``None``: not in the queue."""
+        with Session(self._engine) as db:
+            row = db.get(PlanningQueueRow, job_id)
+            if row is None:
+                return None
+            if row.state == "running":
+                return True
+            # Cheap check first: while every slot is busy, no need to take the lock.
+            running_now = db.scalar(
+                select(func.count())
+                .select_from(PlanningQueueRow)
+                .where(PlanningQueueRow.state == "running")
+            )
+            if int(running_now or 0) >= max_running:
+                return False
+        with Session(self._engine) as db:
+            begin_exclusive(db, self._QUEUE_LOCK)
+            self._purge_dead_slots(db, process_id=process_id, now=now)
+            running = int(
+                db.scalar(
+                    select(func.count())
+                    .select_from(PlanningQueueRow)
+                    .where(PlanningQueueRow.state == "running")
+                )
+                or 0
+            )
+            free = max(0, max_running - running)
+            if free:
+                for waiting in db.scalars(
+                    select(PlanningQueueRow)
+                    .where(PlanningQueueRow.state == "waiting")
+                    .order_by(PlanningQueueRow.enqueued_at, PlanningQueueRow.job_id)
+                    .limit(free)
+                ).all():
+                    waiting.state = "running"
+            db.commit()
+            row = db.get(PlanningQueueRow, job_id)
+            return None if row is None else row.state == "running"
+
+    def planning_queue_position(self, job_id: str) -> int | None:
+        """1 for the next plan to start; ``None`` when the job is not waiting."""
+        with Session(self._engine) as db:
+            row = db.get(PlanningQueueRow, job_id)
+            if row is None or row.state != "waiting":
+                return None
+            ahead = db.scalar(
+                select(func.count())
+                .select_from(PlanningQueueRow)
+                .where(
+                    PlanningQueueRow.state == "waiting",
+                    (PlanningQueueRow.enqueued_at < row.enqueued_at)
+                    | (
+                        (PlanningQueueRow.enqueued_at == row.enqueued_at)
+                        & (PlanningQueueRow.job_id < row.job_id)
+                    ),
+                )
+            )
+            return int(ahead or 0) + 1
+
+    def release_planning_slot(self, job_id: str) -> None:
+        with Session(self._engine) as db:
+            db.execute(delete(PlanningQueueRow).where(PlanningQueueRow.job_id == job_id))
+            db.commit()
+
+    def planning_slot_counts(self) -> tuple[int, int]:
+        """``(running, waiting)`` across the whole site."""
+        with Session(self._engine) as db:
+            rows = db.execute(
+                select(PlanningQueueRow.state, func.count()).group_by(PlanningQueueRow.state)
+            ).all()
+        counts = {str(state): int(count) for state, count in rows}
+        return counts.get("running", 0), counts.get("waiting", 0)
 
     def delete_expired_planning_jobs(self, *, now: datetime) -> int:
         """Sweep jobs past their retention. A live job is never swept."""

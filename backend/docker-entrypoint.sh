@@ -12,9 +12,11 @@ python -m api.runtime_config
 #    accounts, wallets and planning sessions (accounts.sqlite) are never touched.
 python -m core.db seed
 
-# 3. Exactly ONE worker. Planning jobs are held in process memory (api/job_manager.py) and
-#    the databases are SQLite files, so this profile is single-instance by design.
+# 3. Serve. One process by default (SQLite files). With TRIPWISE_DATABASE_URL set, plans,
+#    planning slots and ledgers live in PostgreSQL, and TRIPWISE_WEB_WORKERS processes can
+#    share the load (step 1 refuses more than one without it).
 #    --no-proxy-headers: api/limits.py decides which forwarded address to believe.
 exec uvicorn api.main:app \
     --host 0.0.0.0 --port 8000 \
-    --workers 1 --no-server-header --no-proxy-headers --timeout-graceful-shutdown 10
+    --workers "${TRIPWISE_WEB_WORKERS:-1}" \
+    --no-server-header --no-proxy-headers --timeout-graceful-shutdown 10

@@ -1,6 +1,7 @@
 """Account database initialization and lock failure regression checks."""
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -10,6 +11,7 @@ from api.auth import get_store
 from api.main import app
 
 
+@pytest.mark.sqlite_only
 def test_account_store_reuses_engine_and_configures_sqlite(tmp_path: Path) -> None:
     first = AccountStore.open(tmp_path / "accounts.sqlite")
     second = AccountStore.open(tmp_path / "accounts.sqlite")
@@ -34,6 +36,7 @@ def test_account_database_lock_returns_503() -> None:
         app.dependency_overrides.clear()
 
 
+@pytest.mark.sqlite_only
 def test_real_sqlite_write_lock_returns_503(tmp_path: Path) -> None:
     import sqlite3
 

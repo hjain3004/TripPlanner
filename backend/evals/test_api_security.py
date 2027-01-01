@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 
 from accounts.store import AccountStore
 from agents.claude_client import AnthropicMessagesClient
@@ -131,6 +132,9 @@ def test_planning_capacity_per_person_and_in_total(
         job_manager.release_slot(job_id)
 
     monkeypatch.setattr(main, "_run_job", slow_job)
+    # Two running and no line: the third person is told it is busy straight away.
+    monkeypatch.setenv("TRIPWISE_MAX_PLANNING_JOBS", "2")
+    monkeypatch.setenv("TRIPWISE_PLANNING_QUEUE_MAX", "0")
     people = [_signed_in(f"{name}@example.com") for name in "abc"]
 
     def start(who: int) -> Any:
@@ -331,13 +335,12 @@ def test_deleting_the_account_removes_everything_and_stops_its_jobs(
     assert client.get("/auth/me").status_code == 401
     assert job_manager.get_job(job_id, store) is None
     with store._engine.connect() as db:
-        tables = [r[0] for r in db.exec_driver_sql(
-            "SELECT name FROM sqlite_master WHERE type='table'")]
-        for table in tables:
-            for row in db.exec_driver_sql(f"SELECT * FROM {table}"):
+        for table in inspect(db).get_table_names():
+            for row in db.exec_driver_sql(f'SELECT * FROM "{table}"'):
                 assert user_id not in str(row) and "a@example.com" not in str(row), table
-    # Nor is it still readable in the unused pages of the file.
-    assert user_id.encode() not in (tmp_path / "accounts.sqlite").read_bytes()
+    if store._engine.dialect.name == "sqlite":
+        # Nor is it still readable in the unused pages of the file.
+        assert user_id.encode() not in (tmp_path / "accounts.sqlite").read_bytes()
 
 
 # --- races ----------------------------------------------------------------------------------- #

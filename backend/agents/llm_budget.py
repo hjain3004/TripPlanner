@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import sqlite3
 import uuid
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -24,6 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from agents.llm import LLMBudgetExceeded
+from storage.ledger import connect as ledger_connect
+from storage.ledger import uses_postgres
 
 SCHEMA_VERSION = 2
 # Message framing and the structured-output system prompt are added by the provider, not by the
@@ -250,6 +251,9 @@ class SpendCaps:
         return cls(**values)
 
 
+# Kept in this schema of the shared PostgreSQL database when TRIPWISE_DATABASE_URL is set.
+LEDGER_SCHEMA = "llm_spend"
+
 _DDL = """
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS reservations (
@@ -296,7 +300,7 @@ class LLMSpendLedger:
         self.caps = caps
         self._now = now
         path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
             row = conn.execute("SELECT version FROM schema_version").fetchone()
@@ -353,8 +357,10 @@ class LLMSpendLedger:
             conn.close()
 
     @contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self.path, timeout=30, isolation_level=None)
+    def _tx(self) -> Iterator[Any]:
+        conn = ledger_connect(
+            str(self.path), schema=LEDGER_SCHEMA, timeout=30, isolation_level=None
+        )
         try:
             conn.execute("BEGIN IMMEDIATE")
             try:
@@ -534,9 +540,10 @@ class LLMSpendLedger:
             )
             return int(cursor.rowcount)
 
-    def _open_breaker_in(self, db: sqlite3.Connection, scope: str, reason: str) -> None:
+    def _open_breaker_in(self, db: Any, scope: str, reason: str) -> None:
         db.execute(
-            "INSERT OR IGNORE INTO breakers (scope, reason, opened_at) VALUES (?,?,?)",
+            "INSERT INTO breakers (scope, reason, opened_at) VALUES (?,?,?) "
+            "ON CONFLICT (scope) DO NOTHING",
             (scope, reason[:200], self._stamp()),
         )
 
@@ -545,7 +552,7 @@ class LLMSpendLedger:
             self._open_breaker_in(db, scope, reason)
 
     def open_breakers(self) -> dict[str, str]:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             return dict(conn.execute("SELECT scope, reason FROM breakers").fetchall())
         finally:
@@ -559,7 +566,7 @@ class LLMSpendLedger:
             db.execute("DELETE FROM breakers WHERE scope=?", (scope,))
 
     def plan_committed_micro_usd(self, plan_id: str) -> int:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             row = conn.execute(
                 f"SELECT {_COMMITTED} FROM reservations WHERE plan_id=?", (plan_id,)
@@ -569,7 +576,7 @@ class LLMSpendLedger:
             conn.close()
 
     def run_committed_micro_usd(self, run_id: str) -> int:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             row = conn.execute(
                 f"SELECT {_COMMITTED} FROM reservations WHERE run_id=?", (run_id,)
@@ -579,7 +586,7 @@ class LLMSpendLedger:
             conn.close()
 
     def role_committed_micro_usd(self, role: str) -> int:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             row = conn.execute(
                 f"SELECT {_COMMITTED} FROM reservations WHERE role=?", (role,)
@@ -589,12 +596,13 @@ class LLMSpendLedger:
             conn.close()
 
     def lifetime_committed_micro_usd(self) -> int:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = ledger_connect(str(self.path), schema=LEDGER_SCHEMA, timeout=30)
         try:
             row = conn.execute(f"SELECT {_COMMITTED} FROM reservations").fetchone()
             return int(row[0])
         finally:
             conn.close()
+
 
 def spend_ledger_path(env: Mapping[str, str] | None = None) -> Path:
     """Return the durable spend-ledger path (never /tmp by default).
@@ -621,10 +629,17 @@ def spend_ledger_path(env: Mapping[str, str] | None = None) -> Path:
 
 def forget_user_spend(path: Path, user_id: str) -> None:
     """Unlink a deleted account from the spend ledger. The amounts stay: caps depend on them."""
-    if not path.exists():
+    if not uses_postgres() and not path.exists():
         return
-    conn = sqlite3.connect(path, timeout=30)
+    conn = ledger_connect(str(path), schema=LEDGER_SCHEMA, timeout=30)
     try:
+        # On PostgreSQL the schema is shared and may not hold the table yet: an account
+        # deleted before the first model call has nothing to unlink.
+        if (
+            uses_postgres()
+            and conn.execute("SELECT to_regclass('reservations')").fetchone()[0] is None
+        ):
+            return
         with conn:
             conn.execute("UPDATE reservations SET user_id=NULL WHERE user_id=?", (user_id,))
     finally:

@@ -62,7 +62,7 @@ from api.auth import (
 )
 from api.conversation import router as conversation_router
 from api.health import router as health_router
-from api.job_manager import JobCancelledError, job_manager
+from api.job_manager import QUEUE_TIMEOUT_MESSAGE, JobCancelledError, job_manager
 from api.limits import (
     PLANNING_LIMIT_RESPONSES,
     RATE_LIMIT_RESPONSES,
@@ -192,10 +192,16 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # worker: mark them interrupted now (never resumed or re-dispatched), and sweep
     # finished jobs past their retention.
     startup_store = AccountStore.open(accounts_db.ACCOUNTS_DB_PATH)
+    # Say this process is alive before the sweep, so processes sharing the database keep
+    # their running plans and only the plans of stopped processes are marked interrupted.
+    job_manager.start_heartbeat(startup_store)
     job_manager.reconcile(startup_store)
     _sweep_expired(startup_store)
     prune_traces(TRACE_DIR)
-    yield
+    try:
+        yield
+    finally:
+        job_manager.stop_heartbeat(startup_store)
 
 
 app = FastAPI(
@@ -539,6 +545,13 @@ def _run_job(
     owner_id: str | None = None,
 ) -> None:
     try:
+        if not job_manager.wait_for_turn(job_id):
+            job_manager.complete(
+                job_id,
+                "failed",
+                error={"code": "PLANNING_BUSY", "message": QUEUE_TIMEOUT_MESSAGE, "trace_id": ""},
+            )
+            return
         if llm is None:
             current_llm = (
                 app.dependency_overrides[get_llm]()

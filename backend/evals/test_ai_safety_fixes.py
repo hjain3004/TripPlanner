@@ -22,9 +22,17 @@ from agents.llm import (
     LLMProviderUnavailable,
     LLMTimeoutError,
 )
-from agents.llm_budget import PRICE_TABLE, LLMSpendLedger, SpendCaps, UsageCounts, settled_micro_usd
+from agents.llm_budget import (
+    LEDGER_SCHEMA,
+    PRICE_TABLE,
+    LLMSpendLedger,
+    SpendCaps,
+    UsageCounts,
+    settled_micro_usd,
+)
 from agents.pipeline import run_pipeline
 from core.db import DB_PATH, load_seeded_kb
+from storage.ledger import connect as ledger_connect
 
 
 class _Out(BaseModel):
@@ -107,13 +115,11 @@ def _ok_body(
 
 
 def _last_reservation(ledger: LLMSpendLedger) -> tuple[str, int, int | None]:
-    import sqlite3
-
-    conn = sqlite3.connect(ledger.path)
+    conn = ledger_connect(str(ledger.path), schema=LEDGER_SCHEMA)
     try:
         row = conn.execute(
             "SELECT state, reserved_micro_usd, settled_micro_usd "
-            "FROM reservations ORDER BY rowid DESC LIMIT 1"
+            "FROM reservations ORDER BY created_at DESC, attempt DESC LIMIT 1"
         ).fetchone()
         return str(row[0]), int(row[1]), (None if row[2] is None else int(row[2]))
     finally:
@@ -209,6 +215,8 @@ def test_ambiguous_http_status_marks_uncertain_not_released(
     assert ledger.plan_committed_micro_usd("p1") == reserved * calls
 
 
+# Two ledgers in one test: on PostgreSQL every ledger path shares one schema.
+@pytest.mark.sqlite_only
 def test_504_retries_once_and_refuses_when_cap_blocks_second_reservation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

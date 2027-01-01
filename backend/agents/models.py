@@ -305,6 +305,8 @@ class PlanJobStatus(BaseModel):
     unresolved: list[str] | None = None
     # Places that fit a request which named none; choosing one plans the trip there.
     destination_ideas: list[DestinationIdea] | None = None
+    # While the job waits for a free planning slot: 1 means it starts next.
+    queue_position: int | None = None
     report: FinalReport | None = None
     error: JobError | None = None
 

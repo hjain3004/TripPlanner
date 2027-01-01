@@ -43,6 +43,7 @@ COPY welcome ./welcome
 COPY agents ./agents
 COPY api ./api
 COPY gateway ./gateway
+COPY storage ./storage
 COPY --chmod=0755 docker-entrypoint.sh ./docker-entrypoint.sh
 USER tripwise
 VOLUME ["/data"]

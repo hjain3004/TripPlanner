@@ -14,12 +14,17 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
-from sqlalchemy import Engine, Index, Table, Text, create_engine, event, inspect, text
+from sqlalchemy import Engine, Index, Table, Text, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from core.runtime_paths import state_path
+from storage.database import (
+    create_database_engine,
+    create_sqlite_engine,
+    database_url,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -171,6 +176,36 @@ class PlanningJobRow(AccountsBase):
     payload: Mapped[str] = mapped_column(Text)
 
 
+class PlanningQueueRow(AccountsBase):
+    """A planning slot: ``running`` while a worker plans, ``waiting`` until one is free.
+
+    Shared by every process (through PostgreSQL), so the site-wide limit on plans running
+    at once holds however many processes serve it. ``owner_key`` is ``user:<id>`` or
+    ``address:<ip>``: no personal data beyond what the rate limiter already keys on, and
+    the row is deleted the moment the plan ends.
+    """
+
+    __tablename__ = "planning_queue"
+    job_id: Mapped[str] = mapped_column(primary_key=True)
+    owner_key: Mapped[str] = mapped_column(index=True)
+    process_id: Mapped[str] = mapped_column(index=True)
+    state: Mapped[str] = mapped_column(index=True)  # "waiting" or "running"
+    enqueued_at: Mapped[str] = mapped_column(index=True)  # ISO datetime: queue order
+
+
+class PlanningWorkerRow(AccountsBase):
+    """One serving process and when it last said it was alive."""
+
+    __tablename__ = "planning_workers"
+    process_id: Mapped[str] = mapped_column(primary_key=True)
+    heartbeat_at: Mapped[str] = mapped_column(index=True)  # ISO datetime
+    # Which machine, and which start of the server on it. A process that starts on a host
+    # where an earlier start left rows knows those processes are gone, without waiting
+    # for their heartbeats to go stale (a crash and a quick restart).
+    host: Mapped[str] = mapped_column(index=True, default="")
+    generation: Mapped[str] = mapped_column(default="")
+
+
 class SavedTripRow(AccountsBase):
     __tablename__ = "saved_trips"
     id: Mapped[str] = mapped_column(primary_key=True)
@@ -203,16 +238,22 @@ class ChecklistTicksRow(AccountsBase):
     payload: Mapped[str] = mapped_column(Text)
 
 
-def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH) -> Engine:
-    """Open (creating if needed) the accounts database. Never drops."""
-    engine = create_engine(f"sqlite:///{db_path}")
+def create_accounts_engine(db_path: Path = ACCOUNTS_DB_PATH, *, url: str | None = None) -> Engine:
+    """Open (creating if needed) the accounts database. Never drops.
 
-    @event.listens_for(engine, "connect")
-    def _overwrite_deleted_rows(connection: Any, _record: Any) -> None:
-        # Without this a deleted account stays readable in the free pages of the file.
-        connection.execute("PRAGMA secure_delete = ON")
-        connection.execute("PRAGMA busy_timeout = 5000")
+    With ``TRIPWISE_DATABASE_URL`` set (or ``url`` given) the tables live in that
+    PostgreSQL database and ``db_path`` is ignored; otherwise they live in the SQLite
+    file at ``db_path``, as before.
+    """
+    url = url if url is not None else database_url()
+    if url is not None:
+        engine = create_database_engine(url)
+        from storage.migrations import upgrade_accounts_schema
 
+        upgrade_accounts_schema(engine)
+        return engine
+    # secure_delete: without it a deleted account stays readable in the file's free pages.
+    engine = create_sqlite_engine(str(db_path), secure_delete=True)
     with engine.connect() as connection:
         connection.exec_driver_sql("PRAGMA journal_mode = WAL")
     AccountsBase.metadata.create_all(engine)

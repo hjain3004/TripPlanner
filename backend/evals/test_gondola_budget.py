@@ -44,6 +44,7 @@ def test_different_plans_have_independent_budgets() -> None:
     assert budget.reserve_call("plan-b") is True
 
 
+@pytest.mark.sqlite_only
 def test_file_backed_lock_contention_raises_typed_error_not_a_raw_sqlite_exception(
     tmp_path: Path,
 ) -> None:

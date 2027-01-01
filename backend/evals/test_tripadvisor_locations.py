@@ -150,6 +150,7 @@ def test_tripadvisor_url_validation(url: Any, expected: bool) -> None:
     assert is_valid_tripadvisor_url(url) is expected
 
 
+@pytest.mark.sqlite_only
 def test_id_store_saves_no_tripadvisor_content_and_expires_no_match_after_30_days(
     tmp_path: Path,
 ) -> None:
@@ -589,6 +590,7 @@ def test_fix2_distance_allows_up_to_2km_only_when_name_unique_in_city() -> None:
     )
 
 
+@pytest.mark.sqlite_only
 def test_fix3_allowlist_timeout_retries_append_and_migrates_old_rows(tmp_path: Path) -> None:
     # Simulate an existing DB created BEFORE allowlist_done column existed
     db_path = tmp_path / "legacy_ids.sqlite"

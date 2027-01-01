@@ -18,11 +18,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Response
+from sqlalchemy import text
 
 import accounts.db as accounts_db
 import core.db as core_db
 from api.runtime_config import flagged_live_providers
 from core.runtime_paths import data_dir
+from storage.database import database_url
 
 router = APIRouter(tags=["infrastructure"], include_in_schema=False)
 
@@ -59,8 +61,14 @@ def _readonly_count(path: Path, table: str) -> int:
 
 def _check_accounts_db() -> bool:
     # The schema is created/migrated once at startup by the API lifespan (the real
-    # path); readiness only confirms the file is still there and readable.
+    # path); readiness only confirms the database is still there and readable.
     try:
+        if database_url() is not None:
+            from accounts.store import AccountStore
+
+            with AccountStore.open().engine.connect() as connection:
+                connection.execute(text("SELECT COUNT(*) FROM users"))
+            return True
         _readonly_count(accounts_db.ACCOUNTS_DB_PATH, "users")
         return True
     except Exception:

@@ -90,6 +90,7 @@ from planning.policy import (
 )
 from planning.question_catalog import DEFAULT_QUESTION_CATALOG, QuestionDefinition
 from planning.repository import PlanningSessionRepository
+from storage.database import database_url, held_across_processes
 
 router = APIRouter(prefix="/planning", tags=["planning"])
 
@@ -108,6 +109,17 @@ _PREFERENCES_LOCK = threading.Lock()
 
 @contextmanager
 def _confirmation_guard(session_id: str) -> Iterator[None]:
+    """One confirmation of a session at a time, in this process and in every other."""
+    with _thread_confirmation_guard(session_id):
+        if database_url() is None:  # one process: the thread lock is the whole guard
+            yield
+            return
+        with held_across_processes(AccountStore.open().engine, f"planning-confirm:{session_id}"):
+            yield
+
+
+@contextmanager
+def _thread_confirmation_guard(session_id: str) -> Iterator[None]:
     with _CONFIRM_LOCKS_GUARD:
         entry = _CONFIRM_LOCKS.setdefault(session_id, _ConfirmLockEntry())
         entry.references += 1
@@ -610,7 +622,7 @@ def patch_preferences(
     store: Annotated[AccountStore, Depends(get_store)],
 ) -> PreferenceOut:
     require_csrf(request)
-    with _PREFERENCES_LOCK:
+    with _PREFERENCES_LOCK, held_across_processes(store.engine, f"preferences:{user.id}"):
         existing = store.get_travel_preferences(user.id)
         now = now_utc()
         if existing is None:
@@ -648,7 +660,7 @@ def remove_preferences(
 ) -> PreferenceOut:
     """Explicitly remove one durable preference group; never an implicit reset."""
     require_csrf(request)
-    with _PREFERENCES_LOCK:
+    with _PREFERENCES_LOCK, held_across_processes(store.engine, f"preferences:{user.id}"):
         existing = store.get_travel_preferences(user.id)
         now = now_utc()
         if existing is None:

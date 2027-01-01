@@ -67,6 +67,8 @@ def reserve(
 # --------------------------------------------------------------------------- #
 
 
+# Upgrades an SQLite file in place; PostgreSQL uses Alembic (test_postgres_storage).
+@pytest.mark.sqlite_only
 def test_a_pre_cp4_database_upgrades_without_rewriting_a_single_row(tmp_path: Path) -> None:
     path = tmp_path / "accounts.sqlite"
     store = open_store(tmp_path)
@@ -590,6 +592,8 @@ def test_an_oversized_report_is_refused_atomically(
     assert store.get_post_plan_result(user_id="alice", session_id="s1", result_id="r2") is None
 
 
+# Builds a second engine on the SQLite file itself.
+@pytest.mark.sqlite_only
 def test_the_engine_can_be_a_plain_second_connection(tmp_path: Path) -> None:
     """A store built from a bare engine (as tests and workers do) behaves identically."""
     path = tmp_path / "accounts.sqlite"

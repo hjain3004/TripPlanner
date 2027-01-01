@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -26,7 +27,10 @@ from pydantic import BaseModel
 
 from gateway.travel.errors import ErrorCode, TravelGatewayError
 from gateway.untrusted import clean_line, looks_like_instructions, public_https_url
+from storage.ledger import connect as ledger_connect
 
+# This ledger's schema in the shared PostgreSQL database (TRIPWISE_DATABASE_URL).
+LEDGER_SCHEMA = "mcp_calls"
 MAX_PAYLOAD_BYTES = 512_000
 MAX_ERROR_SUMMARY_CHARS = 300
 CONNECT_TIMEOUT_S = 10.0
@@ -34,7 +38,14 @@ HTTP_OPERATION_TIMEOUT_S = 40.0
 TOTAL_TIMEOUT_S = 45.0
 CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
 # Counted over every site together, in any 24 hours, however many trips are planned.
+# TRIPWISE_LIVE_SEARCHES_PER_DAY replaces it; a plan uses about three.
 DAILY_CALL_LIMIT = 20
+DAILY_CALL_LIMIT_ENV = "TRIPWISE_LIVE_SEARCHES_PER_DAY"
+
+
+def daily_call_limit() -> int:
+    raw = os.environ.get(DAILY_CALL_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else DAILY_CALL_LIMIT
 _DAY_S = 24 * 60 * 60
 # How long a site that turned a search away is left alone.
 REFUSAL_PAUSE_S = _DAY_S
@@ -190,7 +201,12 @@ class McpCallBudget:
     def _conn(self) -> sqlite3.Connection:
         if self._mem_conn is not None:
             return self._mem_conn
-        return sqlite3.connect(self._db_path, timeout=self._busy_timeout_s, check_same_thread=False)
+        return ledger_connect(
+            self._db_path,
+            schema=LEDGER_SCHEMA,
+            timeout=self._busy_timeout_s,
+            check_same_thread=False,
+        )
 
     def _close(self, conn: sqlite3.Connection) -> None:
         if self._mem_conn is None:
@@ -239,7 +255,7 @@ class McpCallBudget:
                             "DELETE FROM mcp_provider_calls WHERE sent_at <= ?", (now - _DAY_S,)
                         )
                         today = conn.execute("SELECT COUNT(*) FROM mcp_provider_calls").fetchone()
-                        if int(today[0]) >= DAILY_CALL_LIMIT:
+                        if int(today[0]) >= daily_call_limit():
                             return False
                         cur = conn.execute(
                             "SELECT calls_used FROM mcp_provider_call_counts "
@@ -254,7 +270,7 @@ class McpCallBudget:
                             "INSERT INTO mcp_provider_call_counts "
                             "(provider_id, plan_id, calls_used) "
                             "VALUES (?, ?, 1) ON CONFLICT(provider_id, plan_id) "
-                            "DO UPDATE SET calls_used = calls_used + 1",
+                            "DO UPDATE SET calls_used = mcp_provider_call_counts.calls_used + 1",
                             (self._provider_id, plan_id),
                         )
                         conn.execute(
@@ -277,8 +293,9 @@ class McpCallBudget:
             try:
                 with conn:
                     conn.execute(
-                        "INSERT OR REPLACE INTO mcp_provider_pauses (provider_id, paused_until) "
-                        "VALUES (?, ?)",
+                        "INSERT INTO mcp_provider_pauses (provider_id, paused_until) VALUES (?, ?) "
+                        "ON CONFLICT (provider_id) "
+                        "DO UPDATE SET paused_until = excluded.paused_until",
                         (self._provider_id, self._now() + REFUSAL_PAUSE_S),
                     )
             except sqlite3.OperationalError as exc:

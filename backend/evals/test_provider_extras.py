@@ -240,14 +240,30 @@ def test_every_new_search_stays_shut_while_its_switch_is_off() -> None:
 
 
 @pytest.mark.parametrize("name", ["KIWI", "TRIVAGO", "SEATS_AERO", "TRIPADVISOR"])
-def test_the_public_site_refuses_to_start_with_a_live_source_on(
-    name: str, tmp_path: Path
-) -> None:
+def test_the_kill_switch_turns_each_live_source_off(name: str) -> None:
     provider = name.lower()
     assert flagged_live_providers({}) == []
     enable = f"TRIPWISE_{name}_LIVE_ENABLED"
     assert flagged_live_providers({enable: "1"}) == [provider]
     assert flagged_live_providers({enable: "1", f"TRIPWISE_{name}_KILL_SWITCH": "1"}) == []
+
+
+@pytest.mark.parametrize("name", ["KIWI", "TRIVAGO", "SEATS_AERO"])
+def test_the_public_site_may_use_live_flights_hotels_and_award_seats(name: str) -> None:
+    enable = f"TRIPWISE_{name}_LIVE_ENABLED"
+    without_gateway = validate_runtime_config({"TRIPWISE_ENV": "production", enable: "1"})
+    variables = {issue.variable for issue in without_gateway}
+    assert enable not in variables and "TRIPWISE_GATEWAY_LIVE_ENABLED" in variables
+    with_gateway = validate_runtime_config(
+        {"TRIPWISE_ENV": "production", enable: "1", "TRIPWISE_GATEWAY_LIVE_ENABLED": "1"}
+    )
+    assert {enable, "TRIPWISE_GATEWAY_LIVE_ENABLED"}.isdisjoint(
+        {issue.variable for issue in with_gateway}
+    )
+
+
+def test_the_public_site_refuses_an_unreviewed_live_source() -> None:
+    enable = "TRIPWISE_TRIPADVISOR_LIVE_ENABLED"
     issues = validate_runtime_config({"TRIPWISE_ENV": "production", enable: "1"})
     assert enable in {issue.variable for issue in issues}
 

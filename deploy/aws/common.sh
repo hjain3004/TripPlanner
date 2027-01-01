@@ -38,7 +38,9 @@ release_compose() {
     extra+=(-f "$dir/deploy/compose.catalogs.yaml")
   fi
   # Read on every call, so a rollback that puts the old configuration back also puts back its route.
-  if grep -qix "TRIPWISE_LLM_PROVIDER='anthropic'" "${TRIPWISE_APP_ENV_FILE:-$STATE_DIR/app.env}" 2>/dev/null; then
+  local app_env="${TRIPWISE_APP_ENV_FILE:-$STATE_DIR/app.env}"
+  if grep -qix "TRIPWISE_LLM_PROVIDER='anthropic'" "$app_env" 2>/dev/null \
+    || grep -qiE "^TRIPWISE_GATEWAY_LIVE_ENABLED='(1|true|yes|on)'$" "$app_env" 2>/dev/null; then
     extra+=(-f "$dir/deploy/compose.claude.yaml")
   fi
   # An extra overlay lets a rehearsal replace the CloudWatch log driver; unset on the host.

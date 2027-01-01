@@ -39,6 +39,11 @@ LIVE_PROVIDER_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("tripadvisor", "TRIPWISE_TRIPADVISOR_LIVE_ENABLED", "TRIPWISE_TRIPADVISOR_KILL_SWITCH"),
 )
 
+# The live providers the public site may use (owner, 2027-01-01: live prices on in production).
+# Each has timeouts, a call budget and a circuit breaker, and a plan still finishes with a note
+# when one is down. The relay in deploy/egress/nginx.conf lets exactly their hosts out.
+PUBLIC_SITE_LIVE_PROVIDERS: frozenset[str] = frozenset({"kiwi", "trivago", "seats_aero"})
+
 
 @dataclass(frozen=True)
 class ConfigIssue:
@@ -153,10 +158,40 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
         issues.append(ConfigIssue("TRIPWISE_RATE_LIMITS", "cannot be 'off' in production"))
     if source.get("TRIPWISE_BEHIND_PROXY", "").strip() not in {"", "0", "1"}:
         issues.append(ConfigIssue("TRIPWISE_BEHIND_PROXY", "must be '1' or '0'"))
-    for name in ("TRIPWISE_MAX_PLANNING_JOBS", "TRIPWISE_MAX_PLANNING_JOBS_PER_USER"):
+    for name in (
+        "TRIPWISE_MAX_PLANNING_JOBS",
+        "TRIPWISE_MAX_PLANNING_JOBS_PER_USER",
+        "TRIPWISE_PLANNING_QUEUE_WAIT_S",
+        "TRIPWISE_WEB_WORKERS",
+    ):
         text = source.get(name, "").strip()
         if text and not (text.isascii() and text.isdigit() and int(text) >= 1):
             issues.append(ConfigIssue(name, "must be a positive integer"))
+    queue_max = source.get("TRIPWISE_PLANNING_QUEUE_MAX", "").strip()
+    if queue_max and not (queue_max.isascii() and queue_max.isdigit()):
+        issues.append(ConfigIssue("TRIPWISE_PLANNING_QUEUE_MAX", "must be a whole number"))
+    database = source.get("TRIPWISE_DATABASE_URL", "").strip()
+    if database:
+        from storage.database import DatabaseConfigError, normalize_url
+
+        try:
+            normalize_url(database)
+        except DatabaseConfigError:
+            issues.append(ConfigIssue("TRIPWISE_DATABASE_URL", "must be a PostgreSQL URL"))
+    workers = source.get("TRIPWISE_WEB_WORKERS", "").strip()
+    if workers.isascii() and workers.isdigit() and int(workers) > 1:
+        # Several processes share plans, slots and ledgers only through PostgreSQL, and
+        # signed-out plans live in one process's memory.
+        if not database:
+            issues.append(
+                ConfigIssue("TRIPWISE_WEB_WORKERS", "above 1 needs TRIPWISE_DATABASE_URL")
+            )
+        if source.get("TRIPWISE_ANONYMOUS_PLANNING", "").strip().lower() == "on":
+            issues.append(
+                ConfigIssue(
+                    "TRIPWISE_WEB_WORKERS", "above 1 needs TRIPWISE_ANONYMOUS_PLANNING off"
+                )
+            )
 
     llm_provider = source.get("TRIPWISE_LLM_PROVIDER", "").strip().lower()
     if llm_provider and llm_provider not in _LLM_PROVIDERS:
@@ -237,12 +272,24 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
     if production:
         flagged = flagged_live_providers(source)
         for provider_id, enable, _kill in LIVE_PROVIDER_FLAGS:
-            if provider_id in flagged:
+            if provider_id in flagged and provider_id not in PUBLIC_SITE_LIVE_PROVIDERS:
                 issues.append(
                     ConfigIssue(
-                        enable, "live providers are not activatable in the sample-mode profile"
+                        enable,
+                        "this live provider is not reviewed for the public site; only "
+                        + ", ".join(sorted(PUBLIC_SITE_LIVE_PROVIDERS))
+                        + " are",
                     )
                 )
+        if any(p in flagged for p in PUBLIC_SITE_LIVE_PROVIDERS) and not _truthy(
+            source, "TRIPWISE_GATEWAY_LIVE_ENABLED"
+        ):
+            issues.append(
+                ConfigIssue(
+                    "TRIPWISE_GATEWAY_LIVE_ENABLED",
+                    "must be on when a live flight, hotel or award provider is on",
+                )
+            )
         # Other ways a live (network-reaching) capability would be switched on.
         # The interview and post-plan roles use the same model and caps as planning.
         if source.get("TRIPWISE_TRIPADVISOR_API_KEY", "").strip() and not _truthy(

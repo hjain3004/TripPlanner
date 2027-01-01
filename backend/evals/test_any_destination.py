@@ -174,6 +174,29 @@ def test_nothing_is_made_up_when_the_map_does_not_answer(
     assert retrieve_candidates(_spec(TIMBUKTU), kb).pois == []
 
 
+def test_a_map_that_did_not_answer_is_not_asked_again_by_every_plan(
+    kb: KnowledgeBase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(live_places.OFF)
+    monkeypatch.setattr(live_places, "places_root", lambda: tmp_path)
+    asked: list[int] = []
+
+    def down(_request: httpx.Request) -> httpx.Response:
+        asked.append(1)
+        return httpx.Response(504)
+
+    transport = httpx.MockTransport(down)
+    monkeypatch.setattr(live_places, "http_client", lambda: httpx.Client(transport=transport))
+    assert retrieve_candidates(_spec(TIMBUKTU), kb).pois == []
+    first = len(asked)
+    assert first > 0
+    assert retrieve_candidates(_spec(TIMBUKTU), kb).pois == []
+    assert len(asked) == first  # the second plan waited on nobody
+    live_places.forget_failed_fetches()
+    monkeypatch.setattr(live_places, "http_client", _replay)
+    assert retrieve_candidates(_spec(TIMBUKTU), kb).pois != []
+
+
 # Prices -----------------------------------------------------------------------
 
 

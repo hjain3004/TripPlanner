@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import threading
+import time
 import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -387,6 +388,33 @@ def fetch_places(region: Region, client: httpx.Client, *, now: datetime) -> Cata
 
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
+# A place whose list could not be fetched is not asked for again for a while, so many plans
+# to one place at once wait on the map service once, not once each.
+FAILED_FETCH_PAUSE_S = 600.0
+_failed_until: dict[str, tuple[float, bool]] = {}  # catalog id -> (until, map service down)
+
+
+def _recent_failure(catalog_id: str) -> bool | None:
+    """``True``: the map service was down; ``False``: the place had too few places; else None."""
+    with _locks_guard:
+        entry = _failed_until.get(catalog_id)
+        if entry is None:
+            return None
+        until, unavailable = entry
+        if time.monotonic() >= until:
+            del _failed_until[catalog_id]
+            return None
+        return unavailable
+
+
+def _remember_failure(catalog_id: str, *, unavailable: bool) -> None:
+    with _locks_guard:
+        _failed_until[catalog_id] = (time.monotonic() + FAILED_FETCH_PAUSE_S, unavailable)
+
+
+def forget_failed_fetches() -> None:
+    with _locks_guard:
+        _failed_until.clear()
 
 
 def ensure_places(
@@ -409,6 +437,18 @@ def ensure_places(
     with lock:
         if (ready := active_catalog_path(folder, region.catalog_id)) is not None:
             return ready
-        with (client_factory or http_client)() as client:
-            artifact = fetch_places(region, client, now=datetime.now(UTC))
-        return activate(artifact, folder) if artifact.quality.passed else None
+        failed = _recent_failure(region.catalog_id)
+        if failed is True:
+            raise PlacesUnavailable(f"the map service did not answer for {region.catalog_id}")
+        if failed is False:
+            return None
+        try:
+            with (client_factory or http_client)() as client:
+                artifact = fetch_places(region, client, now=datetime.now(UTC))
+        except PlacesUnavailable:
+            _remember_failure(region.catalog_id, unavailable=True)
+            raise
+        if not artifact.quality.passed:
+            _remember_failure(region.catalog_id, unavailable=False)
+            return None
+        return activate(artifact, folder)

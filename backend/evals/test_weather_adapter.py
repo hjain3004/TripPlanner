@@ -22,6 +22,7 @@ from gateway.weather.adapter import (
     OpenMeteoWeatherAdapter,
     WeatherCircuitBreaker,
 )
+from gateway.weather.budget import LEDGER_SCHEMA as WEATHER_LEDGER_SCHEMA
 from gateway.weather.budget import MAX_CALLS_PER_PLAN, WeatherCallBudget
 from gateway.weather.contracts import (
     ClimateRequest,
@@ -33,6 +34,7 @@ from gateway.weather.contracts import (
 from gateway.weather.errors import ErrorCode, WeatherGatewayError
 from gateway.weather.tool_policy import build_tool_call
 from gateway.weather.transport import FixtureWeatherTransport, ToolResult
+from storage.ledger import connect as ledger_connect
 
 NOW = datetime(2026, 10, 14, 6, 0, tzinfo=UTC)
 LOC = WeatherLocation(latitude=1.3521, longitude=103.8198, label="Singapore")
@@ -249,11 +251,9 @@ class TestBudget:
         assert budget.calls_used("plan-1") == 2
 
     def test_ledger_contention_fails_soft(self, tmp_path: Path) -> None:
-        import sqlite3
-
         db = tmp_path / "b.sqlite"
         budget = WeatherCallBudget(db, busy_timeout_s=0.05)
-        blocker = sqlite3.connect(db, timeout=0.05)
+        blocker = ledger_connect(str(db), schema=WEATHER_LEDGER_SCHEMA, timeout=0.05)
         blocker.execute("BEGIN IMMEDIATE")
         try:
             outcome = run(make(ScriptedTransport(good_forecast()), budget=budget))

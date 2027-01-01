@@ -1,8 +1,9 @@
-# Adds the one outbound route the Claude client needs. deploy/aws/common.sh includes this file only
-# while Parameter Store sets TRIPWISE_LLM_PROVIDER to anthropic; without it the backend has no way out.
+# Adds the one outbound route Claude and the live prices need. deploy/aws/common.sh includes this
+# file while Parameter Store sets TRIPWISE_LLM_PROVIDER to anthropic or turns
+# TRIPWISE_GATEWAY_LIVE_ENABLED on; without it the backend has no way out.
 #
 # The backend stays on the internal network. Only this relay has an outbound route, and it reaches
-# api.anthropic.com alone.
+# the hosts named in egress/nginx.conf alone.
 services:
   egress:
     # Same image as the proxy in compose.yaml.
@@ -23,7 +24,14 @@ services:
     networks:
       egress: {}
       internal:
-        aliases: [api.anthropic.com]
+        aliases:
+          - api.anthropic.com
+          - mcp.kiwi.com
+          - mcp.trivago.com
+          - seats.aero
+          - overpass-api.de
+          - overpass.kumi.systems
+          - query.wikidata.org
     healthcheck:
       test: ["CMD-SHELL", "nc -w 2 127.0.0.1 8081 </dev/null | grep -q ok"]
       interval: 5s

@@ -18,6 +18,8 @@ dependencies = [
     "keyring>=25.0",
     "uvicorn>=0.34,<1",
     "httpx>=0.28",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
 ]
 
 [project.optional-dependencies]
@@ -36,7 +38,7 @@ ingestion-local = [
 
 [tool.setuptools]
 # Flat-layout packages that live directly under backend/ (gate commands run from backend/).
-packages = ["core", "core.optimizer", "core.transfer", "core.itinerary", "core.explain", "core.loyalty", "core.perks", "core.awards", "accounts", "planning", "welcome", "agents", "api", "evals", "ingestion",
+packages = ["core", "storage", "core.optimizer", "core.transfer", "core.itinerary", "core.explain", "core.loyalty", "core.perks", "core.awards", "accounts", "planning", "welcome", "agents", "api", "evals", "ingestion",
             "gateway", "gateway.evidence", "gateway.places", "gateway.places.adapters",
             "gateway.catalog", "gateway.travel", "gateway.travel.adapters", "gateway.travel.fixtures",
             "gateway.travel.adapters.gondola", "gateway.travel.adapters.gondola.scripts",
@@ -46,6 +48,7 @@ packages = ["core", "core.optimizer", "core.transfer", "core.itinerary", "core.e
 "core" = ["seeds/*.yaml"]
 "core.loyalty" = ["reference_catalog.yaml", "bank_transfer_rates.yaml", "program_values.yaml"]
 "agents" = ["config.yaml", "prompts/*.md"]
+"storage" = ["alembic/*.py", "alembic/*.mako", "alembic/versions/*.py"]
 "welcome" = ["data/*.yaml"]
 "evals" = ["golden/*.yaml", "golden/*.txt"]
 "gateway.places" = ["fixtures/*.json"]
@@ -60,6 +63,7 @@ python_files = ["test_*.py"]
 markers = [
     "real_prices_only: loads the data the running app loads, without the fixed prices the money tests use",
     "allow_real_catalog: exempts a test from the autouse mock that blocks the real activated catalog",
+    "sqlite_only: checks something only a SQLite file has (pragmas, WAL, an old database file); skipped when TRIPWISE_TEST_POSTGRES_URL runs the suite against PostgreSQL",
     "requires_regional_catalogs: asserts on the real (untracked) regional catalog artifacts in backend/catalogs/; skipped with an explicit reason when they are absent, and a hard session failure when TRIPWISE_REQUIRE_REGIONAL_CATALOGS=1 (set by make gate)",
 ]
 

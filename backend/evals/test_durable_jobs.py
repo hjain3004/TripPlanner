@@ -554,6 +554,7 @@ def test_finished_jobs_expire_but_live_jobs_are_never_swept(
     assert remaining == {live_id: "queued"} and finished["job_id"] not in remaining
 
 
+@pytest.mark.sqlite_only
 def test_a_database_from_before_this_feature_opens_without_losing_anything(
     tmp_path: Path,
 ) -> None:
