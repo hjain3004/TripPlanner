@@ -189,9 +189,11 @@ def test_clerk_can_load_only_from_the_sites_own_frontend_api() -> None:
     nginx = (ROOT / "deploy" / "nginx" / "default.conf").read_text()
     # Empty unless the public edge names the domain: then only clerk.<domain> is added.
     assert 'set $tripwise_clerk_origin "";' in nginx
-    assert nginx.index('set $tripwise_clerk_origin "";') < nginx.index("include /etc/nginx/edge/server-*.conf;")
+    default = nginx.index('set $tripwise_clerk_origin "";')
+    assert default < nginx.index("include /etc/nginx/edge/server-*.conf;")
     csp = next(line for line in nginx.splitlines() if "script-src" in line)
-    assert "script-src 'self' 'unsafe-inline' $tripwise_clerk_origin https://challenges.cloudflare.com;" in csp
+    clerk_scripts = "$tripwise_clerk_origin https://challenges.cloudflare.com;"
+    assert f"script-src 'self' 'unsafe-inline' {clerk_scripts}" in csp
     assert "connect-src 'self' https://tiles.openfreemap.org $tripwise_clerk_origin;" in csp
     assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
     common = (ROOT / "deploy" / "aws" / "common.sh").read_text()
@@ -207,3 +209,11 @@ def test_the_origin_certificate_covers_the_site_and_the_origin() -> None:
     assert "@sha256:" in script and "--network host" in script
     terraform = (ROOT / "infra" / "terraform" / "edge.tf").read_text()
     assert '"_acme-challenge.${n}"' in terraform and 'values   = ["TXT"]' in terraform
+
+
+def test_the_deploy_smoke_check_knows_both_ways_of_signing_in() -> None:
+    smoke = (ROOT / "deploy" / "aws" / "smoke.sh").read_text()
+    # Under Clerk the password form answers 404: a smoke expecting 401 would roll back every deploy.
+    assert "/api/auth/config" in smoke
+    assert "expect 401 /api/auth/clerk -X POST" in smoke
+    assert smoke.count("expect 401 /api/auth/login") == 1 and "expect 404 /api/auth/login" in smoke

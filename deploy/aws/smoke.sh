@@ -16,7 +16,20 @@ expect 200 /
 expect 200 /plan
 expect 401 /api/account/wallet # signed-out visitors must not reach account data
 expect 404 /api/docs        # interactive API docs stay hidden
-# A sign-in that must be refused, not crash: it reads the accounts database, which readiness does not.
-expect 401 /api/auth/login -H 'content-type: application/json' \
-  -d '{"email":"nobody@smoke.invalid","password":"not-a-real-account"}'
+# A sign-in that must be refused, not crash. With this site's own form it reads the accounts
+# database, which readiness does not; with Clerk the password form is closed (404) and a made-up
+# token is refused, after the shared rate limiter has read the database.
+config="$(curl -s -m 15 "$BASE/api/auth/config" || true)"
+case "$config" in
+  *'"provider":"clerk"'*)
+    expect 404 /api/auth/login -H 'content-type: application/json' \
+      -d '{"email":"nobody@smoke.invalid","password":"not-a-real-account"}'
+    expect 401 /api/auth/clerk -X POST -H 'authorization: Bearer not-a-real-token'
+    ;;
+  *'"provider":"local"'*)
+    expect 401 /api/auth/login -H 'content-type: application/json' \
+      -d '{"email":"nobody@smoke.invalid","password":"not-a-real-account"}'
+    ;;
+  *) echo "smoke: /api/auth/config did not say how people sign in" >&2; exit 1 ;;
+esac
 echo "smoke: ok"

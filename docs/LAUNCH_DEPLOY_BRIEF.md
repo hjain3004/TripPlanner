@@ -1,0 +1,231 @@
+# Launch deploy brief: cardinerary.app (for Kiro, 2027-01-01)
+
+This brief takes the merged launch work to a public site at https://cardinerary.app. Each step has
+**Do**, **Check** and **Undo**. Stop at the first check that fails and report it; do not improvise
+around it. The runbook ([AWS_OPERATIONS_RUNBOOK.md](AWS_OPERATIONS_RUNBOOK.md)) has the longer
+background; section numbers below point there.
+
+Rules that hold for every step:
+
+- Region `us-east-2`; only ACM, CloudFront and Route 53 records use `us-east-1`.
+- Never print, log or commit a secret. Secret values go in the AWS console (Parameter Store) or the
+  git-ignored `infra/terraform/terraform.tfvars`, never on a command line or in chat.
+- Never `terraform destroy`, delete the database, or remove `prevent_destroy`.
+- Anything that spends money, accepts terms or makes the site public waits for the owner's yes.
+
+## 0. Before you start (owner)
+
+These are the owner's, not Kiro's:
+
+1. **Merge, in this order, with "Create a merge commit"** (not squash; squash makes every later
+   pull request conflict): #113, #114, #115, #116, #117, #118, #119, then #112. Before merging each of
+   #114 to #119, change its base branch to `main` on its GitHub page (Edit next to the title), because
+   the branches don't delete themselves after a merge. A rehearsal of this order on a copy merged
+   with no conflicts.
+2. **Decide and say yes to:**
+   - Open sign-up or invitations only (Clerk dashboard, step 3).
+   - Claude spend: a prepaid Anthropic key with auto-reload off, and the caps in step 5.
+   - The live providers' terms for a public site: Kiwi, Trivago and Seats.aero.
+   - Let's Encrypt's Subscriber Agreement: the first deploy in step 6 accepts it for the origin
+     certificate.
+3. **Register cardinerary.app** and keep the registrar's name-server page open for step 2.
+
+**Check:** `git log origin/main --oneline -1` is a merge of #112; CI on `main` is green.
+
+## 1. Variables
+
+**Do:** on the owner's computer, at `main`, log in with `aws login --region us-east-2 --profile tripwise`.
+Add to `infra/terraform/terraform.tfvars` (git-ignored; `setup.sh` creates it on first use):
+
+```
+domain_name = "cardinerary.app"
+acme_email  = "<owner's email for certificate notices>"
+```
+
+Create `origin_secret` with `openssl rand -hex 32 > /tmp/os && chmod 600 /tmp/os`, paste the file's
+contents into the tfvars as `origin_secret = "<64 hex>"` with an editor, then `shred -u /tmp/os`.
+Leave `clerk_dns_records` out until step 3.
+
+**Check:** `aws sts get-caller-identity` shows the owner's account; `grep -c origin_secret
+terraform.tfvars` is 1; `git status` does not list the file.
+
+**Undo:** remove the lines.
+
+## 2. Database, edge and DNS (Terraform)
+
+### 2a. See where AWS stands
+
+**Do:** `infra/terraform/setup.sh plan`. It refuses any account not on the Free plan, prepares
+Terraform's state bucket and shows a plan; it creates nothing else. If the plan creates
+`aws_instance.app`, nothing was applied before: also follow
+[infra/terraform/README.md](../infra/terraform/README.md) "First setup" steps 3–7 after step 2c.
+Otherwise a server already exists.
+
+**Check:** the plan shows no destroy or replace except budget amounts.
+
+**Undo:** nothing changed.
+
+### 2b. The hosted zone first
+
+The certificate can't be validated until the registrar points at Route 53, so the zone goes first.
+
+**Do:** in `infra/terraform`: `terraform apply -target=aws_route53_zone.main`, read the plan (one zone),
+approve. Then `terraform output name_servers` and set those four as the domain's name servers at the
+registrar.
+
+**Check:** within an hour, `dig NS cardinerary.app +short` lists the four `awsdns` servers.
+
+**Undo:** set the registrar's name servers back; `terraform apply -destroy -target=aws_route53_zone.main`
+only while nothing else uses the zone.
+
+### 2c. Everything else
+
+**Do:** `infra/terraform/setup.sh plan` again. Read it. Expect, besides what 2a showed: two database subnets, a
+subnet group, the `tripwise-database` security group and its two rules, a parameter group, the
+`aws_db_instance.main` (db.t4g.micro, 20 GB gp3, not public, single-AZ), the
+`/tripwise/prod/env/TRIPWISE_DATABASE_URL` parameter, three database alarms, the ACM certificate and its
+validation records, the Elastic IP and `origin.cardinerary.app`, the CloudFront rule on port 443, four
+`/tripwise/prod/edge/` parameters, the `tripwise-acme` role policy, the HSTS policy, the distribution and
+the apex and `www` records. Nothing should be destroyed or replaced except budget amounts. Then
+`setup.sh apply`. The database takes about 10 minutes, CloudFront up to 20.
+
+**Check:**
+- `aws rds describe-db-instances --db-instance-identifier tripwise --query 'DBInstances[0].[DBInstanceStatus,DBInstanceClass,PubliclyAccessible,StorageEncrypted]'`
+  → `available`, `db.t4g.micro`, `false`, `true`.
+- `terraform output cloudfront_domain` prints a `*.cloudfront.net` name.
+- `aws ssm get-parameters-by-path --path /tripwise/prod/edge/ --query 'Parameters[].Name'` lists four
+  names (names only; never add `--with-decryption`).
+
+**Undo:** the site is still private here. To remove the edge, set `domain_name = ""` and apply. The
+database has deletion protection on purpose: leave it; it is inside the Free plan's allowance.
+
+## 3. Clerk production instance (owner or Kiro, in the Clerk dashboard)
+
+**Do:**
+1. Create the production instance for `cardinerary.app`.
+2. **Domains:** copy each DNS record Clerk lists into `terraform.tfvars`, name under the domain →
+   target, all lower case, for example:
+   ```
+   clerk_dns_records = {
+     clerk             = "frontend-api.clerk.services"
+     accounts          = "accounts.clerk.services"
+     clkmail           = "<as shown>"
+     "clk._domainkey"  = "<as shown>"
+     "clk2._domainkey" = "<as shown>"
+   }
+   ```
+   `terraform apply` (only `aws_route53_record.clerk` should be added), then press Verify in Clerk.
+3. **Sessions → Customize session token:**
+   `{"email": "{{user.primary_email_address}}", "email_verified": "{{user.email_verified}}"}`.
+   Without these the backend refuses every sign-in on purpose.
+4. **Restrictions → Sign-up mode:** what the owner chose in step 0 (Public, or Restricted for
+   invitations).
+5. **Paths:** sign-in URL `https://cardinerary.app/sign-in`.
+
+**Check:** Clerk shows every DNS record verified; `dig CNAME clerk.cardinerary.app +short` answers.
+
+**Undo:** remove `clerk_dns_records` and apply; delete the instance in Clerk.
+
+## 4. Sign-in settings (Parameter Store console, SecureString, `/tripwise/prod/env/`)
+
+| Name | Value |
+|---|---|
+| `TRIPWISE_AUTH_PROVIDER` | `clerk` |
+| `TRIPWISE_CLERK_PUBLISHABLE_KEY` | API keys → Publishable key (`pk_live_…`) |
+| `TRIPWISE_CLERK_JWT_KEY` | API keys → JWT public key, PEM; line breaks written as `\n` |
+| `TRIPWISE_CLERK_ISSUER` | `https://clerk.cardinerary.app` |
+| `TRIPWISE_CLERK_AUTHORIZED_PARTIES` | `https://cardinerary.app,https://www.cardinerary.app` |
+
+**Check:** the five names appear under `/tripwise/prod/env/`. The backend refuses to start with any
+missing or malformed, and the deploy then rolls itself back, so step 6 is the real check.
+
+**Undo:** delete `TRIPWISE_AUTH_PROVIDER` and deploy: sign-in goes back to the site's own form.
+
+## 5. Capacity, Claude and live prices (Parameter Store, same path)
+
+Set only what the owner said yes to in step 0.
+
+| Name | Value | Why |
+|---|---|---|
+| `TRIPWISE_WEB_WORKERS` | `2` | Two backend processes sharing the database |
+| `TRIPWISE_ANONYMOUS_PLANNING` | `off` | Required with more than one process |
+| `TRIPWISE_MAX_PLANNING_JOBS` | `10` | Raise toward 50 only after a load test |
+| `TRIPWISE_LLM_PROVIDER` | `anthropic` | AI in the interview, chat and planner |
+| `ANTHROPIC_API_KEY` | the prepaid key | Enter in the console only |
+| `TRIPWISE_ANTHROPIC_PREPAID_NO_OVERAGE_CONFIRMED` | `1` | Only if auto-reload is off |
+| `TRIPWISE_LLM_CAP_PER_PLAN_MICRO_USD`, `…_PER_DAY_…`, `…_PER_MONTH_…`, `…_LIFETIME_…`, `TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY` | the owner's caps | `deploy/.env.example` section 4 has the defaults |
+| `TRIPWISE_GATEWAY_LIVE_ENABLED` | `1` | Lets plans ask live sources |
+| `TRIPWISE_KIWI_LIVE_ENABLED`, `TRIPWISE_TRIVAGO_LIVE_ENABLED`, `TRIPWISE_SEATS_AERO_LIVE_ENABLED` | `1` | Only those whose terms the owner accepted |
+| `TRIPWISE_LIVE_SEARCHES_PER_DAY` | `20` | Site-wide; about 3 per plan |
+| `TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY` | `9` | About three plans per person |
+
+**Check:** the names are present. The backend refuses Tripadvisor, Gondola and Open-Meteo in
+production; do not set them.
+
+**Undo:** a provider: set `TRIPWISE_<NAME>_KILL_SWITCH=1` and deploy (it always wins). Claude: disable
+the key in the Anthropic Console (immediate), or delete `TRIPWISE_LLM_PROVIDER` and deploy (runbook § 17).
+
+## 6. Deploy
+
+**Do:** run the **Deploy to AWS** workflow from `main` (runbook § 9). It takes a backup, renders the
+settings, fetches the RDS certificate bundle, asks Let's Encrypt for the origin certificate (this
+accepts its Subscriber Agreement), starts the release, migrates the database, and runs
+`deploy/aws/smoke.sh`, which now knows the Clerk sign-in.
+
+**Check:** the log ends with `DEPLOYED <commit>`. If it says the origin certificate failed, the name
+servers from step 2b are not live yet: wait and run the workflow again. The site stays private until
+then.
+
+**Undo:** a failed deploy restores the previous release by itself. To go back later, run the workflow
+with the older commit (runbook § 10).
+
+## 7. Public checks
+
+From any computer:
+
+1. `curl -sI https://cardinerary.app/` → `200`, with `strict-transport-security`.
+2. `curl -sI http://cardinerary.app/` → redirect to `https://`.
+3. `curl -sI https://origin.cardinerary.app/` → `403` (no secret header).
+4. `curl -s https://cardinerary.app/api/auth/config` → `{"provider":"clerk",…}`.
+5. `curl -s https://cardinerary.app/api/health/ready` → ready.
+6. In a browser: sign up with a real email, confirm the code, land signed in; `/account` shows the
+   email. Plan one trip from a US, Indian or UAE city; it finishes with live prices or a clear note.
+7. Sign out and back in. Delete the test account from `/account`, then delete the same user in
+   Clerk's dashboard (deleting here does not delete the Clerk user).
+8. The CloudWatch log group `/tripwise/egress` shows only these names: `api.anthropic.com`,
+   `mcp.kiwi.com`, `mcp.trivago.com`, `seats.aero`, `overpass-api.de`, `overpass.kumi.systems` and
+   `query.wikidata.org` (database connections carry no name). Anything else: runbook § 21.
+
+**Undo:** to take the site private again at once, disable the CloudFront distribution in the console.
+
+## 8. Backups and the restore drill
+
+**Do:** in a Session Manager session, `sudo systemctl start tripwise-backup.service`; then follow runbook § 14a on a copy: restore the
+newest `postgres-<STAMP>.dump` with `restore.sh postgres …` and time it.
+
+**Check:** the backup log ends with the upload and its SHA-256; the restore finishes, the test sign-in
+works, and the time is under 60 minutes. Drop `tripwise_replaced_<STAMP>` only after that sign-in works.
+
+**Undo:** `restore.sh` renames the original back by itself when the stack fails its checks.
+
+## 9. Certificate renewal on a server that existed before today
+
+The daily `tripwise-origin-cert` timer is installed by the first-boot script, so a server created
+before today lacks it. Every deploy also renews a certificate that is within 30 days of expiry, so
+this matters only if nobody deploys for about two months.
+
+**Do (quiet time, owner's yes):** `terraform apply -replace=aws_instance.app`, then deploy. The data
+volume and the database are kept; the site is down for a few minutes.
+
+**Check:** `systemctl list-timers tripwise-origin-cert.timer` shows the next run.
+
+**Undo:** none needed; the previous server's data volume is reattached.
+
+## Not done yet (known gaps)
+
+- Plans still run inside the web process: a deploy or crash stops the plans in progress.
+- 100 people and 50 plans at once is a target, not a measurement. The server is still one
+  t4g.small with standard CPU credits; keep `TRIPWISE_MAX_PLANNING_JOBS` at 10 until a load test.
+- Deleting an account does not delete the Clerk user.
+- The CSP allows Clerk only at `clerk.cardinerary.app`; a different Frontend API host needs a change
+  in `deploy/aws/common.sh`.
