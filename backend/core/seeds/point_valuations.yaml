@@ -5315,22 +5315,6 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
       checked by a person. Not quoted from the page: currency, path.'
-- id: icici-adani-one-signature-voucher-val
-  card_id: icici-adani-one-signature
-  path: voucher
-  value_micro_major_per_point: 1000000
-  currency: INR
-  min_points: null
-  conditions: The bank sets conditions for this value; see its page.
-  provenance:
-    source_url: https://travelwith.cc/cards/icici-adani-one-signature
-    source_type: crawl_draft
-    last_verified: 2026-12-31
-    verified_by: UNVERIFIED
-    needs_verification: true
-    confidence: 0.5
-    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
-      checked by a person. Not quoted from the page: currency, path.'
 - id: icici-emirates-emeralde-portal-flights-val
   card_id: icici-emirates-emeralde
   path: portal_flights
@@ -6460,6 +6444,774 @@
   conditions: The bank sets conditions for this value; see its page.
   provenance:
     source_url: https://travelwith.cc/cards/indusind-avios
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: axis-reserve-voucher-val
+  card_id: axis-reserve
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-att-points-plus-voucher-val
+  card_id: citi-att-points-plus
+  path: voucher
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: citi-strata-elite-voucher-val
+  card_id: citi-strata-elite
+  path: voucher
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-jetprivilege-titanium-voucher-val
+  card_id: hdfc-jetprivilege-titanium
+  path: voucher
+  value_micro_major_per_point: 200000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: hdfc-platinum-plus-cashback-val
+  card_id: hdfc-platinum-plus
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-superia-cashback-val
+  card_id: hdfc-superia
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-teachers-platinum-cashback-val
+  card_id: hdfc-teachers-platinum
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-visa-signature-cashback-val
+  card_id: hdfc-visa-signature
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hdfc-world-mastercard-cashback-val
+  card_id: hdfc-world-mastercard
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hdfc.bank.in/credit-cards/titanium-edge-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: icici-1838-reserve-voucher-val
+  card_id: icici-1838-reserve
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-amazon-pay-voucher-val
+  card_id: icici-amazon-pay
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-expressions-voucher-val
+  card_id: icici-expressions
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-hpcl-coral-voucher-val
+  card_id: icici-hpcl-coral
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-hpcl-super-saver-voucher-val
+  card_id: icici-hpcl-super-saver
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-platinum-chip-voucher-val
+  card_id: icici-platinum-chip
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-rubyx-voucher-val
+  card_id: icici-rubyx
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-sapphiro-voucher-val
+  card_id: icici-sapphiro
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: icici-signature-voucher-val
+  card_id: icici-signature
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: indusind-indulge-voucher-val
+  card_id: indusind-indulge
+  path: voucher
+  value_micro_major_per_point: 270000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: indusind-kiwi-voucher-val
+  card_id: indusind-kiwi
+  path: voucher
+  value_micro_major_per_point: 270000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: rbl-bankbazaar-savemax-pro-voucher-val
+  card_id: rbl-bankbazaar-savemax-pro
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-bankbazaar-savemax-voucher-val
+  card_id: rbl-bankbazaar-savemax
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-blockbuster-voucher-val
+  card_id: rbl-blockbuster
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-cookies-voucher-val
+  card_id: rbl-cookies
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-dmi-voucher-val
+  card_id: rbl-dmi
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-easysaver-voucher-val
+  card_id: rbl-easysaver
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-icon-voucher-val
+  card_id: rbl-icon
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-iglobe-voucher-val
+  card_id: rbl-iglobe
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-insignia-preferred-banking-voucher-val
+  card_id: rbl-insignia-preferred-banking
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-mocash-voucher-val
+  card_id: rbl-mocash
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-moneytap-black-voucher-val
+  card_id: rbl-moneytap-black
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-moneytap-voucher-val
+  card_id: rbl-moneytap
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-monthly-treats-voucher-val
+  card_id: rbl-monthly-treats
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-movies-and-more-voucher-val
+  card_id: rbl-movies-and-more
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-myfirst-voucher-val
+  card_id: rbl-myfirst
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-patanjali-swarn-voucher-val
+  card_id: rbl-patanjali-swarn
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-patanjali-vishisht-voucher-val
+  card_id: rbl-patanjali-vishisht
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-advantage-voucher-val
+  card_id: rbl-platinum-advantage
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-delight-voucher-val
+  card_id: rbl-platinum-delight
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-edge-voucher-val
+  card_id: rbl-platinum-edge
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-maxima-plus-voucher-val
+  card_id: rbl-platinum-maxima-plus
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-maxima-voucher-val
+  card_id: rbl-platinum-maxima
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-platinum-shopgain-voucher-val
+  card_id: rbl-platinum-shopgain
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-titanium-delight-voucher-val
+  card_id: rbl-titanium-delight
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: rbl-tvs-voucher-val
+  card_id: rbl-tvs
+  path: voucher
+  value_micro_major_per_point: 110000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/platinum-choice-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: sc-platinum-rewards-voucher-val
+  card_id: sc-platinum-rewards
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: sc-priority-banking-visa-infinite-voucher-val
+  card_id: sc-priority-banking-visa-infinite
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: sc-super-value-titanium-voucher-val
+  card_id: sc-super-value-titanium
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/valuations
     source_type: crawl_draft
     last_verified: 2026-12-31
     verified_by: UNVERIFIED

@@ -2881,8 +2881,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
 - id: hdfc-marriott-bonvoy
   issuer: HDFC Bank
   network: diners
@@ -3632,8 +3631,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+      Its yearly fee was not found.'
 - id: hdfc-world-mastercard
   issuer: HDFC Bank
   network: mastercard
@@ -3658,8 +3656,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+      Its yearly fee was not found.'
 - id: hsbc-ae-cash-plus
   issuer: HSBC UAE
   network: null
@@ -3731,7 +3728,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer, network.'
 - id: icici-amazon-pay
   issuer: ICICI Bank
   network: null
@@ -3755,7 +3752,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-coral
   issuer: ICICI Bank
   network: rupay
@@ -3835,7 +3832,7 @@
   name: Expressions
   annual_fee_minor: 49900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -3851,8 +3848,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. No worth
-      for its points was found, so the app counts them as worth nothing.'
+      issuer. Not checked: forex_markup_bp from travelwith.cc, not the bank: https://travelwith.cc/cards/icici-expressions.'
 - id: icici-hpcl-coral
   issuer: ICICI Bank
   network: null
@@ -3876,7 +3872,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-hpcl-super-saver
   issuer: ICICI Bank
   network: null
@@ -3900,7 +3896,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-makemytrip
   issuer: ICICI Bank
   network: null
@@ -3948,7 +3944,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-rubyx
   issuer: ICICI Bank
   network: null
@@ -3972,7 +3968,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-sapphiro
   issuer: ICICI Bank
   network: null
@@ -3996,12 +3992,12 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-signature
   issuer: ICICI Bank
   network: null
   country: IN
-  name: Signature
+  name: Adani One Signature
   annual_fee_minor: 500000
   fee_currency: INR
   forex_markup_bp: 350
@@ -4020,7 +4016,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: two separate AI readings of the bank''s own page agreed.
       Not checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: icici-times-black
   issuer: ICICI Bank
   network: visa
@@ -4436,8 +4432,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-blockbuster
   issuer: RBL Bank
   network: mastercard
@@ -4462,7 +4457,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: rbl-cookies
   issuer: RBL Bank
   network: null
@@ -4487,8 +4482,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+      Its yearly fee was not found.'
 - id: rbl-dmi
   issuer: RBL Bank
   network: null
@@ -4512,8 +4506,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-easysaver
   issuer: RBL Bank
   network: null
@@ -4537,8 +4530,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-icon
   issuer: RBL Bank
   network: null
@@ -4562,8 +4554,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-iglobe
   issuer: RBL Bank
   network: null
@@ -4587,7 +4578,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: rbl-insignia-preferred-banking
   issuer: RBL Bank
   network: null
@@ -4611,7 +4602,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer.'
 - id: rbl-mocash
   issuer: RBL Bank
   network: null
@@ -4635,8 +4626,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-moneytap
   issuer: RBL Bank
   network: null
@@ -4660,8 +4650,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-moneytap-black
   issuer: RBL Bank
   network: mastercard
@@ -4686,7 +4675,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: rbl-monthly-treats
   issuer: RBL Bank
   network: null
@@ -4711,8 +4700,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+      Its yearly fee was not found.'
 - id: rbl-movies-and-more
   issuer: RBL Bank
   network: mastercard
@@ -4737,7 +4725,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: rbl-myfirst
   issuer: RBL Bank
   network: null
@@ -4761,8 +4749,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-nova
   issuer: RBL Bank
   network: null
@@ -4860,7 +4847,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: rbl-patanjali-vishisht
   issuer: RBL Bank
   network: rupay
@@ -4885,7 +4872,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: rbl-platinum-advantage
   issuer: RBL Bank
   network: null
@@ -4909,8 +4896,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-platinum-choice
   issuer: RBL Bank
   network: null
@@ -4982,8 +4968,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-platinum-edge
   issuer: RBL Bank
   network: null
@@ -5007,8 +4992,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-platinum-max
   issuer: RBL Bank
   network: null
@@ -5056,8 +5040,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-platinum-maxima-plus
   issuer: RBL Bank
   network: null
@@ -5081,8 +5064,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-platinum-plus
   issuer: RBL Bank
   network: null
@@ -5154,8 +5136,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-salaryse-up
   issuer: RBL Bank
   network: null
@@ -5302,8 +5283,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-tvs
   issuer: RBL Bank
   network: null
@@ -5327,8 +5307,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf.
-      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
 - id: rbl-world-max
   issuer: RBL Bank
   network: null
@@ -5749,7 +5728,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: forex_markup_bp from https://www.sc.bank.in/credit-cards/tariffs-and-charges/.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: sc-priority-banking-visa-infinite
   issuer: Standard Chartered India
   network: visa
@@ -5774,7 +5753,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.sc.bank.in/credit-cards/tariffs-and-charges/.
       Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer,
-      network. No worth for its points was found, so the app counts them as worth nothing.'
+      network.'
 - id: sc-super-value-titanium
   issuer: Standard Chartered India
   network: mastercard
@@ -5798,7 +5777,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. No worth for its points was found, so the app counts them as worth nothing.'
+      issuer, network.'
 - id: wells-fargo-autograph
   issuer: Wells Fargo
   network: visa
@@ -5871,7 +5850,7 @@
     notes: 'Added automatically on 2026-12-30: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
-      fee was not found. No worth for its points was found, so the app counts them as worth nothing.'
+      fee was not found.'
 - id: axis-miles-more-world
   issuer: Axis Bank
   network: null
@@ -5973,7 +5952,7 @@
   name: Reserve
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 150
   forex_markup_tax_bp: 1800
   base_earn:
     points: 15
@@ -5981,14 +5960,14 @@
     currency: INR
   lounge_intl_visits_per_year: unlimited
   provenance:
-    source_url: https://www.axis.bank.in/cards/credit-card/reserve-credit-card
-    source_type: official_page
+    source_url: https://www.axis.bank.in/docs/default-source/default-document-library/mitc-credit-cards.pdf?sfvrsn=aba4dce4_39
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Changed: lounge_intl_visits_per_year. The rest is older.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: kotak-private
   issuer: Kotak Mahindra Bank
   network: null
@@ -6020,7 +5999,7 @@
   name: BankBazaar SaveMax Pro
   annual_fee_minor: 149900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -6028,14 +6007,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.rbl.bank.in/personal-banking/cards/credit-cards/rbl-bank-bankbazaar-savemax-pro-credit-card
-    source_type: official_page
+    source_url: https://webassets.rbl.bank.in/document/Credit%20Cards/RBL-MITC-final.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Changed: annual_fee_minor. The rest is older.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: sc-beyond
   issuer: Standard Chartered India
   network: null
@@ -7506,30 +7485,6 @@
     notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
       checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
       issuer, network.'
-- id: icici-adani-one-signature
-  issuer: ICICI Bank
-  network: visa
-  country: IN
-  name: Adani One Signature
-  annual_fee_minor: 500000
-  fee_currency: INR
-  forex_markup_bp: 350
-  forex_markup_tax_bp: 1800
-  base_earn:
-    points: 3
-    per_amount_minor: 20000
-    currency: INR
-  lounge_intl_visits_per_year: null
-  provenance:
-    source_url: https://travelwith.cc/cards/icici-adani-one-signature
-    source_type: crawl_draft
-    last_verified: 2026-12-31
-    verified_by: UNVERIFIED
-    needs_verification: true
-    confidence: 0.5
-    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
-      checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network.'
 - id: icici-emirates-rubyx
   issuer: ICICI Bank
   network: visa
@@ -7753,7 +7708,7 @@
   name: Cashin
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -7761,16 +7716,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/cashin-rupay-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-celesta
   issuer: IndusInd Bank
   network: amex
@@ -7778,7 +7731,7 @@
   name: Celesta
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -7786,16 +7739,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Celesta-2019-Benefit-Guide-27-05-2022.pdf
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
     source_type: tnc_pdf
     last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-cred
   issuer: IndusInd Bank
   network: rupay
@@ -7803,7 +7754,7 @@
   name: CRED
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -7811,16 +7762,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/CRED-IndusInd-Bank-ruPay-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-crest
   issuer: IndusInd Bank
   network: mastercard
@@ -7828,7 +7777,7 @@
   name: Crest
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -7836,16 +7785,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Crest-Benefit-Guide-5-June-2024.pdf
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
     source_type: tnc_pdf
     last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-eazydiner
   issuer: IndusInd Bank
   network: null
@@ -7853,7 +7800,7 @@
   name: EazyDiner
   annual_fee_minor: 299900
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 4
@@ -7861,15 +7808,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/eazydiner-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-eazydiner-platinum
   issuer: IndusInd Bank
   network: null
@@ -7877,7 +7823,7 @@
   name: EazyDiner Platinum
   annual_fee_minor: 0
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -7885,15 +7831,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/eazydiner-platinum-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-jio-bp-mobility
   issuer: IndusInd Bank
   network: rupay
@@ -7901,7 +7846,7 @@
   name: Jio-bp Mobility
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -7909,17 +7854,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/jio-bp-mobility-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found. No worth for its points was found, so the app counts them as worth
-      nothing.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-kiwi
   issuer: IndusInd Bank
   network: rupay
@@ -7927,7 +7869,7 @@
   name: Kiwi
   annual_fee_minor: 0
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 2
@@ -7935,16 +7877,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/indusInd-bank-kiwi-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      No worth for its points was found, so the app counts them as worth nothing.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-legend
   issuer: IndusInd Bank
   network: visa
@@ -8000,7 +7940,7 @@
   name: Pinnacle
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -8008,16 +7948,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pinnacle-Benefit-Guide_27-5-2022.pdf
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
     source_type: tnc_pdf
     last_verified: 2026-12-30
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer. Its fee on payments abroad was not found, so the app does not use it for those. Its yearly
-      fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-pioneer-heritage
   issuer: IndusInd Bank
   network: null
@@ -8074,7 +8012,7 @@
   name: Platinum Master
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 3
@@ -8082,16 +8020,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-master-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-platinum-rupay
   issuer: IndusInd Bank
   network: rupay
@@ -8099,7 +8035,7 @@
   name: Platinum RuPay
   annual_fee_minor: 0
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 1
@@ -8107,15 +8043,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/platinum-rupay-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-platinum-visa
   issuer: IndusInd Bank
   network: visa
@@ -8148,7 +8083,7 @@
   name: Samman
   annual_fee_minor: null
   fee_currency: INR
-  forex_markup_bp: null
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
   base_earn:
     points: 0
@@ -8156,17 +8091,14 @@
     currency: INR
   lounge_intl_visits_per_year: null
   provenance:
-    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/samman-credit-card.html
-    source_type: official_page
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/credit-cards/MITC_Premium.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
-      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its fee on payments abroad was not found, so the app does not use it for those.
-      Its yearly fee was not found.
-      The 1% is stored as a rule, because the bank caps it at ₹200 in a statement cycle.'
+      by a person. Changed: forex_markup_bp. The rest is older.'
 - id: indusind-solitaire
   issuer: IndusInd Bank
   network: null
@@ -8239,8 +8171,7 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network. Its yearly fee was not found. No worth for its points was found, so the app counts
-      them as worth nothing.'
+      issuer, network. Its yearly fee was not found.'
 - id: indusind-pioneer-legacy
   issuer: IndusInd Bank
   network: null
