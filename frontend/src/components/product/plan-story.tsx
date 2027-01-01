@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CardChip, CardFace } from "@/components/product/card-face";
 import { CoverImage } from "@/components/product/city-cover";
-import { MoneyText } from "@/components/product/money-text";
 import { TrustChip } from "@/components/product/trust-chip";
 import type { SceneName } from "@/lib/scenes/scenes";
 import { cn } from "@/lib/utils";
@@ -20,8 +19,8 @@ export function Said({ children }: { children: string }) {
   );
 }
 
-/** What is in a plan, one full picture at a time. `before` and `after` are the sample trip's own figures. */
-export function PlanStory({ before, after }: { before: number; after: number }) {
+/** What is in a plan, one full picture at a time. It shows no amounts: those belong to a real plan. */
+export function PlanStory() {
   return (
     <section aria-labelledby="inside-heading" className={cn(styles.story, "left-1/2 w-screen -translate-x-1/2")}>
       <div className={styles.stage}>
@@ -46,7 +45,7 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
           </div>
         </Part>
 
-        <Part at={27} next={52} view="dinner" title="A card for every payment" text="Which card to use where, and why that one." note="These three are from a sample plan.">
+        <Part at={27} next={52} view="dinner" title="A card for every payment" text="Which card to use where, and why that one." note="An example. Your plan uses the cards you have.">
           <div className={cn(styles.hand, "mx-auto lg:mr-16")}>
             <Held cardId="sbi-cashback" name="SBI Cashback" use="Tickets" y="-52%" r="-5deg" />
             <Held cardId="axis-atlas" name="Axis Atlas" use="Flights" y="-26%" r="-1deg" />
@@ -54,17 +53,17 @@ export function PlanStory({ before, after }: { before: number; after: number }) 
           </div>
         </Part>
 
-        <Part at={52} next={77} view="manhattan" title="The full cost" text="What the trip costs before and after your cards and points.">
-          <div className={cn(styles.piece, "w-full max-w-[500px] space-y-7 rounded-xl bg-surface p-6 text-text shadow-3 sm:p-8")}>
-            <Cost label="Before cards and points" minor={before} fill="bg-text-faint" to={1} />
-            <Cost label="After cards and points" minor={after} fill="bg-accent-3" to={after / before} />
-            <p className="text-[14px] text-text-muted">The sample trip further down this page.</p>
-          </div>
+        <Part at={52} next={77} view="manhattan" title="The full cost" text="What the trip costs before and after your cards and points. If we can’t find a real price, we say so.">
+          <ul className={cn(styles.piece, "w-full max-w-[500px] space-y-5 rounded-xl bg-surface p-6 text-text shadow-3 sm:p-8")}>
+            <Counted n={0} what="Flights and hotel" how="Prices found for your dates" />
+            <Counted n={1} what="Card fees" how="Added when you pay in another currency" />
+            <Counted n={2} what="Cards and points" how="Taken off, with the reason" />
+          </ul>
         </Part>
 
         <Part at={77} view="bridge" title="Where each number came from" text="Every price shows its source and when it was last checked.">
           <ul className="flex w-full max-w-[460px] flex-col gap-3 text-text">
-            <Fact n={0} what="Flight price"><TrustChip variant="needs-verification" label="Sample, not a live price" /></Fact>
+            <Fact n={0} what="Flight price"><TrustChip variant="needs-verification" label="Can change until you book" /></Fact>
             <Fact n={1} what="Reward rate"><TrustChip variant="needs-verification" label="Reward rate not checked by a person" /></Fact>
             <Fact n={2} what="Point value"><TrustChip variant="needs-verification" label="Point value not checked by a person" /></Fact>
           </ul>
@@ -109,13 +108,12 @@ function Held({ cardId, name, use, y, r }: { cardId: string; name: string; use: 
   );
 }
 
-function Cost({ label, minor, fill, to }: { label: string; minor: number; fill: string; to: number }) {
+function Counted({ n, what, how }: { n: number; what: string; how: string }) {
   return (
-    <div>
-      <p className="text-[15px] text-text-muted">{label}</p>
-      <MoneyText minor={minor} currency="INR" className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-text sm:text-[40px]" />
-      <div aria-hidden="true" className="mt-2 h-4 overflow-hidden rounded-full bg-accent-1"><div className={cn(styles.bar, "h-full rounded-full", fill)} style={{ "--to": to } as CSSProperties} /></div>
-    </div>
+    <li className={styles.piece} style={turn(n)}>
+      <p className="text-[20px] font-semibold tracking-[-0.02em]">{what}</p>
+      <p className="mt-0.5 text-[15px] text-text-muted">{how}</p>
+    </li>
   );
 }
 

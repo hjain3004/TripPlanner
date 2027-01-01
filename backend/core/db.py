@@ -340,6 +340,34 @@ class KnowledgeBase:
     def areas(self, city: str) -> list[Area]:
         return [a for a in self._areas if a.city == city]
 
+    def without_made_up_prices(self) -> KnowledgeBase:
+        """A copy with only sourced prices: what a traveler may be shown (owner, 2026-12-31).
+
+        Sample fares and hotels, and offers and point values with no source, are left out. A place
+        whose ticket price has no source keeps its details; its price becomes 0, read as unknown.
+        """
+        changed = copy.copy(self)
+        changed._flights = []
+        changed._hotels = []
+        # One rupee of cashback is one rupee; any other value of a point needs a source.
+        changed._valuations_by_card = {
+            card_id: [
+                value
+                for value in values
+                if value.provenance.source_url or value.path is RedemptionPath.CASHBACK
+            ]
+            for card_id, values in self._valuations_by_card.items()
+        }
+        changed._offers = [offer for offer in self._offers if offer.provenance.source_url]
+        changed._pois = [
+            poi if poi.provenance.source_url else poi.model_copy(update={"price_minor": 0})
+            for poi in self._pois
+        ]
+        return changed
+
+    def has_sample_prices(self) -> bool:
+        return bool(self._flights or self._hotels)
+
     def has_sample_flights_from(self, origin: str) -> bool:
         return any(flight.origin.casefold() == origin.casefold() for flight in self._flights)
 
@@ -504,15 +532,16 @@ def load_seeded_kb(db_path: Path = DB_PATH) -> KnowledgeBase:
     """Load the reference data, first creating it if it is missing, empty or unreadable.
 
     Data that is already there is never replaced here; ``python -m core.db seed`` does that.
-    Overlays real loyalty programs/edges from ``core.loyalty`` and reference Frankfurter FX
-    rates so the running app never serves fictional programs or July 2026 sample FX rates.
+    Leaves out every made-up price, and overlays real loyalty programs/edges from
+    ``core.loyalty`` and reference Frankfurter FX rates, so the running app never serves
+    fictional programs, sample fares or July 2026 sample FX rates.
     """
     with _SEED_LOCK:
         if not _is_seeded(db_path):
             seed_database(db_path=db_path)
     from core.loyalty.catalog_loader import load_loyalty_overlay_kb
 
-    kb = load_kb(db_path)
+    kb = load_kb(db_path).without_made_up_prices()
     ref_fx = load_reference_fx_rates()
     if ref_fx:
         kb = kb.with_fx_rates(ref_fx)

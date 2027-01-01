@@ -294,6 +294,7 @@ def test_scenario_3_zero_points_buy_avios_business_arbitrage(tmp_path: Path) -> 
             include_buy_points=True,
         ),
         kb,
+        buy_points_offers=GLOBAL_BUY_POINTS_OFFERS,
     )
     assert with_buy.deals
     buy_qr = [

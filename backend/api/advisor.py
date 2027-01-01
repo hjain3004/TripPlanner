@@ -30,7 +30,6 @@ from agents.llm_factory import build_llm_client
 from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm, unprocessable
 from api.runtime_config import is_production
 from core.awards import (
-    DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_PARTNER_CHARTS,
     AwardBookingRoadmap,
@@ -183,7 +182,13 @@ def post_wallet_audit(
     valuations = (
         payload.partner_valuations
         if payload.partner_valuations
-        else default_partner_valuations_for_currency(payload.home_currency, fx_map)
+        else default_partner_valuations_for_currency(
+            home_currency,
+            {
+                **kb_fx_rates_map(ctx.kb),
+                **{(base, home_currency): rate for base, rate in fx_map.items()},
+            },
+        )
     )
     audit_date = payload.audit_date or default_date
     kb = kb_with_current_transfer_rates(ctx.kb, audit_date)
@@ -451,7 +456,6 @@ def post_award_roadmap(
             transfer_ratio_from=payload.transfer_ratio_from or kb_bonus.ratio_from,
             transfer_ratio_to=payload.transfer_ratio_to or kb_bonus.ratio_to,
             source_baseline_value_micro=payload.source_baseline_value_micro,
-            buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
             fx_rates=fx_merged,
             program_account_age_days=payload.program_account_age_days,
             user_home_country=payload.user_home_country,
@@ -549,7 +553,6 @@ def post_reverse_engineer(
             booking_program_id=payload.booking_program_id,
             program_statuses=payload.program_statuses,
             passenger_ages=payload.passenger_ages,
-            buy_offers=DEFAULT_BUY_POINTS_OFFERS,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             fx_rates=fx_merged,
         )

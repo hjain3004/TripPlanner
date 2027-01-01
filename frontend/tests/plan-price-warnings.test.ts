@@ -20,7 +20,9 @@ describe("price warnings a group must see", () => {
   });
   it("says in the open that the total leaves out the flights or the hotel", () => {
     for (const note of [
-      "No sample flight price is listed from DXB to SIN, so flights are not in the budget.",
+      "No live flight price was found from DXB to SIN, so flights are not in the budget.",
+      "No live comfort hotel price was found for SIN, so a hotel is not in the budget.",
+      "We have no real daily costs for SIN yet, so food and local transport are not in the budget.",
       "No hotel price we have can be used for this trip, so a hotel is not in the budget.",
     ]) expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [note] }))).toContain(note);
   });

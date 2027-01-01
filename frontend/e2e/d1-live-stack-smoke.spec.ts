@@ -82,11 +82,11 @@ function readState(): SmokeState {
   return JSON.parse(readFileSync(STATE_FILE, "utf8")) as SmokeState;
 }
 
-async function expectSampleModeNoLiveProviders(page: Page) {
+async function expectNoPriceSources(page: Page) {
   const ready = await api(page, "GET", "/health/ready", undefined, "none");
   expect(ready.status).toBe(200);
   expect(ready.json.status).toBe("ready");
-  expect(ready.json.provider_mode).toBe("sample");
+  expect(ready.json.provider_mode).toBe("no_prices");
   expect(ready.json.live_providers_enabled).toEqual([]);
   expect(ready.json.checks).toEqual({ data_dir: "ok", accounts_db: "ok", knowledge_base: "ok" });
 }
@@ -119,8 +119,8 @@ test.describe("@phase1 fresh stack", () => {
       expect(mock, "no mock service worker in live mode").toEqual({ worker: null, registrations: 0 });
     });
 
-    await test.step("sample mode is labelled and no live provider is enabled", async () => {
-      await expectSampleModeNoLiveProviders(page);
+    await test.step("no live provider is enabled, so trips show no prices", async () => {
+      await expectNoPriceSources(page);
     });
 
     await test.step("unauthenticated requests are refused", async () => {
@@ -299,8 +299,8 @@ test.describe("@phase2 after the backend container was restarted", () => {
     const page = await restoredContext.newPage();
     await page.goto("/");
 
-    await test.step("backend is ready again and still labelled sample mode", async () => {
-      await expectSampleModeNoLiveProviders(page);
+    await test.step("backend is ready again and still has no live provider", async () => {
+      await expectNoPriceSources(page);
     });
 
     await test.step("the pre-restart session cookie is still valid (sessions are persisted)", async () => {

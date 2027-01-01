@@ -12,7 +12,7 @@ The **target prototype** combines the useful outcomes of itinerary planners, cas
 
 This repository is a **non-commercial student/portfolio project**. Its goal is to demonstrate sophisticated agentic orchestration, deterministic travel-rewards optimization, live evidence integration, and excellent UX at little or no provider cost. It is not being designed for paying customers, booking volume, uptime SLAs, or commercial redistribution of provider data.
 
-The active provider profile is `student_noncommercial`: free/open or personal-use services are acceptable when they are explicitly allowlisted, read-only, low-volume, source-labeled, and backed by sample/recorded fallbacks. If the project is ever monetized or operated as a real travel service, switch to `commercial_production` and re-review every provider, licence, cache rule, privacy flow, and irreversible action. That future review is not a prerequisite for this student build.
+The active provider profile is `student_noncommercial`: free/open or personal-use services are acceptable when they are explicitly allowlisted, read-only, low-volume and source-labeled. Since 1 January 2027 there is no sample fallback: with no live price, the plan has no price and says so. If the project is ever monetized or operated as a real travel service, switch to `commercial_production` and re-review every provider, licence, cache rule, privacy flow, and irreversible action. That future review is not a prerequisite for this student build.
 
 ## System shape
 
@@ -28,8 +28,8 @@ Bounded Orchestrator
         └── Itinerary workflow ──┘
                                   │
                     Allowlisted Data Gateway
-                    (sample adapter first; free/read-only
-                     MCP/API adapters added after F4)
+                    (free/read-only MCP/API adapters;
+                     no made-up prices)
                                   │
                                   ▼
                    Deterministic Kernel
@@ -54,7 +54,7 @@ Bounded Orchestrator
 
 ## Two runtime boundaries
 
-**Kernel MVP runtime (current build).** A Level 1–2 governed pipeline over local sample data. Four LLM call sites handle Intake, Itinerary Planning, Critique, and Explanation. Cost Estimator, Rewards Optimizer, and Transfer Pathfinder are pure code. Apart from the configured LLM, there is no request-time network access. This preserves deterministic gates while the full UX is built.
+**Kernel MVP runtime (current build).** A Level 1–2 governed pipeline over sourced card facts and live prices. Four LLM call sites handle Intake, Itinerary Planning, Critique, and Explanation. Cost Estimator, Rewards Optimizer, and Transfer Pathfinder are pure code. Apart from the configured LLM and the allowlisted live sources behind the gateway, there is no request-time network access. This preserves deterministic gates while the full UX is built.
 
 **Target-prototype runtime (post-F4).** The orchestrator may invoke a fixed set of typed domain workflows. Provider I/O is permitted only through `backend/gateway/`, against the active profile's reviewed allowlist with terms snapshot, data-source classification, rate limits, budgets, timeouts, and circuit breakers. The application does not directly crawl booking sites at runtime. It does not bypass robots rules, access controls, CAPTCHAs, or blocks, and it never performs arbitrary URL fetches, dynamic MCP discovery, or free-form tool delegation.
 
@@ -89,16 +89,18 @@ The implementation improves on the PDF by using typed state instead of a shared 
 Flight data is deliberately split by what it can honestly prove:
 
 ```text
+Kiwi MCP ──────────────────▶ current cash FlightQuote (15 minutes)
+Trivago MCP ───────────────▶ current cash HotelQuote (15 minutes)
+Seats.aero MCP ────────────▶ AwardQuote evidence, never a confirmed seat
 Gondola MCP ───────────────▶ current cash FlightQuote + verification link
 Travelpayouts Data API ───▶ cached date/route price observations
-Duffel test mode ─────────▶ estimated schema/error fixtures, not real prices
-recorded/sample evidence ─▶ deterministic offline fallback
-future award adapter ─────▶ AwardQuote availability evidence
+Duffel test mode ─────────▶ schema/error fixtures for tests, never shown
+no live answer ───────────▶ no price, and the plan says so
 ```
 
 Cash fare evidence and award-seat evidence are separate domains. Gondola is the first cash-flight spike, but its documented flight search does not replace a dedicated award source. Cached Travelpayouts observations may suggest cheaper dates but cannot masquerade as a current bookable itinerary. Duffel test offers validate adapter behavior only. Google Flights has no open consumer fare-search API for this project; the UI may provide a verification/deep link but the application does not scrape it.
 
-Until a free/personal award adapter is available, the prototype uses recorded award fixtures, curated transfer/award rules, optional manual award input, and first-party verification links. It never tells the user to transfer points as though a seat were confirmed.
+Award advice uses Seats.aero, sourced transfer rates and award charts, optional manual award input, and first-party verification links. It never tells the user to transfer points as though a seat were confirmed.
 
 ## Trust model
 
@@ -119,7 +121,7 @@ Until a free/personal award adapter is available, the prototype uses recorded aw
 6. **Student live evidence:** the Gondola read-only adapter and acceptance harness now exist behind disabled-by-default registry/kill-switch boundaries; `/plan` and CP2 confirmation are not wired to it. Travelpayouts, OpenBnB, and award evidence remain optional/future adapter work.
 7. **Optional experiments:** rate alerts, user-authorized loyalty OAuth, and any browser extension are separately gated. Automated booking and phone negotiation remain outside the current project.
 
-Provider access is never a prerequisite for completing the Kernel MVP. A free provider disappearing must degrade to recorded/sample evidence, not derail the project.
+Provider access is never a prerequisite for completing the Kernel MVP. If a free provider disappears, plans carry on without its prices and say so.
 
 ## Extensibility
 

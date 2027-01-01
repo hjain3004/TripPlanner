@@ -60,6 +60,11 @@ def gateway_live_enabled_from_env() -> bool:
     return os.environ.get("TRIPWISE_GATEWAY_LIVE_ENABLED", "").strip().lower() in _TRUTHY
 
 
+def live_prices_enabled() -> bool:
+    """Whether a new trip will ask for real flight prices."""
+    return gateway_live_enabled_from_env() and _mcp_provider_enabled_from_env("KIWI")
+
+
 Domain = Literal["flight", "flight_trend", "hotel", "award", "fx", "poi"]
 SourceMethod = Literal[
     "sample", "official_api", "provider_mcp", "community_mcp", "scraper_wrapper", "open_data"

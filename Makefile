@@ -15,7 +15,7 @@ WEB_ORIGIN ?= http://localhost:3000
 LLM_PROVIDER ?= deterministic
 COMPOSE := docker compose -p tripwise-d1 -f deploy/compose.yaml
 
-.PHONY: help install seed dev-api demo demo-check test test-optimizer test-transfer \
+.PHONY: help install seed dev-api dev-live demo demo-check test test-optimizer test-transfer \
         determinism typecheck typecheck-m2 lint float-audit gate-m1 gate-m1b \
         test-m2 test-m3 typecheck-m3 gate-m2 gate-m3 clean gate-f1 fe-lint \
         fe-typecheck fe-token-lint fe-contrast fe-build fe-gate-shots \
@@ -34,6 +34,16 @@ seed: ## Build & seed the local SQLite knowledge base from core/seeds/*.yaml
 dev-api: seed ## Run the API locally with no AI model, key or cost (http://localhost:8000; API_PORT=, WEB_ORIGIN=)
 	cd $(BACKEND) && TRIPWISE_LLM_PROVIDER=$(LLM_PROVIDER) TRIPWISE_CORS_ORIGINS=$(WEB_ORIGIN) \
 	  $(PY) -m uvicorn api.main:app --port $(API_PORT)
+
+# Every live source on. Keys come from the ignored backend/.env; each source has a kill switch.
+LIVE_SOURCES := TRIPWISE_GATEWAY_LIVE_ENABLED=1 TRIPWISE_KIWI_LIVE_ENABLED=1 \
+  TRIPWISE_TRIVAGO_LIVE_ENABLED=1 TRIPWISE_SEATS_AERO_LIVE_ENABLED=1 \
+  TRIPWISE_GONDOLA_LIVE_ENABLED=1 TRIPWISE_OPENBNB_ENABLED=1 TRIPWISE_OPEN_METEO_ENABLED=1
+
+dev-live: seed ## Run the API locally with every live price source on, and say what each still needs
+	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
+	  export $(LIVE_SOURCES) TRIPWISE_LLM_PROVIDER=$(LLM_PROVIDER) TRIPWISE_CORS_ORIGINS=$(WEB_ORIGIN); \
+	  $(PY) -m scripts.live_sources && $(PY) -m uvicorn api.main:app --port $(API_PORT)
 
 demo: ## Print the worked-example optimizer report (02 §8)
 	cd $(BACKEND) && $(PY) -m core.optimizer demo

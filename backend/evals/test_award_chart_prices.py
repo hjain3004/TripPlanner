@@ -259,8 +259,9 @@ def test_an_award_for_a_program_we_do_not_hold_is_skipped() -> None:
 
 @pytest.mark.parametrize("card", ["axis-atlas", "hdfc-infinia"])
 def test_atlas_and_infinia_points_have_the_banks_own_value(card: str) -> None:
-    value = load_seeded_kb().best_valuation_obj(card)
+    kb = load_seeded_kb()
+    value = kb.best_valuation_obj(card)
     assert value is not None and value.value_micro_major_per_point == 1_000_000
     assert (value.provenance.source_url or "").startswith("https://www.")
     assert value.provenance.needs_verification and value.provenance.verified_by == "UNVERIFIED"
-    assert default_point_value_micro(card, "INR") == value.value_micro_major_per_point
+    assert default_point_value_micro(card, "INR", kb=kb) == value.value_micro_major_per_point

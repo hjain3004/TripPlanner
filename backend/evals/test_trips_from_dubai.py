@@ -105,7 +105,7 @@ def test_a_dubai_trip_is_costed_in_dirhams_without_an_invented_fare(kb: Knowledg
     trip = estimate.costed_trip
     assert trip.home_currency == "AED" and {line.currency for line in trip.lines} == {"AED"}
     assert estimate.flight is None
-    assert any("No sample flight price" in text for text in estimate.assumptions)
+    assert any("No live flight price" in text for text in estimate.assumptions)
     assert estimate.hotel is not None
     rate = kb.fx_rate(estimate.hotel.currency, "AED")
     assert rate is not None
@@ -311,7 +311,7 @@ def test_a_signed_in_dubai_plan_keeps_the_hotel_and_says_the_flight_is_missing(
     assert _hotel_minor(dubai) == each_night * rate.rate_micro // 1_000_000 * nights
     assert dubai.estimate.hotel is not None
     assert (
-        "No sample flight price is listed from DXB to SIN, so flights are not in the budget."
+        "No live flight price was found from DXB to SIN, so flights are not in the budget."
         in dubai.estimate.assumptions
     )
     assert not any("not in the budget" in note for note in delhi.estimate.assumptions)

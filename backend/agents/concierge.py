@@ -26,7 +26,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from agents.llm import LLMCallError, LLMClient, complete_with_repair
 from core.awards import (
     CURATED_AIRPORTS,
-    DEFAULT_BUY_POINTS_OFFERS,
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_AIRPORTS,
     GLOBAL_PARTNER_CHARTS,
@@ -42,7 +41,7 @@ from core.awards import (
     reverse_engineer_award_claim,
 )
 from core.awards.contracts import CabinClass
-from core.awards.default_values import default_point_value_micro
+from core.awards.default_values import POINT_VALUES, default_point_value_micro
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
 from core.loyalty import (
     AVIOS_BRIDGE_EDGES,
@@ -72,26 +71,16 @@ ConciergeIntentKind = Literal[
 
 _REF_PROV_DATE = date(2026, 11, 28)
 
-_DEFAULT_PARTNER_VALUATIONS_USD: tuple[tuple[str, int], ...] = (
-    ("virgin-atlantic", 15_000),
-    ("flying-blue", 14_000),
-    ("qatar-avios", 16_000),
-    ("ba-avios", 15_000),
-    ("finnair-avios", 15_000),
-    ("jal-mileage-bank", 18_000),
-    ("krisflyer", 16_000),
-    ("world-of-hyatt", 18_000),
-)
-
-_DEFAULT_PARTNER_VALUATIONS_INR: tuple[tuple[str, int], ...] = (
-    ("virgin-atlantic", 1_200_000),
-    ("flying-blue", 1_100_000),
-    ("qatar-avios", 1_300_000),
-    ("ba-avios", 1_200_000),
-    ("finnair-avios", 1_200_000),
-    ("krisflyer", 1_250_000),
-    ("turkish-miles-and-smiles", 1_100_000),
-    ("world-of-hyatt", 1_400_000),
+_AUDITED_PARTNERS = (
+    "virgin-atlantic",
+    "flying-blue",
+    "qatar-avios",
+    "ba-avios",
+    "finnair-avios",
+    "jal-mileage-bank",
+    "krisflyer",
+    "turkish-miles-and-smiles",
+    "world-of-hyatt",
 )
 
 _MONTH_MAP: dict[str, int] = {
@@ -307,26 +296,27 @@ def kb_fx_rates_map(kb: KnowledgeBase) -> dict[tuple[str, str], int]:
 
 def default_partner_valuations_for_currency(
     currency: str,
-    fx_to_home_micro: Mapping[str, int] | None = None,
+    fx_rates: Mapping[tuple[str, str], int] | None = None,
 ) -> list[PartnerValuationSpec]:
-    """Return unverified reference PartnerValuationSpec entries for wallet audits."""
+    """What partner points are worth for a wallet audit, leaving out any with no sourced value."""
     ccy = currency.strip().upper()
-    rows = _DEFAULT_PARTNER_VALUATIONS_INR if ccy == "INR" else _DEFAULT_PARTNER_VALUATIONS_USD
-    out = [
-        PartnerValuationSpec(
-            program_id=pid,
-            point_value_micro_home=val,
-            provenance=_unverified_provenance(
-                "https://tripwise.local/reference-valuations",
-                f"Reference baseline {ccy} valuation; UNVERIFIED.",
-            ),
+    rates = fx_rates or {}
+    out = []
+    for pid in _AUDITED_PARTNERS:
+        micro = default_point_value_micro(pid, ccy, rates)
+        if micro is None:
+            continue
+        known = POINT_VALUES[pid]
+        out.append(
+            PartnerValuationSpec(
+                program_id=pid,
+                point_value_micro_home=micro,
+                provenance=_unverified_provenance(
+                    known.source_url, f"Read on {known.read_on.isoformat()}; UNVERIFIED."
+                ),
+            )
         )
-        for pid, val in rows
-    ]
-    eur_fx = (fx_to_home_micro or {}).get("EUR")
-    if eur_fx is None and ccy == "INR":
-        eur_fx = 90_000_000
-    if eur_fx is not None and eur_fx > 0:
+    if ("EUR", ccy) in rates or ccy == "EUR":
         out.append(
             PartnerValuationSpec(
                 program_id="accor-all",
@@ -336,17 +326,6 @@ def default_partner_valuations_for_currency(
                 provenance=_unverified_provenance(
                     "https://all.accor.com/",
                     "2,000 ALL points = EUR 40 fixed redemption peg; UNVERIFIED.",
-                ),
-            )
-        )
-    elif ccy == "USD":
-        out.append(
-            PartnerValuationSpec(
-                program_id="accor-all",
-                point_value_micro_home=22_000,
-                provenance=_unverified_provenance(
-                    "https://all.accor.com/",
-                    "Reference EUR-pegged baseline (~2.2 US cents/pt); UNVERIFIED.",
                 ),
             )
         )
@@ -487,11 +466,11 @@ def execute_find_deals_for_origins(
 
 
 def eur_rate_for_valuations(kb: KnowledgeBase, home_currency: str) -> dict[str, int]:
-    """The euro rate that Accor points are valued with: the stored one, else a reference rate."""
+    """The stored euro rate that Accor points are valued with, if there is one."""
     stored = kb.fx_rate("EUR", home_currency)
     if stored is not None:
         return {"EUR": stored.rate_micro}
-    return {"EUR": 90_000_000} if home_currency == "INR" else {}
+    return {}
 
 
 def default_award_stay_rule(program_id: str) -> HotelAwardStayRule:
@@ -1250,7 +1229,7 @@ def _deterministic_parse_intent(
     if is_wallet_audit:
         return ConciergeIntent(
             intent_kind="wallet_audit",
-            card_names=cards or ["hdfc-infinia", "hdfc-diners-club-black", "hdfc-regalia-gold"],
+            card_names=cards,
             currency=detected_ccy,
             user_home_country=home_country,
         )
@@ -1464,7 +1443,7 @@ def _answer_points_transfer(
 
 
 def _answer_hotel_stay(
-    intent: ConciergeIntent, *, home_currency: str, warnings: set[str]
+    intent: ConciergeIntent, *, kb: KnowledgeBase, home_currency: str, warnings: set[str]
 ) -> tuple[dict[str, Any], list[str]]:
     """Compare a stay from the prices in the question; a missing one is asked for."""
     split = intent.hotel_mode == "cap_split"
@@ -1483,7 +1462,13 @@ def _answer_hotel_stay(
         "nightly_cash_minor": cash,
         "nightly_points": points,
     }
-    if split and cash is not None:
+    fx_map = kb_fx_rates_map(kb)
+    euro = fx_map.get(("EUR", ccy))
+    # Accor prints this one: 2,000 of its points take 40 euros off.
+    accor_point = euro * 40 // 2_000 if euro is not None else None
+    if split and cash is not None and euro is None:
+        missing.append("point_value")
+    if split and cash is not None and euro is not None and accor_point is not None:
         evaluated = evaluate_hotel_stay_cap_split(
             nightly_rates_minor=[cash] * intent.nights,
             currency=ccy,
@@ -1493,14 +1478,22 @@ def _answer_hotel_stay(
             portal_card_point_value_micro_major=1_000_000,
             hotel_chain_points_per_eur_or_usd_block=25,
             hotel_chain_block_fx_currency_minor=1_000,
-            fx_pegged_to_home_micro=90_000_000,
-            hotel_point_value_micro_home=1_800_000,
+            fx_pegged_to_home_micro=euro,
+            hotel_point_value_micro_home=accor_point,
         )
         return {**evaluated.model_dump(mode="json"), **stay}, sorted(warnings)
     if split or cash is None or points is None:
         return stay, sorted(warnings)
 
-    point_value = 18_000 if ccy == "USD" else 1_500_000
+    hotel = resolve_program_id(intent.hotel_program_id) or intent.hotel_program_id
+    point_value = (
+        accor_point
+        if hotel == "accor-all"
+        else default_point_value_micro(hotel, ccy, fx_map, kb)
+    )
+    if point_value is None:
+        missing.append("point_value")
+        return stay, sorted(warnings)
     lux = evaluate_luxury_hotel_stay(
         program_id=intent.hotel_program_id,
         nightly_cash_rates_minor=[cash] * intent.nights,
@@ -1544,21 +1537,25 @@ def execute_concierge_intent(
 
     if intent.intent_kind == "wallet_audit":
         ccy = (intent.currency or home_currency).strip().upper()
-        cards = intent.card_names or ["hdfc-infinia", "hdfc-diners-club-black", "hdfc-regalia-gold"]
+        cards = intent.card_names or list(balances)
+        if not cards:
+            return {"missing_details": ["cards"]}, sorted(warnings)
         held: list[HeldCardPointsConfig] = []
         for cid in cards:
             canon_id = resolve_program_id(cid) or cid
-            bal = balances.get(canon_id, 50_000)
+            hurdle = default_point_value_micro(canon_id, ccy, fx_map, kb)
+            if hurdle is None:
+                continue
             held.append(
                 HeldCardPointsConfig(
                     card_id=canon_id,
-                    points_balance=bal,
-                    card_hurdle_micro=default_point_value_micro(canon_id, ccy),
+                    points_balance=balances.get(canon_id, 0),
+                    card_hurdle_micro=hurdle,
                     label=canon_id,
                 )
             )
         fx_home = eur_rate_for_valuations(kb, ccy)
-        valuations = default_partner_valuations_for_currency(ccy, fx_home)
+        valuations = default_partner_valuations_for_currency(ccy, fx_map)
         audit = audit_wallet_transfers(
             held_cards=held,
             transfer_edges=all_edges,
@@ -1588,7 +1585,6 @@ def execute_concierge_intent(
             booking_program_id=intent.booking_program_id,
             program_statuses=effective_statuses,
             passenger_ages=effective_ages,
-            buy_offers=DEFAULT_BUY_POINTS_OFFERS,
             operational_rules=DEFAULT_OPERATIONAL_RULES,
             fx_rates=fx_map,
         )
@@ -1596,7 +1592,9 @@ def execute_concierge_intent(
         return expl.model_dump(mode="json"), sorted(warnings)
 
     if intent.intent_kind == "hotel_arbitrage":
-        return _answer_hotel_stay(intent, home_currency=home_currency, warnings=warnings)
+        return _answer_hotel_stay(
+            intent, kb=kb, home_currency=home_currency, warnings=warnings
+        )
 
     if intent.intent_kind == "points_transfer":
         answer, transfer_warnings = _answer_points_transfer(
@@ -1648,9 +1646,6 @@ def execute_concierge_intent(
     # Default: award_roadmap (Scenarios 1 & 2)
     target_date = intent.travel_date or date(ref_today.year + 1, 3, 15)
     ccy = (intent.currency or home_currency).strip().upper()
-    default_cash = 65_000 if intent.cabin == "economy" else 350_000
-    if ccy == "INR":
-        default_cash = 8_500_000 if intent.cabin == "economy" else 30_000_000
 
     combined_balances = dict(balances)
     if intent.source_program_id and intent.source_points_available is not None:
@@ -1678,6 +1673,14 @@ def execute_concierge_intent(
         else intent.passenger_ages
     )
     known_edges = [(e.from_id, e.to_id) for e in (*all_edges, *AVIOS_BRIDGE_EDGES)]
+    unanswered = {
+        "origin": intent.origin or "USA",
+        "destination": intent.destination or "EUROPE",
+        "cabin": intent.cabin,
+        "travel_date": target_date.isoformat(),
+        "booking_program_id": intent.booking_program_id,
+        "operating_carrier": intent.operating_carrier,
+    }
     try:
         roadmap = build_award_booking_roadmap(
             origin=intent.origin or "USA",
@@ -1685,7 +1688,7 @@ def execute_concierge_intent(
             cabin=intent.cabin,
             travel_date=target_date,
             booking_date=ref_today,
-            cash_fare_minor=intent.cash_fare_minor or default_cash,
+            cash_fare_minor=intent.cash_fare_minor or 0,
             currency=ccy,
             operating_carrier=intent.operating_carrier,
             booking_program_id=intent.booking_program_id,
@@ -1698,7 +1701,6 @@ def execute_concierge_intent(
             min_transfer=active_bonus.min_transfer,
             transfer_ratio_from=active_bonus.ratio_from,
             transfer_ratio_to=active_bonus.ratio_to,
-            buy_points_offers=DEFAULT_BUY_POINTS_OFFERS,
             fx_rates=fx_map,
             program_account_age_days=intent.program_account_age_days,
             user_home_country=intent.user_home_country,
@@ -1709,15 +1711,10 @@ def execute_concierge_intent(
             charts=GLOBAL_PARTNER_CHARTS,
         )
     except AwardPriceMissingError:
-        return {
-            "origin": intent.origin or "USA",
-            "destination": intent.destination or "EUROPE",
-            "cabin": intent.cabin,
-            "travel_date": target_date.isoformat(),
-            "booking_program_id": intent.booking_program_id,
-            "operating_carrier": intent.operating_carrier,
-            "missing_details": ["miles_required"],
-        }, sorted(warnings)
+        return {**unanswered, "missing_details": ["miles_required"]}, sorted(warnings)
+    if intent.cash_fare_minor is None:
+        # Points can only be called better or worse than a fare the traveler has seen.
+        return {**unanswered, "missing_details": ["cash_fare"]}, sorted(warnings)
     if active_bonus.ratio_note:
         roadmap = roadmap.model_copy(
             update={"risks_and_gotchas": [*roadmap.risks_and_gotchas, active_bonus.ratio_note]}
@@ -1909,6 +1906,8 @@ def _render_missing_hotel_details(artifact: Mapping[str, Any]) -> str:
         )
     if "nightly_points" in missing:
         lines.append("- Tell me how many hotel points one night costs, not the whole stay.")
+    if "point_value" in missing:
+        lines.append("- We have no sourced value for this hotel's points yet.")
     lines.append("- Prices are never guessed, so there is no comparison yet.")
     return "\n".join(lines)
 
@@ -1977,6 +1976,17 @@ def _deterministic_render_summary(
             for clar in deal.get("clarifications_needed", []):
                 lines.append(f"   - Clarification needed: {clar}")
         return "\n".join(lines)
+
+    if artifact.get("missing_details") == ["cards"]:
+        return "### Wallet Transfer Value Audit\n- Tell me which cards you have."
+
+    if artifact.get("missing_details") == ["cash_fare"]:
+        return (
+            f"### Award Roadmap: {artifact['origin']} -> {artifact['destination']} "
+            f"({artifact['cabin']})\n"
+            "- Tell me what the same flight costs in cash, so points can be compared with it.\n"
+            "- Prices are never guessed, so there is no comparison yet."
+        )
 
     if intent_kind == "award_roadmap" and artifact.get("missing_details"):
         named = artifact["booking_program_id"] or artifact["operating_carrier"]

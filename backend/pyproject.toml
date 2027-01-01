@@ -58,6 +58,7 @@ packages = ["core", "core.optimizer", "core.transfer", "core.itinerary", "core.e
 testpaths = ["evals"]
 python_files = ["test_*.py"]
 markers = [
+    "real_prices_only: loads the data the running app loads, without the fixed prices the money tests use",
     "allow_real_catalog: exempts a test from the autouse mock that blocks the real activated catalog",
     "requires_regional_catalogs: asserts on the real (untracked) regional catalog artifacts in backend/catalogs/; skipped with an explicit reason when they are absent, and a hard session failure when TRIPWISE_REQUIRE_REGIONAL_CATALOGS=1 (set by make gate)",
 ]
