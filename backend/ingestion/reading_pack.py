@@ -101,7 +101,11 @@ reward_rules (id: the card id, a dash, a short name), for a different rate on so
   categories (flights, hotels, dining, grocery, transit, attractions, shopping, forex_general, ota,
   insurance, car_rental, other), channels when limited (direct_airline, direct_hotel, bank_portal,
   pos_abroad),
-  cap: {"period": "statement_cycle" or "calendar_month" or "day"} when there is a limit in points
+  brands when the rate is only for named airlines or hotel groups, such as ["indigo"] or
+  ["marriott_bonvoy"] (the ids in core/brands.py); the quote must name them,
+  cap: {"period": "statement_cycle", "calendar_month", "calendar_year" or "day"} when there is a
+  limit; for one on spending, raw_value runs from the rate to the limit, as in "4 points for each
+  $1, on up to $50,000 in purchases", and code turns it into points
 point_valuations (id: the card id, a dash, a short name, "-val"), what one point is worth:
   records: value_micro_major_per_point ("INR 0.50", "25 paise" or "4 points = INR 1", as printed)
   row: card_id, currency, path (portal_flights, portal_hotels, voucher, cashback),

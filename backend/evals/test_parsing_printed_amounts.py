@@ -112,6 +112,9 @@ def test_a_list_that_leaves_any_doubt_is_not_read_as_cashback(raw: str) -> None:
         ("0.5 Example Reward for every d 1 spent", 1, 200),
         ("For every  1 spend in the UAE (local currency)3.5Example rewards", 7, 200),
         ("For every AED 100 spent, earn 1.5 points", 3, 20_000),
+    ("2.5 Reward points on every INR 100", 5, 20_000),
+    ("For every `100 spent on your Card, you get 1.5 Reward Points", 3, 20_000),
+    ("1% back as CRED Reward Points", 1, 10_000),
     ],
 )
 def test_a_part_point_becomes_whole_points_on_a_larger_amount(

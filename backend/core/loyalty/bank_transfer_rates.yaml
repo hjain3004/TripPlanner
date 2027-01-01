@@ -290,6 +290,32 @@ programs:
     notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
       the rate with the bank before you move points. The page does not give the transfer time; the app
       uses a cautious guess.'
+- id: indusind-pioneer-heritage
+  kind: card_currency
+  name: IndusInd Bank Pioneer Heritage points
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/pioneer-heritage-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: indusind-tiger
+  kind: card_currency
+  name: IndusInd Bank Tiger points
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
 transfer_edges:
 - id: bank-axis-atlas-accor-all-2027-01-01
   from_id: axis-atlas
@@ -4468,3 +4494,41 @@ transfer_edges:
     notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
       the rate with the bank before you move points. The page does not give the transfer time; the app
       uses a cautious guess.'
+- id: bank-indusind-pioneer-heritage-krisflyer
+  from_id: indusind-pioneer-heritage
+  to_id: krisflyer
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/pioneer-heritage-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'
+- id: bank-indusind-tiger-krisflyer
+  from_id: indusind-tiger
+  to_id: krisflyer
+  ratio_from: 4
+  ratio_to: 1
+  min_transfer: 4
+  increment: 4
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/tiger-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-30 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the smallest transfer, transfer
+      time; the app uses a cautious guess.'

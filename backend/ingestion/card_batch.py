@@ -104,6 +104,7 @@ class Entry(BaseModel):
     about: Literal["cards", "transfers"] = "cards"
     country: Country = "IN"
     shown_as: dict[str, str] = Field(default_factory=dict)  # a fuller name than the document's
+    limits_checked: str = ""  # where a limit on its rates was looked for and not found
 
 
 @dataclass
@@ -472,6 +473,7 @@ def ready_jobs(
                     issuer=entry.issuer,
                     country=entry.country,
                     shown_as=entry.shown_as,
+                    limits_checked=entry.limits_checked,
                 )
             )
     return jobs, notes

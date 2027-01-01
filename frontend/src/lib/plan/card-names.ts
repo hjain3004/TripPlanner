@@ -21,11 +21,16 @@ const CARD_NAMES: Record<string, string> = {
   "capital-one-ventureone": "Capital One VentureOne",
   "citi-aadvantage-mileup": "Citi AAdvantage MileUp",
   "citi-att-points-plus": "Citi AT&T Points Plus",
+  "amex-us-platinum": "Amex Platinum (US)",
+  "amex-us-gold": "Amex Gold (US)",
+  "amex-us-green": "Amex Green (US)",
+  "amex-platinum-travel-in": "Amex Platinum Travel (India)",
+  "kotak-air-plus": "Kotak Air+",
 };
 
 /** The card's name when we know it, otherwise its id written as words: cards are added without a code change. */
 export function cardLabel(cardId: string): string {
-  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-").replace(/^hsbc-ae-/, "hsbc-")).replace(/^Enbd /, "Emirates NBD ").replace(/^Bofa /, "Bank of America ").replace(/^Citi Aadvantage /, "Citi AAdvantage ").replace(/^Discover It /, "Discover it ");
+  return CARD_NAMES[cardId] ?? programName(cardId.replace(/^sc-/, "standard-chartered-").replace(/^hsbc-ae-/, "hsbc-")).replace(/^Amex Us /, "Amex ").replace(/^Indusind /, "IndusInd ").replace(/^Enbd /, "Emirates NBD ").replace(/^Bofa /, "Bank of America ").replace(/^Citi Aadvantage /, "Citi AAdvantage ").replace(/^Discover It /, "Discover it ");
 }
 
 /** What to do at the till for one thing in the plan. */

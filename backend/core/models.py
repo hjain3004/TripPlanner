@@ -14,6 +14,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from core.brands import BRAND_IDS
 from core.currency import require_currency
 
 # --------------------------------------------------------------------------- #
@@ -117,7 +118,7 @@ class Card(BaseModel):
 
 class RewardCap(BaseModel):
     max_points: int
-    period: Literal["statement_cycle", "calendar_month", "day", "offer_period"]
+    period: Literal["statement_cycle", "calendar_month", "calendar_year", "day", "offer_period"]
     shared_cap_group: str | None = None  # rules sharing a pool
 
 
@@ -131,10 +132,19 @@ class RewardRule(BaseModel):
     currencies: list[str] | None = None  # None = any currency
     excluded_categories: list[SpendCategory] = Field(default_factory=list)
     mcc_codes: list[int] | None = None
+    # The airlines or hotel groups the rate is tied to (``core.brands``). None = any.
+    brands: list[str] | None = Field(default=None, min_length=1)
     cap: RewardCap | None = None
     valid_from: date | None = None
     valid_to: date | None = None  # rule expiry (promos)
     provenance: Provenance
+
+    @field_validator("brands")
+    @classmethod
+    def _known_brands(cls, value: list[str] | None) -> list[str] | None:
+        if unknown := set(value or ()) - BRAND_IDS:
+            raise ValueError(f"unknown airline or hotel group: {sorted(unknown)}")
+        return value
 
 
 # --------------------------------------------------------------------------- #

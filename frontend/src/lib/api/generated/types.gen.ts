@@ -2366,7 +2366,7 @@ export type ExcludedRuleEntry = {
     /**
      * Reason
      */
-    reason: 'excluded_category' | 'excluded_mcc' | 'mcc_unverified' | 'currency_mismatch' | 'channel_mismatch' | 'expired';
+    reason: 'excluded_category' | 'excluded_mcc' | 'mcc_unverified' | 'currency_mismatch' | 'channel_mismatch' | 'brand_mismatch' | 'expired';
     /**
      * Detail
      */

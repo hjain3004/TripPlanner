@@ -7,7 +7,7 @@ import unicodedata
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from math import gcd
-from typing import Any
+from typing import Any, Final
 
 
 class UnresolvedValueError(ValueError):
@@ -16,6 +16,20 @@ class UnresolvedValueError(ValueError):
 
 _MAX_INTEGER_DIGITS = 24
 _MAX_FRACTION_DIGITS = 24
+
+
+_SPENDING_LIMIT: Final = re.compile(
+    r"(\d{1,2})\s?(?:X\b|points)(?:(?!\d\s?X\b)[^$]|\$1(?!\d))*? \(?(?:on )?up to \$([\d,]+)"
+    r" (?:in|on)(?: \w+){0,2} purchases\b",
+    re.I,
+)
+# HDFC prints "8 Points per ₹150 up to a monthly spend threshold of INR 10 Lakh" down one column,
+# so words of the next column may stand between; another figure may not.
+_RUPEE_SPENDING_LIMIT: Final = re.compile(
+    r"(\d{1,2})\s[^\d₹]{0,60}?points\s[^\d₹]{0,60}?(?:₹|INR|Rs\.?)\s?(\d+)\s[^\d₹]{0,60}?"
+    r"up to a monthly spend\s[^\d₹]{0,60}?threshold of (?:₹|INR|Rs\.?)\s?(\d+(?:\.\d+)?)\slakh",
+    re.I,
+)
 
 
 def _text(raw: Any) -> str:
@@ -94,7 +108,8 @@ def _scaled(value: Decimal, scale: int) -> int:
 
 
 # The new dirham sign is U+20C3; FAB's web font still has it at U+EADF.
-_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD)"
+# Older IndusInd PDFs print ₹ as a backtick.
+_CURRENCY = r"(?:₹|Rs\.?|Re\.?|INR|USD|US\$|\$|AED|Dhs?\.?|\u20c3|\ueadf|SGD|`)"
 _UNIT = r"(?:rupee|dollar|dirham)s?"
 _HUNDREDTH = r"(?:paise|paisa|p|cents?|¢|fils)"
 # How banks print "no charge". "Waived" is not here: it always has a condition.
@@ -103,6 +118,7 @@ _NOTHING = re.compile(
     r"|no (?:annual |joining )?fees?"
     r"|(?:no|zero|\$0) foreign (?:currency )?(?:transaction|conversion|exchange) fees?"
     r"|foreign (?:purchase )?transactions? none"
+    r"|(?:does not have|without incurring) foreign transaction fees"
     # Several fees named together count only when the yearly one comes last.
     r"|(?:no|zero|nil) (?:(?:joining|membership|renewal)\s*(?:/|&|,|and)\s*)*annual fees?)",
     re.IGNORECASE,
@@ -148,7 +164,7 @@ _WORTH_AS_VALUE = re.compile(
 # "3.5 Example Rewards per AED 1 spent": the whole phrase, because half a point cannot be stored.
 _POINTS_PER = re.compile(
     r"(\d+(?:\.\d+)?)(?:\s*x)?\s+(?:[^\W\d]+\s+){0,3}?(?:points?|miles?|coins?|rewards?)\s*"
-    rf"(?:/|per|for every|for each)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*|dollar|dirham)"
+    rf"(?:/|per|for every|for each|on every)\s*(?:(?:{_CURRENCY}|\bd)\s*)?(\d[\d,]*|dollar|dirham)"
     r"(?:\s+(?:you\s+)?spen[dt])?",
     re.IGNORECASE,
 )
@@ -160,8 +176,8 @@ _PER_POINTS = re.compile(
 )
 # "3% Reward Points" or "1.5% back as NeuCoins": that many points on 100 spent.
 _POINTS_PERCENT = re.compile(
-    r"(\d+(?:\.\d+)?)\s*%\s*(?:[a-z]+\s+){0,3}?"
-    r"(?:reward|(?:cash|neu)\s?)?(?:points?|miles?|coins?|rewards?)",
+    r"(\d+(?:\.\d+)?)\s*%\s*(?:[a-z]+\s+){0,6}?"
+    r"(?:reward\s+|(?:cash|neu)\s?)?(?:points?|miles?|coins?|rewards?)",
     re.IGNORECASE,
 )
 # "Rewards points earned on every transaction 3% On Domestic Spends 2%": the last rate listed.
@@ -209,8 +225,6 @@ def cashback_rate(raw: Any) -> tuple[int, int] | None:
     if match is None:
         return None
     bp = _scaled(Decimal(match[match.lastindex or 1]), 100)
-    if bp == 0:
-        raise UnresolvedValueError("a cashback rate must be above zero")
     if bp % 100 == 0:
         return bp // 100, 10_000
     shared = gcd(bp, 10_000)
@@ -287,6 +301,16 @@ def parse_points(raw: Any) -> int:
     if value != value.to_integral_value() or value < 0:
         raise UnresolvedValueError("points must be a non-negative integer")
     return int(value)
+
+
+def spending_limit(raw: Any) -> tuple[int, int, int] | None:
+    """ "4 points for each $1, on up to $50,000 in purchases": 4 points per 100 cents, 5,000,000."""
+    text = " ".join(str(raw).split())
+    if found := _SPENDING_LIMIT.fullmatch(text):
+        return int(found[1]), 100, int(found[2].replace(",", "")) * 100
+    if found := _RUPEE_SPENDING_LIMIT.fullmatch(text):
+        return int(found[1]), int(found[2]) * 100, _scaled(_decimal(found[3]), 10_000_000)
+    return None
 
 
 def parse_ratio(raw: Any) -> tuple[int, int]:
@@ -420,6 +444,9 @@ def parse_field_value(field_path: str, raw: Any, *, expected: Any, currency: str
         printed = points_rate(raw)
         if printed is not None:
             return printed[0] if leaf == "points" else printed[1]
+    if leaf == "max_points" and (spending := spending_limit(raw)) is not None:
+        points, per_amount, limit = spending
+        return points * (limit // per_amount)
     if leaf == "max_points" and not isinstance(raw, int):
         # A limit printed in money, which only a cashback rate may use (see ``auto_facts``).
         amount = re.sub(rf"^{_CURRENCY}\s*", "", _text(raw), flags=re.IGNORECASE)
