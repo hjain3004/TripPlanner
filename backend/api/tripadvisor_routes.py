@@ -94,8 +94,9 @@ def _resolve_region(destination: str) -> tuple[Region | None, str]:
     if region is not None:
         return region, region.city_name
     low = raw.casefold()
-    for found in listed_regions():
-        if found.city_name.casefold() == low:
+    for code in listed_regions():
+        found = get_region(code)
+        if found is not None and found.city_name.casefold() == low:
             return found, found.city_name
     return None, raw
 
