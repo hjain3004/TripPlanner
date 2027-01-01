@@ -38,7 +38,7 @@ resource "aws_acm_certificate" "site" {
 
 resource "aws_route53_record" "site_validation" {
   for_each = {
-    for o in (local.edge == 1 ? aws_acm_certificate.site[0].domain_validation_options : []) :
+    for o in(local.edge == 1 ? aws_acm_certificate.site[0].domain_validation_options : []) :
     o.domain_name => o
   }
   zone_id         = aws_route53_zone.main[0].zone_id
