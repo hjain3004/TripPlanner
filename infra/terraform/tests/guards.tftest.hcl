@@ -151,6 +151,7 @@ run "the_public_edge_is_https_only_and_locked_to_cloudfront" {
     origin_secret     = "0000000000000000000000000000000000000000000000000000000000000000"
     acme_email        = "owner@example.com"
     clerk_dns_records = { clerk = "frontend-api.clerk.services" }
+    txt_records       = { _dmarc = "v=DMARC1; p=none;" }
   }
 
   assert {
@@ -160,6 +161,10 @@ run "the_public_edge_is_https_only_and_locked_to_cloudfront" {
   assert {
     condition     = aws_route53_record.clerk["clerk"].name == "clerk.example.app" && aws_route53_record.clerk["clerk"].type == "CNAME"
     error_message = "Clerk's Frontend API lives at clerk.<domain>."
+  }
+  assert {
+    condition     = aws_route53_record.txt["_dmarc"].name == "_dmarc.example.app" && aws_route53_record.txt["_dmarc"].records == toset(["v=DMARC1; p=none;"])
+    error_message = "TXT records keep their value as given."
   }
   assert {
     condition     = aws_cloudfront_distribution.site[0].default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"

@@ -44,7 +44,26 @@ acme_email  = "<owner's email for certificate notices>"
 
 Create `origin_secret` with `openssl rand -hex 32 > /tmp/os && chmod 600 /tmp/os`, paste the file's
 contents into the tfvars as `origin_secret = "<64 hex>"` with an editor, then `shred -u /tmp/os`.
-Leave `clerk_dns_records` out until step 3.
+
+Copy Clerk's production DNS records (Clerk dashboard, production instance, Domains: the five CNAMEs
+and the `_dmarc` TXT, the same ones added at Name.com) into the tfvars, names under the domain, lower
+case:
+
+```
+clerk_dns_records = {
+  clerk             = "frontend-api.clerk.services"
+  accounts          = "accounts.clerk.services"
+  clkmail           = "<as shown>"
+  "clk._domainkey"  = "<as shown>"
+  "clk2._domainkey" = "<as shown>"
+}
+txt_records = {
+  _dmarc = "<as shown>"
+}
+```
+
+They must be in Route 53 before the name servers move in step 2b, or Clerk's sign-in and its mail
+stop the moment they do.
 
 **Check:** `aws sts get-caller-identity` shows the owner's account; `grep -c origin_secret
 terraform.tfvars` is 1; `git status` does not list the file.
@@ -69,9 +88,12 @@ Otherwise a server already exists.
 
 The certificate can't be validated until the registrar points at Route 53, so the zone goes first.
 
-**Do:** in `infra/terraform`: `terraform apply -target=aws_route53_zone.main`, read the plan (one zone),
-approve. Then `terraform output name_servers`. At **Name.com** (the registrar): open cardinerary.app,
-go to its nameservers, and replace Name.com's defaults with those four `awsdns` names. Add no records
+**Do:** in `infra/terraform`:
+`terraform apply -target=aws_route53_zone.main -target=aws_route53_record.clerk -target=aws_route53_record.txt`,
+read the plan (the zone, five CNAMEs, one TXT), approve. Check each one answers from Route 53 before
+moving anything: `dig @$(terraform output -json name_servers | jq -r '.[0]') CNAME clerk.cardinerary.app +short`
+prints Clerk's target. Then `terraform output name_servers`. At **Name.com** (the registrar): open
+cardinerary.app, go to its nameservers, and replace Name.com's defaults with those four `awsdns` names. Add no records
 at Name.com: from then on every record lives in Route 53 and Terraform writes them (the certificate's
 validation records, the apex and `www` pointing at CloudFront, `origin.cardinerary.app`, the origin
 certificate's `_acme-challenge` records and Clerk's records). Moving the name servers is what makes
@@ -108,46 +130,36 @@ database has deletion protection on purpose: leave it; it is inside the Free pla
 
 ## 3. Clerk production instance (owner or Kiro, in the Clerk dashboard)
 
-The Clerk application **Cardinerary** already exists with a development instance
-(`dashing-flamingo-6324.clerk.accounts.dev`, key `pk_test_…`). Use that only for trying sign-in on a
-laptop: production refuses a `pk_test_` key, and the public site's security policy allows only
-`clerk.cardinerary.app`.
+The Clerk application **Cardinerary** has a development instance
+(`dashing-flamingo-6324.clerk.accounts.dev`, `pk_test_…`) for trying sign-in on a laptop, and a
+production instance for cardinerary.app (Frontend API `https://clerk.cardinerary.app`). Production
+refuses a `pk_test_` key, and the public site's security policy allows only `clerk.cardinerary.app`.
 
 **Do:**
-1. In the Cardinerary application, create the production instance for `cardinerary.app` (needs the
-   domain registered; it can't be undone).
-2. **Domains:** copy each DNS record Clerk lists into `terraform.tfvars`, name under the domain →
-   target, all lower case, for example:
-   ```
-   clerk_dns_records = {
-     clerk             = "frontend-api.clerk.services"
-     accounts          = "accounts.clerk.services"
-     clkmail           = "<as shown>"
-     "clk._domainkey"  = "<as shown>"
-     "clk2._domainkey" = "<as shown>"
-   }
-   ```
-   `terraform apply` (only `aws_route53_record.clerk` should be added), then press Verify in Clerk.
-3. **Sessions → Customize session token:**
+1. **Domains:** its DNS records are already in Route 53 (steps 1 and 2b). Press Verify.
+2. **Sessions → Customize session token:**
    `{"email": "{{user.primary_email_address}}", "email_verified": "{{user.email_verified}}"}`.
    Without these the backend refuses every sign-in on purpose.
-4. **Restrictions → Sign-up mode:** what the owner chose in step 0 (Public, or Restricted for
+3. **Restrictions → Sign-up mode:** what the owner chose in step 0 (Public, or Restricted for
    invitations).
-5. **Paths:** sign-in URL `https://cardinerary.app/sign-in`.
+4. **Paths:** sign-in URL `https://cardinerary.app/sign-in`.
 
 **Check:** Clerk shows every DNS record verified; `dig CNAME clerk.cardinerary.app +short` answers.
 
-**Undo:** remove `clerk_dns_records` and apply; delete the instance in Clerk.
+**Undo:** remove the records from the tfvars and apply; the instance stays in Clerk.
 
 ## 4. Sign-in settings (Parameter Store console, SecureString, `/tripwise/prod/env/`)
 
 | Name | Value |
 |---|---|
 | `TRIPWISE_AUTH_PROVIDER` | `clerk` |
-| `TRIPWISE_CLERK_PUBLISHABLE_KEY` | Production instance → API keys → Publishable key (`pk_live_…`; `pk_test_` is refused) |
+| `TRIPWISE_CLERK_PUBLISHABLE_KEY` | `pk_live_Y2xlcmsuY2FyZGluZXJhcnkuYXBwJA` (public; production instance) |
 | `TRIPWISE_CLERK_JWT_KEY` | API keys → JWT public key, PEM; line breaks written as `\n` |
 | `TRIPWISE_CLERK_ISSUER` | `https://clerk.cardinerary.app` (must match the host the key names) |
 | `TRIPWISE_CLERK_AUTHORIZED_PARTIES` | `https://cardinerary.app,https://www.cardinerary.app` |
+
+Clerk's secret key (`sk_live_…`) is not needed anywhere: the backend checks tokens with the public
+key alone. Don't put it in Parameter Store, and never paste it into a chat.
 
 **Check:** the five names appear under `/tripwise/prod/env/`. The backend refuses to start with any
 missing or malformed, and the deploy then rolls itself back, so step 6 is the real check.
@@ -233,6 +245,20 @@ volume and the database are kept; the site is down for a few minutes.
 **Check:** `systemctl list-timers tripwise-origin-cert.timer` shows the next run.
 
 **Undo:** none needed; the previous server's data volume is reattached.
+
+## Trying Clerk sign-in on a laptop
+
+Use the development instance, never the production one, in the backend's local environment:
+
+```
+TRIPWISE_AUTH_PROVIDER=clerk
+TRIPWISE_CLERK_PUBLISHABLE_KEY=pk_test_ZGFzaGluZy1mbGFtaW5nby02MzI0LmNsZXJrLmFjY291bnRzLmRldiQ
+TRIPWISE_CLERK_ISSUER=https://dashing-flamingo-6324.clerk.accounts.dev
+TRIPWISE_CLERK_AUTHORIZED_PARTIES=http://localhost:3000
+TRIPWISE_CLERK_JWT_KEY="<development instance → API keys → JWT public key, PEM, line breaks as \n>"
+```
+
+Add the two custom session-token claims from step 3 to the development instance too.
 
 ## Not done yet (known gaps)
 
