@@ -12,9 +12,10 @@ import { TrustChip } from "./trust-chip";
 
 interface PaymentStrategyCardProps {
   assignment: LineAssignment;
+  why?: string;
 }
 
-export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
+export function PaymentStrategyCard({ assignment, why }: PaymentStrategyCardProps) {
   const runnerUp = assignment.runner_up;
   const explanation = assignment.explanation ?? [];
   const hasWorking = Boolean(runnerUp) || explanation.length > 0 || assignment.points_earned > 0 || assignment.points_value_minor > 0 || assignment.forex_fee_minor > 0 || Boolean(assignment.surcharge_minor);
@@ -28,6 +29,7 @@ export function PaymentStrategyCard({ assignment }: PaymentStrategyCardProps) {
         <MoneyText minor={assignment.line.amount_minor} currency={currency} className="text-[17px] font-semibold text-text" />
       </div>
       <p className="px-5 pb-3 pt-3 text-[15px] text-text-muted">{assignment.line.label}, {payWhere(assignment.channel)}</p>
+      {why ? <p className="px-5 pb-3 text-[15px] leading-relaxed text-text">{why}</p> : null}
       <dl className="px-5 pb-4 text-[15px]">
         <Line label="Benefit"><MoneyText minor={assignment.benefit_minor} currency={currency} className="text-[17px] font-bold text-savings-text" /></Line>
       </dl>

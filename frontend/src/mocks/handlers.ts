@@ -242,7 +242,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
     },
     payment_strategy: [
       { line_id: "flight_001", label: "DEL→SIN flights (2 pax)", card_id: "hdfc-infinia", channel: "direct_airline", action_sentence: "Book with HDFC Infinia via direct airline for 5% cashback" },
-      { line_id: "poi:poi_001", label: "Gardens by the Bay", card_id: "hdfc-infinia", channel: "pos_abroad", action_sentence: "Use HDFC Infinia for 3.3% net reward return overseas" },
+      { line_id: "poi:poi_001", label: "Gardens by the Bay", card_id: "hdfc-infinia", channel: "pos_abroad", action_sentence: "Use HDFC Infinia for 3.3% net reward return overseas", why: "Use HDFC Infinia at your destination. It gives back about ₹660." },
     ],
     confidence: 0.85,
     over_budget: false,

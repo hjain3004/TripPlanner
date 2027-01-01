@@ -40,6 +40,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
   // A stop at zero needs no card. Most have no known price, so a "₹0.00" card would read as free.
   const paid = assignments.filter((assignment) => assignment.line.amount_minor !== 0);
   const unpaid = assignments.filter((assignment) => assignment.line.amount_minor === 0);
+  const whyByLine = new Map((report.payment_strategy ?? []).map((row) => [row.line_id, row.why]));
   const strategyRows = priced && assignments.length === 0 ? report.payment_strategy ?? [] : [];
   const checklist = report.booking_checklist ?? [];
   const warnings = report.provenance_warnings ?? [];
@@ -110,7 +111,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
         <section id="payment">
           <SectionHeading intro="The best card for each part of the trip, and what it gives back.">How to pay</SectionHeading>
           <div className="grid items-start gap-5 md:grid-cols-2">
-            {paid.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
+            {paid.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} why={whyByLine.get(assignment.line.id)} />)}
           </div>
           {unpaid.length > 0 && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">No card picked for {unpaid.map((assignment) => assignment.line.label).join(", ")}. This plan has no cost for {unpaid.length === 1 ? "it" : "them"}, but you may still pay on the day.</p>}
         </section>
