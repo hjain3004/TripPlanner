@@ -2,7 +2,7 @@
 - id: infinia-portal-val
   card_id: hdfc-infinia
   path: portal_flights
-  value_micro_major_per_point: 1000000   # "Flights and hotel bookings ₹1"
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 0
   conditions: On flights and hotels booked with HDFC SmartBuy, up to 150,000 points a month.
@@ -16,9 +16,9 @@
 - id: atlas-edge-mile-val
   card_id: axis-atlas
   path: portal_flights
-  value_micro_major_per_point: 1000000   # "1 EDGE Mile is equal to ₹1/-"
+  value_micro_major_per_point: 1000000
   currency: INR
-  min_points: 500                        # Axis miles transfer page, 27 December 2026
+  min_points: 500
   conditions: On Axis Travel EDGE bookings; airline transfers are worked out separately.
   provenance:
     source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-atlas-credit-card
@@ -30,7 +30,7 @@
 - id: sbi-cashback-val
   card_id: sbi-cashback
   path: cashback
-  value_micro_major_per_point: 1000000   # ₹1.00: SBI credits cashback in rupees
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 0
   conditions: flat cashback redemption
@@ -43,7 +43,7 @@
 - id: emeralde-voucher-val
   card_id: icici-emeralde
   path: voucher
-  value_micro_major_per_point: 1000000   # ₹1.00/pt — VERIFY
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 1000
   conditions: assumes voucher redemption at par
@@ -5199,6 +5199,118 @@
   provenance:
     source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
     source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-plus-flights-val
+  card_id: kotak-air-plus
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-plus-hotels-val
+  card_id: kotak-air-plus
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-plus-prime-flights-val
+  card_id: kotak-air-plus-prime
+  path: portal_flights
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-plus-prime-hotels-val
+  card_id: kotak-air-plus-prime
+  path: portal_hotels
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-air-plus-prime-voucher-val
+  card_id: kotak-air-plus-prime
+  path: voucher
+  value_micro_major_per_point: 500000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: kotak-cashback-plus-prime-cashback-val
+  card_id: kotak-cashback-plus-prime
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.kotak.bank.in/content/dam/Kotak/files/t-and-c-cb-plus-prime.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: kotak-upi-rupay-cashback-val
+  card_id: kotak-upi-rupay
+  path: cashback
+  value_micro_major_per_point: 100000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/kotak-upi-rupay-credit-card.html
+    source_type: official_page
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true

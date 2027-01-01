@@ -128,7 +128,7 @@ _CASHBACK_LIST = re.compile(
 )
 _WORTH = re.compile(
     r"(\d[\d,]*(?:\.\d+)?)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
-    r"(?:=|equals?(?: to)?|is equal to|is worth|worth|are worth)\s*"
+    r"(?:=|equals?(?: to)?|is equal to|(?:will be )?equivalent to|is worth|worth|are worth)\s*"
     rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*{_HUNDREDTH}"
     rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
     re.IGNORECASE,
