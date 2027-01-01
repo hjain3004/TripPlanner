@@ -28,7 +28,7 @@ These are the owner's, not Kiro's:
    - The live providers' terms for a public site: Kiwi, Trivago and Seats.aero.
    - Let's Encrypt's Subscriber Agreement: the first deploy in step 6 accepts it for the origin
      certificate.
-3. **Register cardinerary.app** and keep the registrar's name-server page open for step 2.
+3. **cardinerary.app is registered at Name.com.** Keep its nameserver page open for step 2b.
 
 **Check:** `git log origin/main --oneline -1` is a merge of #112; CI on `main` is green.
 
@@ -70,12 +70,19 @@ Otherwise a server already exists.
 The certificate can't be validated until the registrar points at Route 53, so the zone goes first.
 
 **Do:** in `infra/terraform`: `terraform apply -target=aws_route53_zone.main`, read the plan (one zone),
-approve. Then `terraform output name_servers` and set those four as the domain's name servers at the
-registrar.
+approve. Then `terraform output name_servers`. At **Name.com** (the registrar): open cardinerary.app,
+go to its nameservers, and replace Name.com's defaults with those four `awsdns` names. Add no records
+at Name.com: from then on every record lives in Route 53 and Terraform writes them (the certificate's
+validation records, the apex and `www` pointing at CloudFront, `origin.cardinerary.app`, the origin
+certificate's `_acme-challenge` records and Clerk's records). Moving the name servers is what makes
+this work: the apex can't point at CloudFront without Route 53, and the origin certificate proves the
+domain by writing to Route 53. The hosted zone costs US$0.50 a month against the credits.
+
+No certificate is bought: ACM issues CloudFront's for free, and Let's Encrypt issues the origin's.
 
 **Check:** within an hour, `dig NS cardinerary.app +short` lists the four `awsdns` servers.
 
-**Undo:** set the registrar's name servers back; `terraform apply -destroy -target=aws_route53_zone.main`
+**Undo:** set Name.com's default name servers back; `terraform apply -destroy -target=aws_route53_zone.main`
 only while nothing else uses the zone.
 
 ### 2c. Everything else
