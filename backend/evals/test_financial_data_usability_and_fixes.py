@@ -132,6 +132,7 @@ def test_defect1_bilt_to_miles_and_more_uses_transfer_graph_not_hardcoded_veto(
             travel_date=date(2027, 4, 15),
             booking_date=date(2026, 12, 15),
             wallet_balances={"bilt-rewards": 100_000},
+            baseline_valuations_micro={"bilt-rewards": 12_500},
             home_currency="USD",
             include_buy_points=False,
         ),
@@ -173,6 +174,7 @@ def test_defect1_bilt_to_miles_and_more_uses_transfer_graph_not_hardcoded_veto(
                 "cabin": "business",
                 "travel_date": "2027-04-15",
                 "wallet_balances": {"bilt-rewards": 100_000},
+                "baseline_valuations_micro": {"bilt-rewards": 12_500},
                 "include_buy_points": False,
             },
         )

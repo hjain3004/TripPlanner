@@ -2,17 +2,15 @@ import Link from "next/link";
 import { AppFrame } from "@/components/product/app-frame";
 import { CoverImage, PageCover } from "@/components/product/city-cover";
 import { coverFor } from "@/lib/scenes/scenes";
-import { MoneyText } from "@/components/product/money-text";
 import { PlanStory, Said } from "@/components/product/plan-story";
 import { Destinations } from "@/components/product/plan/destinations";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-/** Fixed sample figures, copied from the project's fixtures. They are shown as samples and never worked out here. */
+/** No amounts here: a price is only ever shown in a plan, where it is real and has a source. */
 const WAYS = [
-  { title: "Transfer, then book", how: "Flights with bank points, the hotel on the card that earns the most.", cost: 9_640_000, unit: "effective trip cost", saving: 3_860_000 },
-  { title: "Keep your points", how: "Pay cash today and hold on to every point.", cost: 13_500_000, unit: "cash total", note: "0 points used" },
-  { title: "Lowest cash today", how: "Use more points so less money leaves your account.", cost: 2_180_000, unit: "and 112,000 points", note: "Cash-first option" },
+  { title: "Transfer, then book", how: "Flights with bank points, the hotel on the card that earns the most." },
+  { title: "Keep your points", how: "Pay cash today and hold on to every point." },
+  { title: "Lowest cash today", how: "Use more points so less money leaves your account." },
 ] as const;
 
 /** What the product does, on one page. It is `/how-it-works`; `/` and `/globe` lead here when their pictures are missing. */
@@ -20,7 +18,7 @@ export function HomeOverview() {
   return (
     <AppFrame cover={<Hero />} className="space-y-20 sm:space-y-28 sm:py-24">
       <Said>You say where. TripWise works out the days, the cost and the card to pay with.</Said>
-      <PlanStory before={WAYS[1].cost} after={WAYS[0].cost} />
+      <PlanStory />
       <WaysToPay />
       <Destinations />
     </AppFrame>
@@ -49,28 +47,17 @@ function WaysToPay() {
           <CoverImage view={coverFor("SIN")} sizes="(min-width: 1024px) 900px, 100vw" className="-z-20" />
           <span aria-hidden="true" className="cover-shade-foot absolute inset-0 -z-10" />
           <p className="font-display display-hero text-[34px] leading-[1.02] sm:text-[46px]">Mumbai to Singapore</p>
-          <p className="mt-1.5 text-[16px] tabular-nums">12 to 18 October, 6 nights</p>
         </div>
         <div className="flex flex-col">
-          {WAYS.map((way, index) => (
-            <article key={way.title} className={cn("grid flex-1 content-center gap-x-6 gap-y-3 border-t border-border px-6 py-6 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-8", index === 0 && "bg-accent-2")}>
-              <div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-text">{way.title}</h3>
-                  {index === 0 ? <span className="rounded-full bg-accent-3 px-2.5 py-0.5 text-[13px] font-semibold text-text">Recommended</span> : null}
-                </div>
-                <p className="mt-1.5 max-w-[42ch] text-[15px] leading-[1.55] text-text-muted">{way.how}</p>
-              </div>
-              <div className="sm:text-right">
-                <p className="text-[24px] font-semibold leading-none tracking-[-0.02em] text-text"><MoneyText minor={way.cost} currency="INR" /></p>
-                <p className="mt-1.5 text-[14px] text-text-muted">{way.unit}</p>
-                <p className={cn("mt-0.5 text-[14px]", "saving" in way ? "font-semibold text-savings-text" : "text-text-muted")}>{"saving" in way ? <>Save <MoneyText minor={way.saving} currency="INR" /></> : way.note}</p>
-              </div>
+          {WAYS.map((way) => (
+            <article key={way.title} className="grid flex-1 content-center border-t border-border px-6 py-6 first:border-t-0 sm:px-8">
+              <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-text">{way.title}</h3>
+              <p className="mt-1.5 max-w-[42ch] text-[15px] leading-[1.55] text-text-muted">{way.how}</p>
             </article>
           ))}
         </div>
       </div>
-      <p className="mt-4 text-[14px] text-text-muted">Sample prices, last checked 25 Jul 2026. Your plan uses your own dates and cards.</p>
+      <p className="mt-4 text-[14px] text-text-muted">Your plan shows the amounts for your own dates and cards. If we can’t find a real price, we say so.</p>
     </section>
   );
 }

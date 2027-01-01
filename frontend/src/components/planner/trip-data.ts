@@ -1,4 +1,4 @@
-import { readJapanSample } from "@/lib/japan-sample";
+import { JAPAN_ROUTE } from "@/lib/japan-route";
 
 export type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
@@ -10,7 +10,7 @@ export type PlannerItem = {
   lon: number;
   image: string | null;
   /** Dated bookings keep their day; walks and added places are the guest's to move. */
-  origin: "sample" | "added";
+  origin: "route" | "added";
   fixed: boolean;
   camera: Camera;
 };
@@ -28,7 +28,7 @@ export const DELHI: [number, number] = [77.1, 28.56];
 export const HANEDA: [number, number] = [139.78, 35.549];
 
 /**
- * Where each sample stop is drawn. The sample trip names no hotel or restaurant, so these are example areas for
+ * Where each stop is drawn. The example route names no hotel or restaurant, so these are example areas for
  * the map, not venues, and the page says so.
  */
 const SPOTS: Record<string, Spot> = {
@@ -97,23 +97,20 @@ export function addedItem(place: Suggestion): PlannerItem {
   };
 }
 
-/** The sample report, joined to the map. Money stays in the report and is only ever displayed. */
+/** The example route, joined to the map. */
 export function loadTrip() {
-  const report = readJapanSample();
   const items: Record<string, PlannerItem> = {};
-  const days: PlannerDay[] = (report.itinerary?.days ?? []).map(day => {
-    const known = DAYS[day.date];
-    if (!known) throw new Error(`No map view for ${day.date}`);
-    const itemIds = (day.items ?? []).map(item => {
-      const spot = SPOTS[item.poi_id];
-      if (!spot) throw new Error(`No map position for ${item.poi_id}`);
-      items[item.poi_id] = {
-        id: item.poi_id, name: item.name ?? item.poi_id, area: spot.area, lat: spot.lat, lon: spot.lon,
-        image: `${PICTURES}${spot.image}.webp`, origin: "sample", fixed: spot.fixed, camera: spot.camera,
+  const days: PlannerDay[] = Object.entries(DAYS).map(([date, known]) => ({
+    date, ...known,
+    itemIds: JAPAN_ROUTE.filter(stop => stop.date === date).map(({ id, title }) => {
+      const spot = SPOTS[id];
+      if (!spot) throw new Error(`No map position for ${id}`);
+      items[id] = {
+        id, name: title, area: spot.area, lat: spot.lat, lon: spot.lon,
+        image: `${PICTURES}${spot.image}.webp`, origin: "route", fixed: spot.fixed, camera: spot.camera,
       };
-      return item.poi_id;
-    });
-    return { date: day.date, ...known, itemIds };
-  });
-  return { report, items, days };
+      return id;
+    }),
+  }));
+  return { items, days };
 }

@@ -6,20 +6,13 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, GripVertical, MapPin, Plus, Search, Trash2, X } from "lucide-react";
-import { SAMPLE_LABEL, StopTicket } from "@/components/landing/ticket/StopTicket";
-import { cardLabel, channelLabel, formatMinor, formatPoints } from "@/components/landing/ticket/format";
-import { getJapanTicket, type JapanTicket } from "@/lib/japan-sample";
+import { StopTicket } from "@/components/landing/ticket/StopTicket";
 import { LAKE_DAY, SNOW_FROM, SUGGESTIONS, addedItem, city, loadTrip, type PlannerItem, type Suggestion } from "./trip-data";
 import type { MapColors } from "./map-style";
 import type { PlannerMap } from "./planner-map";
 import styles from "./planner.module.css";
 
 const trip = loadTrip();
-const tickets: Record<string, JapanTicket> = Object.fromEntries(
-  trip.report.japan_sample.stops.map(stop => [stop.itinerary_poi_id, getJapanTicket(trip.report, stop.stop_id)]),
-);
-const currency = trip.report.japan_sample.currency;
-const totals = trip.report.optimizer_result;
 
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -27,14 +20,13 @@ const at = (date: string) => new Date(`${date}T00:00:00Z`);
 
 type Order = Record<string, string[]>;
 
-/** A Wanderlog-style workspace for the sample Japan trip: days, an editable itinerary and one linked map. */
+/** A Wanderlog-style workspace for the example route through Japan: days, an editable itinerary and one linked map. */
 export function Planner() {
   const [items, setItems] = useState<Record<string, PlannerItem>>(trip.items);
   const [order, setOrder] = useState<Order>(() => Object.fromEntries(trip.days.map(day => [day.date, day.itemIds])));
   const [activeDay, setActiveDay] = useState(trip.days[0]?.date ?? "");
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const [tab, setTab] = useState<"days" | "cards">("days");
   const [adding, setAdding] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -68,7 +60,6 @@ export function Planner() {
     if (!item) return;
     const date = dayOf(id);
     if (date) setActiveDay(date);
-    setTab("days");
     setSelected(id);
     mapRef.current?.fly(item.camera);
     // The ticket opens inside the row, so wait for it before bringing the row into view.
@@ -148,8 +139,8 @@ export function Planner() {
     const from = dayOf(id), to = dayOf(target);
     const item = items[id];
     if (!from || !to || !item) return;
-    if (from !== to && item.origin === "sample") {
-      setMessage(`${item.name} belongs to ${longDay.format(at(from))} in this sample, so it stays on that day.`);
+    if (from !== to && item.origin === "route") {
+      setMessage(`${item.name} belongs to ${longDay.format(at(from))} on this route, so it stays on that day.`);
       return;
     }
     setOrder(previous => {
@@ -160,7 +151,7 @@ export function Planner() {
       return { ...previous, [from]: source.filter(entry => entry !== id), [to]: next };
     });
     setActiveDay(to);
-    setMessage("Moved. Card advice is unchanged.");
+    setMessage("Moved.");
   };
 
   const add = (date: string, place: Suggestion) => {
@@ -170,7 +161,7 @@ export function Planner() {
     setAdding(null);
     setActiveDay(date);
     setSelected(item.id);
-    setMessage(`${place.name} added. No price is included for it.`);
+    setMessage(`${place.name} added.`);
     mapRef.current?.fly(item.camera);
     window.setTimeout(() => guide(listRef.current?.querySelector(`[data-item="${item.id}"]`) ?? null, "center"), 80);
   };
@@ -205,7 +196,7 @@ export function Planner() {
           <button
             key={day.date} type="button" className={styles.dayTab} aria-current={activeDay === day.date ? "date" : undefined}
             aria-label={`${longDay.format(at(day.date))}, ${day.title}`}
-            onClick={() => { setTab("days"); window.setTimeout(() => openDay(day.date, true), 0); }}
+            onClick={() => openDay(day.date, true)}
           >
             <span>{weekday.format(at(day.date))}</span>
             <strong>{day.date.slice(-2)}</strong>
@@ -214,7 +205,7 @@ export function Planner() {
       </nav>
 
       <section className={styles.column} aria-label="Trip">
-        <div ref={listRef} className={styles.list} onScroll={tab === "days" ? onScroll : undefined}
+        <div ref={listRef} className={styles.list} onScroll={onScroll}
           onWheel={() => { byHand.current = true; }} onTouchMove={() => { byHand.current = true; }}
           onPointerDown={event => { if (event.target === event.currentTarget) byHand.current = true; }}
           onKeyDown={event => { if (/^(Arrow|Page|Home|End)/.test(event.key)) byHand.current = true; }}
@@ -224,25 +215,10 @@ export function Planner() {
             <img src="/journey/shot/aerial-1440.webp" alt="" />
             <div>
               <h1>Japan</h1>
-              <p>Sample trip. 4 to 8 April 2027. Two people, from Delhi.</p>
+              <p>An example route from Delhi, 4 to 8 April 2027.</p>
             </div>
           </header>
 
-          <dl className={styles.money}>
-            <div><dt>Pay now</dt><dd>{formatMinor(totals.cash_outlay_now_minor, currency)}</dd></div>
-            <div><dt>Back in points, est.</dt><dd>{formatMinor(totals.rewards_value_minor, currency)}</dd></div>
-          </dl>
-
-          <div className={styles.tabs} role="tablist" aria-label="Trip views">
-            <button type="button" role="tab" aria-selected={tab === "days"} onClick={() => setTab("days")}>Itinerary</button>
-            <button type="button" role="tab" aria-selected={tab === "cards"} onClick={() => {
-              setTab("cards");
-              const list = listRef.current, tabs = list?.querySelector<HTMLElement>("[role=tablist]");
-              if (list && tabs) list.scrollTop = Math.min(list.scrollTop, (tabs.previousElementSibling as HTMLElement).offsetTop);
-            }}>Which card to use</button>
-          </div>
-
-          {tab === "days" ? (
             <DndContext id="trip-days" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               {trip.days.map(day => (
                 <section key={day.date} data-day={day.date} className={styles.day} aria-label={longDay.format(at(day.date))}>
@@ -251,7 +227,7 @@ export function Planner() {
                     <ol>
                       {listed(day.date).map((item, index) => (
                         <Row
-                          key={item.id} item={item} number={index + 1} ticket={tickets[item.id]}
+                          key={item.id} item={item} number={index + 1}
                           open={selected === item.id} lit={hovered === item.id} note={notes[item.id] ?? ""}
                           onToggle={() => {
                             if (selected !== item.id) return select(item.id, false);
@@ -273,12 +249,9 @@ export function Planner() {
                 </section>
               ))}
             </DndContext>
-          ) : (
-            <CardPlan onOpen={id => select(id, true)} />
-          )}
 
           <p className={styles.fine}>
-            {SAMPLE_LABEL}. Map positions are example areas, not booked venues. Changes last until you close this page.
+            Example route, without prices. Map positions are example areas, not booked venues. Changes last until you close this page.
           </p>
         </div>
         <p className={styles.message} role="status" data-on={message !== ""} onAnimationEnd={() => setMessage("")} key={message}>{message}</p>
@@ -294,14 +267,13 @@ export function Planner() {
 }
 
 type RowProps = {
-  item: PlannerItem; number: number; ticket: JapanTicket | undefined; open: boolean; lit: boolean; note: string;
+  item: PlannerItem; number: number; open: boolean; lit: boolean; note: string;
   onToggle: () => void; onHover: (on: boolean) => void; onNote: (text: string) => void; onRemove: (() => void) | undefined;
 };
 
-function Row({ item, number, ticket, open, lit, note, onToggle, onHover, onNote, onRemove }: RowProps) {
+function Row({ item, number, open, lit, note, onToggle, onHover, onNote, onRemove }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: item.fixed });
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
-  const pay = ticket?.stop.payment_state;
   return (
     <li
       ref={setNodeRef} style={style} data-item={item.id} className={styles.row}
@@ -314,11 +286,6 @@ function Row({ item, number, ticket, open, lit, note, onToggle, onHover, onNote,
           <span className={styles.text}>
             <strong>{item.name}</strong>
             <span>{item.area}</span>
-            <span className={styles.pay} data-kind={pay ?? "none"}>
-              {pay === "payable" && ticket?.assignment
-                ? <><b>{formatMinor(ticket.assignment.line.amount_minor, currency)}</b> on {cardLabel(ticket.assignment.card_id)}</>
-                : pay === "included" ? "Paid with the outbound flight" : pay === "free" ? "Free" : "No price added"}
-            </span>
           </span>
         </button>
         {item.fixed ? null : (
@@ -329,7 +296,7 @@ function Row({ item, number, ticket, open, lit, note, onToggle, onHover, onNote,
       </div>
       {open ? (
         <div className={styles.detail}>
-          {ticket ? <StopTicket poiId={item.id} /> : <p>Check opening hours and tickets before you go. TripWise has no price for this place yet.</p>}
+          {item.origin === "route" ? <StopTicket poiId={item.id} /> : <p>Check opening hours and tickets before you go. TripWise has no price for this place yet.</p>}
           <label>
             <span>Notes</span>
             <textarea value={note} rows={2} placeholder="Reservation number, what to order, who is meeting you" onChange={event => onNote(event.target.value)} />
@@ -362,30 +329,5 @@ function AddPlace({ used, lakeFirst, onAdd, onClose }: { used: Set<string>; lake
         {found.length === 0 ? <li><p>Nothing by that name in this preview, which knows 11 places around Tokyo and the lake.</p></li> : null}
       </ul>
     </div>
-  );
-}
-
-/** Every payment of the trip, straight from the optimizer's assignments. */
-function CardPlan({ onOpen }: { onOpen: (id: string) => void }) {
-  const payable = trip.report.japan_sample.stops.filter(stop => stop.payment_state === "payable");
-  return (
-    <ul className={styles.cards}>
-      {payable.map(stop => {
-        const assignment = tickets[stop.itinerary_poi_id]?.assignment;
-        if (!assignment) return null;
-        return (
-          <li key={stop.stop_id}>
-            <button type="button" onClick={() => onOpen(stop.itinerary_poi_id)}>
-              <span><strong>{stop.title}</strong><b>{formatMinor(assignment.line.amount_minor, currency)}</b></span>
-              <span><em>{cardLabel(assignment.card_id)}</em> via {channelLabel(assignment.channel)}</span>
-              <span>
-                +{formatPoints(assignment.points_earned)} points, est. {formatMinor(assignment.points_value_minor, currency)}
-                {assignment.forex_fee_minor > 0 ? `, less ${formatMinor(assignment.forex_fee_minor, currency)} forex fee` : ""}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

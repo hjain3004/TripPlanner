@@ -166,7 +166,7 @@ From the [D1 report](../reports/d1_deployment_foundation.md) and [DEPLOYMENT.md]
   after restart). Confirmation and preference locks are process-local.
 - `scripts/d1-backup.sh` takes an integrity-checked SQLite online backup and verifies its SHA-256.
   No scheduled or off-site backup exists.
-- `/health/live` and `/health/ready` exist; readiness reports sample mode with no live provider.
+- `/health/live` and `/health/ready` exist; readiness reports `no_prices` with no live provider.
 - Measured image sizes: backend 656 MB, frontend 433 MB (uncompressed).
 - Every live-capable provider switch is refused at startup when `TRIPWISE_ENV=production`.
 - **Not present:** sign-in UI; authentication or rate limiting on the legacy `/plan` and
@@ -575,8 +575,8 @@ server) stay disabled. Adding any provider host to the egress allowlist requires
 activation checklist, a budget ledger on durable storage, and a separate human decision. No phase in
 section 26 includes one.
 
-**Since 2026-12-29 there is a real choice to make.** Launching without live prices needs no work: the site uses its
-sample prices. Launching with them needs all of this first:
+**Since 2026-12-29 there is a real choice to make.** Launching without live prices needs no work, but trips
+then have no flight or hotel price at all: sample prices are gone since 1 January 2027. Launching with them needs all of this first:
 
 | Provider | Address to allow | Also in the way |
 |---|---|---|

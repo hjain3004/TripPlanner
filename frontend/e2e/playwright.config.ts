@@ -41,6 +41,8 @@ export default defineConfig({
     command: "npm run build && npm run start",
     port: 3000,
     cwd: "..",
+    // Invented answers are for tests only; the live-integration specs ask for "live" themselves.
+    env: { NEXT_PUBLIC_API_MODE: process.env.NEXT_PUBLIC_API_MODE ?? "mock" },
     reuseExistingServer: !process.env.CI,
   },
 });

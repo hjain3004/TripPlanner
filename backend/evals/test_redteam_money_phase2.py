@@ -504,8 +504,8 @@ def test_points_without_a_given_value_are_not_treated_as_worthless(client: Any) 
         deal = next(
             d for d in body["deal_result"]["deals"] if d["funding_mode"] == "EXISTING_BALANCE"
         )
-        # ₹0.60 a mile, in paise
-        assert deal["points_opportunity_cost_minor"] == deal["miles_required"] * 60
+        # ₹1.00 a mile (travelwith.cc), in paise
+        assert deal["points_opportunity_cost_minor"] == deal["miles_required"] * 100
 
 
 def test_groups_without_an_adult_or_with_two_stories_are_refused(client: Any) -> None:

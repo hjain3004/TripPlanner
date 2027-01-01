@@ -404,9 +404,8 @@ def test_post_reverse_engineer_scenarios_4_and_5(isolated_kb_env: Path) -> None:
     )
     assert s5_cash.status_code == 200
     expl5 = s5_cash.json()["explanation"]
-    assert expl5["claim_plausible"] is True
-    assert any("finnair-avios -> ba-avios -> qatar-avios" in m["funding_path"]
-               for m in expl5["matched_mechanisms"])
+    # Only a points sale could explain this price, and we have no current sale from a real page.
+    assert expl5["claim_plausible"] is False
 
     s5_miles = client.post(
         "/advisor/reverse-engineer",
@@ -434,7 +433,7 @@ def test_concierge_ask_deterministic_and_groundedness_rejection(
     offline_resp = client.post(
         "/advisor/ask",
         json={
-            "question": "flying from usa to europe in 5000 chase or amex points",
+            "question": "flying from usa to europe in 5000 chase or amex points, or $650 cash",
             "wallet_cards": ["chase-ur", "amex-mr-us"],
             "points_balances": {"chase-ur": 5_000},
             "use_llm": False,
@@ -501,7 +500,9 @@ def test_concierge_ask_deterministic_and_groundedness_rejection(
     )
     assert fallback_resp.status_code == 200
     assert fallback_resp.json()["intent_kind"] == "award_roadmap"
-    assert "VERIFY (blocking):" in fallback_resp.json()["summary_markdown"]
+    # No cash fare was given, so the answer asks for it instead of comparing with a guess.
+    assert fallback_resp.json()["computed_result"]["missing_details"] == ["cash_fare"]
+    assert "Prices are never guessed" in fallback_resp.json()["summary_markdown"]
 
 
 def test_cli_ask_tripwise_runs_end_to_end(
@@ -513,7 +514,7 @@ def test_cli_ask_tripwise_runs_end_to_end(
             str(isolated_kb_env),
             "--date",
             "2026-11-28",
-            "flying from usa to europe in 5000 chase or amex points",
+            "flying from usa to europe in 5000 chase or amex points, or $650 cash",
         ]
     )
     assert rc == 0
@@ -578,7 +579,7 @@ def test_post_advisor_deals_core_scenarios_and_verification_links(
     assert bridges[0]["verification_url"].startswith("https://")
     assert bridges[0]["steps"][0].startswith("VERIFY (blocking):")
 
-    # 3. USA -> DOH empty wallet -> Buy-Points Qsuites promo via Finnair 1:1 bridge
+    # 3. An empty wallet gets no "buy points" deal: no points sale we have comes from a real page
     qsuites = client.post(
         "/advisor/deals",
         json={
@@ -593,14 +594,7 @@ def test_post_advisor_deals_core_scenarios_and_verification_links(
         },
     )
     assert qsuites.status_code == 200
-    buy_qr = [
-        d
-        for d in qsuites.json()["deal_result"]["deals"]
-        if d["funding_mode"] == "BUY_POINTS" and d["program_id"] == "qatar-avios"
-    ]
-    assert buy_qr
-    assert buy_qr[0]["true_effective_cost_minor"] == 96_500
-    assert buy_qr[0]["verification_url"].startswith("https://www.qatarairways.com/")
+    assert qsuites.json()["deal_result"]["deals"] == []
 
     # 4. Multi-currency pooling: split 3k Chase + 3k Amex -> 6k Virgin Atlantic (past bonus date)
     pooled = client.post(
@@ -612,6 +606,7 @@ def test_post_advisor_deals_core_scenarios_and_verification_links(
             "travel_date": "2027-04-15",
             "booking_date": "2027-02-01",
             "wallet_balances": {"chase-ur": 3_000, "amex-mr-us": 3_000},
+            "baseline_valuations_micro": {"amex-mr-us": 12_000},
             "home_currency": "USD",
             "include_buy_points": False,
         },
@@ -797,5 +792,6 @@ def test_post_advisor_ask_find_deals_natural_language(isolated_kb_env: Path) -> 
     assert b2["groundedness_ok"] is True
     assert b2["computed_result"]["origin_input"] == "USA"
     assert b2["computed_result"]["destination_input"] == "JAPAN"
-    assert "https://" in b2["summary_markdown"]
-    assert "VERIFY (blocking):" in b2["summary_markdown"]
+    # This small test bank connects Chase to no program that flies there, and that is what it says.
+    assert b2["computed_result"]["deals"] == []
+    assert "No eligible deals" in b2["summary_markdown"]

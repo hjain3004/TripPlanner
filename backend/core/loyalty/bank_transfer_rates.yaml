@@ -101,13 +101,13 @@ programs:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: 2026-12-29
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
-      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
-      time; the app uses a cautious guess.'
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: rbl-iglobe
   kind: card_currency
   name: RBL Bank iGlobe points
@@ -238,6 +238,58 @@ programs:
     needs_verification: true
     confidence: 0.5
     notes: Named by a third-party list of HDFC Infinia transfer partners. Not checked by a person.
+- id: kotak-air-plus
+  kind: card_currency
+  name: Kotak Mahindra Bank Kotak Air+ points
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: kotak-air-plus-prime
+  kind: card_currency
+  name: Kotak Mahindra Bank Kotak Air+ Prime points
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: kotak-private
+  kind: card_currency
+  name: Kotak Mahindra Bank Kotak Private points
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: kotak-solitaire
+  kind: card_currency
+  name: Kotak Mahindra Bank Solitaire points
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: indusind-pioneer-heritage
   kind: card_currency
   name: IndusInd Bank Pioneer Heritage points
@@ -2915,13 +2967,13 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: 2026-12-29
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
-      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
-      time; the app uses a cautious guess.'
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: bank-kotak-air-cathay-asia-miles
   from_id: kotak-air
   to_id: cathay-asia-miles
@@ -2934,13 +2986,13 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: 2026-12-29
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
-      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
-      time; the app uses a cautious guess.'
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: bank-kotak-air-maharaja-club
   from_id: kotak-air
   to_id: maharaja-club
@@ -2953,13 +3005,13 @@ transfer_edges:
   provenance:
     source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
     source_type: tnc_pdf
-    last_verified: 2026-12-29
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: 'Read from the bank''s own page on 2026-12-29 by two separate AIs that agreed. Not checked
-      by a person: confirm the rate with the bank before you move points. The page does not give the transfer
-      time; the app uses a cautious guess.'
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: bank-rbl-iglobe-club-itc
   from_id: rbl-iglobe
   to_id: club-itc
@@ -3682,6 +3734,766 @@ transfer_edges:
     notes: 'Read from a third-party list on 2026-12-31, because HDFC''s own site could not be opened.
       Not checked by a person: confirm the rate in HDFC SmartBuy before you move points. The list gives
       0 to 3 days for a transfer; the smallest transfer is the app''s earlier figure.'
+- id: bank-kotak-air-accor-all
+  from_id: kotak-air
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-flying-blue
+  from_id: kotak-air
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-marriott-bonvoy
+  from_id: kotak-air
+  to_id: marriott-bonvoy
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-accor-all
+  from_id: kotak-air-plus
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-aeroplan
+  from_id: kotak-air-plus
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-ba-avios
+  from_id: kotak-air-plus
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-cathay-asia-miles
+  from_id: kotak-air-plus
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-flying-blue
+  from_id: kotak-air-plus
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-maharaja-club
+  from_id: kotak-air-plus
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-marriott-bonvoy
+  from_id: kotak-air-plus
+  to_id: marriott-bonvoy
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-accor-all
+  from_id: kotak-air-plus-prime
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-aeroplan
+  from_id: kotak-air-plus-prime
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-ba-avios
+  from_id: kotak-air-plus-prime
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-cathay-asia-miles
+  from_id: kotak-air-plus-prime
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-flying-blue
+  from_id: kotak-air-plus-prime
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-maharaja-club
+  from_id: kotak-air-plus-prime
+  to_id: maharaja-club
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-marriott-bonvoy
+  from_id: kotak-air-plus-prime
+  to_id: marriott-bonvoy
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-qatar-avios
+  from_id: kotak-air-plus-prime
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-prime-united-mileageplus
+  from_id: kotak-air-plus-prime
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air+%20Prime%20Credit%20Card%20clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-qatar-avios
+  from_id: kotak-air-plus
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-plus-united-mileageplus
+  from_id: kotak-air-plus
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-qatar-avios
+  from_id: kotak-air
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-air-united-mileageplus
+  from_id: kotak-air
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 1000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2025/files/Air%20Miles%20Transfer%20Ratio_Kotak%20Air%20Credit%20Card.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-accor-all
+  from_id: kotak-private
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-aeroplan
+  from_id: kotak-private
+  to_id: aeroplan
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-ba-avios
+  from_id: kotak-private
+  to_id: ba-avios
+  ratio_from: 3
+  ratio_to: 2
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-cathay-asia-miles
+  from_id: kotak-private
+  to_id: cathay-asia-miles
+  ratio_from: 3
+  ratio_to: 2
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-flying-blue
+  from_id: kotak-private
+  to_id: flying-blue
+  ratio_from: 3
+  ratio_to: 2
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-maharaja-club
+  from_id: kotak-private
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-marriott-bonvoy
+  from_id: kotak-private
+  to_id: marriott-bonvoy
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-qatar-avios
+  from_id: kotak-private
+  to_id: qatar-avios
+  ratio_from: 3
+  ratio_to: 2
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-private-united-mileageplus
+  from_id: kotak-private
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Kotak%20Private%20Credit%20Card_overall%20Terms%20and%20Conditions.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-accor-all
+  from_id: kotak-solitaire
+  to_id: accor-all
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-ba-avios
+  from_id: kotak-solitaire
+  to_id: ba-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-cathay-asia-miles
+  from_id: kotak-solitaire
+  to_id: cathay-asia-miles
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-flying-blue
+  from_id: kotak-solitaire
+  to_id: flying-blue
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-maharaja-club
+  from_id: kotak-solitaire
+  to_id: maharaja-club
+  ratio_from: 1
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 1
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-marriott-bonvoy
+  from_id: kotak-solitaire
+  to_id: marriott-bonvoy
+  ratio_from: 3
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 3
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-qatar-avios
+  from_id: kotak-solitaire
+  to_id: qatar-avios
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
+- id: bank-kotak-solitaire-united-mileageplus
+  from_id: kotak-solitaire
+  to_id: united-mileageplus
+  ratio_from: 2
+  ratio_to: 1
+  min_transfer: 2000
+  increment: 2
+  transfer_time_hours_typical: 336
+  transfer_time_hours_max: 336
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/detailed-tc-kotak-solitaire-cc_07_04_2026_Final.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Read from the bank''s own page on 2026-12-31 by one AI reading. Not checked by a person: confirm
+      the rate with the bank before you move points. The page does not give the transfer time; the app
+      uses a cautious guess.'
 - id: bank-indusind-pioneer-heritage-krisflyer
   from_id: indusind-pioneer-heritage
   to_id: krisflyer

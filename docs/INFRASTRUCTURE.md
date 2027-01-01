@@ -55,7 +55,8 @@ CP4's post-plan interpreter follows the same guarded pattern with separate
 transport retry, or automatic repair. It remains disabled by default and is rejected by the
 production sample-mode startup guard; all CP4 acceptance uses scripted/replay clients.
 
-The request-time default uses seeded/sample data and the configured LLM call sites. The kernel is
+A trip uses sourced card facts, live prices when the live sources are on (`make dev-live`), and the configured LLM call
+sites. Without live sources it has no prices; it never falls back to made-up ones. The kernel is
 not allowed to import the gateway or reach the network. Provider I/O belongs behind
 `backend/gateway/`; the orchestrator must map normalized evidence into kernel inputs.
 
@@ -63,8 +64,8 @@ not allowed to import the gateway or reach the network. Provider I/O belongs beh
 
 ```text
 Typed workflow
-  ├─ travel registry ── SampleAdapter (enabled)
-  │                    └─ Gondola (disabled by default; fixture/live seam)
+  ├─ travel registry ── Kiwi, Trivago, Seats.aero (no key; off until switched on)
+  │                    └─ Gondola (needs a sign-in; off until switched on)
   ├─ places registry ── sample/snapshot (enabled)
   │                    └─ Tripadvisor Terra (disabled by default)
   ├─ reference importers (offline commands)
@@ -96,7 +97,7 @@ discovery, and credentials in frontend/LLM context are outside the boundary.
 A production-like local stack (nginx same-origin proxy → FastAPI + Next.js standalone, named data volume, backend
 and frontend on a network with no outbound access) is defined in `deploy/compose.yaml` and documented in
 [DEPLOYMENT.md](DEPLOYMENT.md). It is **single-instance by design** (SQLite files, process-local planning jobs and
-locks, anonymous-plan jobs) and runs sample mode only; every live provider is refused at startup in production. `make compose-up` builds
+locks, anonymous-plan jobs) and has no prices yet: every live provider is refused at startup in production. `make compose-up` builds
 and starts it; `make d1-smoke` drives a genuine browser → proxy → backend journey including a backend restart.
 
 **AWS (written, not provisioned):** [AWS_DEPLOYMENT_PLAN.md](AWS_DEPLOYMENT_PLAN.md) plans this same stack on one
@@ -108,8 +109,8 @@ EC2 instance behind CloudFront; [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY
 
 | Surface | Default | Explicit live mode |
 |---|---|---|
-| Frontend API | `NEXT_PUBLIC_API_MODE=mock`, MSW, no backend network | `NEXT_PUBLIC_API_MODE=live` with a reachable backend |
-| Travel gateway | sample/fixture evidence | registry/kill-switch and profile checks required; Gondola remains disabled by default |
+| Frontend API | the real backend at `NEXT_PUBLIC_API_BASE_URL` | the same; `NEXT_PUBLIC_API_MODE=mock` is for tests only |
+| Travel gateway | no prices | `make dev-live` turns on every source; kill switches and call limits still apply |
 | Places gateway | sample/snapshot evidence | Tripadvisor requires explicit injected live transport, persistent billable ledger, and activation review |
 | Weather context | disabled (`TRIPWISE_OPEN_METEO_ENABLED` unset); planning returns typed unavailable context | third-party `community_mcp`; operator-provisioned pinned server, `TRIPWISE_OPEN_METEO_KILL_SWITCH` always wins; shared file-backed call ledger; no itinerary rewrite |
 | Financial ingestion | offline FI0 contracts/queue only (`backend/ingestion/`) | no fetcher, crawler, scheduler or network exists; FI1 not started |

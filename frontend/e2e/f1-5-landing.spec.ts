@@ -27,7 +27,7 @@ test.describe("G2: product screenshots", () => {
       await expect(page.locator("text=Transfer, then book")).toBeVisible();
       await expect(page.locator("text=Keep your points")).toBeVisible();
       await expect(page.locator("text=Lowest cash today")).toBeVisible();
-      await expect(page.locator("text=Sample prices")).toBeVisible();
+      await expect(page.locator("main").getByText(/[₹$]\s?\d/)).toHaveCount(0);
 
       // Screenshot
       await page.screenshot({
@@ -112,19 +112,18 @@ test.describe("Landing page structure", () => {
     await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(0);
   });
 
-  test("three decision rows with one dominant (Recommended)", async ({ page }) => {
+  test("three ways to pay, with none recommended before there is a trip", async ({ page }) => {
     await page.goto(BASE + "/how-it-works");
     const decisions = page.locator(".decision, article:has(h3)");
     await expect(decisions).toHaveCount(3);
-    await expect(page.locator("text=Recommended")).toBeVisible();
     await expect(page.locator("text=Transfer, then book")).toBeVisible();
     await expect(page.locator("text=Keep your points")).toBeVisible();
     await expect(page.locator("text=Lowest cash today")).toBeVisible();
   });
 
-  test("sample prices say that they are samples and when they were checked", async ({ page }) => {
+  test("no made-up prices: the page says where the amounts are", async ({ page }) => {
     await page.goto(BASE + "/how-it-works");
-    await expect(page.getByText(/Sample prices, last checked 25 Jul 2026/)).toBeVisible();
+    await expect(page.getByText(/Your plan shows the amounts for your own dates and cards/)).toBeVisible();
   });
 
   test("no horizontal overflow at 390px", async ({ page }) => {

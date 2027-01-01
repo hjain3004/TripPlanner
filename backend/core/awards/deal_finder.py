@@ -373,23 +373,23 @@ def find_best_point_deals(
     dests = expand_location_gateways(request.destination_or_region, region_gateways)
     fx_map = _kb_fx_map(kb, request.fx_rates)
 
-    if buy_points_offers is None:
-        from core.awards.global_charts import GLOBAL_BUY_POINTS_OFFERS
-
-        offers: Sequence[BuyPointsOffer] = GLOBAL_BUY_POINTS_OFFERS
-    else:
-        offers = buy_points_offers
-
-    def value_of(currency_id: str) -> int:
-        given = request.baseline_valuations_micro.get(currency_id)
-        if given is not None:
-            return given
-        return default_point_value_micro(currency_id, home_ccy, fx_map)
+    offers: Sequence[BuyPointsOffer] = buy_points_offers or ()
 
     kb_edges: Sequence[TransferEdge] = getattr(kb, "_transfer_edges", ())
     kb_programs = {p.id: p for p in kb.programs()}
     budget = request.max_source_points_budget
-    wallet = {k: v for k, v in request.wallet_balances.items() if v > 0}
+    point_values: dict[str, int] = {}
+    unvalued: list[str] = []
+    for currency_id in sorted(k for k, v in request.wallet_balances.items() if v > 0):
+        value = request.baseline_valuations_micro.get(currency_id)
+        if value is None:
+            value = default_point_value_micro(currency_id, home_ccy, fx_map, kb)
+        if value is None:
+            unvalued.append(currency_id)
+        else:
+            point_values[currency_id] = value
+    # Without a value there is no way to say what using the points costs, so they are left out.
+    wallet = {k: v for k, v in request.wallet_balances.items() if k in point_values}
 
     # Combine KB edges + intra-Avios bridges (deduped by (from_id, to_id)).
     all_edges_by_pair: dict[tuple[str, str], TransferEdge] = {
@@ -500,7 +500,7 @@ def find_best_point_deals(
 
                 # A. Existing balance in target program
                 if wallet.get(prog_id, 0) >= miles_req and (budget is None or miles_req <= budget):
-                    val_micro = value_of(prog_id)
+                    val_micro = point_values[prog_id]
                     opp_cost = _points_opp_cost_minor(miles_req, val_micro, home_ccy)
                     prog_options.append(
                         (
@@ -545,7 +545,7 @@ def find_best_point_deals(
                         increment=edge.increment,
                     )
                     if src_needed <= bal and (budget is None or src_needed <= budget):
-                        val_micro = value_of(edge.from_id)
+                        val_micro = point_values[edge.from_id]
                         opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                         edge_warns: tuple[str, ...] = (
                             (f"transfer_edge:{edge.id}:needs_verification", *b_warns)
@@ -596,7 +596,7 @@ def find_best_point_deals(
                                 increment=leg.increment,
                             )
                         if src_needed <= bal and (budget is None or src_needed <= budget):
-                            val_micro = value_of(src_id)
+                            val_micro = point_values[src_id]
                             opp_cost = _points_opp_cost_minor(src_needed, val_micro, home_ccy)
                             existing = best_per_source.get(src_id)
                             if existing is None or (opp_cost, src_needed) < (
@@ -659,11 +659,17 @@ def find_best_point_deals(
                             e for e in all_edges if e.to_id == prog_id or e.from_id in wallet
                         ]
                         # Ensure every wallet key has a baseline valuation for OPT-2.
-                        baselines = {cid: value_of(cid) for cid in wallet}
+                        baselines = {cid: point_values[cid] for cid in wallet}
                         fallback_cash = (
                             request.cash_benchmark_minor
                             if request.cash_benchmark_minor is not None
-                            else (yq_minor + 500_000)
+                            # No fare given: accept any mix the wallet can cover.
+                            else yq_minor
+                            + 1
+                            + sum(
+                                _points_opp_cost_minor(amt, baselines[cid], home_ccy)
+                                for cid, amt in wallet.items()
+                            )
                         )
                         pooled = solve_pooled_transfer(
                             award=synth_award,
@@ -729,16 +735,12 @@ def find_best_point_deals(
                 if request.include_buy_points:
                     buy_key = (prog_id, miles_req, yq_minor)
                     if buy_key not in buy_cache:
-                        cash_for_buy = (
-                            request.cash_benchmark_minor
-                            if request.cash_benchmark_minor is not None
-                            else (yq_minor + 500_000)
-                        )
                         ev = evaluate_buy_points_path(
                             target_program_id=prog_id,
                             points_needed=miles_req,
                             taxes_yq_minor=yq_minor,
-                            cash_fare_minor=cash_for_buy,
+                            # Only the cost of the points is read here, not the saving.
+                            cash_fare_minor=request.cash_benchmark_minor or 0,
                             currency=home_ccy,
                             offers=offers,
                             fx_rates=fx_map,
@@ -920,6 +922,14 @@ def find_best_point_deals(
         )
     elif budget is not None:
         notes.append(f"Filtered wallet redemptions to <= {budget:,} source points.")
+    if unvalued:
+        names = ", ".join(
+            kb_programs[cid].name if cid in kb_programs else cid for cid in unvalued
+        )
+        notes.append(
+            f"Left out {names}: we have no sourced value for these points, so we can't say what "
+            "using them costs you."
+        )
     if fx_skipped_programs:
         notes.append(
             f"Skipped chart conversions missing FX rates: {', '.join(sorted(fx_skipped_programs))}."
