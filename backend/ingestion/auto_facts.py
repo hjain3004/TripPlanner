@@ -63,7 +63,10 @@ _MAY_BE_MISSING: Final = ("annual_fee_minor", "forex_markup_bp")  # not every ba
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
 # Card review sites the owner allows for what a bank does not print. They only fill blanks.
-_REVIEW_SITES: Final = {"www.pickmycard.in": "PickMyCard"}
+_REVIEW_SITES: Final = {
+    "www.pickmycard.in": "PickMyCard",
+    "travelwith.cc": "TravelWith.cc",
+}
 # Words a reader chooses. They are never compared, and never copied into the app.
 _WORDING: Final = ("id", "name", "description", "conditions", "title")
 

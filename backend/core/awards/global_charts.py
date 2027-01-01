@@ -27,14 +27,15 @@ from core.awards.distance_charts import (
 from core.models import Provenance
 
 _REF_DATE = date(2026, 11, 28)
+_CHARTS_REREAD = date(2026, 12, 30)
 _EARTH_MEAN_RADIUS_MILES = 3958.7613
 
 
-def _unverified_prov(source_url: str, notes: str) -> Provenance:
+def _unverified_prov(source_url: str, notes: str, read_on: date = _REF_DATE) -> Provenance:
     return Provenance(
         source_url=source_url,
         source_type="manual_curation",
-        last_verified=_REF_DATE,
+        last_verified=read_on,
         verified_by="UNVERIFIED",
         needs_verification=True,
         confidence=0.55,
@@ -195,28 +196,28 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
             DistanceAwardBand(min_miles=0, max_miles=2_500, cabin="economy", miles_one_way=12_500),
             DistanceAwardBand(min_miles=0, max_miles=2_500, cabin="business", miles_one_way=30_000),
             DistanceAwardBand(
-                min_miles=2_501, max_miles=4_000, cabin="economy", miles_one_way=35_000
+                min_miles=2_501, max_miles=4_000, cabin="economy", miles_one_way=32_500
             ),
             DistanceAwardBand(
                 min_miles=2_501, max_miles=4_000, cabin="business", miles_one_way=60_000
             ),
             DistanceAwardBand(
-                min_miles=4_001, max_miles=6_000, cabin="economy", miles_one_way=40_000
+                min_miles=4_001, max_miles=6_000, cabin="economy", miles_one_way=42_500
             ),
             DistanceAwardBand(
-                min_miles=4_001, max_miles=6_000, cabin="business", miles_one_way=70_000
+                min_miles=4_001, max_miles=6_000, cabin="business", miles_one_way=75_000
             ),
             DistanceAwardBand(
                 min_miles=4_001, max_miles=6_000, cabin="first", miles_one_way=100_000
             ),
             DistanceAwardBand(
-                min_miles=6_001, max_miles=8_500, cabin="economy", miles_one_way=55_000
+                min_miles=6_001, max_miles=8_000, cabin="economy", miles_one_way=60_000
             ),
             DistanceAwardBand(
-                min_miles=6_001, max_miles=8_500, cabin="business", miles_one_way=87_500
+                min_miles=6_001, max_miles=8_000, cabin="business", miles_one_way=90_000
             ),
             DistanceAwardBand(
-                min_miles=8_501, max_miles=12_000, cabin="business", miles_one_way=100_000
+                min_miles=8_001, max_miles=12_000, cabin="business", miles_one_way=110_000
             ),
         ],
         typical_yq_minor=6_500,  # Partner booking fee + gov taxes; zero carrier YQ
@@ -226,8 +227,10 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
             "optional 5,000-point one-way stopover add-on."
         ),
         provenance=_unverified_prov(
-            "https://www.aircanada.com/ca/en/aco/home/aeroplan/partners.html",
-            "Reference Aeroplan distance/zone partner award levels; UNVERIFIED.",
+            "https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/"
+            "flight-rewards-chart-june2026-en.pdf",
+            "Aeroplan partner prices: North America to Atlantic above 2,500 miles; UNVERIFIED.",
+            _CHARTS_REREAD,
         ),
     ),
     "krisflyer": PartnerAwardChart(
@@ -237,42 +240,52 @@ _ADDITIONAL_PARTNER_CHARTS: dict[str, PartnerAwardChart] = {
         operating_carriers=["SQ", "LH", "AI", "NH", "UA"],
         bands=[
             DistanceAwardBand(
-                min_miles=2_000, max_miles=3_000, cabin="economy", miles_one_way=20_000
+                min_miles=2_000, max_miles=3_000, cabin="economy", miles_one_way=19_000
             ),
             DistanceAwardBand(
-                min_miles=2_000, max_miles=3_000, cabin="business", miles_one_way=43_000
+                min_miles=2_000, max_miles=3_000, cabin="business", miles_one_way=45_000
             ),
             DistanceAwardBand(
-                min_miles=2_000, max_miles=3_000, cabin="first", miles_one_way=58_500
+                min_miles=2_000, max_miles=3_000, cabin="first", miles_one_way=61_500
             ),
             DistanceAwardBand(
-                min_miles=3_001, max_miles=4_000, cabin="business", miles_one_way=52_000
+                min_miles=3_001, max_miles=4_000, cabin="business", miles_one_way=54_500
             ),
             DistanceAwardBand(
-                min_miles=4_001, max_miles=7_500, cabin="economy", miles_one_way=42_000
+                min_miles=4_001, max_miles=7_500, cabin="economy", miles_one_way=44_000
             ),
             DistanceAwardBand(
-                min_miles=4_001, max_miles=7_500, cabin="business", miles_one_way=103_500
+                min_miles=4_001, max_miles=7_500, cabin="business", miles_one_way=108_500
             ),
             DistanceAwardBand(
-                min_miles=4_001, max_miles=7_500, cabin="first", miles_one_way=141_000
+                min_miles=4_001, max_miles=7_500, cabin="first", miles_one_way=148_000
             ),
             DistanceAwardBand(
-                min_miles=7_501, max_miles=10_500, cabin="business", miles_one_way=111_500
+                min_miles=7_501, max_miles=9_000, cabin="business", miles_one_way=112_500
             ),
             DistanceAwardBand(
-                min_miles=7_501, max_miles=10_500, cabin="first", miles_one_way=148_500
+                min_miles=9_001, max_miles=10_500, cabin="business", miles_one_way=117_000
+            ),
+            DistanceAwardBand(
+                min_miles=7_501, max_miles=9_000, cabin="first", miles_one_way=154_000
+            ),
+            DistanceAwardBand(
+                min_miles=9_001, max_miles=10_500, cabin="first", miles_one_way=156_000
             ),
         ],
         typical_yq_minor=7_500,
         yq_currency="USD",
         notes=(
-            "SQ Saver chart (43k DEL/BOM->SIN Business; 103.5k SIN->LHR; 111.5k SIN->JFK/SFO). "
+            "SQ Saver chart from 1 November 2025 (45k DEL/BOM->SIN Business; 108.5k SIN->LHR; "
+            "112.5k SIN->SFO; 117k SIN->JFK). "
             "36-month hard mileage expiry."
         ),
         provenance=_unverified_prov(
-            "https://www.singaporeair.com/en_UK/ppsclub-krisflyer/use-miles/",
+            "https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/"
+            "krisflyer/progupdates/awardcharts/"
+            "Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf",
             "Reference KrisFlyer Saver award chart; UNVERIFIED.",
+            _CHARTS_REREAD,
         ),
     ),
     "ba-avios": PartnerAwardChart(

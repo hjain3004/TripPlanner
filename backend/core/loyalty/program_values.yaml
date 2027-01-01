@@ -1,0 +1,42 @@
+# What one airline mile is worth, so trips can compare using miles with paying cash.
+# Point values, travelwith.cc, updated 27 Dec 2026. https://travelwith.cc/data#point-values
+# Reused under that page's terms: credit, link and date. Unchanged. Not checked by a person.
+- id: krisflyer-mile-val
+  card_id: krisflyer
+  path: transfer_airline
+  value_micro_major_per_point: 1100000   # Rs 1.10
+  currency: INR
+  conditions: "travelwith.cc's own estimate, set on 2026-08-08; the airline prints no rupee value"
+  provenance:
+    source_url: https://travelwith.cc/data#point-values
+    source_type: manual_curation
+    last_verified: 2026-12-27
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.6
+- id: maharaja-club-mile-val
+  card_id: maharaja-club
+  path: transfer_airline
+  value_micro_major_per_point: 1000000   # Rs 1.00
+  currency: INR
+  conditions: "travelwith.cc's own estimate, set on 2026-10-10; the airline prints no rupee value"
+  provenance:
+    source_url: https://travelwith.cc/data#point-values
+    source_type: manual_curation
+    last_verified: 2026-12-27
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.6
+- id: aeroplan-mile-val
+  card_id: aeroplan
+  path: transfer_airline
+  value_micro_major_per_point: 1000000   # Rs 1.00
+  currency: INR
+  conditions: "travelwith.cc's own estimate, set on 2026-11-30; the airline prints no rupee value"
+  provenance:
+    source_url: https://travelwith.cc/data#point-values
+    source_type: manual_curation
+    last_verified: 2026-12-27
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.6

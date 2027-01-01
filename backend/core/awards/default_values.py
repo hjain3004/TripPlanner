@@ -18,7 +18,7 @@ _DEFAULT_CARD_HURDLES_INR: dict[str, int] = {
     "hdfc-infinia": 1_000_000,  # Re 1.00 SmartBuy floor -> INR 1,000,000 micro-INR/pt
     "hdfc-diners-club-black": 1_000_000,
     "hdfc-regalia-gold": 500_000,  # Re 0.50 SmartBuy floor
-    "axis-atlas": 800_000,
+    "axis-atlas": 1_000_000,  # Axis: "1 EDGE Mile is equal to Re 1"
     "amex-mr-in": 700_000,
 }
 

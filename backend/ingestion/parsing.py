@@ -127,7 +127,7 @@ _CASHBACK_LIST = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _WORTH = re.compile(
-    r"(\d[\d,]*)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
+    r"(\d[\d,]*(?:\.\d+)?)\s*(?:[^\W\d]+\s+){0,4}?(?:points?|miles?|coins?|credits?|rps?)\s*"
     r"(?:=|equals?(?: to)?|is equal to|(?:will be )?equivalent to|is worth|worth|are worth)\s*"
     rf"({_CURRENCY}\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*{_HUNDREDTH}"
     rf"|\d[\d,]*(?:\.\d+)?(?= {_UNIT}$))(?: {_UNIT})?",
@@ -381,10 +381,10 @@ def parse_rate_micro(raw: Any) -> int:
         return _bounded_integer(raw, label="rate")
     text = _text(raw)
     if worth := _WORTH.fullmatch(text):
-        points = parse_points(worth[1])
-        if points == 0:
+        count = _decimal(worth[1])
+        if count <= 0:
             raise UnresolvedValueError("a value needs at least one point")
-        return parse_rate_micro(worth[2]) // points  # never rounded up
+        return int(Decimal(parse_rate_micro(worth[2])) / count)  # never rounded up
     if value := _WORTH_AS_VALUE.fullmatch(re.sub(r"\s*[®™℠]", "", text)):
         points = parse_points(value[1])
         if points == 0:

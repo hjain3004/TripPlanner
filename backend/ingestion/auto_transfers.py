@@ -48,6 +48,7 @@ _DAY_FIRST = re.compile(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})")
 _PRINTED: Final = {
     "all - the limitless hotel loyalty programme": "accor-all",
     "all- accor live limitless": "accor-all",
+    "all – accor live limitless": "accor-all",
     "all accor live limitless": "accor-all",
     "accor live limitless loyalty": "accor-all",
     "accor live limitless loyalty programme": "accor-all",
@@ -204,6 +205,9 @@ def read_transfers(draft: TransferDraft, pack: ReadingPack) -> tuple[_Reading, l
             return True
         return False
 
+    has_equal_to_one = any(
+        "reward points equal to 1 " in _plain(page.text) for page in pack.pages
+    )
     for rate in draft.rates:
         where, group = rate.partner, _GROUP.fullmatch(rate.partner.strip())
         if not quoted(rate.partner, rate.partner_quote or rate.quote, where):
@@ -224,7 +228,14 @@ def read_transfers(draft: TransferDraft, pack: ReadingPack) -> tuple[_Reading, l
                     continue
                 if not quoted(printed, rate.quote, f"{where} {card_id}"):
                     continue
-                slot, value = (card_id, program, days[0]), (*_ratio(printed), days[1])
+                pair = (
+                    (int(printed.strip()), 1)
+                    if has_equal_to_one
+                    and re.fullmatch(r"[1-9]\d?", printed.strip())
+                    and 1 <= int(printed.strip()) <= 20
+                    else _ratio(printed)
+                )
+                slot, value = (card_id, program, days[0]), (*pair, days[1])
                 if reading.rates.setdefault(slot, value) != value:
                     problems.append(f"{where} {card_id}: two different ratios for the same days")
         except ValueError as error:

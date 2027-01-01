@@ -1,34 +1,35 @@
-# seeds/point_valuations.yaml — PLACEHOLDER per-point values (micro-major units). VERIFY.
 - id: infinia-portal-val
   card_id: hdfc-infinia
   path: portal_flights
-  value_micro_major_per_point: 1000000   # ₹1.00/pt — VERIFY
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 0
-  conditions: assumes redemption via SmartBuy portal flights
+  conditions: On flights and hotels booked with HDFC SmartBuy, up to 150,000 points a month.
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.hdfc.bank.in/credit-cards/infinia-credit-card
+    source_type: official_page
+    last_verified: 2026-10-30
     verified_by: UNVERIFIED
     needs_verification: true
-    confidence: 0.5
-- id: atlas-transfer-val
+    confidence: 0.8
+- id: atlas-edge-mile-val
   card_id: axis-atlas
-  path: transfer_airline
-  value_micro_major_per_point: 800000    # ₹0.80/pt — VERIFY
+  path: portal_flights
+  value_micro_major_per_point: 1000000
   currency: INR
-  min_points: 500                        # Axis miles transfer page, 27 December 2026
-  conditions: assumes 2:1-ish airline transfer sweet spot
+  min_points: 500
+  conditions: On Axis Travel EDGE bookings; airline transfers are worked out separately.
   provenance:
-    source_type: manual_curation
-    last_verified: 2026-07-07
+    source_url: https://www.axis.bank.in/cards/credit-card/axis-bank-atlas-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true
-    confidence: 0.5
+    confidence: 0.8
 - id: sbi-cashback-val
   card_id: sbi-cashback
   path: cashback
-  value_micro_major_per_point: 1000000   # ₹1.00: SBI credits cashback in rupees
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 0
   conditions: flat cashback redemption
@@ -41,7 +42,7 @@
 - id: emeralde-voucher-val
   card_id: icici-emeralde
   path: voucher
-  value_micro_major_per_point: 1000000   # ₹1.00/pt — VERIFY
+  value_micro_major_per_point: 1000000
   currency: INR
   min_points: 1000
   conditions: assumes voucher redemption at par
@@ -5005,6 +5006,198 @@
   provenance:
     source_url: https://online.citi.com/US/nga/cards/application?app=UNSOL&HKOP=694a2bccaa4fab7c7710d9d9f1f36fbac5552a971559393761b722e87102c50f
     source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-live-plus-cashback-val
+  card_id: hsbc-in-live-plus
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/live-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: hsbc-in-premier-voucher-val
+  card_id: hsbc-in-premier
+  path: voucher
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-rupay-cashback-cashback-val
+  card_id: hsbc-in-rupay-cashback
+  path: cashback
+  value_micro_major_per_point: 1000000
+  currency: INR
+  min_points: null
+  conditions: Cashback is stored as points of one rupee each.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/rupay-cashback-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person.'
+- id: hsbc-in-taj-voucher-val
+  card_id: hsbc-in-taj
+  path: voucher
+  value_micro_major_per_point: 666666
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/taj/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-travelone-portal-flights-val
+  card_id: hsbc-in-travelone
+  path: portal_flights
+  value_micro_major_per_point: 1860000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://travelwith.cc/cards/hsbc-travelone
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from TravelWith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: hsbc-in-visa-platinum-voucher-val
+  card_id: hsbc-in-visa-platinum
+  path: voucher
+  value_micro_major_per_point: 250000
+  currency: INR
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.pickmycard.in/cards/hsbc-visa-platinum
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from PickMyCard, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-cashback-val
+  card_id: hsbc-us-elite
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-portal-flights-val
+  card_id: hsbc-us-elite
+  path: portal_flights
+  value_micro_major_per_point: 15000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-elite-portal-hotels-val
+  card_id: hsbc-us-elite
+  path: portal_hotels
+  value_micro_major_per_point: 15000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/elite-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-cashback-val
+  card_id: hsbc-us-premier
+  path: cashback
+  value_micro_major_per_point: 10000
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-portal-flights-val
+  card_id: hsbc-us-premier
+  path: portal_flights
+  value_micro_major_per_point: 12500
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: currency, path.'
+- id: hsbc-us-premier-portal-hotels-val
+  card_id: hsbc-us-premier
+  path: portal_hotels
+  value_micro_major_per_point: 12500
+  currency: USD
+  min_points: null
+  conditions: The bank sets conditions for this value; see its page.
+  provenance:
+    source_url: https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-cards-pdfs/premier-mc-rewards-and-benefits-guide.pdf
+    source_type: tnc_pdf
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
     needs_verification: true

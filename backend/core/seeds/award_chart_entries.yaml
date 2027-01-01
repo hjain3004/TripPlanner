@@ -1,0 +1,1404 @@
+# Award prices for a return trip, per person, read from each airline's own price list.
+# Charts print one-way miles; a return trip costs twice that. No chart gives taxes, so
+# fees_known is false and the app states the most tax a traveler can pay instead.
+# Not checked by a person.
+- id: krisflyer-del-sin-economy
+  program_id: krisflyer
+  origin: DEL
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 38000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 19,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-del-sin-premium
+  program_id: krisflyer
+  origin: DEL
+  destination: SIN
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 72000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 36,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-del-sin-business
+  program_id: krisflyer
+  origin: DEL
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 90000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 45,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-del-nyc-economy
+  program_id: krisflyer
+  origin: DEL
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 131000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 65,500 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-del-nyc-premium
+  program_id: krisflyer
+  origin: DEL
+  destination: NYC
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 222000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 111,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-del-nyc-business
+  program_id: krisflyer
+  origin: DEL
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 295000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 147,500 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-sin-economy
+  program_id: krisflyer
+  origin: BOM
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 38000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 19,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-sin-premium
+  program_id: krisflyer
+  origin: BOM
+  destination: SIN
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 72000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 36,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-sin-business
+  program_id: krisflyer
+  origin: BOM
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 90000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to Singapore: 45,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-nyc-economy
+  program_id: krisflyer
+  origin: BOM
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 131000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 65,500 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-nyc-premium
+  program_id: krisflyer
+  origin: BOM
+  destination: NYC
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 222000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 111,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-bom-nyc-business
+  program_id: krisflyer
+  origin: BOM
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 295000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Flies through Singapore. Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, South Asia to the US East Coast: 147,500 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-dxb-sin-economy
+  program_id: krisflyer
+  origin: DXB
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 64000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, Middle East to Singapore: 32,000 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-dxb-sin-premium
+  program_id: krisflyer
+  origin: DXB
+  destination: SIN
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 103000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, Middle East to Singapore: 51,500 miles each way. Chart in force from 1 November 2025."
+- id: krisflyer-dxb-sin-business
+  program_id: krisflyer
+  origin: DXB
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 136000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Singapore Airlines
+  availability_note: "Saver seats are limited; Advantage seats cost more."
+  provenance:
+    source_url: https://www.singaporeair.com/content/dam/sia/web-assets/pdfs/ppsclub-krisflyer/krisflyer/progupdates/awardcharts/Singapore_Airlines_One-Way_AdvantageSaver_Award_Chart_261002.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Saver award, Middle East to Singapore: 68,000 miles each way. Chart in force from 1 November 2025."
+- id: maharaja-club-del-sin-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 24000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 12,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-sin-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: SIN
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 90000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 45,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-sin-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 100000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 50,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-sin-economy
+  program_id: maharaja-club
+  origin: BOM
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 24000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 12,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-sin-premium
+  program_id: maharaja-club
+  origin: BOM
+  destination: SIN
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 90000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 45,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-sin-business
+  program_id: maharaja-club
+  origin: BOM
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 100000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 50,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-dxb-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: DXB
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 24000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 12,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-dxb-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: DXB
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 40,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-dxb-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: DXB
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 100000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 50,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-dxb-economy
+  program_id: maharaja-club
+  origin: BOM
+  destination: DXB
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 24000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 12,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-dxb-premium
+  program_id: maharaja-club
+  origin: BOM
+  destination: DXB
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 40,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-dxb-business
+  program_id: maharaja-club
+  origin: BOM
+  destination: DXB
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 100000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 50,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-dxb-bom-economy
+  program_id: maharaja-club
+  origin: DXB
+  destination: BOM
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 24000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 12,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-dxb-bom-premium
+  program_id: maharaja-club
+  origin: DXB
+  destination: BOM
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 40,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-dxb-bom-business
+  program_id: maharaja-club
+  origin: DXB
+  destination: BOM
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 100000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 50,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-bom-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: BOM
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 10000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 5,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-bom-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: BOM
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 30000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 15,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-bom-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: BOM
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 40000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 20,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-lon-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: LON
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 70000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 35,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-lon-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: LON
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 170000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 85,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-lon-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: LON
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 200000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 100,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-lon-economy
+  program_id: maharaja-club
+  origin: BOM
+  destination: LON
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 70000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 35,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-lon-premium
+  program_id: maharaja-club
+  origin: BOM
+  destination: LON
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 170000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 85,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-lon-business
+  program_id: maharaja-club
+  origin: BOM
+  destination: LON
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 200000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 100,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-par-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: PAR
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 70000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 35,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-par-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: PAR
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 170000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 85,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-par-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: PAR
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 200000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 100,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-nyc-economy
+  program_id: maharaja-club
+  origin: DEL
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 40,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-nyc-premium
+  program_id: maharaja-club
+  origin: DEL
+  destination: NYC
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 200000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 100,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-del-nyc-business
+  program_id: maharaja-club
+  origin: DEL
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 260000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 130,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-nyc-economy
+  program_id: maharaja-club
+  origin: BOM
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 40,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-nyc-premium
+  program_id: maharaja-club
+  origin: BOM
+  destination: NYC
+  cabin: premium
+  trip_type: round_trip
+  miles_cost: 200000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 100,000 points each way. Air India publishes no fixed chart."
+- id: maharaja-club-bom-nyc-business
+  program_id: maharaja-club
+  origin: BOM
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 260000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Lowest-price seats are limited; the same flight can cost more points."
+  provenance:
+    source_url: https://book1a.com/air-india-award-chart.pdf
+    source_type: manual_curation
+    last_verified: 2026-12-08
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.7
+    notes: "Lowest price in Air India's own points calculator on 8 December 2026, as listed by Book1A: 130,000 points each way. Air India publishes no fixed chart."
+- id: aeroplan-del-sin-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 80000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between the Atlantic and Pacific zones, 2,501 to 5,000 miles: 40,000 points each way for a nonstop of about 2,585 miles. Chart of June 2026."
+- id: aeroplan-del-sin-business
+  program_id: aeroplan
+  origin: DEL
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 150000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between the Atlantic and Pacific zones, 2,501 to 5,000 miles: 75,000 points each way for a nonstop of about 2,585 miles. Chart of June 2026."
+- id: aeroplan-bom-sin-economy
+  program_id: aeroplan
+  origin: BOM
+  destination: SIN
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 50000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between the Atlantic and Pacific zones, up to 2,500 miles: 25,000 points each way for a nonstop of about 2,437 miles. Chart of June 2026."
+- id: aeroplan-bom-sin-business
+  program_id: aeroplan
+  origin: BOM
+  destination: SIN
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 95000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between the Atlantic and Pacific zones, up to 2,500 miles: 47,500 points each way for a nonstop of about 2,437 miles. Chart of June 2026."
+- id: aeroplan-del-dxb-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: DXB
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 30000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 15,000 points each way for a nonstop of about 1,357 miles. Chart of June 2026."
+- id: aeroplan-del-dxb-business
+  program_id: aeroplan
+  origin: DEL
+  destination: DXB
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 45000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 22,500 points each way for a nonstop of about 1,357 miles. Chart of June 2026."
+- id: aeroplan-bom-dxb-economy
+  program_id: aeroplan
+  origin: BOM
+  destination: DXB
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 30000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 15,000 points each way for a nonstop of about 1,197 miles. Chart of June 2026."
+- id: aeroplan-bom-dxb-business
+  program_id: aeroplan
+  origin: BOM
+  destination: DXB
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 45000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 22,500 points each way for a nonstop of about 1,197 miles. Chart of June 2026."
+- id: aeroplan-dxb-bom-economy
+  program_id: aeroplan
+  origin: DXB
+  destination: BOM
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 30000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 15,000 points each way for a nonstop of about 1,197 miles. Chart of June 2026."
+- id: aeroplan-dxb-bom-business
+  program_id: aeroplan
+  origin: DXB
+  destination: BOM
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 45000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 1,001 to 2,000 miles: 22,500 points each way for a nonstop of about 1,197 miles. Chart of June 2026."
+- id: aeroplan-del-bom-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: BOM
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 15000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, up to 1,000 miles: 7,500 points each way for a nonstop of about 707 miles. Chart of June 2026."
+- id: aeroplan-del-bom-business
+  program_id: aeroplan
+  origin: DEL
+  destination: BOM
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 25000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, up to 1,000 miles: 12,500 points each way for a nonstop of about 707 miles. Chart of June 2026."
+- id: aeroplan-del-lon-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: LON
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 85000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 42,500 points each way for a nonstop of about 4,183 miles. Chart of June 2026."
+- id: aeroplan-del-lon-business
+  program_id: aeroplan
+  origin: DEL
+  destination: LON
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 140000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 70,000 points each way for a nonstop of about 4,183 miles. Chart of June 2026."
+- id: aeroplan-bom-lon-economy
+  program_id: aeroplan
+  origin: BOM
+  destination: LON
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 85000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 42,500 points each way for a nonstop of about 4,482 miles. Chart of June 2026."
+- id: aeroplan-bom-lon-business
+  program_id: aeroplan
+  origin: BOM
+  destination: LON
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 140000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 70,000 points each way for a nonstop of about 4,482 miles. Chart of June 2026."
+- id: aeroplan-del-par-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: PAR
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 85000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 42,500 points each way for a nonstop of about 4,080 miles. Chart of June 2026."
+- id: aeroplan-del-par-business
+  program_id: aeroplan
+  origin: DEL
+  destination: PAR
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 140000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, within the Atlantic zone, 4,001 to 6,000 miles: 70,000 points each way for a nonstop of about 4,080 miles. Chart of June 2026."
+- id: aeroplan-del-nyc-economy
+  program_id: aeroplan
+  origin: DEL
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 120000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between North America and the Atlantic zone, 6,001 to 8,000 miles: 60,000 points each way for a nonstop of about 7,304 miles. Chart of June 2026."
+- id: aeroplan-del-nyc-business
+  program_id: aeroplan
+  origin: DEL
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 180000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between North America and the Atlantic zone, 6,001 to 8,000 miles: 90,000 points each way for a nonstop of about 7,304 miles. Chart of June 2026."
+- id: aeroplan-bom-nyc-economy
+  program_id: aeroplan
+  origin: BOM
+  destination: NYC
+  cabin: economy
+  trip_type: round_trip
+  miles_cost: 120000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between North America and the Atlantic zone, 6,001 to 8,000 miles: 60,000 points each way for a nonstop of about 7,787 miles. Chart of June 2026."
+- id: aeroplan-bom-nyc-business
+  program_id: aeroplan
+  origin: BOM
+  destination: NYC
+  cabin: business
+  trip_type: round_trip
+  miles_cost: 180000
+  fees_minor: 0
+  fees_currency: INR
+  fees_known: false
+  operating_airline_hint: Air India
+  availability_note: "Priced for a nonstop partner flight; a longer routing can cost more. Aeroplan adds a partner booking fee."
+  provenance:
+    source_url: https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-june2026-en.pdf
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.8
+    notes: "Partner flight, between North America and the Atlantic zone, 6,001 to 8,000 miles: 90,000 points each way for a nonstop of about 7,787 miles. Chart of June 2026."
