@@ -84,6 +84,10 @@ def _structured(**updates: Any) -> StructuredTripInput:
     return StructuredTripInput(**base)
 
 
+# The words a traveler would send; the scripted model reads them as _model_spec.
+TRIP_TEXT = "Delhi to Singapore"
+
+
 def _model_spec(**updates: Any) -> TripSpec:
     base: dict[str, Any] = {
         "home_country": "IN",
@@ -228,7 +232,7 @@ def test_pipeline_asks_for_clarification_when_the_model_contradicts_identity(
     authority = project_structured_trip_spec(_structured(), kb)
     llm = Recording(_scripts(_model_spec(travelers=5)))
     response = run_pipeline(
-        "x", kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path, authority=authority
+        TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path, authority=authority
     )
     assert response.status == PipelineStatus.NEEDS_CLARIFICATION
     assert "travelers" in response.unresolved[0]
@@ -240,7 +244,7 @@ def test_a_supplied_wallet_replaces_the_models_reading(tmp_path: Path) -> None:
     llm = Recording(_scripts(_model_spec(wallet=UserWallet(card_ids=[]))))
     wallet = UserWallet(card_ids=["hdfc-infinia"], points_balances={"voyager-prime": 777})
     response = run_pipeline(
-        "x", kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path, wallet_override=wallet
+        TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path, wallet_override=wallet
     )
     assert response.status == PipelineStatus.OK
     assert '"voyager-prime":777' in llm.prompts["critic"][0]
@@ -251,7 +255,7 @@ def test_a_supplied_wallet_with_an_unknown_card_needs_clarification(tmp_path: Pa
     kb = _kb(tmp_path)
     llm = Recording(_scripts(_model_spec()))
     response = run_pipeline(
-        "x",
+        TRIP_TEXT,
         kb,
         llm,
         booking_date=date(2026, 7, 25),
@@ -306,7 +310,7 @@ def test_post_plan_with_an_unknown_wallet_card_needs_clarification(tmp_path: Pat
         client,
         client.post(
             "/plan",
-            json={"raw_request": "x", "wallet": {"card_ids": ["no-such-card"]}},
+            json={"raw_request": TRIP_TEXT, "wallet": {"card_ids": ["no-such-card"]}},
         ),
     )
     assert job["status"] == "needs_clarification"
@@ -359,7 +363,7 @@ def test_critic_failures_are_named_and_never_recorded_as_a_pass(
 ) -> None:
     kb = _kb(tmp_path)
     llm = ScriptedLLMClient(_scripts(_model_spec(), critic=[failure]))
-    response = run_pipeline("x", kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
+    response = run_pipeline(TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
     assert response.status == PipelineStatus.OK and response.report is not None
     assert (
         f"Critic unavailable ({cause}); itinerary was not LLM-reviewed." in response.report.caveats
@@ -372,7 +376,7 @@ def test_critic_failures_are_named_and_never_recorded_as_a_pass(
 def test_a_healthy_critic_is_not_marked_skipped(tmp_path: Path) -> None:
     kb = _kb(tmp_path)
     response = run_pipeline(
-        "x",
+        TRIP_TEXT,
         kb,
         ScriptedLLMClient(_scripts(_model_spec())),
         booking_date=date(2026, 7, 25),
@@ -387,12 +391,12 @@ def test_an_unexpected_critic_exception_is_a_bug_and_propagates(tmp_path: Path) 
     kb = _kb(tmp_path)
     llm = ScriptedLLMClient(_scripts(_model_spec(), critic=[RuntimeError("bug")]))
     with pytest.raises(RuntimeError, match="bug"):
-        run_pipeline("x", kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
+        run_pipeline(TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
 
 
 def test_an_intake_budget_failure_carries_its_stable_error_code(tmp_path: Path) -> None:
     kb = _kb(tmp_path)
     llm = ScriptedLLMClient({"intake": [LLMBudgetExceeded("cap", scope="per_day")]})
-    response = run_pipeline("x", kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
+    response = run_pipeline(TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path)
     assert response.status == PipelineStatus.ERROR
     assert response.error_code == "LLM_BUDGET_EXHAUSTED"

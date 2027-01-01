@@ -460,7 +460,8 @@ def read_date_window(text: str, today: date) -> tuple[date, date, int] | None:
     if problems:
         return None
     if start is not None and end is not None:
-        return (start, end, nights) if nights < (end - start).days else None
+        # A length that fills the dates ("5 days, 10 to 15 Feb") is not a window.
+        return (start, end, nights) if nights + 1 < (end - start).days else None
     if start is not None:
         return None
     month = _IN_MONTH.search(without_dates)

@@ -1,13 +1,18 @@
 from __future__ import annotations
 
+import logging
 from datetime import date, timedelta
 
 from pydantic import BaseModel, Field
 
 from agents.destination_ideas import (
+    IDEAS_NODE,
+    IDEAS_SYSTEM,
+    IdeasReply,
+    ideas_prompt,
     ideas_question,
     names_a_destination,
-    suggest_destinations,
+    resolve_ideas,
 )
 from agents.llm import (
     LLMCallError,
@@ -28,6 +33,8 @@ from agents.request_parser import (
     window_note,
 )
 from core.db import KnowledgeBase
+
+logger = logging.getLogger(__name__)
 
 
 class IntakeResult(BaseModel):
@@ -99,6 +106,27 @@ def _intake_without_model(
     if unresolved:
         return IntakeResult(unresolved=unresolved, needs_clarification=True)
     return IntakeResult(trip_spec=spec, assumptions=assumptions)
+
+
+def suggest_destinations(
+    raw_request: str, origin: str | None, llm: LLMClient
+) -> list[DestinationIdea]:
+    """Up to three real places that fit a request which named none. Part of the intake step:
+    it reads the request and never prices or plans anything."""
+    try:
+        reply = complete_with_repair(
+            llm,
+            node=IDEAS_NODE,
+            system=IDEAS_SYSTEM,
+            user=ideas_prompt(raw_request, origin),
+            schema=IdeasReply,
+            temperature=0.3,
+        )
+    except LLMCallError as exc:
+        if not isinstance(exc, ModelNotUsed):
+            logger.warning("destination ideas unavailable: %s", type(exc).__name__)
+        return []
+    return resolve_ideas(reply, origin)
 
 
 RULES_READ_NOTE = (

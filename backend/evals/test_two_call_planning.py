@@ -483,7 +483,7 @@ def test_free_text_is_still_read_by_the_model(kb: KnowledgeBase, tmp_path: Path)
             "explainer": [explained()],
         }
     )
-    response = plan(kb, llm, tmp_path, text="Three days in Singapore for the two of us in Feb")
+    response = plan(kb, llm, tmp_path, text="Three nights in Singapore for the two of us from 12 Feb 2027")
     assert response.status == PipelineStatus.OK
     assert dict(llm.invocations) == {"intake": 1, "planner": 1, "explainer": 1}
 
