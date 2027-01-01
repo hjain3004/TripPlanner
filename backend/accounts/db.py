@@ -206,6 +206,19 @@ class PlanningWorkerRow(AccountsBase):
     generation: Mapped[str] = mapped_column(default="")
 
 
+class RateLimitRow(AccountsBase):
+    """One rate-limit allowance shared by every serving process (api/limits.py).
+
+    ``key_hash`` is a SHA-256 of the policy and caller, so no address or email is stored.
+    ``full_at`` is the Unix time at which the allowance is full again; a row whose moment has
+    passed carries no information and is deleted.
+    """
+
+    __tablename__ = "rate_limits"
+    key_hash: Mapped[str] = mapped_column(primary_key=True)
+    full_at: Mapped[float] = mapped_column(index=True)
+
+
 class SavedTripRow(AccountsBase):
     __tablename__ = "saved_trips"
     id: Mapped[str] = mapped_column(primary_key=True)

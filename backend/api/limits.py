@@ -1,8 +1,10 @@
-"""Request limits for the single-process API: rates, body size and planning capacity.
+"""Request limits for the API: rates, body size and planning capacity.
 
-Everything here is in memory on purpose. The API runs as exactly one worker (SQLite plus
-planning threads, see docker-entrypoint.sh), so one process sees every request and no
-shared store is needed. A restart clears the counters.
+With SQLite the API runs as one process, so the rate counters live in its memory and a
+restart clears them. With TRIPWISE_DATABASE_URL set, several processes serve the site, so the
+counters live in the shared database (``rate_limits``): every process sees the same allowance,
+and a restart keeps it. If the database cannot be reached the process falls back to its own
+memory, so limits still apply.
 
 The rate limiter allows a burst of ``limit`` requests and refills evenly over ``window_s``.
 """
@@ -12,8 +14,10 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
+import logging
 import math
 import os
+import random
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -23,11 +27,18 @@ from typing import Any, Literal
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from accounts.db import RateLimitRow
 from api.job_manager import PlanningCapacityError, job_manager
 from api.runtime_config import is_production
+from storage.database import database_url
+
+logger = logging.getLogger(__name__)
 
 LimitErrorCode = Literal["RATE_LIMITED", "PLANNING_BUSY", "PLANNING_IN_PROGRESS"]
 MAX_BODY_BYTES = 1024 * 1024  # the bundled nginx allows the same
@@ -172,6 +183,88 @@ class RateLimiter:
 limiter = RateLimiter()
 
 
+class SharedRateLimiter:
+    """The same allowance as :class:`RateLimiter`, kept in the shared PostgreSQL database.
+
+    One transaction per request: the rows are created if missing, locked in key order (so two
+    processes never wait on each other in a circle), checked, and advanced only if every one
+    allows the request. Times are Unix time, which every process on the host shares.
+    """
+
+    _CLEANUP_CHANCE = 0.002  # about one request in 500 deletes rows whose allowance is full
+
+    def __init__(self, fallback: RateLimiter, clock: Callable[[], float] = time.time) -> None:
+        self._fallback = fallback
+        self._clock = clock
+        self._warned = False
+
+    @staticmethod
+    def _hash(key: str) -> str:
+        return hashlib.sha256(key.encode()).hexdigest()
+
+    def check(self, limits: list[tuple[str, int, int]]) -> float | None:
+        try:
+            return self._check_shared(limits)
+        except SQLAlchemyError:
+            if not self._warned:
+                logger.warning("shared rate limits unavailable; this process counts on its own")
+                self._warned = True
+            return self._fallback.check(limits)
+
+    def _check_shared(self, limits: list[tuple[str, int, int]]) -> float | None:
+        from accounts.store import AccountStore
+
+        hashed = [(self._hash(key), limit, window) for key, limit, window in limits]
+        keys = sorted({key for key, _, _ in hashed})
+        engine = AccountStore.open().engine
+        now = self._clock()
+        with engine.begin() as connection:
+            connection.execute(
+                pg_insert(RateLimitRow)
+                .values([{"key_hash": key, "full_at": now} for key in keys])
+                .on_conflict_do_nothing(index_elements=["key_hash"])
+            )
+            rows = connection.execute(
+                select(RateLimitRow.key_hash, RateLimitRow.full_at)
+                .where(RateLimitRow.key_hash.in_(keys))
+                .order_by(RateLimitRow.key_hash)
+                .with_for_update()
+            ).all()
+            full_at = {key: max(at, now) for key, at in rows}
+            wait = 0.0
+            for key, limit, window in hashed:
+                wait = max(wait, full_at[key] + window / limit - now - window)
+            if wait > 1e-6:
+                return wait
+            for key, limit, window in hashed:
+                full_at[key] += window / limit
+            for key in keys:
+                connection.execute(
+                    update(RateLimitRow)
+                    .where(RateLimitRow.key_hash == key)
+                    .values(full_at=full_at[key])
+                )
+            if random.random() < self._CLEANUP_CHANCE:
+                connection.execute(delete(RateLimitRow).where(RateLimitRow.full_at < now))
+        self._warned = False
+        return None
+
+    def reset(self) -> None:
+        from accounts.store import AccountStore
+
+        self._fallback.reset()
+        with AccountStore.open().engine.begin() as connection:
+            connection.execute(delete(RateLimitRow))
+
+
+shared_limiter = SharedRateLimiter(limiter)
+
+
+def active_limiter() -> RateLimiter | SharedRateLimiter:
+    """The shared database's counters when several processes serve the site, else memory."""
+    return shared_limiter if database_url() is not None else limiter
+
+
 def rate_limits_enabled() -> bool:
     """On in production (where 'off' is refused at startup); off in development unless 'on'."""
     raw = os.getenv("TRIPWISE_RATE_LIMITS", "").strip().lower()
@@ -193,7 +286,7 @@ def enforce_rate(
     checks = [(f"{policy_name}|{caller}", policy.per_caller, policy.window_s)]
     if user_id is not None or subject is not None:
         checks.append((f"{policy_name}|address:{address}", policy.per_address, policy.window_s))
-    wait = limiter.check(checks)
+    wait = active_limiter().check(checks)
     if wait is not None:
         raise limit_error(
             429, "RATE_LIMITED", "Too many requests. Please wait and try again.", wait

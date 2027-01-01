@@ -234,3 +234,67 @@ def test_the_manual_search_script_obeys_the_same_limits(
         with pytest.raises(TravelGatewayError):
             asyncio.run(script.run_smoke(live=True, work_dir=tmp_path))
     assert site.searches == 1
+
+
+def test_one_person_gets_a_share_of_the_day_across_every_site(
+    ledger: Callable[..., McpCallBudget], clock: Clock
+) -> None:
+    from gateway.travel.mcp_readonly import PER_PERSON_CALL_LIMIT, live_search_owner
+
+    assert PER_PERSON_CALL_LIMIT == 9
+    token = live_search_owner.set("user:alice")
+    try:
+        for number in range(PER_PERSON_CALL_LIMIT):
+            site = "kiwi" if number % 2 else "trivago"
+            assert ledger(site).reserve_call(f"alice-trip-{number}")
+        assert not ledger("kiwi").reserve_call("alice-one-more")
+        assert not ledger("trivago").reserve_call("alice-one-more")
+    finally:
+        live_search_owner.reset(token)
+
+    token = live_search_owner.set("user:bob")
+    try:
+        assert ledger("kiwi").reserve_call("bob-trip")  # someone else still may
+    finally:
+        live_search_owner.reset(token)
+    assert ledger("kiwi").reserve_call("a-script")  # no owner: only the site-wide limit
+
+    clock.at += DAY_S
+    token = live_search_owner.set("user:alice")
+    try:
+        assert ledger("kiwi").reserve_call("alice-next-day")
+    finally:
+        live_search_owner.reset(token)
+
+
+def test_the_per_person_share_can_be_changed_or_switched_off(
+    ledger: Callable[..., McpCallBudget], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gateway.travel.mcp_readonly import PER_PERSON_CALL_LIMIT_ENV, live_search_owner
+
+    monkeypatch.setenv(PER_PERSON_CALL_LIMIT_ENV, "1")
+    token = live_search_owner.set("user:carol")
+    try:
+        assert ledger("kiwi").reserve_call("carol-1")
+        assert not ledger("kiwi").reserve_call("carol-2")
+        monkeypatch.setenv(PER_PERSON_CALL_LIMIT_ENV, "0")
+        assert ledger("kiwi").reserve_call("carol-3")
+    finally:
+        live_search_owner.reset(token)
+
+
+def test_the_gateway_bridge_thread_keeps_the_owner() -> None:
+    from gateway.travel.live_orchestrator import run_coro_sync
+    from gateway.travel.mcp_readonly import live_search_owner
+
+    async def who() -> str | None:
+        return live_search_owner.get()
+
+    async def from_inside_a_loop() -> str | None:
+        return run_coro_sync(who())
+
+    token = live_search_owner.set("user:dana")
+    try:
+        assert asyncio.run(from_inside_a_loop()) == "user:dana"
+    finally:
+        live_search_owner.reset(token)
