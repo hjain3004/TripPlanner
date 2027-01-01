@@ -2865,12 +2865,37 @@ class AccountStore:
 
     _QUEUE_LOCK = "tripwise-planning-queue"
 
-    def heartbeat_worker(self, process_id: str, *, now: datetime) -> None:
+    def heartbeat_worker(
+        self, process_id: str, *, now: datetime, host: str = "", generation: str = ""
+    ) -> None:
+        """Record that ``process_id`` is alive. The first beat of a new server start on a
+        host also retires every process an earlier start left there, with its slots."""
         with Session(self._engine) as db:
             begin_exclusive(db, self._QUEUE_LOCK)
             row = db.get(PlanningWorkerRow, process_id)
             if row is None:
-                db.add(PlanningWorkerRow(process_id=process_id, heartbeat_at=now.isoformat()))
+                if host:
+                    earlier = select(PlanningWorkerRow.process_id).where(
+                        PlanningWorkerRow.host == host,
+                        PlanningWorkerRow.generation != generation,
+                    )
+                    db.execute(
+                        delete(PlanningQueueRow).where(PlanningQueueRow.process_id.in_(earlier))
+                    )
+                    db.execute(
+                        delete(PlanningWorkerRow).where(
+                            PlanningWorkerRow.host == host,
+                            PlanningWorkerRow.generation != generation,
+                        )
+                    )
+                db.add(
+                    PlanningWorkerRow(
+                        process_id=process_id,
+                        heartbeat_at=now.isoformat(),
+                        host=host,
+                        generation=generation,
+                    )
+                )
             else:
                 row.heartbeat_at = now.isoformat()
             db.commit()

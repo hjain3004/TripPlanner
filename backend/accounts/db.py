@@ -199,6 +199,11 @@ class PlanningWorkerRow(AccountsBase):
     __tablename__ = "planning_workers"
     process_id: Mapped[str] = mapped_column(primary_key=True)
     heartbeat_at: Mapped[str] = mapped_column(index=True)  # ISO datetime
+    # Which machine, and which start of the server on it. A process that starts on a host
+    # where an earlier start left rows knows those processes are gone, without waiting
+    # for their heartbeats to go stale (a crash and a quick restart).
+    host: Mapped[str] = mapped_column(index=True, default="")
+    generation: Mapped[str] = mapped_column(default="")
 
 
 class SavedTripRow(AccountsBase):

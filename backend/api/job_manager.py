@@ -29,10 +29,12 @@ from __future__ import annotations
 
 import logging
 import os
+import socket
 import threading
 import time
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
@@ -70,6 +72,31 @@ QUEUE_TIMEOUT_MESSAGE = (
 # Anonymous results are reachable by their random id only, and only for this long.
 ANONYMOUS_JOB_TTL_S = 6 * 3600
 MAX_ANONYMOUS_JOBS = 64
+
+
+def _process_started(pid: int) -> str:
+    """The process's start time in clock ticks since boot (Linux), or empty."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+        return stat.rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def server_generation() -> str:
+    """Identifies this start of the server on its host.
+
+    Worker processes of one uvicorn master share it; a restart (even after a crash, with
+    the same pid numbers) gets a new one, because the master's start time differs.
+    """
+    pid = os.getpid()
+    try:
+        parent = Path(f"/proc/{os.getppid()}/cmdline").read_bytes()
+    except OSError:
+        parent = b""
+    if b"uvicorn" in parent or b"gunicorn" in parent:
+        pid = os.getppid()
+    return f"{pid}:{_process_started(pid)}"
 
 
 def _limit(name: str, default: int, *, allow_zero: bool = False) -> int:
@@ -334,7 +361,12 @@ class JobManager:
         """Say this process is alive now and every ``WORKER_HEARTBEAT`` until stopped."""
         from accounts.store import WORKER_HEARTBEAT
 
-        store.heartbeat_worker(self.process_id, now=self._now())
+        store.heartbeat_worker(
+            self.process_id,
+            now=self._now(),
+            host=socket.gethostname(),
+            generation=server_generation(),
+        )
         stop = threading.Event()
         self._heartbeat_stop = stop
 
