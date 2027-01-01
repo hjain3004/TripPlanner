@@ -48,7 +48,9 @@ def _mock_reply(model: str, text: str = "{}", *, status: int = 200) -> httpx.Res
 def _catalog_root_or_skip() -> Path:
     root = _vienna_catalog_root()
     if root is None:
-        pytest.skip("regional catalog artifacts (backend/catalogs/active_*-core.json) are not provisioned")
+        pytest.skip(
+            "regional catalog artifacts (backend/catalogs/active_*-core.json) are not provisioned"
+        )
     return root
 
 
