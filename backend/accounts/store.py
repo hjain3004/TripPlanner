@@ -82,6 +82,7 @@ from accounts.models import (
 from accounts.models import (
     Session as SessionRecord,
 )
+from storage.database import begin_exclusive, database_url, json_get
 
 
 class DuplicateEmailError(ValueError):
@@ -398,8 +399,8 @@ _account_engine_lock = threading.RLock()
 
 
 @lru_cache(maxsize=128)
-def _cached_accounts_engine(db_path: Path) -> Engine:
-    engine = create_accounts_engine(db_path)
+def _cached_accounts_engine(db_path: Path, url: str | None = None) -> Engine:
+    engine = create_accounts_engine(db_path, url=url)
 
     @event.listens_for(engine, "engine_disposed")
     def _invalidate_disposed_engine(_engine: Engine) -> None:
@@ -417,9 +418,17 @@ class AccountStore:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
+    @property
+    def engine(self) -> Engine:
+        return self._engine
+
     @classmethod
     def open(cls, db_path: Path = ACCOUNTS_DB_PATH) -> AccountStore:
+        url = database_url()
         with _account_engine_lock:
+            if url is not None:
+                # One shared database: the path of a local file no longer matters.
+                return cls(_cached_accounts_engine(ACCOUNTS_DB_PATH, url))
             return cls(_cached_accounts_engine(Path(db_path).resolve()))
 
     # -- users -------------------------------------------------------------- #
@@ -1139,13 +1148,16 @@ class AccountStore:
 
     @staticmethod
     def _begin_write(session: Session) -> None:
-        """Take SQLite's write lock up front so check-then-write is atomic.
+        """Take the accounts write lock up front so check-then-write is atomic.
+
+        SQLite: its file write lock (``BEGIN IMMEDIATE``). PostgreSQL: an advisory lock
+        every accounts writer takes, so the same serialisation holds across processes.
 
         Replay, limit and numbering decisions all read before they write; under
         deferred locking two writers could both pass the same check. Acquiring the
         lock first makes the second writer wait, then see the first one's rows.
         """
-        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        begin_exclusive(session, "tripwise-accounts")
 
     @staticmethod
     def _replay_trip_event(
@@ -1622,21 +1634,21 @@ class AccountStore:
 
         A revision row's payload embeds the whole report (up to 2 MiB), so a list
         view that parsed payloads would read every report a user has ever saved.
-        ``json_extract`` pulls just the small fields inside SQLite.
+        ``json_get`` pulls just the small fields inside the database.
         """
         if not trip_ids:
             return {}
-        report = func.json_extract(TripRevisionRow.payload, "$.report_json")
+        report = json_get(TripRevisionRow.payload, "$.report_json", as_text=True)
         rows = session.execute(
             select(
                 TripRevisionRow.trip_id,
                 TripRevisionRow.revision,
-                func.json_extract(TripRevisionRow.payload, "$.trace_id"),
-                func.json_extract(TripRevisionRow.payload, "$.schema_version"),
-                func.json_extract(TripRevisionRow.payload, "$.created_at"),
-                func.json_extract(report, _COST_PATH),
-                func.json_extract(report, _GROSS_PATH),
-                func.json_extract(report, _CURRENCY_PATH),
+                json_get(TripRevisionRow.payload, "$.trace_id"),
+                json_get(TripRevisionRow.payload, "$.schema_version"),
+                json_get(TripRevisionRow.payload, "$.created_at"),
+                json_get(report, _COST_PATH),
+                json_get(report, _GROSS_PATH),
+                json_get(report, _CURRENCY_PATH),
             ).where(TripRevisionRow.trip_id.in_(trip_ids))
         ).all()
         grouped: dict[str, list[RevisionMeta]] = {trip_id: [] for trip_id in trip_ids}

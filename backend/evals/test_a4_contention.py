@@ -79,6 +79,7 @@ def _assert_typed_unavailable(response: Any) -> None:
         assert word not in lowered, word
 
 
+@pytest.mark.sqlite_only
 def test_wal_reads_remain_available_and_blocked_writes_return_503(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -124,6 +125,7 @@ def test_wal_reads_remain_available_and_blocked_writes_return_503(
     assert client.get(f"/account/trips/{trip_id}").status_code == 200
 
 
+@pytest.mark.sqlite_only
 def test_wal_read_during_rerun_does_not_duplicate_the_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

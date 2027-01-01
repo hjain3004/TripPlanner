@@ -293,7 +293,13 @@ class TestWorkflows:
         doc = yaml.safe_load(text)
         triggers = doc.get("on") or doc.get(True)
         assert "pull_request" in triggers and triggers["push"]["branches"] == ["main"]
-        assert set(doc["jobs"]) == {"backend", "frontend", "contract-drift", "containers-and-smoke"}
+        assert set(doc["jobs"]) == {
+            "backend",
+            "backend-postgres",
+            "frontend",
+            "contract-drift",
+            "containers-and-smoke",
+        }
         for needle in (
             "make seed",
             "pytest",

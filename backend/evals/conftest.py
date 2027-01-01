@@ -13,6 +13,70 @@ from gateway.evidence.nodes import (
 )
 from gateway.places.contracts import Place, PlaceClaim
 
+POSTGRES_TEST_ENV = "TRIPWISE_TEST_POSTGRES_URL"
+_PG_TEMPLATE = "tripwise_test_template"
+_pg_template_ready = False
+
+
+def _pg_admin_url() -> str | None:
+    import os
+
+    raw = os.environ.get(POSTGRES_TEST_ENV, "").strip()
+    return raw or None
+
+
+@pytest.fixture(autouse=True)
+def _postgres_database_per_test(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """With ``TRIPWISE_TEST_POSTGRES_URL`` set, each test gets a fresh PostgreSQL database.
+
+    The URL names a server and an admin database. Every store that supports
+    PostgreSQL then runs against a new database cloned from a migrated template,
+    so the same tests prove both the SQLite files and the shared database.
+    """
+    admin = _pg_admin_url()
+    if admin is None:
+        yield
+        return
+    import uuid
+
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+
+    from accounts.store import _cached_accounts_engine
+    from storage import ledger
+    from storage.database import normalize_url
+
+    global _pg_template_ready
+    base = make_url(normalize_url(admin))
+    admin_engine = create_engine(base, isolation_level="AUTOCOMMIT")
+    try:
+        with admin_engine.connect() as conn:
+            if not _pg_template_ready:
+                conn.execute(text(f"DROP DATABASE IF EXISTS {_PG_TEMPLATE} WITH (FORCE)"))
+                conn.execute(text(f"CREATE DATABASE {_PG_TEMPLATE}"))
+                from accounts.db import create_accounts_engine
+
+                template_url = base.set(database=_PG_TEMPLATE).render_as_string(
+                    hide_password=False
+                )
+                create_accounts_engine(url=template_url).dispose()
+                _pg_template_ready = True
+            name = f"tripwise_t_{uuid.uuid4().hex[:12]}"
+            conn.execute(text(f"CREATE DATABASE {name} TEMPLATE {_PG_TEMPLATE}"))
+        url = base.set(database=name).render_as_string(hide_password=False)
+        monkeypatch.setenv("TRIPWISE_DATABASE_URL", url)
+        _cached_accounts_engine.cache_clear()
+        ledger.reset_engines()
+        try:
+            yield
+        finally:
+            _cached_accounts_engine.cache_clear()
+            ledger.reset_engines()
+            with admin_engine.connect() as conn:
+                conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+    finally:
+        admin_engine.dispose()
+
 
 @pytest.fixture(autouse=True)
 def _fresh_request_limits(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -398,6 +462,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     from evals.prepared_cities import uses_the_ten
     from gateway.catalog.regions import prepared_cities_excluded
 
+    if _pg_admin_url() is not None:
+        on_postgres = pytest.mark.skip(reason="checks a SQLite file; this run uses PostgreSQL")
+        for item in items:
+            if item.get_closest_marker("sqlite_only") is not None:
+                item.add_marker(on_postgres)
     if prepared_cities_excluded():
         config.hook.pytest_deselected(items=[item for item in items if uses_the_ten(item.path)])
         items[:] = [item for item in items if not uses_the_ten(item.path)]

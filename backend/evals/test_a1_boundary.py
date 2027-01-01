@@ -37,7 +37,7 @@ def test_accounts_tables_are_not_registered_on_the_core_metadata() -> None:
 def test_create_accounts_engine_creates_every_table(tmp_path: Path) -> None:
     engine = create_accounts_engine(tmp_path / "accounts.sqlite")
 
-    assert set(inspect(engine).get_table_names()) == ACCOUNTS_TABLES
+    assert set(inspect(engine).get_table_names()) - {"alembic_version"} == ACCOUNTS_TABLES
 
 
 def test_reseeding_the_knowledge_base_does_not_touch_accounts_tables(

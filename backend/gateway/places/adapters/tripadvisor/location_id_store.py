@@ -16,6 +16,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
+from storage.ledger import connect as ledger_connect
+
+# This ledger's schema in the shared PostgreSQL database (TRIPWISE_DATABASE_URL).
+LEDGER_SCHEMA = "tripadvisor_ids"
 DEFAULT_ID_CACHE_FILENAME = "tripadvisor-location-ids.sqlite"
 NO_MATCH_TTL_DAYS = 30
 
@@ -67,8 +71,11 @@ class TripadvisorLocationIdStore:
         return self._db_path
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(
-            self._db_path, timeout=self._busy_timeout_s, check_same_thread=False
+        conn = ledger_connect(
+            self._db_path,
+            schema=LEDGER_SCHEMA,
+            timeout=self._busy_timeout_s,
+            check_same_thread=False,
         )
         conn.row_factory = sqlite3.Row
         return conn
@@ -89,10 +96,17 @@ class TripadvisorLocationIdStore:
                         )
                         """
                     )
-                    cols = {
-                        str(row[1])
-                        for row in conn.execute("PRAGMA table_info(tripadvisor_location_ids)")
-                    }
+                    # PostgreSQL tables are always created with the column already.
+                    cols = (
+                        {
+                            str(row[1])
+                            for row in conn.execute(
+                                "PRAGMA table_info(tripadvisor_location_ids)"
+                            )
+                        }
+                        if isinstance(conn, sqlite3.Connection)
+                        else {"allowlist_done"}
+                    )
                     if "allowlist_done" not in cols:
                         conn.execute(
                             "ALTER TABLE tripadvisor_location_ids "

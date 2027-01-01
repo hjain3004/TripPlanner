@@ -56,7 +56,7 @@ jobs:
           python3 - <<'PY'
           import os, re
           text = open(os.path.join(os.environ["RUNNER_TEMP"], "pytest.txt")).read()
-          total = catalog = pdf_real = 0
+          total = catalog = pdf_real = postgres = 0
           lines = []
           for line in text.splitlines():
               # "SKIPPED [n] path:line: reason" - classify on the REASON only, never the path
@@ -76,7 +76,10 @@ jobs:
               # optional `pdfplumber` extra is not installed (it is not in the CI lockfile).
               elif re.search(r"real pdfplumber is not installed in this interpreter", m.group(2)):
                   pdf_real += n
-          other = total - catalog - pdf_real
+              # PostgreSQL-only tests; the backend-postgres job runs them against a server.
+              elif re.search(r"needs TRIPWISE_TEST_POSTGRES_URL", m.group(2)):
+                  postgres += n
+          other = total - catalog - pdf_real - postgres
           summary = (
               f"### Skipped tests\n- total skipped: **{total}**\n"
               f"- skipped because the untracked regional catalogs are not provisioned: **{catalog}** "
@@ -84,6 +87,7 @@ jobs:
               f"- skipped because the optional real `pdfplumber` is not installed: **{pdf_real}** "
               "(verified only by running `evals/test_pdf_real_library_compatibility.py` explicitly "
               "with an interpreter that has the library, not by CI or `make gate`)\n"
+              f"- PostgreSQL-only, run by the backend-postgres job instead: **{postgres}**\n"
               f"- skipped for any other reason: **{other}**\n"
           )
           open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(summary)
@@ -100,18 +104,57 @@ jobs:
       - name: Strict mypy (every source package)
         working-directory: backend
         run: |
-          .venv/bin/mypy --strict core/ accounts/ planning/ agents/ api/ gateway/
+          .venv/bin/mypy --strict core/ accounts/ planning/ agents/ api/ gateway/ storage/
           .venv/bin/mypy --strict ingestion/
           .venv/bin/mypy --strict welcome/
       - name: Ruff (zero-tolerance scope) and legacy ratchet
         working-directory: backend
         run: |
-          .venv/bin/ruff check accounts/ planning/ agents/ gateway/ evals/
+          .venv/bin/ruff check accounts/ planning/ agents/ gateway/ evals/ storage/
           .venv/bin/ruff check ingestion/
           .venv/bin/ruff check welcome/
           COUNT=$(.venv/bin/ruff check core/ api/ 2>/dev/null | grep -c '^[A-Z][0-9]' || true)
           echo "core/ + api/ ruff findings: $COUNT (ceiling 12)"
           test "$COUNT" -le 12
+
+  backend-postgres:
+    name: Backend on PostgreSQL - the same suite against a shared database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          # A throwaway database inside the runner: no password, nothing to keep secret.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - name: Install dependencies from the hashed lockfile
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --require-hashes -r backend/requirements-dev.lock
+      - name: Seed the knowledge base
+        run: make seed
+      - name: Complete backend suite, every store on PostgreSQL
+        working-directory: backend
+        env:
+          # Each test gets a fresh database cloned from a migrated template.
+          TRIPWISE_TEST_POSTGRES_URL: postgresql://postgres@localhost:5432/postgres
+        run: .venv/bin/pytest -q -rs -p no:cacheprovider
 
   frontend:
     name: Frontend - types, unit tests, lint, tokens, production build

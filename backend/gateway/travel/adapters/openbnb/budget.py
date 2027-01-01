@@ -16,6 +16,10 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from storage.ledger import connect as ledger_connect
+
+# This ledger's schema in the shared PostgreSQL database (TRIPWISE_DATABASE_URL).
+LEDGER_SCHEMA = "openbnb_calls"
 CALLS_PER_PLAN = 2
 TOTAL_CALLS_CEILING = 40
 
@@ -46,7 +50,12 @@ class OpenBnBCallBudget:
     def _conn(self) -> sqlite3.Connection:
         if self._mem_conn is not None:
             return self._mem_conn
-        return sqlite3.connect(self._db_path, timeout=self._busy_timeout_s, check_same_thread=False)
+        return ledger_connect(
+            self._db_path,
+            schema=LEDGER_SCHEMA,
+            timeout=self._busy_timeout_s,
+            check_same_thread=False,
+        )
 
     def _close(self, conn: sqlite3.Connection) -> None:
         if self._mem_conn is None:
@@ -84,7 +93,8 @@ class OpenBnBCallBudget:
                             return False
                         conn.execute(
                             "INSERT INTO openbnb_call_counts (plan_id, calls_used) VALUES (?, 1) "
-                            "ON CONFLICT(plan_id) DO UPDATE SET calls_used = calls_used + 1",
+                            "ON CONFLICT(plan_id) DO UPDATE SET "
+                            "calls_used = openbnb_call_counts.calls_used + 1",
                             (plan_id,),
                         )
                         return True

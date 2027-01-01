@@ -13,6 +13,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -111,6 +112,7 @@ def test_preexisting_row_without_a_version_reads_back_as_one(tmp_path: Path) -> 
     assert loaded.version == 1
 
 
+@pytest.mark.sqlite_only
 def test_pre_a3_database_is_upgraded_without_rewriting_existing_rows(tmp_path: Path) -> None:
     """Opening a real pre-A3 schema adds version/events without losing rows."""
     db_path = tmp_path / "pre-a3.sqlite"

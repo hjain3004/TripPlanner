@@ -5,6 +5,11 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
+from storage.ledger import connect as ledger_connect
+
+# This ledger's schema in the shared PostgreSQL database (TRIPWISE_DATABASE_URL).
+LEDGER_SCHEMA = "tripadvisor_budget"
+
 
 class TripadvisorBudgetExhaustedError(Exception):
     """Raised when an operation exceeds or would exceed the lifetime 900-entity safety budget."""
@@ -64,8 +69,11 @@ class TripadvisorEntityLedger:
     def _get_connection(self) -> sqlite3.Connection:
         if self._mem_conn is not None:
             return self._mem_conn
-        conn = sqlite3.connect(
-            self._db_path, timeout=self._busy_timeout_s, check_same_thread=False
+        conn = ledger_connect(
+            self._db_path,
+            schema=LEDGER_SCHEMA,
+            timeout=self._busy_timeout_s,
+            check_same_thread=False,
         )
         conn.row_factory = sqlite3.Row
         return conn
@@ -91,9 +99,10 @@ class TripadvisorEntityLedger:
                     )
                     conn.execute(
                         """
-                        INSERT OR IGNORE INTO entity_budget_state
+                        INSERT INTO entity_budget_state
                         (id, consumed_entities, reserved_entities, last_updated)
                         VALUES (1, 0, 0, ?)
+                        ON CONFLICT (id) DO NOTHING
                         """,
                         (datetime.now(UTC).isoformat(),),
                     )

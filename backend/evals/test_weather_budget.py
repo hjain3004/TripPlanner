@@ -54,6 +54,7 @@ def test_concurrent_reservations_never_exceed_ceiling(tmp_path: Path) -> None:
     assert sum(granted) == MAX_CALLS_PER_PLAN
 
 
+@pytest.mark.sqlite_only
 def test_lock_contention_raises_typed_error_not_raw_sqlite(tmp_path: Path) -> None:
     db = tmp_path / "locked.sqlite"
     budget = WeatherCallBudget(db, busy_timeout_s=0.05)

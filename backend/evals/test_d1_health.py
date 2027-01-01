@@ -59,6 +59,9 @@ def test_not_ready_when_the_knowledge_base_is_missing(
     assert body["checks"]["accounts_db"] == "ok"
 
 
+@pytest.mark.sqlite_only
+
+
 def test_not_ready_when_the_accounts_database_cannot_be_opened(
     stores: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -115,6 +118,8 @@ class TestStartupValidationInLifespan:
         with pytest.raises(ConfigError), TestClient(app):
             pass
 
+    @pytest.mark.sqlite_only
+
     def test_valid_config_initialises_the_accounts_schema_through_the_real_path(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -135,6 +140,9 @@ def test_open_meteo_flag_is_reported_without_importing_the_weather_package(
     assert "open_meteo" in body["live_providers_enabled"]
     monkeypatch.setenv("TRIPWISE_OPEN_METEO_KILL_SWITCH", "1")
     assert "open_meteo" not in TestClient(app).get("/health/ready").json()["live_providers_enabled"]
+
+
+@pytest.mark.sqlite_only
 
 
 def test_readiness_does_not_mask_a_deleted_accounts_database(stores: Path) -> None:
