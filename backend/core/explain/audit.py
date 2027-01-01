@@ -26,6 +26,7 @@ from typing import Any, Literal
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, Field
 
+from core.brands import brand_label, line_brand
 from core.currency import micro_per_minor
 from core.db import KnowledgeBase
 from core.models import (
@@ -168,6 +169,7 @@ class ExcludedRuleEntry(BaseModel):
         "mcc_unverified",
         "currency_mismatch",
         "channel_mismatch",
+        "brand_mismatch",
         "expired",
     ]
     detail: str
@@ -549,6 +551,19 @@ def _build_excluded_rules(
                             card_id=card_id,
                             line_id=line.id,
                             reason="channel_mismatch",
+                            detail=detail,
+                            summary=f"Rule {rule.id} ({card_id}) skipped on {line.id}: {detail}.",
+                        )
+                    elif rule.brands is not None and (
+                        line_brand(line.merchant_hint, line.category) not in rule.brands
+                    ):
+                        only = ", ".join(brand_label(brand) for brand in rule.brands)
+                        detail = f"only for payments to {only}"
+                        entry = ExcludedRuleEntry(
+                            rule_id=rule.id,
+                            card_id=card_id,
+                            line_id=line.id,
+                            reason="brand_mismatch",
                             detail=detail,
                             summary=f"Rule {rule.id} ({card_id}) skipped on {line.id}: {detail}.",
                         )

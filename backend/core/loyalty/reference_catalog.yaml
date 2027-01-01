@@ -367,6 +367,792 @@ programs:
       needs_verification: true
       confidence: 0.75
 
+  - id: etihad-guest
+    kind: airline
+    name: Etihad Airways Etihad Guest
+    alliance: null
+    booking_url: https://www.etihadguest.com/
+    provenance:
+      source_url: https://www.etihadguest.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: finnair-avios
+    kind: airline
+    name: Finnair Plus (Avios)
+    alliance: oneworld
+    booking_url: https://www.finnair.com/en/finnair-plus
+    provenance:
+      source_url: https://www.finnair.com/en/finnair-plus
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: iberia-avios
+    kind: airline
+    name: Iberia Club (Avios)
+    alliance: oneworld
+    booking_url: https://www.iberia.com/us/iberiaplus/
+    provenance:
+      source_url: https://www.iberia.com/us/iberiaplus/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: aer-lingus-avios
+    kind: airline
+    name: Aer Lingus AerClub (Avios)
+    alliance: null
+    booking_url: https://www.aerlingus.com/aerclub/
+    provenance:
+      source_url: https://www.aerlingus.com/aerclub/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: aa-aadvantage
+    kind: airline
+    name: American Airlines AAdvantage
+    alliance: oneworld
+    booking_url: https://www.aa.com/aadvantage
+    provenance:
+      source_url: https://www.aa.com/aadvantage
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: delta-skymiles
+    kind: airline
+    name: Delta Air Lines SkyMiles
+    alliance: SkyTeam
+    booking_url: https://www.delta.com/us/en/skymiles/overview
+    provenance:
+      source_url: https://www.delta.com/us/en/skymiles/overview
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: jetblue-trueblue
+    kind: airline
+    name: JetBlue TrueBlue
+    alliance: null
+    booking_url: https://www.jetblue.com/trueblue
+    provenance:
+      source_url: https://www.jetblue.com/trueblue
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: southwest-rapid-rewards
+    kind: airline
+    name: Southwest Airlines Rapid Rewards
+    alliance: null
+    booking_url: https://www.southwest.com/rapidrewards/
+    provenance:
+      source_url: https://www.southwest.com/rapidrewards/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: frontier-miles
+    kind: airline
+    name: Frontier Airlines FRONTIER Miles
+    alliance: null
+    booking_url: https://www.flyfrontier.com/frontiermiles/
+    provenance:
+      source_url: https://www.flyfrontier.com/frontiermiles/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: copa-connectmiles
+    kind: airline
+    name: Copa Airlines ConnectMiles
+    alliance: Star Alliance
+    booking_url: https://www.copaair.com/en-gs/connectmiles/
+    provenance:
+      source_url: https://www.copaair.com/en-gs/connectmiles/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: aeromexico-rewards
+    kind: airline
+    name: Aeromexico Rewards
+    alliance: SkyTeam
+    booking_url: https://www.aeromexico.com/en-us/aeromexico-rewards
+    provenance:
+      source_url: https://www.aeromexico.com/en-us/aeromexico-rewards
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: miles-and-more
+    kind: airline
+    name: Miles & More (Lufthansa Group)
+    alliance: Star Alliance
+    booking_url: https://www.miles-and-more.com/
+    provenance:
+      source_url: https://www.miles-and-more.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+      notes: Shared by Lufthansa, SWISS, Austrian, Brussels Airlines, LOT Polish Airlines, and others.
+  - id: tap-miles-go
+    kind: airline
+    name: TAP Air Portugal Miles&Go
+    alliance: Star Alliance
+    booking_url: https://www.flytap.com/en-us/miles-and-go
+    provenance:
+      source_url: https://www.flytap.com/en-us/miles-and-go
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: sas-eurobonus
+    kind: airline
+    name: SAS EuroBonus
+    alliance: SkyTeam
+    booking_url: https://www.flysas.com/en/eurobonus/
+    provenance:
+      source_url: https://www.flysas.com/en/eurobonus/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: ita-volare
+    kind: airline
+    name: ITA Airways Volare
+    alliance: SkyTeam
+    booking_url: https://www.ita-airways.com/en_en/volare.html
+    provenance:
+      source_url: https://www.ita-airways.com/en_en/volare.html
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: eva-infinity-mileage
+    kind: airline
+    name: EVA Air Infinity MileageLands
+    alliance: Star Alliance
+    booking_url: https://www.evaair.com/en-global/infinity-mileagelands/
+    provenance:
+      source_url: https://www.evaair.com/en-global/infinity-mileagelands/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: korean-skypass
+    kind: airline
+    name: Korean Air SKYPASS
+    alliance: SkyTeam
+    booking_url: https://www.koreanair.com/contents/skypass
+    provenance:
+      source_url: https://www.koreanair.com/contents/skypass
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: asiana-club
+    kind: airline
+    name: Asiana Airlines Asiana Club
+    alliance: Star Alliance
+    booking_url: https://flyasiana.com/C/US/EN/contents/asiana-club
+    provenance:
+      source_url: https://flyasiana.com/C/US/EN/contents/asiana-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: thai-royal-orchid
+    kind: airline
+    name: Thai Airways Royal Orchid Plus
+    alliance: Star Alliance
+    booking_url: https://www.thaiairways.com/en/rop/index.page
+    provenance:
+      source_url: https://www.thaiairways.com/en/rop/index.page
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: vietnam-lotusmiles
+    kind: airline
+    name: Vietnam Airlines Lotusmiles
+    alliance: SkyTeam
+    booking_url: https://www.vietnamairlines.com/en/lotusmiles
+    provenance:
+      source_url: https://www.vietnamairlines.com/en/lotusmiles
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: malaysia-enrich
+    kind: airline
+    name: Malaysia Airlines Enrich
+    alliance: oneworld
+    booking_url: https://enrich.malaysiaairlines.com/
+    provenance:
+      source_url: https://enrich.malaysiaairlines.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: royal-brunei-royal-skies
+    kind: airline
+    name: Royal Brunei Royal Skies
+    alliance: null
+    booking_url: https://www.flyroyalbrunei.com/brunei/en/royal-skies/
+    provenance:
+      source_url: https://www.flyroyalbrunei.com/brunei/en/royal-skies/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: airasia-rewards
+    kind: airline
+    name: AirAsia rewards
+    alliance: null
+    booking_url: https://www.airasia.com/rewards/
+    provenance:
+      source_url: https://www.airasia.com/rewards/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-china-phoenix-miles
+    kind: airline
+    name: Air China PhoenixMiles
+    alliance: Star Alliance
+    booking_url: https://ffp.airchina.com.cn/en/
+    provenance:
+      source_url: https://ffp.airchina.com.cn/en/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+      notes: Also used by Shenzhen Airlines and Air Macau.
+  - id: china-southern-sky-pearl
+    kind: airline
+    name: China Southern Sky Pearl Club
+    alliance: null
+    booking_url: https://skypearl.csair.com/en/
+    provenance:
+      source_url: https://skypearl.csair.com/en/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: hainan-fortune-wings
+    kind: airline
+    name: Hainan Airlines Fortune Wings Club
+    alliance: null
+    booking_url: https://ffp.hnair.com/FFPClub/en/
+    provenance:
+      source_url: https://ffp.hnair.com/FFPClub/en/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+      notes: Also used by Hong Kong Airlines and partner carriers.
+  - id: ethiopian-shebamiles
+    kind: airline
+    name: Ethiopian Airlines ShebaMiles
+    alliance: Star Alliance
+    booking_url: https://www.ethiopianairlines.com/shebamiles
+    provenance:
+      source_url: https://www.ethiopianairlines.com/shebamiles
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: saudia-alfursan
+    kind: airline
+    name: Saudia AlFursan
+    alliance: SkyTeam
+    booking_url: https://www.saudia.com/en-US/alfursan
+    provenance:
+      source_url: https://www.saudia.com/en-US/alfursan
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: indigo-bluchip
+    kind: airline
+    name: IndiGo BluChip
+    alliance: null
+    booking_url: https://www.goindigo.in/loyalty.html
+    provenance:
+      source_url: https://www.goindigo.in/loyalty.html
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: spiceclub
+    kind: airline
+    name: SpiceJet SpiceClub
+    alliance: null
+    booking_url: https://www.spicejet.com/spiceclub
+    provenance:
+      source_url: https://www.spicejet.com/spiceclub
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: starlux-cosmile
+    kind: airline
+    name: STARLUX Airlines COSMILE
+    alliance: null
+    booking_url: https://www.starlux-airlines.com/en-US/cosmile
+    provenance:
+      source_url: https://www.starlux-airlines.com/en-US/cosmile
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+      notes: Taiwan international carrier.
+  - id: china-airlines-dynasty
+    kind: airline
+    name: China Airlines Dynasty Flyer
+    alliance: SkyTeam
+    booking_url: https://www.china-airlines.com/en/member
+    provenance:
+      source_url: https://www.china-airlines.com/en/member
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+      notes: Taiwan flag carrier.
+  - id: china-eastern-miles
+    kind: airline
+    name: China Eastern Eastern Miles
+    alliance: SkyTeam
+    booking_url: https://easternmiles.ceair.com/
+    provenance:
+      source_url: https://easternmiles.ceair.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: xiamen-egret
+    kind: airline
+    name: XiamenAir Egret Club
+    alliance: SkyTeam
+    booking_url: https://ffp.xiamenair.com/en/
+    provenance:
+      source_url: https://ffp.xiamenair.com/en/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-new-zealand-airpoints
+    kind: airline
+    name: Air New Zealand Airpoints
+    alliance: Star Alliance
+    booking_url: https://www.airnewzealand.co.nz/airpoints
+    provenance:
+      source_url: https://www.airnewzealand.co.nz/airpoints
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: latam-pass
+    kind: airline
+    name: LATAM Pass
+    alliance: null
+    booking_url: https://latampass.latam.com/
+    provenance:
+      source_url: https://latampass.latam.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: azul-fidelidade
+    kind: airline
+    name: Azul Fidelidade
+    alliance: null
+    booking_url: https://www.voeazul.com.br/en/loyalty
+    provenance:
+      source_url: https://www.voeazul.com.br/en/loyalty
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: gol-smiles
+    kind: airline
+    name: GOL Smiles
+    alliance: null
+    booking_url: https://www.smiles.com.br/
+    provenance:
+      source_url: https://www.smiles.com.br/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: aerolineas-plus
+    kind: airline
+    name: Aerolineas Argentinas Plus
+    alliance: SkyTeam
+    booking_url: https://www.aerolineas.com.ar/aerolineas-plus
+    provenance:
+      source_url: https://www.aerolineas.com.ar/aerolineas-plus
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: icelandair-saga
+    kind: airline
+    name: Icelandair Saga Club
+    alliance: null
+    booking_url: https://www.icelandair.com/saga-club/
+    provenance:
+      source_url: https://www.icelandair.com/saga-club/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: aegean-miles-and-bonus
+    kind: airline
+    name: Aegean Airlines Miles+Bonus
+    alliance: Star Alliance
+    booking_url: https://en.aegeanair.com/milesandbonus/
+    provenance:
+      source_url: https://en.aegeanair.com/milesandbonus/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: vueling-club
+    kind: airline
+    name: Vueling Club (Avios)
+    alliance: null
+    booking_url: https://www.vueling.com/en/vueling-club
+    provenance:
+      source_url: https://www.vueling.com/en/vueling-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: norwegian-reward
+    kind: airline
+    name: Norwegian Reward
+    alliance: null
+    booking_url: https://en.norwegianreward.com/
+    provenance:
+      source_url: https://en.norwegianreward.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-europa-suma
+    kind: airline
+    name: Air Europa SUMA
+    alliance: SkyTeam
+    booking_url: https://www.aireuropa.com/en/flights/suma
+    provenance:
+      source_url: https://www.aireuropa.com/en/flights/suma
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-baltic-club
+    kind: airline
+    name: airBaltic Club
+    alliance: null
+    booking_url: https://www.airbaltic.com/en/airbaltic-club
+    provenance:
+      source_url: https://www.airbaltic.com/en/airbaltic-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: royal-air-maroc-safar
+    kind: airline
+    name: Royal Air Maroc Safar Flyer
+    alliance: oneworld
+    booking_url: https://www.royalairmaroc.com/us-en/safar-flyer
+    provenance:
+      source_url: https://www.royalairmaroc.com/us-en/safar-flyer
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: royal-jordanian-royal-club
+    kind: airline
+    name: Royal Jordanian Royal Club
+    alliance: oneworld
+    booking_url: https://www.rj.com/en/royal-club
+    provenance:
+      source_url: https://www.rj.com/en/royal-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: gulf-air-falconflyer
+    kind: airline
+    name: Gulf Air Falconflyer
+    alliance: null
+    booking_url: https://www.gulfair.com/falconflyer
+    provenance:
+      source_url: https://www.gulfair.com/falconflyer
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: oman-air-sindbad
+    kind: airline
+    name: Oman Air Sindbad
+    alliance: oneworld
+    booking_url: https://sindbad.omanair.com/
+    provenance:
+      source_url: https://sindbad.omanair.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: kuwait-oasis-club
+    kind: airline
+    name: Kuwait Airways Oasis Club
+    alliance: null
+    booking_url: https://www.kuwaitairways.com/en/oasis-club
+    provenance:
+      source_url: https://www.kuwaitairways.com/en/oasis-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: mea-cedar-miles
+    kind: airline
+    name: Middle East Airlines Cedar Miles
+    alliance: SkyTeam
+    booking_url: https://www.mea.com.lb/english/cedar-miles
+    provenance:
+      source_url: https://www.mea.com.lb/english/cedar-miles
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-arabia-airrewards
+    kind: airline
+    name: Air Arabia AirRewards
+    alliance: null
+    booking_url: https://www.airarabia.com/en/airrewards
+    provenance:
+      source_url: https://www.airarabia.com/en/airrewards
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: el-al-matmid
+    kind: airline
+    name: EL AL Matmid
+    alliance: null
+    booking_url: https://www.elal.com/en/FrequentFlyer/
+    provenance:
+      source_url: https://www.elal.com/en/FrequentFlyer/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: egyptair-plus
+    kind: airline
+    name: EGYPTAIR Plus
+    alliance: Star Alliance
+    booking_url: https://www.egyptairplus.com/
+    provenance:
+      source_url: https://www.egyptairplus.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: kenya-asante-rewards
+    kind: airline
+    name: Kenya Airways Asante Rewards
+    alliance: SkyTeam
+    booking_url: https://www.kenya-airways.com/en/asante-rewards/
+    provenance:
+      source_url: https://www.kenya-airways.com/en/asante-rewards/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: south-african-voyager
+    kind: airline
+    name: South African Airways Voyager
+    alliance: Star Alliance
+    booking_url: https://www.flysaa.com/voyager
+    provenance:
+      source_url: https://www.flysaa.com/voyager
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-mauritius-kestrelflyer
+    kind: airline
+    name: Air Mauritius Kestrelflyer
+    alliance: null
+    booking_url: https://www.airmauritius.com/kestrelflyer
+    provenance:
+      source_url: https://www.airmauritius.com/kestrelflyer
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: garuda-miles
+    kind: airline
+    name: Garuda Indonesia GarudaMiles
+    alliance: SkyTeam
+    booking_url: https://www.garuda-indonesia.com/id/en/garudamiles
+    provenance:
+      source_url: https://www.garuda-indonesia.com/id/en/garudamiles
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: philippine-mabuhay
+    kind: airline
+    name: Philippine Airlines Mabuhay Miles
+    alliance: null
+    booking_url: https://www.mabuhaymiles.com/
+    provenance:
+      source_url: https://www.mabuhaymiles.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: bangkok-airways-flyerbonus
+    kind: airline
+    name: Bangkok Airways FlyerBonus
+    alliance: null
+    booking_url: https://flyerbonus.bangkokair.com/
+    provenance:
+      source_url: https://flyerbonus.bangkokair.com/
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: srilankan-flysmiles
+    kind: airline
+    name: SriLankan Airlines FlySmiLes
+    alliance: oneworld
+    booking_url: https://www.srilankan.com/flysmiles
+    provenance:
+      source_url: https://www.srilankan.com/flysmiles
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: spirit-free-spirit
+    kind: airline
+    name: Spirit Airlines Free Spirit
+    alliance: null
+    booking_url: https://www.spirit.com/free-spirit
+    provenance:
+      source_url: https://www.spirit.com/free-spirit
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: westjet-rewards
+    kind: airline
+    name: WestJet Rewards
+    alliance: null
+    booking_url: https://www.westjet.com/en-ca/rewards
+    provenance:
+      source_url: https://www.westjet.com/en-ca/rewards
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-tahiti-nui-club-tiare
+    kind: airline
+    name: Air Tahiti Nui Club Tiare
+    alliance: null
+    booking_url: https://www.airtahitinui.com/us-en/club-tiare
+    provenance:
+      source_url: https://www.airtahitinui.com/us-en/club-tiare
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+  - id: air-astana-nomad-club
+    kind: airline
+    name: Air Astana Nomad Club
+    alliance: null
+    booking_url: https://airastana.com/global-en/nomad-club
+    provenance:
+      source_url: https://airastana.com/global-en/nomad-club
+      source_type: official_page
+      last_verified: 2026-12-30
+      verified_by: UNVERIFIED
+      needs_verification: true
+      confidence: 0.7
+
   # --- Hotel Loyalty Programs ---
   - id: marriott-bonvoy
     kind: hotel
@@ -789,19 +1575,20 @@ transfer_edges:
   - id: ref-bilt-hyatt
     from_id: bilt-rewards
     to_id: world-of-hyatt
-    ratio_from: 1
-    ratio_to: 1
+    ratio_from: 4
+    ratio_to: 3
     min_transfer: 1000
     increment: 1000
     transfer_time_hours_typical: 0
-    transfer_time_hours_max: 24
+    transfer_time_hours_max: 48
     provenance:
-      source_url: https://www.biltrewards.com/
-      source_type: manual_curation
-      last_verified: 2026-11-27
+      source_url: https://www.bilt.com/rewards/partner/world-of-hyatt
+      source_type: official_page
+      last_verified: 2026-12-22
       verified_by: UNVERIFIED
       needs_verification: true
       confidence: 0.7
+      notes: Bilt announced 4:3 from 1 January 2027 (1:1 until 31 December 2026).
   - id: ref-bilt-jal
     from_id: bilt-rewards
     to_id: jal-mileage-bank

@@ -242,7 +242,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
     },
     payment_strategy: [
       { line_id: "flight_001", label: "DEL→SIN flights (2 pax)", card_id: "hdfc-infinia", channel: "direct_airline", action_sentence: "Book with HDFC Infinia via direct airline for 5% cashback" },
-      { line_id: "poi:poi_001", label: "Gardens by the Bay", card_id: "hdfc-infinia", channel: "pos_abroad", action_sentence: "Use HDFC Infinia for 3.3% net reward return overseas" },
+      { line_id: "poi:poi_001", label: "Gardens by the Bay", card_id: "hdfc-infinia", channel: "pos_abroad", action_sentence: "Use HDFC Infinia for 3.3% net reward return overseas", why: "Use HDFC Infinia at your destination. It gives back about ₹660." },
     ],
     confidence: 0.85,
     over_budget: false,
@@ -1882,7 +1882,14 @@ export const handlers = [
       optimizer_result: happy.optimizer_result,
       explanation: {
         cap_ledger: [],
-        excluded_rules: [],
+        excluded_rules: [{
+          rule_id: "sbi-indigo-elite-indigo",
+          card_id: "sbi-indigo-elite",
+          line_id: "flights",
+          reason: "brand_mismatch",
+          detail: "only for payments to IndiGo",
+          summary: "Rule sbi-indigo-elite-indigo (sbi-indigo-elite) skipped on flights: only for payments to IndiGo.",
+        }],
         grouped_transfer_caps: [],
         milestone_deltas: [],
         valuation_breakevens: [],

@@ -397,11 +397,13 @@ class HostedFreeTier:
 
         import time
 
-        max_retries = self.max_retries
+        one_attempt = bool(getattr(schema, "no_transport_retry", False))
+        models = self.models[:1] if one_attempt else self.models
+        max_retries = 0 if one_attempt else self.max_retries
         backoff_left = self.max_backoff_seconds
         raw = ""
         last_model_error: LLMCallError | None = None
-        for model_index, model in enumerate(self.models):
+        for model_index, model in enumerate(models):
             body["model"] = model
             request = urllib.request.Request(
                 endpoint,
@@ -439,7 +441,7 @@ class HostedFreeTier:
                     safe_detail = self._redact_provider_detail(detail)
                     if exc.code == 429:
                         retry_after = self._retry_after_seconds(exc.headers)
-                        if model_index < len(self.models) - 1:
+                        if model_index < len(models) - 1:
                             # Rate limits are commonly per model: move to the next
                             # configured model instead of waiting on this one. This
                             # model is not called again in this request, so its
@@ -463,7 +465,7 @@ class HostedFreeTier:
                                 f"{delay:.0f}s exceeds the remaining backoff budget "
                                 f"({backoff_left:.0f}s)"
                             ) from exc
-                    if exc.code == 404 and model_index < len(self.models) - 1:
+                    if exc.code == 404 and model_index < len(models) - 1:
                         last_model_error = LLMCallError(
                             f"{node} provider rejected configured model {model}: "
                             f"HTTP {exc.code}: {safe_detail}"

@@ -9385,6 +9385,7 @@
               "mcc_unverified",
               "currency_mismatch",
               "channel_mismatch",
+              "brand_mismatch",
               "expired"
             ],
             "title": "Reason"
@@ -13943,6 +13944,11 @@
           "action_sentence": {
             "type": "string",
             "title": "Action Sentence"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
           }
         },
         "type": "object",

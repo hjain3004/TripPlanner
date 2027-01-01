@@ -27,6 +27,12 @@ describe("how to pay for one thing in a plan", () => {
     ["capital-one-ventureone", "Capital One VentureOne"],
     ["capital-one-quicksilverone", "Capital One QuicksilverOne"],
     ["discover-it-miles", "Discover it Miles"],
+    ["amex-us-delta-gold", "Amex Delta Gold"],
+    ["amex-us-platinum", "Amex Platinum (US)"],
+    ["amex-platinum-travel-in", "Amex Platinum Travel (India)"],
+    ["adcb-365-cashback", "ADCB 365 Cashback"],
+    ["indusind-avios-visa-infinite", "IndusInd Avios Visa Infinite"],
+    ["kotak-air-plus", "Kotak Air+"],
   ])("writes the bank's name properly for %s", (id, name) => {
     expect(cardLabel(id)).toBe(name);
   });

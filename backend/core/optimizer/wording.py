@@ -16,8 +16,8 @@ _WHERE = {
 }
 _REDEMPTION = {
     RedemptionPath.CASHBACK: "cashback",
-    RedemptionPath.PORTAL_FLIGHTS: "flights on the card issuer's portal",
-    RedemptionPath.PORTAL_HOTELS: "hotels on the card issuer's portal",
+    RedemptionPath.PORTAL_FLIGHTS: "flights booked with points",
+    RedemptionPath.PORTAL_HOTELS: "hotels booked with points",
     RedemptionPath.TRANSFER_AIRLINE: "transfer to an airline program",
     RedemptionPath.TRANSFER_HOTEL: "transfer to a hotel program",
     RedemptionPath.VOUCHER: "vouchers",

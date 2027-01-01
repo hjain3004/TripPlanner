@@ -2,14 +2,19 @@
 - id: infinia-smartbuy-hotels
   card_id: hdfc-infinia
   description: 50 pts per ₹150 on hotels via SmartBuy (10X, shared monthly cap)
-  earn: { points: 50, per_amount_minor: 15000, currency: INR }
-  categories: [hotels]
-  channels: [bank_portal]
+  earn:
+    points: 50
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - hotels
+  channels:
+  - bank_portal
   excluded_categories: []
-  # HDFC caps 15,000 bonus points a month and pays base points on top. The app caps total points:
-  # Rs 49,950 of hotels gives 14,985 bonus + 1,665 base = 16,650. Flights booked alone are
-  # understated by up to 1,680 points.
-  cap: { max_points: 16650, period: calendar_month, shared_cap_group: smartbuy }
+  cap:
+    max_points: 16650
+    period: calendar_month
+    shared_cap_group: smartbuy
   valid_to: 2027-03-31
   provenance:
     source_url: https://offers.smartbuy.hdfc.bank.in/offer_details/smartbuy/15282
@@ -18,19 +23,23 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: >-
-      Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
+    notes: Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
 - id: infinia-smartbuy-flights
   card_id: hdfc-infinia
   description: 25 pts per ₹150 on flights via SmartBuy (5X, shared monthly cap)
-  earn: { points: 25, per_amount_minor: 15000, currency: INR }
-  categories: [flights]
-  channels: [bank_portal]
+  earn:
+    points: 25
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - bank_portal
   excluded_categories: []
-  # HDFC caps 15,000 bonus points a month and pays base points on top. The app caps total points:
-  # Rs 49,950 of hotels gives 14,985 bonus + 1,665 base = 16,650. Flights booked alone are
-  # understated by up to 1,680 points.
-  cap: { max_points: 16650, period: calendar_month, shared_cap_group: smartbuy }
+  cap:
+    max_points: 16650
+    period: calendar_month
+    shared_cap_group: smartbuy
   valid_to: 2027-03-31
   provenance:
     source_url: https://offers.smartbuy.hdfc.bank.in/offer_details/smartbuy/15282
@@ -39,17 +48,26 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: >-
-      Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
+    notes: Rate, shared monthly cap and end date read on HDFC SmartBuy; the cap is restated in total points.
 - id: atlas-travel
   card_id: axis-atlas
   description: 5 miles per ₹100 on direct airline & hotel spend, up to ₹2 lakh a month
-  earn: { points: 5, per_amount_minor: 10000, currency: INR }
-  categories: [flights, hotels]
-  channels: [direct_airline, direct_hotel]
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  channels:
+  - direct_airline
+  - direct_hotel
   excluded_categories: []
-  cap: { max_points: 10000, period: calendar_month, shared_cap_group: null }
-  valid_to: null                   # no end date known; the former 2026-12-31 was a placeholder
+  cap:
+    max_points: 10000
+    period: calendar_month
+    shared_cap_group: null
+  valid_to: null
   provenance:
     source_url: https://www.axis.bank.in/docs/default-source/atlas-credit-card/terms-and-conditions-of-features-of-axis-bank-atlas-credit-card.pdf
     source_type: tnc_pdf
@@ -57,16 +75,37 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: >-
-      Rate and Rs 2 lakh monthly spend limit read in the Axis terms, which do not say whether the month is a calendar month.
+    notes: Rate and Rs 2 lakh monthly spend limit read in the Axis terms, which do not say whether the
+      month is a calendar month.
 - id: sbi-online
   card_id: sbi-cashback
   description: 5% cashback on online spend, up to ₹2,000 per statement cycle
-  earn: { points: 5, per_amount_minor: 10000, currency: INR }
-  categories: [flights, hotels, dining, grocery, attractions, shopping, forex_general, ota, car_rental, other]
-  channels: [direct_airline, direct_hotel, direct_car_rental, ota_generic, bank_portal]
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - car_rental
+  - other
+  channels:
+  - direct_airline
+  - direct_hotel
+  - direct_car_rental
+  - ota_generic
+  - bank_portal
   excluded_categories: []
-  cap: { max_points: 2000, period: statement_cycle, shared_cap_group: null }
+  cap:
+    max_points: 2000
+    period: statement_cycle
+    shared_cap_group: null
   valid_from: 2026-04-01
   valid_to: null
   provenance:
@@ -76,16 +115,33 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: >-
-      Rate and cap read in the SBI Cashback terms booklet. Insurance and transport are left out.
+    notes: Rate and cap read in the SBI Cashback terms booklet. Insurance and transport are left out.
 - id: sbi-offline
   card_id: sbi-cashback
   description: 1% cashback on in-person spend, up to ₹2,000 per statement cycle
-  earn: { points: 1, per_amount_minor: 10000, currency: INR }
-  categories: [flights, hotels, dining, grocery, attractions, shopping, forex_general, ota, car_rental, other]
-  channels: [pos_abroad, pos_domestic]
+  earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  - pos_domestic
   excluded_categories: []
-  cap: { max_points: 2000, period: statement_cycle, shared_cap_group: null }
+  cap:
+    max_points: 2000
+    period: statement_cycle
+    shared_cap_group: null
   valid_from: 2026-04-01
   valid_to: null
   provenance:
@@ -95,8 +151,8 @@
     verified_by: UNVERIFIED
     needs_verification: true
     confidence: 0.5
-    notes: >-
-      Rate and cap read in the SBI Cashback terms booklet. It treats every transaction not marked online as offline and lists no exclusion for spend abroad.
+    notes: Rate and cap read in the SBI Cashback terms booklet. It treats every transaction not marked
+      online as offline and lists no exclusion for spend abroad.
 - id: axis-horizon-travel-edge-airlines
   card_id: axis-horizon
   description: 5 points per INR 100 on flights, hotels paid on the bank's travel site or direct with the
@@ -3085,3 +3141,2458 @@
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
       The earning terms printed on the page give no limit for this rate.'
+- id: hsbc-in-travelone-travel-fx
+  card_id: hsbc-in-travelone
+  description: 4 points per INR 100 on flights, ota, forex general, up to 50,000 points a calendar month
+  earn:
+    points: 4
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - ota
+  - forex_general
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 50000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/hsbc-travelone
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from TravelWith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: kotak-air-plus-abroad
+  card_id: kotak-air-plus
+  description: No points on all spending paid abroad
+  earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: kotak-air-plus-prime-abroad
+  card_id: kotak-air-plus-prime
+  description: No points on all spending paid abroad
+  earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: kotak-air-plus-prime-unbox-travel
+  card_id: kotak-air-plus-prime
+  description: 5 points per INR 100 on flights, hotels paid on the bank's travel site, up to 15,000 points
+    a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 15000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/Detailed%20T&C_Kotak%20Air+%20Prime%20Credit%20Card-Clean%20copy.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: kotak-air-plus-unbox-travel
+  card_id: kotak-air-plus
+  description: 5 points per INR 100 on flights, hotels paid on the bank's travel site, up to 15,000 points
+    a statement cycle
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 15000
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://images.kotak.bank.in/bank/mailers/2026/files/DetailedT%26CKotakAir%2BCreditCard_14_12_2026.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: amex-us-blue-cash-preferred-transit
+  card_id: amex-us-blue-cash-preferred
+  description: 3 points per USD 1 on transit
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - transit
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-delta-blue-delta
+  card_id: amex-us-delta-blue
+  description: 2 points per USD 1 on flights with Delta
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - delta
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-delta-blue-dining
+  card_id: amex-us-delta-blue
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-delta-gold-delta
+  card_id: amex-us-delta-gold
+  description: 2 points per USD 1 on flights with Delta
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - delta
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-delta-gold-dining
+  card_id: amex-us-delta-gold
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-delta-platinum-delta
+  card_id: amex-us-delta-platinum
+  description: 3 points per USD 1 on flights with Delta
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - delta
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-delta-platinum-dining
+  card_id: amex-us-delta-platinum
+  description: 2 points per USD 1 on dining
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-delta-platinum-hotels
+  card_id: amex-us-delta-platinum
+  description: 3 points per USD 1 on hotels paid direct with the hotel
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels:
+  - direct_hotel
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-delta-reserve-delta
+  card_id: amex-us-delta-reserve
+  description: 3 points per USD 1 on flights with Delta
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - delta
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-gold-amex-travel-hotels
+  card_id: amex-us-gold
+  description: 5 points per USD 1 on hotels paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-gold-dining
+  card_id: amex-us-gold
+  description: 4 points per USD 1 on dining, up to 200,000 points a calendar year
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 200000
+    period: calendar_year
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: amex-us-gold-flights
+  card_id: amex-us-gold
+  description: 3 points per USD 1 on flights paid direct with the airline or on the bank's travel site
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-gold-grocery
+  card_id: amex-us-gold
+  description: 4 points per USD 1 on grocery paid in shops at home, up to 100,000 points a calendar year
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - grocery
+  channels:
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 100000
+    period: calendar_year
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: amex-us-green-dining
+  card_id: amex-us-green
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-green-transit
+  card_id: amex-us-green
+  description: 3 points per USD 1 on transit
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - transit
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-green-travel
+  card_id: amex-us-green
+  description: 3 points per USD 1 on flights, hotels
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-hilton-aspire-flights
+  card_id: amex-us-hilton-aspire
+  description: 7 points per USD 1 on flights paid direct with the airline or on the bank's travel site
+  earn:
+    points: 7
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-hilton-aspire-hilton
+  card_id: amex-us-hilton-aspire
+  description: 14 points per USD 1 on hotels with Hilton
+  earn:
+    points: 14
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - hilton_honors
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-hilton-honors-dining
+  card_id: amex-us-hilton-honors
+  description: 5 points per USD 1 on dining paid in shops at home
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels:
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-hilton-honors-hilton
+  card_id: amex-us-hilton-honors
+  description: 7 points per USD 1 on hotels with Hilton
+  earn:
+    points: 7
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - hilton_honors
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-hilton-surpass-dining
+  card_id: amex-us-hilton-surpass
+  description: 6 points per USD 1 on dining paid in shops at home
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels:
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-hilton-surpass-hilton
+  card_id: amex-us-hilton-surpass
+  description: 12 points per USD 1 on hotels with Hilton
+  earn:
+    points: 12
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - hilton_honors
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-marriott-bevy-dining
+  card_id: amex-us-marriott-bevy
+  description: 4 points per USD 1 on dining, up to 60,000 points a calendar year
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 60000
+    period: calendar_year
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: amex-us-marriott-bevy-marriott
+  card_id: amex-us-marriott-bevy
+  description: 6 points per USD 1 on hotels with Marriott Bonvoy
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - marriott_bonvoy
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-marriott-brilliant-dining
+  card_id: amex-us-marriott-brilliant
+  description: 3 points per USD 1 on dining
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: the bank''s own list of what this card earns prints the limits of its other
+      rates and none for this one.'
+- id: amex-us-marriott-brilliant-flights
+  card_id: amex-us-marriott-brilliant
+  description: 3 points per USD 1 on flights paid direct with the airline
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-marriott-brilliant-marriott
+  card_id: amex-us-marriott-brilliant
+  description: 6 points per USD 1 on hotels with Marriott Bonvoy
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - marriott_bonvoy
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s own list of what this card earns prints the limits of
+      its other rates and none for this one.'
+- id: amex-us-platinum-amex-travel-hotels
+  card_id: amex-us-platinum
+  description: 5 points per USD 1 on hotels paid on the bank's travel site
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - hotels
+  channels:
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: the bank''s own list of what this card earns prints the limits
+      of its other rates and none for this one.'
+- id: amex-us-platinum-flights
+  card_id: amex-us-platinum
+  description: 5 points per USD 1 on flights paid direct with the airline or on the bank's travel site,
+    up to 2,500,000 points a calendar year
+  earn:
+    points: 5
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  - bank_portal
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 2500000
+    period: calendar_year
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.americanexpress.com/us/credit-cards/card/platinum/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: adcb-365-cashback-dining
+  card_id: adcb-365-cashback
+  description: 6 points per AED 1 on dining paid in shops at home, up to 100,000 points a calendar month
+  earn:
+    points: 6
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - dining
+  channels:
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 100000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.adcb.com/en/personal/cards/credit-cards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: adcb-365-cashback-grocery
+  card_id: adcb-365-cashback
+  description: 3 points per AED 1 on grocery paid in shops at home, up to 100,000 points a calendar month
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - grocery
+  channels:
+  - pos_domestic
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 100000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.adcb.com/en/personal/cards/credit-cards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, channels, earn.currency, excluded_categories.'
+- id: adcb-traveller-airlines
+  card_id: adcb-traveller
+  description: 10 points per AED 1 on flights, up to 150,000 points a calendar month
+  earn:
+    points: 10
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 150000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.adcb.com/en/personal/cards/credit-cards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: adcb-traveller-hotels
+  card_id: adcb-traveller
+  description: 10 points per AED 1 on hotels, up to 150,000 points a calendar month
+  earn:
+    points: 10
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 150000
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.adcb.com/en/personal/cards/credit-cards/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: adcb-traveller-abroad
+  card_id: adcb-traveller
+  description: No points on dining, grocery, transit, attractions, shopping, forex general, ota, insurance,
+    car rental, other paid abroad
+  earn:
+    points: 0
+    per_amount_minor: 100
+    currency: AED
+  categories:
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://media.adcb.com/ADCB/edms/images/2026/december/Traveller_Credit_Card_Benefits_Landing_Page.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: axis-indigo-dining-grocery
+  card_id: axis-indigo
+  description: 2 points per INR 100 on dining, grocery
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists its
+      limits and none for this rate.'
+- id: axis-indigo-indigo
+  card_id: axis-indigo
+  description: 3 points per INR 100 on flights with IndiGo
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - indigo
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists
+      its limits and none for this rate.'
+- id: axis-indigo-premium-hotels-grocery
+  card_id: axis-indigo-premium
+  description: 3 points per INR 100 on hotels, grocery
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - hotels
+  - grocery
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists its
+      limits and none for this rate.'
+- id: axis-indigo-premium-indigo
+  card_id: axis-indigo-premium
+  description: 7 points per INR 100 on flights with IndiGo
+  earn:
+    points: 7
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - indigo
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.axis.bank.in/cards/credit-card/indigo-axis-bank-premium-credit-card
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists
+      its limits and none for this rate.'
+- id: bobcard-etihad-guest-etihad
+  card_id: bobcard-etihad-guest
+  description: 3 points per INR 100 on flights with Etihad
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - etihad
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/bobcard-etihad-guest
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists
+      its limits and none for this rate.'
+- id: bobcard-etihad-guest-premium-etihad
+  card_id: bobcard-etihad-guest-premium
+  description: 6 points per INR 100 on flights with Etihad
+  earn:
+    points: 6
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - etihad
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bobcard.co.in/credit-card-types/bobcard-etihad-guest-premium
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists
+      its limits and none for this rate.'
+- id: bofa-air-france-klm-air-france-klm
+  card_id: bofa-air-france-klm
+  description: 3 points per USD 1 on flights with Air France or KLM
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - air_france
+  - klm
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: bofa-allways-rewards-allegiant
+  card_id: bofa-allways-rewards
+  description: 3 points per USD 1 on flights with Allegiant
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - allegiant
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: bofa-atmos-ascent-alaska-hawaiian
+  card_id: bofa-atmos-ascent
+  description: 3 points per USD 1 on flights with Alaska Airlines or Hawaiian Airlines
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - alaska_airlines
+  - hawaiian_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: bofa-atmos-summit-alaska-hawaiian
+  card_id: bofa-atmos-summit
+  description: 3 points per USD 1 on flights with Alaska Airlines or Hawaiian Airlines
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - alaska_airlines
+  - hawaiian_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081112&productoffercode=S2&locale=en_US
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: citi-aadvantage-business-american
+  card_id: citi-aadvantage-business
+  description: 2 points per USD 1 on flights with American Airlines
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - american_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: citi-aadvantage-executive-american
+  card_id: citi-aadvantage-executive
+  description: 4 points per USD 1 on flights with American Airlines
+  earn:
+    points: 4
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - american_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: citi-aadvantage-globe-american
+  card_id: citi-aadvantage-globe
+  description: 3 points per USD 1 on flights with American Airlines
+  earn:
+    points: 3
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - american_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: citi-aadvantage-mileup-american
+  card_id: citi-aadvantage-mileup
+  description: 2 points per USD 1 on flights with American Airlines
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - american_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: citi-aadvantage-platinum-select-american
+  card_id: citi-aadvantage-platinum-select
+  description: 2 points per USD 1 on flights with American Airlines
+  earn:
+    points: 2
+    per_amount_minor: 100
+    currency: USD
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - american_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: the bank''s page lists what this card earns and prints no limit for
+      this rate.'
+- id: hdfc-marriott-bonvoy-marriott
+  card_id: hdfc-marriott-bonvoy
+  description: 8 points per INR 150 on hotels with Marriott Bonvoy, up to 53,328 points a calendar month
+  earn:
+    points: 8
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - marriott_bonvoy
+  cap:
+    max_points: 53328
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/marriott-bonvoy-credit/product-feature-related-queries.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, cap.period, categories, earn.currency, excluded_categories.'
+- id: hdfc-marriott-bonvoy-travel-dining
+  card_id: hdfc-marriott-bonvoy
+  description: 4 points per INR 150 on flights, dining, up to 13,332 points a calendar month
+  earn:
+    points: 4
+    per_amount_minor: 15000
+    currency: INR
+  categories:
+  - flights
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap:
+    max_points: 13332
+    period: calendar_month
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/marriott-bonvoy-credit/product-feature-related-queries.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: cap.period, categories, earn.currency, excluded_categories.'
+- id: idfc-indigo-abroad
+  card_id: idfc-indigo
+  description: 1 points per INR 100 on all spending paid abroad
+  earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/indigo-idfc-first
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: idfc-indigo-indigo
+  card_id: idfc-indigo
+  description: 6 points per INR 100 on flights with IndiGo paid direct with the airline
+  earn:
+    points: 6
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - indigo
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/indigo-idfc-first
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-air-india-signature-air-india
+  card_id: sbi-air-india-signature
+  description: 10 points per INR 100 on flights with Air India
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - air_india
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-air-india-signature
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-indigo-elite-hotels
+  card_id: sbi-indigo-elite
+  description: 3 points per INR 100 on hotels
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card-elite.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists its
+      limits and none for this rate.'
+- id: sbi-indigo-elite-indigo
+  card_id: sbi-indigo-elite
+  description: 7 points per INR 100 on flights with IndiGo paid direct with the airline
+  earn:
+    points: 7
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - indigo
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card-elite.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026,
+      lists its limits and none for this rate.'
+- id: sbi-indigo-hotels
+  card_id: sbi-indigo
+  description: 2 points per INR 100 on hotels
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories. No limit
+      was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists its
+      limits and none for this rate.'
+- id: sbi-indigo-indigo
+  card_id: sbi-indigo
+  description: 3 points per INR 100 on flights with IndiGo paid direct with the airline
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - indigo
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/indigo-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026,
+      lists its limits and none for this rate.'
+- id: sbi-krisflyer-abroad
+  card_id: sbi-krisflyer
+  description: 5 points per INR 200 on all spending paid abroad
+  earn:
+    points: 5
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/krisflyer-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026,
+      lists its limits and none for this rate.'
+- id: sbi-krisflyer-apex-abroad
+  card_id: sbi-krisflyer-apex
+  description: 8 points per INR 200 on all spending paid abroad
+  earn:
+    points: 8
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-krisflyer-apex
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-krisflyer-apex-singapore-airlines
+  card_id: sbi-krisflyer-apex
+  description: 5 points per INR 100 on flights with Singapore Airlines
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - singapore_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-krisflyer-apex
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-krisflyer-singapore-airlines
+  card_id: sbi-krisflyer
+  description: 5 points per INR 200 on flights with Singapore Airlines
+  earn:
+    points: 5
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - singapore_airlines
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.sbicard.com/en/personal/credit-cards/krisflyer-sbi-card.html
+    source_type: official_page
+    last_verified: 2026-12-29
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories. No
+      limit was found for this rate: travelwith.cc''s page for this card, read on 30 December 2026, lists
+      its limits and none for this rate.'
+- id: sbi-tata-neu-infinity-air-india
+  card_id: sbi-tata-neu-infinity
+  description: 5 points per INR 100 on flights with Air India
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - air_india
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-tata-neu-infinity
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-tata-neu-infinity-taj
+  card_id: sbi-tata-neu-infinity
+  description: 5 points per INR 100 on hotels with Taj
+  earn:
+    points: 5
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - taj_innercircle
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-tata-neu-infinity
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-tata-neu-plus-air-india
+  card_id: sbi-tata-neu-plus
+  description: 2 points per INR 100 on flights with Air India
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - air_india
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-tata-neu-plus
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: sbi-tata-neu-plus-taj
+  card_id: sbi-tata-neu-plus
+  description: 2 points per INR 100 on hotels with Taj
+  earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - hotels
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  brands:
+  - taj_innercircle
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://travelwith.cc/cards/sbi-tata-neu-plus
+    source_type: crawl_draft
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
+      checked by a person. Not quoted from the page: brands, categories, earn.currency, excluded_categories.
+      No limit was found for this rate: this page lists the card''s limits and none for this rate.'
+- id: indusind-avios-visa-infinite-low
+  card_id: indusind-avios-visa-infinite
+  description: 1 points per INR 200 on insurance
+  earn:
+    points: 1
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/avios-visa-infinite-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: indusind-celesta-intl
+  card_id: indusind-celesta
+  description: 3 points per INR 100 on all spending paid abroad
+  earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Celesta-2019-Benefit-Guide-27-05-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: indusind-crest-intl
+  card_id: indusind-crest
+  description: 5 points per INR 200 on all spending paid abroad
+  earn:
+    points: 5
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Crest-Benefit-Guide-5-June-2024.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: indusind-eazydiner-travel
+  card_id: indusind-eazydiner
+  description: 10 points per INR 100 on flights, hotels, car rental, ota
+  earn:
+    points: 10
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  - ota
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/Changes-to-Your-EazyDiner-Signature-CreditCard.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: indusind-pinnacle-travel
+  card_id: indusind-pinnacle
+  description: 3 points per INR 200 on flights, hotels, car rental, ota
+  earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - car_rental
+  - ota
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pinnacle-Benefit-Guide_27-5-2022.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: indusind-pioneer-heritage-intl
+  card_id: indusind-pioneer-heritage
+  description: 5 points per INR 200 on all spending paid abroad
+  earn:
+    points: 5
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels:
+  - pos_abroad
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Heritage_Benefit-Guide.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, channels, earn.currency, excluded_categories.'
+- id: indusind-pioneer-private-low
+  card_id: indusind-pioneer-private
+  description: 7 points per INR 1,000 on transit, insurance
+  earn:
+    points: 7
+    per_amount_minor: 100000
+    currency: INR
+  categories:
+  - transit
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/welcomekit/credit-card-benefits/Pioneer-Private-BG.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: indusind-solitaire-low
+  card_id: indusind-solitaire
+  description: 7 points per INR 1,000 on insurance
+  earn:
+    points: 7
+    per_amount_minor: 100000
+    currency: INR
+  categories:
+  - insurance
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/solitaire-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: categories, earn.currency, excluded_categories.'
+- id: indusind-avios-visa-infinite-qatar-direct
+  card_id: indusind-avios-visa-infinite
+  description: Flights booked with Qatar Airways or British Airways
+  earn:
+    points: 5
+    per_amount_minor: 20000
+    currency: INR
+  categories:
+  - flights
+  channels:
+  - direct_airline
+  brands:
+  - qatar_airways
+  - british_airways
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/avios-visa-infinite-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. The bank gives this rate on the Qatar Airways and British Airways website and app only.'
+- id: indusind-eazydiner-dining
+  card_id: indusind-eazydiner
+  description: No points on dining
+  earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - dining
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/content/dam/indusind-corporate/Other/Changes-to-Your-EazyDiner-Signature-CreditCard.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. The bank says dining spends do not earn Reward Points.'
+- id: indusind-samman-retail
+  card_id: indusind-samman
+  description: 1% cashback, up to ₹200 in a statement cycle
+  earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  categories:
+  - flights
+  - hotels
+  - dining
+  - grocery
+  - transit
+  - attractions
+  - shopping
+  - forex_general
+  - ota
+  - insurance
+  - car_rental
+  - other
+  channels: null
+  currencies: null
+  excluded_categories: []
+  mcc_codes: null
+  cap:
+    max_points: 200
+    period: statement_cycle
+    shared_cap_group: null
+  valid_from: null
+  valid_to: null
+  provenance:
+    source_url: https://www.indusind.bank.in/in/en/personal/cards/credit-card/samman-credit-card.html
+    source_type: official_page
+    last_verified: 2026-12-30
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. The bank caps the cashback at ₹200 in a statement cycle.'

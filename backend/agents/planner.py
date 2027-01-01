@@ -6,7 +6,7 @@ import re
 from datetime import date, timedelta
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from agents.discovery.contracts import SearchIntent
 from agents.llm import (
@@ -216,6 +216,9 @@ _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 class BriefPlannerResult(PlannerResult):
     reuse_key: str
     prompt_version: str = PROMPT_VERSION
+    first_failure: str | None = None
+    first_failure_detail: str | None = None
+    first_failed_checks: list[str] = Field(default_factory=list)
 
 
 def _day_problems(plan: DayPlan, brief: PlannerBrief, nights: int) -> list[str]:
@@ -346,6 +349,9 @@ def run_brief_planner(
 
     reason = AI_PLANNER_UNAVAILABLE
     repair_attempted = False
+    first_failure: str | None = None
+    first_failure_detail: str | None = None
+    first_failed_checks: list[str] = []
     user = brief.user_prompt
     for node in ("planner", "planner_repair") if brief.place_ids and brief.area_ids else ():
         repair_attempted = node == "planner_repair"
@@ -353,9 +359,16 @@ def run_brief_planner(
         try:
             plan = llm.complete_json(node=node, system=brief.system, user=user, schema=DayPlan)
         except _UNUSABLE_REPLY as exc:
+            if not repair_attempted:
+                first_failure = type(exc).__name__
             logger.warning("%s reply was unusable: %s", node, type(exc).__name__)
             problems = ["The last reply was cut off or not in the required shape."]
         except LLMCallError as exc:
+            if not repair_attempted:
+                first_failure = type(exc).__name__
+                scope = getattr(exc, "scope", None)
+                if isinstance(scope, str) and scope:
+                    first_failure_detail = scope
             logger.warning("%s call failed: %s", node, type(exc).__name__)
             break
         else:
@@ -371,7 +384,13 @@ def run_brief_planner(
                         *unmatched,
                     ],
                     reuse_key=reuse_key,
+                    first_failure=first_failure,
+                    first_failure_detail=first_failure_detail,
+                    first_failed_checks=first_failed_checks,
                 )
+            if not repair_attempted:
+                first_failure = "failed_checks"
+                first_failed_checks = list(problems)
             logger.info("%s plan failed %d checks", node, len(problems))
         reason = AI_PLAN_REJECTED
         user = _repair_prompt(brief, plan, problems)
@@ -383,4 +402,7 @@ def run_brief_planner(
         repair_attempted=repair_attempted,
         caveats=[reason, *rules.caveats, *unmatched],
         reuse_key=reuse_key,
+        first_failure=first_failure,
+        first_failure_detail=first_failure_detail,
+        first_failed_checks=first_failed_checks,
     )

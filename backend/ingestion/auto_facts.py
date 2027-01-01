@@ -29,6 +29,7 @@ import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from itertools import groupby
 from pathlib import Path
 from typing import Any, Final, Protocol
 from urllib.parse import urlsplit
@@ -36,6 +37,7 @@ from urllib.parse import urlsplit
 import yaml
 from pydantic import BaseModel, ValidationError
 
+from core.brands import BRAND_IDS, brand_label, names_brand
 from core.db import seed_database
 from core.models import SpendCategory
 from core.yaml_reader import read_yaml
@@ -43,7 +45,12 @@ from ingestion.artifacts import ContentAddressedStore
 from ingestion.contracts import CuratorRecord, PageKind, SourcePolicyRecord, WatchTarget
 from ingestion.countries import MONEY, Country, in_country, other_money
 from ingestion.insert_validation import draft_provenance, type_guide
-from ingestion.parsing import cashback_point_micro, cashback_rate, parse_field_value
+from ingestion.parsing import (
+    cashback_point_micro,
+    cashback_rate,
+    parse_field_value,
+    spending_limit,
+)
 from ingestion.reading_pack import CardDraft, ReadingPack, check_draft, pack_capture, private_output
 from ingestion.review import ReviewService
 from ingestion.review_rows import SUPPORTED_TABLES, SeedRowSource, flatten_row
@@ -52,7 +59,7 @@ from ingestion.staging import CuratorExtraction, ExtractionRecord, InsertRow, st
 from ingestion.storage import FinancialIngestionStore
 
 AUTO_ID: Final = "auto-two-readings"
-AUTO_NAME: Final = "Automatic: two AI readings agreed, no person checked"
+AUTO_NAME: Final = "Automatic: AI reading of the bank's page, no person checked"
 CONFIDENCE: Final = 0.5
 CONDITIONS: Final = "The bank sets conditions for this value; see its page."
 _TABLE_ORDER: Final = ("cards", "reward_rules", "point_valuations", "offers")
@@ -63,7 +70,12 @@ _MAY_BE_MISSING: Final = ("annual_fee_minor", "forex_markup_bp")  # not every ba
 _TYPED: Final = ("network",)  # chosen from the page's words, so there is no number to quote
 _ALL: Final = "-all"  # "axis-all": said by the bank about all its cards
 # Card review sites the owner allows for what a bank does not print. They only fill blanks.
-_REVIEW_SITES: Final = {"www.pickmycard.in": "PickMyCard"}
+_REVIEW_SITES: Final = {
+    "www.pickmycard.in": "PickMyCard",
+    "travelwith.cc": "travelwith.cc",
+    "frequentmiler.com": "Frequent Miler",
+    "www.point.me": "point.me",
+}
 # Words a reader chooses. They are never compared, and never copied into the app.
 _WORDING: Final = ("id", "name", "description", "conditions", "title")
 
@@ -89,6 +101,7 @@ class Job:
     issuer: str | None = None  # the bank's name as the app writes it
     country: Country = "IN"
     shown_as: Mapping[str, str] = field(default_factory=dict)  # card -> a fuller name to show
+    limits_checked: str = ""  # where a limit on its rates was looked for and not found
 
 
 def _review_site(job: Job) -> str | None:
@@ -296,6 +309,10 @@ def _read(
                 if other is not None and other.value not in (None, value):
                     raise ValueError(f"{other.url} says something different about {path}")
                 _put(row, path, value)
+            limit = found.get("cap.max_points")
+            if limit is not None and (spending := spending_limit(limit.raw_value)):
+                if (row["earn"]["points"], row["earn"]["per_amount_minor"]) != spending[:2]:
+                    raise ValueError("the limit on spending is for another rate")
             row["id"] = row_id
             row["provenance"] = draft_provenance(
                 source_url=job.url, today=job.captured_at.date(), curator_id=AUTO_ID
@@ -459,6 +476,10 @@ def _parts_without_limit(line: str, job: Job) -> list[str]:
 
 def _terms_without_limit(job: Job, pack: ReadingPack) -> tuple[str, ...]:
     """The page's own earning terms, without the parts that a limit is or could be about."""
+    if job.limits_checked:
+        text = [" ".join(line.split()) for page in pack.pages for line in page.text.splitlines()]
+        runs = groupby((line for line in text if line), key=_limits)
+        return tuple(" ".join(lines) for limited, lines in runs if not limited)
     if job.country != "US" or job.document_class is not PageKind.CARD_PAGE:
         return ()  # elsewhere the limit is often only in a separate document
     lines = [" ".join(line.split()) for page in pack.pages for line in page.text.splitlines()]
@@ -537,13 +558,16 @@ def _too_wide(row: Mapping[str, Any], quote: str) -> str | None:
     )
     if only_online and "shopping" in row["categories"] and not row.get("channels"):
         return "it is only for online shopping, which the app cannot tell apart"
+    for brand in row.get("brands") or ():
+        if brand not in BRAND_IDS:
+            return f"the app does not know the airline or hotel group {brand}"
+        if not names_brand(quote, brand):
+            return f"the page does not name {brand_label(brand)} for this rate"
     return None
 
 
 def _unfit_offer(first: _Read, second: _Read, job: Job) -> str | None:
     row = first.row
-    if first.by == second.by:
-        return "an offer needs two matching readings"
     for path in ("merchant", "promo_code"):
         if row.get(path) and not (path in first.records and path in second.records):
             return f"{path} has no quote from the page"
@@ -596,9 +620,20 @@ def _scope(row: Mapping[str, Any]) -> tuple[set[str], set[str] | None, set[str] 
 
 
 def _overlap(one: Mapping[str, Any], two: Mapping[str, Any]) -> bool:
-    """Could one payment match both rates?"""
+    """Could one payment match both rates, with nothing saying which of them counts?"""
     if one["card_id"] != two["card_id"]:
         return False
+    ours, theirs = one.get("brands"), two.get("brands")
+    if ours and theirs and not set(ours) & set(theirs):
+        return False
+    if bool(ours) != bool(theirs):
+        # A partner's own rate on top of a general one: the better rate counts, as printed.
+        partner, general = (one["earn"], two["earn"]) if ours else (two["earn"], one["earn"])
+        if (
+            partner["points"] * general["per_amount_minor"]
+            >= general["points"] * partner["per_amount_minor"]
+        ):
+            return False
     (cat1, chan1, cur1), (cat2, chan2, cur2) = _scope(one), _scope(two)
     return bool(
         cat1 & cat2
@@ -630,6 +665,8 @@ def _describe(row: Mapping[str, Any]) -> str:
         text += "all spending"
     else:
         text += ", ".join(name.replace("_", " ") for name in row["categories"])
+    if row.get("brands"):
+        text += " with " + " or ".join(brand_label(name) for name in row["brands"])
     if row.get("channels"):
         text += " paid " + " or ".join(_CHANNEL_WORDS[name] for name in row["channels"])
     if cap:
@@ -737,7 +774,9 @@ def _finish(
         row["provenance"]["notes"] += _NO_FEE_NOTE
     if table == "cards" and row.get("annual_fee_minor") is None:
         row["provenance"]["notes"] += _NO_YEARLY_FEE_NOTE
-    if no_limit:
+    if no_limit and job.limits_checked:
+        row["provenance"]["notes"] += f" No limit was found for this rate: {job.limits_checked}."
+    elif no_limit:
         row["provenance"]["notes"] += _NO_LIMIT_NOTE
     return row
 
@@ -1056,8 +1095,8 @@ _ONE_TIMES = re.compile(
     # Banks in the US print "3X points" and explain it as "1 point per $1".
     r"|(?<![\d.])1\s+(?:\w+\s+)?(?:point|mile)s?\s+(?:per|for every|for each)\s+"
     r"(?:(?:US)?\$1(?![\d.,]*\d)|dollar\b)"
-    # "2X miles per dollar" needs no explaining.
-    r"|\d\s?X\s+(?:points?|miles?)\s+(?:per|for every|for each)\s+"
+    # "2X miles per dollar" and "7X Example Bonus Points for each dollar" need no explaining.
+    r"|\d\s?X\s+(?:[^\W\d]+\s+){0,4}?(?:points?|miles?)\s+(?:per|for every|for each)\s+"
     r"(?:(?:US)?\$1(?![\d.,]*\d)|dollar\b)",
     re.IGNORECASE,
 )
@@ -1152,7 +1191,11 @@ def _with_worths(
     for plan in kept:
         table, card_id = plan.key[0], plan.row.get("card_id")
         if table == "reward_rules" and plan.insert is not None:
-            limit = [r for r in plan.records if r.field_path == "cap.max_points"]
+            limit = [
+                r
+                for r in plan.records
+                if r.field_path == "cap.max_points" and not spending_limit(r.raw_value)
+            ]
             in_money = any(
                 re.search(MONEY[plan.job.country].marks, str(r.raw_value).casefold()) for r in limit
             )
