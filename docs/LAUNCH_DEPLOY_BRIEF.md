@@ -33,7 +33,9 @@ These are the owner's, not Kiro's:
 
 ## 1. Variables
 
-**Do:** on the owner's computer, at `main`, log in with `aws login --region us-east-2 --profile tripwise`.
+**Do:** on the owner's computer, at `main`, use the owner's AWS profile `kiro` for every command:
+`export AWS_PROFILE=kiro AWS_REGION=us-east-2`, then `aws login --region us-east-2 --profile kiro`.
+`setup.sh` and plain `terraform` commands both read `AWS_PROFILE`, so keep it exported in that shell.
 Add to `infra/terraform/terraform.tfvars` (git-ignored; `setup.sh` creates it on first use):
 
 ```
