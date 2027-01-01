@@ -185,6 +185,21 @@ def test_the_public_edge_opens_only_https_and_checks_the_secret() -> None:
     assert "/edge/" in render and "edge.env" in render
 
 
+def test_clerk_can_load_only_from_the_sites_own_frontend_api() -> None:
+    nginx = (ROOT / "deploy" / "nginx" / "default.conf").read_text()
+    # Empty unless the public edge names the domain: then only clerk.<domain> is added.
+    assert 'set $tripwise_clerk_origin "";' in nginx
+    assert nginx.index('set $tripwise_clerk_origin "";') < nginx.index("include /etc/nginx/edge/server-*.conf;")
+    csp = next(line for line in nginx.splitlines() if "script-src" in line)
+    assert "script-src 'self' 'unsafe-inline' $tripwise_clerk_origin https://challenges.cloudflare.com;" in csp
+    assert "connect-src 'self' https://tiles.openfreemap.org $tripwise_clerk_origin;" in csp
+    assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
+    common = (ROOT / "deploy" / "aws" / "common.sh").read_text()
+    assert 'set \\$tripwise_clerk_origin "https://clerk.$domain";' in common
+    terraform = (ROOT / "infra" / "terraform" / "edge.tf").read_text()
+    assert 'resource "aws_route53_record" "clerk"' in terraform
+
+
 def test_the_origin_certificate_covers_the_site_and_the_origin() -> None:
     script = (ROOT / "deploy" / "aws" / "origin-cert.sh").read_text()
     for name in ('"$DOMAIN"', '"www.$DOMAIN"', '"origin.$DOMAIN"'):

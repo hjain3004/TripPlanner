@@ -3,14 +3,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   apiClient,
+  authConfigAuthConfigGet,
+  clerkSignInAuthClerkPost,
   csrfHeaders,
   loginAuthLoginPost,
   logoutAuthLogoutPost,
   meAuthMeGet,
   registerAuthRegisterPost,
+  type AuthConfigOut,
   type UserOut,
 } from "@/lib/api";
 import { unwrap } from "@/lib/api/failure";
+import { signOutOfClerk } from "@/lib/auth/clerk";
 
 export const SESSION_KEY = ["auth-me"] as const;
 
@@ -36,6 +40,28 @@ export function useSession(): SessionState {
   return { status, user: query.data ?? null, retry: () => void query.refetch() };
 }
 
+/** How this site signs people in: its own form, or Clerk. */
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: ["auth-config"],
+    staleTime: Infinity,
+    queryFn: async (): Promise<AuthConfigOut> => unwrap(await authConfigAuthConfigGet({ client: apiClient })),
+  });
+}
+
+/** Trades a Clerk session token for this site's own session. */
+export function useClerkExchange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (token: string) =>
+      unwrap(await clerkSignInAuthClerkPost({ client: apiClient, headers: { Authorization: `Bearer ${token}` } })),
+    onSuccess: (user) => {
+      queryClient.clear();
+      queryClient.setQueryData(SESSION_KEY, user);
+    },
+  });
+}
+
 export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -57,6 +83,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       unwrap(await logoutAuthLogoutPost({ client: apiClient, headers: csrfHeaders() }));
+      await signOutOfClerk();
     },
     onSuccess: () => {
       queryClient.clear();

@@ -79,6 +79,7 @@ def test_production_refuses_signed_out_visitors_unless_allowed(
 
 def test_every_other_route_needs_a_session(store: AccountStore) -> None:
     public = {"/health", "/plan/{job_id}", "/auth/register", "/auth/login", "/auth/logout"}
+    public |= {"/auth/config", "/auth/clerk"}  # how to sign in; Clerk proves who it is itself
     public |= {"/planning/options", "/planning/places"}  # reference lists only
     public |= {path for path, _body in OPEN_ROUTES}
     for path, operations in app.openapi()["paths"].items():

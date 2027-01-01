@@ -137,3 +137,14 @@ variable "acme_email" {
   default     = ""
   sensitive   = true
 }
+
+variable "clerk_dns_records" {
+  description = "Clerk's production DNS records from its dashboard (Domains): name under the domain => CNAME target, such as { clerk = \"frontend-api.clerk.services\" }."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for k, v in var.clerk_dns_records : can(regex("^[a-z0-9._-]+$", k)) && can(regex("^[a-z0-9.-]+$", v))])
+    error_message = "Names and targets are lower-case host names."
+  }
+}

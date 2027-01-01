@@ -147,14 +147,19 @@ run "the_public_edge_is_https_only_and_locked_to_cloudfront" {
   command = apply
 
   variables {
-    domain_name   = "example.app"
-    origin_secret = "0000000000000000000000000000000000000000000000000000000000000000"
-    acme_email    = "owner@example.com"
+    domain_name       = "example.app"
+    origin_secret     = "0000000000000000000000000000000000000000000000000000000000000000"
+    acme_email        = "owner@example.com"
+    clerk_dns_records = { clerk = "frontend-api.clerk.services" }
   }
 
   assert {
     condition     = length(aws_route53_record.site_validation) == 2 && aws_route53_record.site_validation["www.example.app"].name == "_b.www.example.app."
     error_message = "Both names on the viewer certificate get their validation record."
+  }
+  assert {
+    condition     = aws_route53_record.clerk["clerk"].name == "clerk.example.app" && aws_route53_record.clerk["clerk"].type == "CNAME"
+    error_message = "Clerk's Frontend API lives at clerk.<domain>."
   }
   assert {
     condition     = aws_cloudfront_distribution.site[0].default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"

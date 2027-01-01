@@ -5044,6 +5044,56 @@
         }
       }
     },
+    "/auth/config": {
+      "get": {
+        "summary": "Auth Config",
+        "operationId": "auth_config_auth_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthConfigOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/clerk": {
+      "post": {
+        "summary": "Clerk Sign In",
+        "description": "Start this site's session from a Clerk session token (``Authorization: Bearer ...``).\n\nThe first sign-in makes the account; later ones find it by the Clerk user, so changing the\nemail address in Clerk keeps the same trips and cards.",
+        "operationId": "clerk_sign_in_auth_clerk_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The Clerk token was not accepted"
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/logout": {
       "post": {
         "summary": "Logout",
@@ -6457,6 +6507,35 @@
           "stacking_class"
         ],
         "title": "AppliedOffer"
+      },
+      "AuthConfigOut": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "local",
+              "clerk"
+            ],
+            "title": "Provider"
+          },
+          "clerk_publishable_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clerk Publishable Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider"
+        ],
+        "title": "AuthConfigOut",
+        "description": "How this site signs people in. ``clerk_publishable_key`` is public by design."
       },
       "AuthErrorResponse": {
         "properties": {
@@ -9189,18 +9268,23 @@
       "DeleteAccountIn": {
         "properties": {
           "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Password"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "password"
-        ],
-        "title": "DeleteAccountIn"
+        "title": "DeleteAccountIn",
+        "description": "The account's password, or, when Clerk signs people in, nothing: a fresh Clerk token in\n``Authorization: Bearer ...`` proves it is them instead."
       },
       "DestinationIdea": {
         "properties": {

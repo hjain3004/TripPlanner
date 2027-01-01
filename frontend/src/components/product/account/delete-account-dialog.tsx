@@ -5,6 +5,8 @@ import { AccountName, PasswordField } from "@/components/product/account/passwor
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { accountProblem, deleteAccount } from "@/lib/auth/account";
+import { freshClerkToken, signOutOfClerk } from "@/lib/auth/clerk";
+import { useAuthConfig } from "@/lib/auth/use-session";
 
 /** Says exactly what goes, asks for the password, then erases the account for good. */
 export function DeleteAccountDialog({ email, onDeleted, onSignedOut }: {
@@ -18,6 +20,7 @@ export function DeleteAccountDialog({ email, onDeleted, onSignedOut }: {
   const [failure, setFailure] = useState("");
   const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const clerk = useAuthConfig().data?.provider === "clerk";
 
   function refuse(message: string) {
     setPassword("");
@@ -28,11 +31,18 @@ export function DeleteAccountDialog({ email, onDeleted, onSignedOut }: {
   async function confirm() {
     if (pending) return;
     setFailure("");
-    if (password === "") return refuse("Enter your password to delete the account.");
+    if (!clerk && password === "") return refuse("Enter your password to delete the account.");
     setError("");
     setPending(true);
     try {
-      await deleteAccount(password);
+      if (clerk) {
+        const token = await freshClerkToken();
+        if (!token) return onSignedOut();
+        await deleteAccount({ clerkToken: token });
+        await signOutOfClerk();
+      } else {
+        await deleteAccount({ password });
+      }
       setPassword("");
       onDeleted();
     } catch (cause) {
@@ -79,7 +89,7 @@ export function DeleteAccountDialog({ email, onDeleted, onSignedOut }: {
           }}
         >
           <AccountName email={email} />
-          <PasswordField id="delete-password" label="Your password" autoComplete="current-password" inputRef={inputRef} value={password} onChange={(value) => { setPassword(value); setError(""); }} error={error} />
+          {clerk ? null : <PasswordField id="delete-password" label="Your password" autoComplete="current-password" inputRef={inputRef} value={password} onChange={(value) => { setPassword(value); setError(""); }} error={error} />}
           {failure ? <p role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-[15px] text-text">{failure}</p> : null}
           <div className="flex flex-wrap gap-4">
             <Button type="submit" variant="destructive" className="px-5 max-sm:w-full" disabled={pending}>{pending ? "Deleting…" : "Delete for good"}</Button>
