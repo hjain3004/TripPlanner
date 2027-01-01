@@ -180,24 +180,24 @@ def test_trip_essentials_rejects_zero_travelers() -> None:
         )
 
 
-def test_trip_essentials_rejects_trips_shorter_than_three_nights() -> None:
+def test_trip_essentials_rejects_a_trip_that_ends_the_day_it_starts() -> None:
     with pytest.raises(ValidationError):
         TripEssentialsPayload(
             origin="DEL",
             destination="SIN",
             start_date=date(2026, 10, 1),
-            end_date=date(2026, 10, 3),
+            end_date=date(2026, 10, 1),
             travelers=2,
         )
 
 
-def test_trip_essentials_rejects_trips_longer_than_seven_nights() -> None:
+def test_trip_essentials_rejects_trips_longer_than_a_year() -> None:
     with pytest.raises(ValidationError):
         TripEssentialsPayload(
             origin="DEL",
             destination="SIN",
             start_date=date(2026, 10, 1),
-            end_date=date(2026, 10, 10),
+            end_date=date(2027, 10, 3),
             travelers=2,
         )
 

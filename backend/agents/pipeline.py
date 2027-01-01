@@ -20,6 +20,7 @@ from agents.explainer import run_explainer
 from agents.gateway_estimator import (
     GatewayEstimateResult,
     LiveGatewayEstimate,
+    choose_window_dates,
     estimate_confirmed_inventory,
     estimate_costed_trip_with_live_gateway,
     evaluate_live_awards,
@@ -116,6 +117,7 @@ def run_pipeline(
     gateway_factories: GatewayProviderFactories | None = None,
     gateway_budget_db_path: Path | str | None = None,
     two_call: bool = False,
+    destination: str | None = None,
 ) -> PlanResponse:
     trace_id = uuid4().hex
     trace = TraceRecorder(trace_id, trace_dir)
@@ -134,6 +136,7 @@ def run_pipeline(
         today=booking_date,
         wallet_supplied=wallet_override is not None,
         skip_model_when_known=two_call,
+        destination=destination,
     )
     trace.record("intake", intake, model=f"{model_label}:intake")
     if intake.runtime_error is not None:
@@ -148,6 +151,7 @@ def run_pipeline(
             status=PipelineStatus.NEEDS_CLARIFICATION,
             trace_id=trace_id,
             unresolved=intake.unresolved,
+            destination_ideas=intake.destination_ideas,
         )
 
     spec = intake.trip_spec
@@ -196,6 +200,18 @@ def run_pipeline(
             )
         spec = spec.model_copy(update={"wallet": wallet_override.model_copy(deep=True)})
         trace.record("wallet", wallet_override, attributes={"source": "request"})
+
+    # "A week in March": leave on the cheapest day found before anything is planned on dates.
+    date_notes: list[str] = []
+    if spec.date_window_end is not None and confirmed_input is None:
+        spec, date_notes = choose_window_dates(
+            spec,
+            plan_id=trace_id,
+            live=gateway_live_enabled_from_env(),
+            provider_factories=gateway_factories,
+            budget_db_path=gateway_budget_db_path,
+        )
+        trace.record("window", spec, attributes={"start_date": spec.start_date.isoformat()})
 
     region_cap = build_region_capability(spec.destination_city, Path("catalogs"))
 
@@ -391,9 +407,9 @@ def run_pipeline(
         kb=kb,
         two_call=two_call,
     )
-    if intake.assumptions:
+    if intake.assumptions or date_notes:
         report = report.model_copy(
-            update={"assumptions": [*intake.assumptions, *report.assumptions]}
+            update={"assumptions": [*intake.assumptions, *date_notes, *report.assumptions]}
         )
     if gateway_estimate is not None:
         report = report.model_copy(update={"travel_inventory": gateway_estimate.summary})

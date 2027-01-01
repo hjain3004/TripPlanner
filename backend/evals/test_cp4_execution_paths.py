@@ -380,3 +380,49 @@ def test_profile_approval_conflicts_on_same_section_but_merges_unrelated_changes
     )
     assert conflict.status_code == 409
     assert conflict.json()["detail"]["code"] == "PROFILE_SECTION_CONFLICT"
+
+
+def test_changes_stop_when_the_trip_has_used_them_all(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from agents.refinements import REFINEMENTS_ENV
+
+    monkeypatch.setenv(REFINEMENTS_ENV, "1")
+    client, _store, session = _plan_and_workspace(tmp_path, monkeypatch)
+    wallet = {"kind": "wallet_or_objective_change", "adopt_current_wallet": True}
+    first = _propose_and_approve(client, str(session["id"]), wallet, event="first")
+    assert first["decision"] == "approved"
+    assert _workspace(client, str(session["id"]))["report"]["freshness"]["edit_count"] == 1
+
+    proposal, workspace, current = _propose_only(
+        client, str(session["id"]), wallet, event="second"
+    )
+    refused = client.post(  # type: ignore[attr-defined]
+        f"/planning/sessions/{session['id']}/actions/{proposal['proposal_id']}/approve",
+        headers=csrf(client),  # type: ignore[arg-type]
+        json={
+            "client_event_id": "second-approve",
+            "expected_session_version": current["version"],
+            "expected_workspace_version": workspace["version"],
+        },
+    )
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"]["code"] == "REFINEMENT_LIMIT_REACHED"
+    lines = _workspace(client, str(session["id"]))["report"]["costed_trip"]["lines"]
+    explain = {
+        "kind": "explanation_request",
+        "target_kind": "cost_line",
+        "target_id": lines[0]["id"],  # type: ignore[index]
+        "topic": "how_priced",
+    }
+    proposal, workspace, current = _propose_only(client, str(session["id"]), explain, event="why")
+    asked = client.post(  # type: ignore[attr-defined]
+        f"/planning/sessions/{session['id']}/actions/{proposal['proposal_id']}/approve",
+        headers=csrf(client),  # type: ignore[arg-type]
+        json={
+            "client_event_id": "why-approve",
+            "expected_session_version": current["version"],
+            "expected_workspace_version": workspace["version"],
+        },
+    )
+    assert asked.status_code == 200, asked.text

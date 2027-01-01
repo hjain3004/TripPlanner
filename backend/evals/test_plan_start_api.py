@@ -44,7 +44,7 @@ def test_options_are_public_and_match_what_planning_accepts(client: TestClient) 
     assert singapore["name"] == "Singapore" and singapore["available"] is True
     assert "LHR" in next(p for p in body["destinations"] if p["code"] == "LON")["airports"]
     assert {card["card_id"] for card in body["cards"]} >= {"hdfc-infinia", "axis-atlas"}
-    assert (body["min_nights"], body["max_nights"]) == (3, 7)
+    assert (body["min_nights"], body["max_nights"]) == (1, 365)
 
 
 def test_started_trips_are_listed_for_their_owner_only(client: TestClient) -> None:

@@ -10,6 +10,7 @@ from agents.kernel import run_kernel
 from agents.llm import LLMClient
 from agents.models import EstimatorResult, FinalReport, KernelResult, SectionFreshness, SectionState
 from agents.pipeline import build_region_capability
+from agents.refinements import check_refinement_allowed
 from agents.retrieval import retrieve_candidates
 from core.db import KnowledgeBase
 from core.itinerary.compose import build_final_schedule
@@ -80,6 +81,7 @@ def recompute_itinerary(
 
     after a user itinerary edit without making any LLM calls.
     """
+    check_refinement_allowed(previous_freshness.edit_count if previous_freshness else 0)
     retrieval = retrieve_candidates(spec, kb)
     edited_draft = apply_edit(
         itinerary,

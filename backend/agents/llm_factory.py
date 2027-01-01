@@ -128,8 +128,9 @@ def build_llm_client(
         return ScriptedLLMClient({})
 
     if provider == "anthropic":
-        # Anthropic is honored ONLY for role="pipeline"
-        if role != "pipeline":
+        # Claude plans the trip, runs the interview and reads changes asked for in words,
+        # all under the same spending caps.
+        if role not in ("pipeline", "interview", "post_plan"):
             return RefusalLLMClient(
                 LLMProviderUnavailable(
                     f"Anthropic provider is not enabled for role {role!r}", reason="role_disabled"

@@ -41,7 +41,6 @@ test.describe("Quick form", () => {
     await expect(page.locator("#destination")).toBeFocused();
     await expect(page.getByText("Choose where you are going. Type any town or city in the world.")).toBeVisible();
     await expect(page.getByText("That day has passed. Choose a later one.")).toBeVisible();
-    await expect(page.getByText("We plan trips of 3 to 7 nights. This one is 1.")).toBeVisible();
     await expect(page.getByText("We can plan for up to 20 travelers.")).toBeVisible();
     await page.fill("#destination", "Timbuktu");
     await page.locator("#origin").focus();

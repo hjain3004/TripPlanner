@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Destinations } from "@/components/product/plan/destinations";
 import { TripBar } from "@/components/product/plan/trip-bar";
+import { DescribeTrip } from "@/components/product/plan/describe-trip";
 import { AppFrame } from "@/components/product/app-frame";
 import { CoverImage, PageCover } from "@/components/product/city-cover";
 import { coverFor } from "@/lib/scenes/scenes";
@@ -89,6 +90,7 @@ export function PlanStart({ headingRef, wizard, onChange, onDone }: {
         cover={
           <PageCover tall place={wizard.destination || "SIN"} headingRef={headingRef} title="Plan a trip" intro="Get a day-by-day plan, what it costs, and which of your cards to use.">
             <div className="mt-8"><TripBar wizard={wizard} onChange={onChange} onDone={onDone} /></div>
+            <div className="mt-6 max-w-[62ch]"><DescribeTrip tone="cover" /></div>
             <p className="mt-4 text-[16px] text-on-deep">
               Not sure yet? <Link href="/plan/conversation" className="inline-flex min-h-11 items-center font-semibold underline decoration-on-deep/60 underline-offset-4 transition-colors hover:decoration-on-deep">Answer a few questions instead</Link>. It takes about 5 minutes and keeps your answers as you go.
             </p>

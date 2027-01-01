@@ -33,6 +33,7 @@ from agents.models import (
     SectionState,
 )
 from agents.no_model import RULE_CHECK_CAVEAT, notes_after_change
+from agents.refinements import check_refinement_allowed
 from agents.retrieval import retrieve_candidates
 from core.db import KnowledgeBase
 from core.itinerary.balanced import STOPS_PER_DAY, BalancedComposer
@@ -688,6 +689,7 @@ def recompute_confirmed_edit(
     now: datetime,
 ) -> FinalReport:
     """Apply one typed itinerary edit to a confirmed report and recompute it."""
+    check_refinement_allowed(report.freshness.edit_count)
     retrieval = retrieve_candidates(report.trip_spec, kb)
     edited = apply_edit(
         report.itinerary,

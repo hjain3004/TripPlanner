@@ -327,6 +327,16 @@ def _model_and_effort(llm: LLMClient) -> tuple[str, str]:
     return str(model or "unknown"), str(getattr(settings, "effort", None) or "default")
 
 
+# Room for the day plan's reply grows with the trip: about a week fits the smallest size.
+_TOKENS_PER_NIGHT = {"planner": 1_200, "planner_repair": 2_400}
+_MOST_OUTPUT_TOKENS = 64_000
+
+
+def planner_output_tokens(node: str, nights: int) -> int:
+    """Output room a day plan of this many nights needs, within what the model can write."""
+    return min(_MOST_OUTPUT_TOKENS, _TOKENS_PER_NIGHT.get(node, 1_200) * max(nights, 1))
+
+
 def run_brief_planner(
     spec: TripSpec, retrieval: RetrievalContext, llm: LLMClient
 ) -> BriefPlannerResult:
@@ -357,7 +367,13 @@ def run_brief_planner(
         repair_attempted = node == "planner_repair"
         plan: DayPlan | None = None
         try:
-            plan = llm.complete_json(node=node, system=brief.system, user=user, schema=DayPlan)
+            plan = llm.complete_json(
+                node=node,
+                system=brief.system,
+                user=user,
+                schema=DayPlan,
+                max_tokens=planner_output_tokens(node, spec.nights),
+            )
         except _UNUSABLE_REPLY as exc:
             if not repair_attempted:
                 first_failure = type(exc).__name__

@@ -81,7 +81,7 @@ describe("checking a trip", () => {
     const errors = basicsErrors({ ...trip, startDate: "2026-12-01", endDate: "2026-12-20", travelers: null }, limits, "2026-12-22");
     expect(errors).toEqual({
       startDate: "That day has passed. Choose a later one.",
-      endDate: "We plan trips of 3 to 7 nights. This one is 19.",
+      endDate: "A trip can be at most 7 nights. This one is 19.",
       travelers: "Enter at least 1 traveler.",
     });
   });

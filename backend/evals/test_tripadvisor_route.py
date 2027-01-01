@@ -16,7 +16,7 @@ from accounts.store import AccountStore
 from api.auth import CSRF_COOKIE, CSRF_HEADER, get_store
 from api.limits import limiter
 from api.main import app
-from api.tripadvisor_routes import get_tripadvisor_transport
+from api.tripadvisor_routes import _resolve_region, get_tripadvisor_transport
 from api.wallet import get_kb
 from core.db import KnowledgeBase, load_kb, seed_database
 from gateway.places.adapters.tripadvisor.budget import TripadvisorEntityLedger
@@ -299,3 +299,9 @@ def test_saved_trip_contains_no_tripadvisor_content(
         assert b"777" not in raw_db
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_prepared_city_is_found_by_its_name() -> None:
+    region, name = _resolve_region(" singapore ")
+    assert region is not None and region.iata == "SIN"
+    assert name == region.city_name

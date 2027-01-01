@@ -43,7 +43,7 @@ class InvalidInterviewResponse(ValueError):
     """Model output is not a safe, grounded interview proposal."""
 
 
-def get_interview_llm() -> LLMClient:
+def get_interview_llm(user_id: str | None = None, session_id: str | None = None) -> LLMClient:
     """Separate role and no automatic retries/fallback/provider-spend activation.
 
     The operator confirms an eligible zero-spend/local configuration explicitly.
@@ -52,7 +52,7 @@ def get_interview_llm() -> LLMClient:
     """
     from agents.llm_factory import build_llm_client
 
-    return build_llm_client("interview")
+    return build_llm_client("interview", user_id=user_id, plan_id=session_id)
 
 
 _SENSITIVE = re.compile(

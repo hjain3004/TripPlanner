@@ -1059,8 +1059,9 @@ const PLAN_OPTIONS: PlanOptionsOut = {
   points_programs: [
     { program_id: "voyager-prime", display_name: "Voyager Prime", needs_verification: true },
   ],
-  min_nights: 3,
-  max_nights: 7,
+  min_nights: 1,
+  max_nights: 365,
+  refinements_per_trip: 5,
   max_travelers: 20,
   tripadvisor_available: false,
 };

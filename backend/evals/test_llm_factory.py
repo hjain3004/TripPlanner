@@ -41,7 +41,7 @@ def test_kill_switch_forces_refusal_for_all_roles() -> None:
         assert exc.reason == "kill_switch"
 
 
-def test_anthropic_provider_honored_only_for_pipeline_role(tmp_path: Path) -> None:
+def test_anthropic_serves_planning_interview_and_changes_to_signed_in_users(tmp_path: Path) -> None:
     env = {
         "TRIPWISE_LLM_PROVIDER": "anthropic",
         "TRIPWISE_DATA_DIR": str(tmp_path),
@@ -83,9 +83,10 @@ def test_anthropic_provider_honored_only_for_pipeline_role(tmp_path: Path) -> No
     except LLMNotConfigured:
         pass
 
-    # Other roles return typed refusal in anthropic mode
-    interview_client = build_llm_client("interview", user_id="u123", env=env)
-    assert isinstance(interview_client, RefusalLLMClient)
+    # The interview and changes asked for in words use Claude too, under the same caps.
+    for role in ("interview", "post_plan"):
+        assert isinstance(build_llm_client(role, user_id="u123", env=env), AnthropicMessagesClient)
+        assert isinstance(build_llm_client(role, user_id=None, env=env), RefusalLLMClient)
 
 
 def test_default_provider_returns_hosted_free_tier() -> None:

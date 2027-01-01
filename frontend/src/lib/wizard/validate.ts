@@ -33,8 +33,10 @@ export function basicsErrors(trip: TripBasics, limits: Limits, today: string): B
   const nights = nightsBetween(trip.startDate, trip.endDate);
   if (!trip.endDate) errors.endDate = "Choose the day you come back.";
   else if (nights !== null && nights <= 0) errors.endDate = "You need to come back after you leave.";
-  else if (nights !== null && (nights < limits.min_nights || nights > limits.max_nights)) {
-    errors.endDate = `We plan trips of ${limits.min_nights} to ${limits.max_nights} nights. This one is ${nights}.`;
+  else if (nights !== null && nights < limits.min_nights) {
+    errors.endDate = `A trip needs at least ${limits.min_nights} nights. This one is ${nights}.`;
+  } else if (nights !== null && nights > limits.max_nights) {
+    errors.endDate = `A trip can be at most ${limits.max_nights} nights. This one is ${nights}.`;
   }
 
   if (trip.travelers === null || !Number.isInteger(trip.travelers) || trip.travelers < 1) {

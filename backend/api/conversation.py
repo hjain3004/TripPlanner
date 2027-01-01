@@ -36,6 +36,7 @@ from agents.llm import LLMClient
 from agents.models import FinalReport, JobError, PlanJobStatus, SectionState
 from agents.pipeline import build_region_capability
 from agents.places import home_country_of
+from agents.refinements import RefinementLimitReached
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.interview_assistance import (
@@ -513,6 +514,11 @@ def _session_out(session: PlanningSession) -> SessionOut:
     )
 
 
+def interview_llm(session_id: str, user: Annotated[User, Depends(current_user)]) -> LLMClient:
+    """The interview's model, charged to the signed-in traveler and this planning session."""
+    return get_interview_llm(user_id=user.id, session_id=session_id)
+
+
 def _error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
@@ -859,7 +865,7 @@ def answer_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     repo = _repo(store)
@@ -893,7 +899,7 @@ def skip_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     body_as_answer = AnswerRequest(
@@ -917,7 +923,7 @@ def interpret_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     repo = _repo(store)
@@ -1402,6 +1408,8 @@ def recompute_confirmed_session(
         updated = recompute_confirmed_edit(
             report, body.edit, kb=get_kb_for_conversation(), now=now_utc()
         )
+    except RefinementLimitReached as exc:
+        raise _error(409, "REFINEMENT_LIMIT_REACHED", str(exc)) from exc
     except ValueError:  # as in POST /plan/recompute: a refused change, not a server fault
         raise _error(
             422,

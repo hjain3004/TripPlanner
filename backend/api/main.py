@@ -39,6 +39,7 @@ from agents.models import (
 )
 from agents.pipeline import run_pipeline
 from agents.recompute import recompute_itinerary, refresh_prose
+from agents.refinements import RefinementLimitReached
 from agents.search import search_catalog_places
 from agents.trace import prune_traces
 from api.access import OPEN_ROUTE_RESPONSES, open_route, optional_user, signed_out_llm
@@ -464,6 +465,8 @@ def recompute_plan(
             previous_freshness=request.previous_freshness,
             retained_report=retained,
         )
+    except RefinementLimitReached as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         logger.warning("recompute refused: %s", exc)
         raise HTTPException(
@@ -585,12 +588,14 @@ def _run_job(
             weather_service=weather_service,
             wallet_override=request.wallet,
             two_call=two_call_planner_enabled(),
+            destination=request.destination,
         )
         if result.status == PipelineStatus.NEEDS_CLARIFICATION:
             job_manager.complete(
                 job_id,
                 "needs_clarification",
                 unresolved=clarification_messages(result.unresolved),
+                destination_ideas=result.destination_ideas,
             )
         elif result.status == PipelineStatus.ERROR:
             code = result.error_code or "PIPELINE_ERROR"

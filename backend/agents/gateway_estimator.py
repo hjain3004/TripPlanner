@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -1731,3 +1731,55 @@ def evaluate_live_awards(
         key=lambda row: (row.award_id, "+".join(row.best_path), row.shortfall_currency),
     )
     return base_advice.model_copy(update={"infeasible": merged_infeasible})
+
+
+def choose_window_dates(
+    spec: TripSpec,
+    *,
+    plan_id: str,
+    live: bool,
+    provider_factories: GatewayProviderFactories | None = None,
+    budget_db_path: Path | str | None = None,
+    now: Callable[[], datetime] | None = None,
+) -> tuple[TripSpec, list[str]]:
+    """The trip moved to the cheapest day to leave in its window, and what was done."""
+    from gateway.travel.date_search import cheapest_departure
+
+    if spec.date_window_end is None:
+        return spec, []
+    if not live:
+        return spec, [
+            "Live flight prices are off, so the trip leaves on the first day of your window."
+        ]
+    leaving, _ = flight_airports(spec.origin_city)
+    landing, farther = flight_airports(spec.destination_city)
+    request = FlightSearchRequest(
+        origin_airports=leaving,
+        destination_airports=landing,
+        farther_airports=farther,
+        origin=spec.origin_city,
+        destination=spec.destination_city,
+        depart_date=spec.start_date,
+        return_date=spec.end_date,
+        travelers=_traveler_mix(spec),
+        cabin=preferred_cabin(spec.style),
+        currency=home_currency(spec),
+    )
+    choice = cheapest_departure(
+        request,
+        latest_end=spec.date_window_end,
+        nights=spec.nights,
+        country=spec.home_country,
+        plan_id=plan_id,
+        now=now or (lambda: datetime.now(UTC)),
+        factories=provider_factories,
+        budget_db_path=budget_db_path,
+    )
+    moved = spec.model_copy(
+        update={
+            "start_date": choice.depart,
+            "end_date": choice.depart + timedelta(days=spec.nights),
+        }
+    )
+    return moved, [choice.note] if choice.note else []
+

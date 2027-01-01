@@ -16,6 +16,8 @@ env/
 htmlcov/
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
 *.db
 
 # OS / editor

@@ -41,14 +41,14 @@ def test_trip_spec_rejects_invalid_traveler_count() -> None:
         _trip(travelers=0)
 
 
-def test_trip_spec_rejects_two_night_range() -> None:
+def test_trip_spec_rejects_a_zero_night_range() -> None:
     with pytest.raises(ValidationError):
-        _trip(start_date=date(2026, 8, 1), end_date=date(2026, 8, 3))
+        _trip(start_date=date(2026, 8, 1), end_date=date(2026, 8, 1))
 
 
-def test_trip_spec_rejects_eight_night_range() -> None:
+def test_trip_spec_rejects_a_range_longer_than_a_year() -> None:
     with pytest.raises(ValidationError):
-        _trip(start_date=date(2026, 8, 1), end_date=date(2026, 8, 9))
+        _trip(start_date=date(2026, 8, 1), end_date=date(2027, 8, 3))
 
 
 def test_list_defaults_are_isolated() -> None:

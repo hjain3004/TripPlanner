@@ -334,7 +334,7 @@ def test_exact_iso_dates_become_a_validated_patch() -> None:
     [
         ("change the dates to Nov 10 to Nov 14", "ambiguous_date"),
         ("change the dates to 2026-11-10", "ambiguous_date"),
-        ("change the dates to 2026-11-10 to 2026-11-20", "ambiguous_date"),
+        ("change the dates to 2026-11-10 to 2028-11-20", "ambiguous_date"),
         ("change the dates to 2026-13-45 to 2026-11-20", "ambiguous_date"),
     ],
 )

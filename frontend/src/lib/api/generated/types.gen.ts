@@ -2216,6 +2216,26 @@ export type DeleteAccountIn = {
 };
 
 /**
+ * DestinationIdea
+ *
+ * A place the traveler may choose, with the reason it fits what they asked for.
+ */
+export type DestinationIdea = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Why
+     */
+    why?: string;
+};
+
+/**
  * DraftItinerary
  */
 export type DraftItineraryInput = {
@@ -5002,6 +5022,10 @@ export type PlanJobStatus = {
      * Unresolved
      */
     unresolved?: Array<string> | null;
+    /**
+     * Destination Ideas
+     */
+    destination_ideas?: Array<DestinationIdea> | null;
     report?: FinalReport | null;
     error?: JobError | null;
 };
@@ -5038,6 +5062,10 @@ export type PlanOptionsOut = {
      * Max Travelers
      */
     max_travelers: number;
+    /**
+     * Refinements Per Trip
+     */
+    refinements_per_trip: number;
     /**
      * Tripadvisor Available
      */
@@ -7954,6 +7982,10 @@ export type TripIntakeRequest = {
      */
     raw_request: string;
     wallet?: UserWallet | null;
+    /**
+     * Destination
+     */
+    destination?: string | null;
 };
 
 /**
@@ -8146,6 +8178,10 @@ export type TripSpec = {
      * Unresolved
      */
     unresolved?: Array<string>;
+    /**
+     * Date Window End
+     */
+    date_window_end?: string | null;
 };
 
 /**

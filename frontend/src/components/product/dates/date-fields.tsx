@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 const PANEL = "popup z-50 max-w-[calc(100vw-16px)] origin-(--radix-popover-content-transform-origin) max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-4 pb-0 text-text shadow-3 outline-none sm:p-6 sm:pb-0";
 const CALENDAR_HEIGHT = 500;
-const LENGTHS = [3, 4, 5, 7, 10, 14] as const;
+const LENGTHS = [2, 3, 5, 7, 10, 14, 21, 30] as const;
 
 /** The boxes and the calendar that belongs to them. Pressing a box is not "outside" the calendar. */
 function Shell({ open, onClose, panelId, label, boxes, children }: { open: boolean; onClose: () => void; panelId: string; label: string; boxes: ReactNode; children: ReactNode }) {
@@ -61,7 +61,7 @@ export function DateRangeFields({ startId, endId, start, end, minNights, maxNigh
   const now = today();
   const nights = nightsBetween(start, end);
   const goodNights = nights !== null && nights > 0;
-  const allowed = `${minNights} to ${maxNights} nights`;
+  const allowed = "Day you come back";
   const open = (next: "start" | "end", keyboard = false) => { setByKeyboard(keyboard); setSide(next === "end" && !start ? "start" : next); };
   const finish = (focus: string) => { setSide(null); document.getElementById(focus)?.focus(); };
 

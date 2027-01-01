@@ -9,6 +9,8 @@ import { PlanFrame } from "@/components/product/plan/plan-frame";
 import { PollingView } from "@/components/product/plan/plan-progress";
 import { ResultsView } from "@/components/product/plan/plan-results";
 import { PlanStart } from "@/components/product/plan/plan-start";
+import { planFromWords, requestFor } from "@/lib/plan/described-trip";
+import { DescribeTrip } from "@/components/product/plan/describe-trip";
 import { PlanStopped, type StoppedAction } from "@/components/product/plan/plan-stopped";
 import { QuickForm } from "@/components/product/plan/quick-form";
 import { TripSoFar } from "@/components/product/plan/trip-so-far";
@@ -68,6 +70,7 @@ export function PlanScreen() {
           <Button variant="outline" className="mt-3 min-h-11" onClick={retry}>Try again</Button>
         </div>
       ) : null}
+      <div className="mb-10"><DescribeTrip /></div>
       <QuickForm basicsDone={basicsDone && !asked} wizard={wizard} onChange={setWizard} questions={questions} onStarted={(address) => { setQuestions([]); setStarted(address); router.push(address); }} />
     </PlanFrame>
     </Turn>
@@ -113,6 +116,18 @@ function PlanJob({ source, destination, formFilled, onBackToForm }: {
   }
   if (job?.status === "needs_clarification") {
     const asked = job.unresolved ?? [];
+    const words = source.kind === "job" ? requestFor(source.id) : null;
+    const ideas = words ? job.destination_ideas ?? [] : [];
+    if (words && ideas.length > 0) {
+      const pick = (code: string) => { void planFromWords(words, code).then((address) => router.push(address)); };
+      return (
+        <Turn key="stopped"><PlanFrame>
+          <PlanStopped headingRef={headingRef} title="Where would you like to go?" message="You didn’t name a place, so here are some that fit what you asked for. Pick one and we plan the trip there."
+            details={ideas.map((idea) => (idea.why ? `${idea.name}: ${idea.why}` : idea.name))}
+            actions={[...ideas.map((idea) => ({ label: `Plan ${idea.name}`, onClick: () => pick(idea.code) })), { label: "Start again", onClick: () => onBackToForm([]) }]} />
+        </PlanFrame></Turn>
+      );
+    }
     return (
       <Turn key="stopped"><PlanFrame>
         <PlanStopped headingRef={headingRef} title="A few details needed" message="We stopped before making a plan, because we would have had to guess:" details={asked}

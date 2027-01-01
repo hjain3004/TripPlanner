@@ -7,6 +7,7 @@ store reservation/commit boundary.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from datetime import datetime
@@ -58,6 +59,11 @@ from agents.post_plan_interpreter import (
     sanitize_command_text,
 )
 from agents.post_plan_models import RetainedInventory
+from agents.refinements import (
+    PLAN_CHANGING_ACTIONS,
+    RefinementLimitReached,
+    check_refinement_allowed,
+)
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.limits import LimitErrorResponse
@@ -1109,7 +1115,9 @@ def propose_action(
                 return _replayed_proposal(operation)
             mark_active(operation.operation_id)
             try:
-                action = PostPlanInterpreter(get_post_plan_llm()).interpret(context, clean_text)
+                action = PostPlanInterpreter(
+                    get_post_plan_llm(user_id=user.id, session_id=session_id)
+                ).interpret(context, clean_text)
                 validate_action_references(action, context)
             except PostPlanInterpretationError as exc:
                 store.fail_post_plan_operation(
@@ -1485,6 +1493,13 @@ def _decision(
         raise _error("PROPOSAL_NOT_FOUND", "No such proposal.", 404)
     data = json.loads(proposal.payload_json)
     action = _ACTION.validate_python(data["action"])
+    changes_plan = approve and action.kind in PLAN_CHANGING_ACTIONS
+    used = loaded.report.freshness.edit_count
+    if changes_plan:
+        try:
+            check_refinement_allowed(used)
+        except RefinementLimitReached as exc:
+            raise _error("REFINEMENT_LIMIT_REACHED", str(exc), 409) from exc
     decision_body = body.model_copy()
     operation = _reserve(
         store,
@@ -1630,6 +1645,13 @@ def _decision(
             report = recompute_confirmed_edit(loaded.report, action.edit, kb=get_kb(), now=now)
             execution = PostPlanExecutionResult(report=report, brief=loaded.workspace.brief)
         if execution is not None:
+            if changes_plan and execution.report.freshness.edit_count <= used:
+                # A rebuilt plan starts its count again; the trip's count carries on.
+                counted = execution.report.freshness.model_copy(update={"edit_count": used + 1})
+                execution = dataclasses.replace(
+                    execution,
+                    report=execution.report.model_copy(update={"freshness": counted}),
+                )
             report_json = execution.report.model_dump_json()
             workspace = workspace.model_copy(update={"current_result_id": uuid4().hex})
             workspace_domain = workspace_domain.model_copy(

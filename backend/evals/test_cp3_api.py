@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 
 import api.conversation as conversation
 from accounts.store import AccountStore
-from agents.interview_assistant import get_interview_llm
 from agents.llm import LLMCallError, ScriptedLLMClient
 from api.auth import get_store, now_utc
+from api.conversation import interview_llm
 from api.main import app
 from evals.test_cp1_policy import _answer_core, _flight, _food, _start
 from evals.test_cp2_api import _client, _csrf
@@ -117,7 +117,7 @@ def _candidate() -> dict[str, Any]:
 def test_eighth_answer_runs_one_review_and_replay_never_calls_again(tmp_path: Path) -> None:
     client, store, session = _setup(tmp_path, last_core=True)
     llm = ScriptedLLMClient({"interview_review": [_review()]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     body = {
         "question_id": "hard_constraints",
         "expected_version": session.version,
@@ -150,7 +150,7 @@ def test_eighth_answer_runs_one_review_and_replay_never_calls_again(tmp_path: Pa
 def test_interpretation_is_only_a_candidate_and_replays_after_reopen(tmp_path: Path) -> None:
     client, store, session = _setup(tmp_path, reviewing=True)
     llm = ScriptedLLMClient({"interview_interpret": [_candidate()]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     body = _interpret_body(session.version)
     response = client.post(
         f"/planning/sessions/{session.id}/interpret", json=body, headers=_csrf(client)
@@ -179,7 +179,7 @@ def test_semantic_event_id_cannot_be_reused_for_another_request(
 ) -> None:
     client, _, session = _setup(tmp_path, reviewing=True)
     llm = ScriptedLLMClient({"interview_interpret": [_candidate()]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     body = _interpret_body(session.version)
     assert (
         client.post(
@@ -209,7 +209,7 @@ def test_failed_review_is_truthfully_degraded_and_not_retried(
 ) -> None:
     client, _, session = _setup(tmp_path, last_core=True)
     llm = ScriptedLLMClient({"interview_review": [failure]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     body = {
         "question_id": "hard_constraints",
         "expected_version": session.version,
@@ -241,7 +241,7 @@ def test_pre_checkpoint_interpretation_reserves_the_second_call_for_adaptive_rev
             "interview_review": [_review()],
         }
     )
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     body = _interpret_body(session.version, question_id="hard_constraints", text="No constraints")
     first = client.post(
         f"/planning/sessions/{session.id}/interpret", json=body, headers=_csrf(client)
@@ -281,7 +281,7 @@ def test_two_connections_race_for_one_call_and_leave_a_consistent_audit(tmp_path
             return super().complete_json(**kwargs)
 
     llm = BlockingClient({"interview_interpret": [_candidate()]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     # Each dependency resolution opens a separate SQLite connection/engine.
     app.dependency_overrides[get_store] = lambda: AccountStore.open(tmp_path / "accounts.sqlite")
     with ThreadPoolExecutor(max_workers=2) as executor:
@@ -325,7 +325,7 @@ def test_interpretation_requires_csrf_and_only_supports_current_or_review_questi
 def test_structured_answers_make_no_call_before_the_eighth_decision(tmp_path: Path) -> None:
     client, _ = _client(tmp_path)
     llm = ScriptedLLMClient({"interview_review": [{}]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     current = client.post("/planning/sessions", headers=_csrf(client)).json()
     exemplar = _answer_core(_start())
     for index, (question_id, answer) in enumerate(exemplar.answers.items()):
@@ -353,7 +353,7 @@ def test_two_call_ceiling_survives_reopen_and_new_events(tmp_path: Path) -> None
             ],
         }
     )
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     reviewed = client.post(
         f"/planning/sessions/{session.id}/answers",
         json={
@@ -391,7 +391,7 @@ def test_conflicting_answers_block_planning_until_explicit_amendment(
             "clarification": "Please review how your daily pace fits your food priorities.",
         }
     ]
-    app.dependency_overrides[get_interview_llm] = lambda: ScriptedLLMClient(
+    app.dependency_overrides[interview_llm] = lambda: ScriptedLLMClient(
         {"interview_review": [response]}
     )
     current = client.post(
@@ -530,7 +530,7 @@ def test_interpretation_success_cannot_claim_a_failed_adaptive_review_completed(
             ],
         }
     )
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     reviewed = client.post(
         f"/planning/sessions/{session.id}/answers",
         json={
@@ -593,7 +593,7 @@ def test_backtracking_reuses_identical_review_and_never_resets_call_budget(
 ) -> None:
     client, _, session = _setup(tmp_path, last_core=True)
     llm = ScriptedLLMClient({"interview_review": [_review()]})
-    app.dependency_overrides[get_interview_llm] = lambda: llm
+    app.dependency_overrides[interview_llm] = lambda: llm
     path = f"/planning/sessions/{session.id}"
     first = client.post(
         f"{path}/answers",
