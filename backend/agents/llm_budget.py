@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import uuid
 from collections.abc import Callable, Iterator, Mapping
@@ -594,6 +595,24 @@ class LLMSpendLedger:
             return int(row[0])
         finally:
             conn.close()
+
+def spend_ledger_path(env: Mapping[str, str] | None = None) -> Path:
+    """Return the durable spend-ledger path (never /tmp by default), creating its dir mode 0700."""
+    source = os.environ if env is None else env
+    data_dir_str = source.get("TRIPWISE_DATA_DIR", "").strip()
+    if data_dir_str:
+        folder = Path(data_dir_str)
+    else:
+        home_str = source.get("HOME", "").strip()
+        home = Path(home_str) if home_str else Path.home()
+        folder = home / ".tripwise"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(folder, 0o700)
+    except OSError:
+        pass
+    return folder / "llm_spend.sqlite3"
+
 
 def forget_user_spend(path: Path, user_id: str) -> None:
     """Unlink a deleted account from the spend ledger. The amounts stay: caps depend on them."""

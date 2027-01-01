@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from accounts.models import User, UserExport
 from accounts.passwords import check_new_password
 from accounts.store import AccountStore
-from agents.llm_budget import forget_user_spend
+from agents.llm_budget import forget_user_spend, spend_ledger_path
 from api.access import limited
 from api.auth import (
     clear_session_cookies,
@@ -91,8 +91,7 @@ def _check_password(store: AccountStore, user: User, password: str) -> None:
 
 
 def forget_spend(user_id: str) -> None:
-    data_dir = os.getenv("TRIPWISE_DATA_DIR", "").strip() or "/tmp"  # as agents.llm_factory
-    forget_user_spend(Path(data_dir) / "llm_spend.sqlite3", user_id)
+    forget_user_spend(spend_ledger_path(os.environ), user_id)
 
 
 @router.post("/export", response_model=UserExport, responses=_RESPONSES)

@@ -103,6 +103,13 @@ gate: ## THE backend gate: tests + strict types + lint + frozen artifacts + clea
 	@echo ""
 	@echo "================ GATE PASSED ================"
 
+ai-test-rehearsal: seed ## Rehearse the owner AI live test with mock replies (no .env, no key, no network)
+	cd $(BACKEND) && $(PY) -m scripts.ai_live_test
+
+ai-test-live: seed ## Run the owner AI live test using backend/.env (requires TRIPWISE_AI_LIVE_TEST_CONFIRMED=1)
+	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
+	  $(PY) -m scripts.ai_live_test --live
+
 test: ## Run the full eval suite
 	cd $(BACKEND) && $(PY) -m pytest evals/ -q
 
