@@ -39,6 +39,11 @@ LIVE_PROVIDER_FLAGS: tuple[tuple[str, str, str], ...] = (
     ("tripadvisor", "TRIPWISE_TRIPADVISOR_LIVE_ENABLED", "TRIPWISE_TRIPADVISOR_KILL_SWITCH"),
 )
 
+# The live providers the public site may use (owner, 2027-01-01: live prices on in production).
+# Each has timeouts, a call budget and a circuit breaker, and a plan still finishes with a note
+# when one is down. The relay in deploy/egress/nginx.conf lets exactly their hosts out.
+PUBLIC_SITE_LIVE_PROVIDERS: frozenset[str] = frozenset({"kiwi", "trivago", "seats_aero"})
+
 
 @dataclass(frozen=True)
 class ConfigIssue:
@@ -267,12 +272,24 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
     if production:
         flagged = flagged_live_providers(source)
         for provider_id, enable, _kill in LIVE_PROVIDER_FLAGS:
-            if provider_id in flagged:
+            if provider_id in flagged and provider_id not in PUBLIC_SITE_LIVE_PROVIDERS:
                 issues.append(
                     ConfigIssue(
-                        enable, "live providers are not activatable in the sample-mode profile"
+                        enable,
+                        "this live provider is not reviewed for the public site; only "
+                        + ", ".join(sorted(PUBLIC_SITE_LIVE_PROVIDERS))
+                        + " are",
                     )
                 )
+        if any(p in flagged for p in PUBLIC_SITE_LIVE_PROVIDERS) and not _truthy(
+            source, "TRIPWISE_GATEWAY_LIVE_ENABLED"
+        ):
+            issues.append(
+                ConfigIssue(
+                    "TRIPWISE_GATEWAY_LIVE_ENABLED",
+                    "must be on when a live flight, hotel or award provider is on",
+                )
+            )
         # Other ways a live (network-reaching) capability would be switched on.
         # The interview and post-plan roles use the same model and caps as planning.
         if source.get("TRIPWISE_TRIPADVISOR_API_KEY", "").strip() and not _truthy(

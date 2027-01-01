@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import yaml
 
@@ -72,16 +73,48 @@ def test_backups_cover_accounts_and_the_claude_spend_ledger() -> None:
         assert "accounts.sqlite" in text and "llm_spend.sqlite3" in text, script
 
 
-def test_only_the_relay_gets_out_and_only_to_claude() -> None:
+# Claude and the live sources the public site may use, and nothing else.
+RELAY_HOSTS = [
+    "api.anthropic.com",
+    "mcp.kiwi.com",
+    "mcp.trivago.com",
+    "seats.aero",
+    "overpass-api.de",
+    "overpass.kumi.systems",
+    "query.wikidata.org",
+]
+
+
+def test_only_the_relay_gets_out_and_only_to_the_listed_hosts() -> None:
     overlay = yaml.safe_load((ROOT / "deploy" / "compose.claude.yaml").read_text())
     assert set(overlay["services"]["backend"]) == {"depends_on"}  # stays on the internal network
     relay = overlay["services"]["egress"]
-    assert relay["networks"]["internal"]["aliases"] == ["api.anthropic.com"]
+    assert relay["networks"]["internal"]["aliases"] == RELAY_HOSTS
     assert relay["read_only"] is True and relay["cap_drop"] == ["ALL"] and "ports" not in relay
 
     base = yaml.safe_load((ROOT / "deploy" / "compose.yaml").read_text())
     assert relay["image"] == base["services"]["proxy"]["image"]
 
     conf = (ROOT / "deploy" / "egress" / "nginx.conf").read_text()
-    assert re.findall(r"[\w.-]+:443", conf) == ["api.anthropic.com:443"]
+    # Each name maps to itself: the relay never sends a name to another host.
+    pairs = re.findall(r"^\s+([\w.-]+)\s+([\w.-]+):443;", conf, re.M)
+    assert pairs == [(host, host) for host in RELAY_HOSTS]
     assert re.findall(r"proxy_pass\s+(\S+);", conf) == ["$destination"]
+
+
+def test_every_live_host_the_code_calls_is_relayed() -> None:
+    from api.runtime_config import PUBLIC_SITE_LIVE_PROVIDERS
+    from gateway.live_places import _FAME_URL, _MAP_HOSTS
+    from gateway.travel.adapters.kiwi.tool_policy import ALLOWED_HOSTS as KIWI
+    from gateway.travel.adapters.seats_aero.tool_policy import ALLOWED_HOSTS as SEATS
+    from gateway.travel.adapters.trivago.tool_policy import ALLOWED_HOSTS as TRIVAGO
+
+    assert PUBLIC_SITE_LIVE_PROVIDERS == {"kiwi", "trivago", "seats_aero"}
+    called = KIWI | TRIVAGO | SEATS | {urlparse(u).hostname for u in (*_MAP_HOSTS, _FAME_URL)}
+    assert called <= set(RELAY_HOSTS)
+
+
+def test_the_relay_is_included_for_claude_or_live_prices() -> None:
+    text = (ROOT / "deploy" / "aws" / "common.sh").read_text()
+    assert "TRIPWISE_LLM_PROVIDER='anthropic'" in text
+    assert "TRIPWISE_GATEWAY_LIVE_ENABLED='(1|true|yes|on)'" in text

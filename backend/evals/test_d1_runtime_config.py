@@ -89,7 +89,26 @@ class TestCorsOrigins:
         assert names({"TRIPWISE_CORS_ORIGINS": value}) == {"TRIPWISE_CORS_ORIGINS"}
 
 
-class TestLiveProvidersStayOff:
+class TestLiveProvidersOnThePublicSite:
+    def test_live_flights_hotels_and_award_seats_may_run_in_production(
+        self, tmp_path: Path
+    ) -> None:
+        env = prod(
+            tmp_path,
+            TRIPWISE_GATEWAY_LIVE_ENABLED="1",
+            TRIPWISE_KIWI_LIVE_ENABLED="1",
+            TRIPWISE_TRIVAGO_LIVE_ENABLED="1",
+            TRIPWISE_SEATS_AERO_LIVE_ENABLED="1",
+        )
+        assert validate_runtime_config(env) == []
+
+    def test_they_need_the_gateway_switched_on_too(self, tmp_path: Path) -> None:
+        assert names(prod(tmp_path, TRIPWISE_KIWI_LIVE_ENABLED="1")) == {
+            "TRIPWISE_GATEWAY_LIVE_ENABLED"
+        }
+
+
+class TestUnreviewedLiveProvidersStayOff:
     @pytest.mark.parametrize(
         "flag", ["TRIPWISE_GONDOLA_LIVE_ENABLED", "TRIPWISE_OPEN_METEO_ENABLED"]
     )
