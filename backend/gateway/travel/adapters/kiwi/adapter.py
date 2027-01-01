@@ -87,8 +87,9 @@ class KiwiAdapter:
 
     def _build_search_args(self, request: FlightSearchRequest) -> dict[str, Any]:
         args: dict[str, Any] = {
-            "flyFrom": request.origin,
-            "flyTo": request.destination,
+            # One search covers every airport of a city: "HND,NRT".
+            "flyFrom": ",".join(request.origin_airports) or request.origin,
+            "flyTo": ",".join(request.destination_airports) or request.destination,
             "departureDate": request.depart_date.strftime("%d/%m/%Y"),
             "adults": request.travelers.adults,
             "children": request.travelers.children,
@@ -104,6 +105,19 @@ class KiwiAdapter:
         return args
 
     async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
+        """Flights to the place's own airports, else to the nearest large ones that have any."""
+        quotes = await self._search(request)
+        if quotes or not request.farther_airports:
+            return quotes
+        farther = {"destination_airports": request.farther_airports, "farther_airports": []}
+        try:
+            return await self._search(request.model_copy(update=farther))
+        except TravelGatewayError as exc:
+            if exc.code == "budget_exhausted":
+                return quotes  # the answer so far stands: none at the place's own airports
+            raise
+
+    async def _search(self, request: FlightSearchRequest) -> list[FlightQuote]:
         now = self._now()
         args = self._build_search_args(request)
 

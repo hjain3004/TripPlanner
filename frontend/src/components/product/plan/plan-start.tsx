@@ -32,11 +32,11 @@ const LINKS: Record<SessionSummaryOut["status"], { note: string; action: string;
 };
 
 function StartedTrips() {
-  const { data: options } = usePlanOptions();
   const sessions = useQuery({
     queryKey: ["workspace", "sessions"],
     queryFn: async () => unwrap(await listSessionsPlanningSessionsGet({ client: apiClient })),
   });
+  const { data: options } = usePlanOptions(sessions.data?.flatMap((session) => [session.origin, session.destination]));
   if (sessions.isPending) return <div role="status" aria-label="Looking for trips you started"><Skeleton className="h-20 w-full" /></div>;
   if (sessions.isError) {
     return (

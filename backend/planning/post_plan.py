@@ -1586,17 +1586,26 @@ def _rule_dates(norm: str, original: str, context: RoutingContext) -> PostPlanAc
     return ProviderInvalidatingChange(patch=BriefPatch(entries=entries))
 
 
-def _rule_destination(norm: str, original: str, context: RoutingContext) -> PostPlanAction | None:
+def _rule_destination(
+    norm: str, original: str, context: RoutingContext, find_place: PlaceFinder | None
+) -> PostPlanAction | None:
     if not re.search(r"\b(change|switch|go to|fly to)\b", norm) or "destination" not in norm:
         return None
-    codes = re.findall(r"\b([A-Z]{3})\b", original)
-    codes = [c for c in codes if c != context.brief.trip_essentials.destination]
-    if len(codes) != 1:
-        raise _clarify("needs_detail", "Give the new destination as a 3-letter airport code.")
+    current = context.brief.trip_essentials.destination
+    named = re.search(r"\bto\s+(?!.*\bto\s)(.+?)(?:\s+instead)?\s*[.!?]*$", original, re.I)
     try:
-        entries = _essentials_patch(context.brief, destination=codes[0])
+        code = find_place(named.group(1)) if named and find_place else None
+    except ValueError as exc:
+        raise _clarify("needs_detail", str(exc)) from None
+    if code is None:
+        codes = [c for c in re.findall(r"\b([A-Z]{3})\b", original) if c != current]
+        code = codes[0] if len(codes) == 1 else None
+    if code is None or code == current:
+        raise _clarify("needs_detail", "Which town or city should the trip go to instead?")
+    try:
+        entries = _essentials_patch(context.brief, destination=code)
     except ValueError:
-        raise _clarify("needs_detail", "That is not a valid airport code.") from None
+        raise _clarify("needs_detail", "That is not a place we can find.") from None
     return ProviderInvalidatingChange(patch=BriefPatch(entries=entries))
 
 
@@ -1767,6 +1776,9 @@ def _rule_unsupported(norm: str, context: RoutingContext) -> PostPlanAction | No
 
 
 _Rule = Callable[[str, str, RoutingContext], "PostPlanAction | None"]
+# The code of a named place; raises ValueError with a question when the name is not enough.
+# Passed in, because looking a place up needs data this package must not read.
+PlaceFinder = Callable[[str], "str | None"]
 
 # Order matters: durable-preference and explanation phrasing is recognised before the
 # edit verbs they share words with; quantity/date rules precede the generic edits.
@@ -1780,7 +1792,6 @@ _RULES: tuple[_Rule, ...] = (
     lambda norm, orig, ctx: _rule_interests(norm, ctx),
     lambda norm, orig, ctx: _rule_wallet(norm, ctx),
     _rule_dates,
-    _rule_destination,
     lambda norm, orig, ctx: _rule_travelers(norm, ctx),
     lambda norm, orig, ctx: _rule_cabin(norm, ctx),
     lambda norm, orig, ctx: _rule_rooms(norm, ctx),
@@ -1791,7 +1802,9 @@ _RULES: tuple[_Rule, ...] = (
 )
 
 
-def classify_command(text: str, context: RoutingContext) -> PostPlanAction | None:
+def classify_command(
+    text: str, context: RoutingContext, *, find_place: PlaceFinder | None = None
+) -> PostPlanAction | None:
     """Resolve ``text`` to a typed action, ask a focused question, or return ``None``.
 
     ``None`` means "not recognised deterministically" — the caller may then use at most
@@ -1803,6 +1816,8 @@ def classify_command(text: str, context: RoutingContext) -> PostPlanAction | Non
     try:
         for rule in _RULES:
             result = rule(norm, original, context)
+            if result is None and rule is _rule_dates:
+                result = _rule_destination(norm, original, context, find_place)
             if result is not None:
                 return result
     except _Clarify as clarification:

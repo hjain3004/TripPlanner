@@ -100,10 +100,10 @@ function replanTitle(report: FinalReport, action: Record<string, unknown>, dates
   return `Plan ${where} again`;
 }
 
-function searchDetails(report: FinalReport, values: Record<string, unknown>): string[] {
+function searchDetails(report: FinalReport, values: Record<string, unknown>, nameOf: (code: string) => string): string[] {
   const now = report.trip_spec;
   const lines: string[] = [];
-  if (values.destination && values.destination !== now?.destination_city) lines.push(`Destination: ${now?.destination_city} becomes ${String(values.destination)}.`);
+  if (values.destination && values.destination !== now?.destination_city) lines.push(`Destination: ${nameOf(now?.destination_city ?? "")} becomes ${nameOf(String(values.destination))}.`);
   if (typeof values.start_date === "string" && typeof values.end_date === "string" && (values.start_date !== now?.start_date || values.end_date !== now?.end_date)) lines.push(`Dates: ${formatDay(now?.start_date)} to ${formatDay(now?.end_date, true)} becomes ${formatDay(values.start_date)} to ${formatDay(values.end_date, true)}. Every day is planned again.`);
   if (typeof values.travelers === "number" && values.travelers !== now?.travelers) lines.push(`Travelers: ${now?.travelers} becomes ${values.travelers}.`);
   if (typeof values.cabin === "string") lines.push(`Cabin: ${values.cabin.replaceAll("_", " ")}.`);
@@ -112,7 +112,7 @@ function searchDetails(report: FinalReport, values: Record<string, unknown>): st
 }
 
 /** Puts the server's typed proposal in plain words. Only what the server decided is described. */
-export function readProposal(report: FinalReport, asked: string, proposal: ActionProposalOut): ChatReply {
+export function readProposal(report: FinalReport, asked: string, proposal: ActionProposalOut, nameOf: (code: string) => string = (code) => code): ChatReply {
   const { action, impact } = proposal;
   const change = (title: string, details: string[], apply = "Apply"): ChatReply => ({ kind: "change", proposalId: proposal.proposal_id, title, details, apply });
   if (action.kind === "clarification_required") {
@@ -137,7 +137,7 @@ export function readProposal(report: FinalReport, asked: string, proposal: Actio
   if (action.kind === "provider_invalidating_change") {
     const searched = strings(impact.refetch_domains);
     return change("Change the trip details", [
-      ...searchDetails(report, patched(action)),
+      ...searchDetails(report, patched(action), nameOf),
       searched.length > 0 ? `We look up ${list(searched.map((item) => (item === "flight" ? "flights" : "hotels")))} again, so prices can change. Any ${list(searched)} you chose yourself is dropped.` : "Your flights and hotel stay the same.",
       "The budget and card advice are worked out again.",
     ]);

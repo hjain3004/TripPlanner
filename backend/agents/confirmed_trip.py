@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from agents.request_parser import DESTINATION_NAMES
+from agents.places import flight_airports, hotel_search_name
 from core.db import KnowledgeBase
 from core.models import OptimizationPrefs
 from core.trip_models import DraftItinerary, TripSpec
@@ -213,7 +213,12 @@ def build_inventory_requests(
     if cabin == "no_preference":
         cabin = "economy"
     currency = brief_currency(brief)
+    leaving, _ = flight_airports(essentials.origin)
+    landing, farther = flight_airports(essentials.destination)
     flight_request = FlightSearchRequest(
+        origin_airports=leaving,
+        destination_airports=landing,
+        farther_airports=farther,
         origin=essentials.origin,
         destination=essentials.destination,
         depart_date=essentials.start_date,
@@ -225,7 +230,7 @@ def build_inventory_requests(
         currency=currency,
     )
     hotel_request = HotelSearchRequest(
-        city=DESTINATION_NAMES.get(essentials.destination, essentials.destination),
+        city=hotel_search_name(essentials.destination),
         check_in=essentials.start_date,
         check_out=essentials.end_date,
         travelers=guests,
@@ -258,6 +263,8 @@ def build_award_request(flight_request: FlightSearchRequest) -> AwardSearchReque
     return AwardSearchRequest(
         origin=flight_request.origin,
         destination=flight_request.destination,
+        origin_airports=flight_request.origin_airports,
+        destination_airports=flight_request.destination_airports,
         depart_date=flight_request.depart_date,
         return_date=None,
         travelers=flight_request.travelers,

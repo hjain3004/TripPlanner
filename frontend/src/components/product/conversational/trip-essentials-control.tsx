@@ -38,7 +38,8 @@ export function TripEssentialsControl({ id, label, value, onChange, disabled, de
   disabled?: boolean;
   describedBy?: string;
 }) {
-  const options = usePlanOptions();
+  const trip = basicsFromAnswer(value);
+  const options = usePlanOptions([trip.origin, trip.destination]);
   if (options.isPending) return <div role="status" aria-label="Loading cities"><Skeleton className="h-40 w-full" /></div>;
   if (options.isError) {
     return (
@@ -48,7 +49,6 @@ export function TripEssentialsControl({ id, label, value, onChange, disabled, de
       </div>
     );
   }
-  const trip = basicsFromAnswer(value);
   const set = (patch: StructuredAnswerValue) => onChange({ ...value, ...patch });
   const errors = basicsErrors(trip, options.data, today());
   // Say what is wrong with something already entered; an empty box is not a mistake yet.

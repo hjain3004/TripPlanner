@@ -33,29 +33,31 @@ test.describe("Quick form", () => {
   test("says what is wrong with a trip it cannot plan, and moves to the first problem", async ({ page }) => {
     await page.goto(PLAN_URL);
     await page.fill("#origin", "del");
-    await page.fill("#destination", "Paris");
+    await page.fill("#destination", "Xyzzyqq");
     await page.fill("#start-date", "2020-01-01");
     await page.fill("#end-date", "2020-01-02");
     await page.fill("#travelers", "40");
     await nextStep(page);
     await expect(page.locator("#destination")).toBeFocused();
-    await expect(page.getByText(/don't have places for Paris yet/)).toBeVisible();
+    await expect(page.getByText("Choose where you are going. Type any town or city in the world.")).toBeVisible();
     await expect(page.getByText("That day has passed. Choose a later one.")).toBeVisible();
     await expect(page.getByText("We plan trips of 3 to 7 nights. This one is 1.")).toBeVisible();
     await expect(page.getByText("We can plan for up to 20 travelers.")).toBeVisible();
-    await page.fill("#destination", "Tokyo");
-    await expect(page.getByText("We don’t cover Tokyo yet.")).toBeVisible();
+    await page.fill("#destination", "Timbuktu");
+    await page.locator("#origin").focus();
+    await expect(page.locator("#destination")).toHaveValue("Timbuktu, Mali");
+    await expect(page.getByText("Choose where you are going.")).toBeHidden();
   });
 
   test("a link can fill in the destination, which stays the visitor's to change", async ({ page }) => {
-    await page.goto(`${PLAN_URL}&to=SIN`);
-    await expect(page.locator("#destination")).toHaveValue("Singapore (SIN)");
+    await page.goto(`${PLAN_URL}&to=G1857910`);
+    await expect(page.locator("#destination")).toHaveValue("Kyoto, Japan");
     await page.fill("#destination", "");
     await expect(page.locator("#destination")).toHaveValue("");
-    await page.fill("#destination", "London");
+    await page.fill("#destination", "Reykjavik");
     await page.locator("#origin").focus();
-    await expect(page.locator("#destination")).toHaveValue("London (LON)");
-    for (const unusable of ["PAR", "SFO", "%3Cscript%3E"]) {
+    await expect(page.locator("#destination")).toHaveValue("Reykjavik, Iceland");
+    for (const unusable of ["G999999999", "ZZZ", "%3Cscript%3E"]) {
       await page.goto(`${PLAN_URL}&to=${unusable}`);
       await expect(page.locator("#origin")).toBeVisible();
       await expect(page.locator("#destination")).toHaveValue("");
@@ -65,10 +67,10 @@ test.describe("Quick form", () => {
   test("a city can be picked with the keyboard alone", async ({ page }) => {
     await page.goto(PLAN_URL);
     await page.locator("#destination").focus();
-    await page.keyboard.type("lond");
+    await page.keyboard.type("timbuk");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.locator("#destination")).toHaveValue("London (LON)");
+    await expect(page.locator("#destination")).toHaveValue("Timbuktu, Mali");
   });
 
   test("questions from planning come back to the filled-in form", async ({ page }) => {

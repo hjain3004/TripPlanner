@@ -41,6 +41,13 @@ from agents.estimator import (
 )
 from agents.hotel_loyalty import hotel_loyalty_note
 from agents.models import DraftItinerary, EstimatorResult
+from agents.places import (
+    far_landing_note,
+    flight_airports,
+    hotel_search_name,
+    main_airport,
+    place_name,
+)
 from core.awards.seat_reach import seat_point_routes
 from core.db import KnowledgeBase
 from core.itinerary.compose import haversine_km
@@ -117,8 +124,8 @@ def _select_flight_winner(
 ) -> tuple[FlightQuote | None, list[str]]:
     if not quotes:
         return None, [
-            f"No live flight price was found from {spec.origin_city} to "
-            f"{spec.destination_city}, so flights are not in the budget."
+            f"No live flight price was found from {place_name(spec.origin_city)} to "
+            f"{place_name(spec.destination_city)}, so flights are not in the budget."
         ]
     winner = min(
         quotes,
@@ -131,9 +138,7 @@ def _select_hotel_winner(
     quotes: list[HotelQuote], itinerary: DraftItinerary, kb: KnowledgeBase, city: str
 ) -> tuple[HotelQuote | None, list[str]]:
     if not quotes:
-        return None, [
-            f"No live hotel price was found for {city}, so a hotel is not in the budget."
-        ]
+        return None, [f"No live hotel price was found for {city}, so a hotel is not in the budget."]
     # Casefold to match legacy KnowledgeBase.sample_hotels(city, style, area)'s
     # own casefold comparison (core/db.py) -- SampleAdapter does not filter by
     # area itself, so area matching happens here and must use the same
@@ -363,6 +368,23 @@ _PUBLIC_NOTES = {
 }
 
 
+_PROVIDER_NAMES = {
+    "kiwi": "Kiwi",
+    "trivago": "Trivago",
+    "openbnb": "Airbnb",
+    "gondola": "Gondola",
+    "seats_aero": "Seats.aero",
+}
+
+
+def not_asked_today(domain: str) -> str:
+    what = "flights are" if domain == "flight" else "a hotel is"
+    return (
+        "Today's limit on live price searches is reached, so we did not look for a "
+        f"{domain} price and {what} not in the budget. Try again tomorrow."
+    )
+
+
 def public_inventory_note(note: str) -> str:
     if note in _PUBLIC_NOTES:
         return _PUBLIC_NOTES[note]
@@ -370,16 +392,23 @@ def public_inventory_note(note: str) -> str:
         parts = note.split(":")
         if len(parts) >= 4:
             domain, provider, result = parts[1:4]
+            reason = parts[4] if len(parts) > 4 else result
+            name = _PROVIDER_NAMES.get(provider, provider.replace("_", " "))
+            if provider == "live_unusable":
+                return f"None of the live {domain} prices that came back fit this trip."
+            if reason == "budget_exhausted":
+                return f"{name} was not asked: today's limit on live price searches is reached."
+            if result == "disabled":
+                return f"{name} was not asked for {domain} prices: it is switched off here."
+            if reason == "no_results":
+                return f"{name} had no {domain} prices for these dates."
             if result.startswith("ok"):
                 return (
-                    f"{domain.capitalize()} search from {provider}: "
+                    f"{domain.capitalize()} search from {name}: "
                     f"{result.replace('ok', 'returned', 1)}."
                 )
             reason = ": ".join(parts[4:]).replace("_", " ") or result.replace("_", " ")
-            return (
-                f"{domain.capitalize()} search from {provider} was unavailable ({reason}). "
-                "Sample prices are used only if no usable live result remains."
-            )
+            return f"{name} could not be asked for {domain} prices ({reason})."
     if note.startswith("amenities:"):
         return "Amenities reported by the provider: " + note.split(":", 1)[1]
     if note.startswith("location:"):
@@ -639,9 +668,11 @@ def estimate_confirmed_inventory(
         left_out.append(
             "No flight price we have can be used for this trip, so flights are not in the budget."
             if snapshot.flights
-            else f"No live flight price was found from {spec.origin_city} to "
-            f"{spec.destination_city}, so flights are not in the budget."
+            else f"No live flight price was found from {place_name(spec.origin_city)} to "
+            f"{place_name(spec.destination_city)}, so flights are not in the budget."
         )
+    note = far_landing_note(flight, spec.destination_city) if flight is not None else None
+    far = [note] if note else []
     if hotel is None:
         left_out.append(
             "No hotel price we have can be used for this trip, so a hotel is not in the budget."
@@ -726,6 +757,7 @@ def estimate_confirmed_inventory(
             hotel=legacy_hotel,
             assumptions=[
                 *left_out,
+                *far,
                 *flight_assumptions,
                 *hotel_assumptions,
                 *sample_group_notes,
@@ -792,6 +824,7 @@ def estimate_confirmed_inventory(
             ),
             assumptions=[
                 *left_out,
+                *far,
                 *(filter(is_economy_fare_note, flight.evidence.notes) if flight else []),
                 *sample_group_notes,
                 *poi_assumptions,
@@ -982,7 +1015,11 @@ def _select_live_flight_candidate(
 
 
 def _hotel_area_matches(
-    quote: HotelQuote, itinerary: DraftItinerary, kb: KnowledgeBase, city: str
+    quote: HotelQuote,
+    itinerary: DraftItinerary,
+    kb: KnowledgeBase,
+    city: str,
+    within_km: float = 3.0,
 ) -> bool:
     requested = itinerary.hotel_area_id.removeprefix("area:")
     if quote.area_id is not None:
@@ -1003,10 +1040,28 @@ def _hotel_area_matches(
         if p.area.removeprefix("area:") == requested and p.lat is not None and p.lon is not None
     ]
     if not anchors:
-        return False
+        middle = _middle_of(itinerary)
+        if middle is None:
+            return False
+        anchors = [middle]
     lat = sum(p[0] for p in anchors) / len(anchors)
     lon = sum(p[1] for p in anchors) / len(anchors)
-    return haversine_km(quote.lat, quote.lon, lat, lon) <= 3.0
+    return haversine_km(quote.lat, quote.lon, lat, lon) <= within_km
+
+
+def _middle_of(itinerary: DraftItinerary) -> tuple[float, float] | None:
+    """The planned stop with the others nearest around it, where an area has only a name."""
+    stops = [
+        (item.lat, item.lon)
+        for day in itinerary.days
+        for item in day.items
+        if item.lat is not None and item.lon is not None
+    ]
+    return min(
+        stops,
+        key=lambda at: (sum(haversine_km(at[0], at[1], lat, lon) for lat, lon in stops), at),
+        default=None,
+    )
 
 
 def _select_rental_candidate(
@@ -1114,6 +1169,8 @@ def _select_live_hotel_candidate(
             quote.id,
         )
         eligible.append((rank, quote))
+    if not eligible and not quotes:
+        return None, diags
     if not eligible:
         diags.append(
             GatewayDiagnostic(
@@ -1153,7 +1210,12 @@ def estimate_costed_trip_with_live_gateway(
     city = destination_city(spec)
     cabin = preferred_cabin(spec.style)
 
+    leaving, _ = flight_airports(spec.origin_city)
+    landing, farther = flight_airports(spec.destination_city)
     flight_request = FlightSearchRequest(
+        origin_airports=leaving,
+        destination_airports=landing,
+        farther_airports=farther,
         origin=spec.origin_city,
         destination=spec.destination_city,
         depart_date=spec.start_date,
@@ -1163,7 +1225,7 @@ def estimate_costed_trip_with_live_gateway(
         currency=home_ccy,
     )
     hotel_request = HotelSearchRequest(
-        city=city,
+        city=hotel_search_name(spec.destination_city),
         check_in=spec.start_date,
         check_out=spec.end_date,
         travelers=_traveler_mix(spec),
@@ -1173,6 +1235,8 @@ def estimate_costed_trip_with_live_gateway(
         currency=home_ccy,
     )
     award_request = AwardSearchRequest(
+        origin_airports=leaving,
+        destination_airports=landing,
         origin=spec.origin_city,
         destination=spec.destination_city,
         depart_date=spec.start_date,
@@ -1231,6 +1295,8 @@ def estimate_costed_trip_with_live_gateway(
         flight_assumptions.extend(
             public_inventory_note(note) for note in flight_winner.evidence.notes
         )
+        if far := far_landing_note(flight_winner, spec.destination_city):
+            flight_assumptions.insert(0, far)
 
     hotel_winner, hotel_diags = _select_live_hotel_candidate(
         bundle.hotels, spec, kb, home_ccy, itinerary=itinerary
@@ -1254,6 +1320,13 @@ def estimate_costed_trip_with_live_gateway(
         hotel_assumptions.extend(
             public_inventory_note(note) for note in hotel_winner.evidence.notes
         )
+
+    # Saying nothing was found would be untrue when nobody was asked.
+    unasked = {s.domain for s in bundle.statuses if s.reason == "budget_exhausted"}
+    if flight_winner is None and "flight" in unasked:
+        flight_assumptions = [not_asked_today("flight")]
+    if hotel_winner is None and "hotel" in unasked:
+        hotel_assumptions = [not_asked_today("hotel")]
 
     lines: list[SpendLineItem] = []
     flight_line: SpendLineItem | None = None
@@ -1416,7 +1489,8 @@ def estimate_costed_trip_with_live_gateway(
                 "provider before booking. No booking has been made."
             ),
             *[public_inventory_note(note) for note in status_notes],
-            *[diag.message for diag in diagnostics],
+            # The status notes above already say which source was not reached.
+            *[d.message for d in diagnostics if not d.code.startswith("provider_fallback_")],
             *[note for note in hotel_assumptions if note.startswith("Picked ")],
         ],
         reference_only_awards=len(bundle.awards) == 0,
@@ -1622,8 +1696,8 @@ def evaluate_live_awards(
         "one_way" if sample_q.return_date is None else "round_trip"
     )
     award_target = AwardTarget(
-        origin=spec.origin_city,
-        destination=spec.destination_city,
+        origin=main_airport(spec.origin_city),
+        destination=main_airport(spec.destination_city),
         cabin=sample_q.cabin,
         trip_type=live_trip_type,
         travelers=spec.travelers,

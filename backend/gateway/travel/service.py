@@ -48,12 +48,14 @@ class _RentalSearchAdapter(Protocol):
 
 def _reaches_destination(quote: FlightQuote, request: FlightSearchRequest) -> bool:
     """Whether the first leg or an unbroken chain of legs goes from origin to destination."""
-    at = request.origin
+    if not request.leaves_from(quote.segments[0].origin):
+        return False
+    at = quote.segments[0].origin
     for segment in quote.segments:
         if segment.origin != at:
             return False
         at = segment.destination
-        if at == request.destination:
+        if request.lands_at(at) or at in request.farther_airports:
             return True
     return False
 
@@ -434,8 +436,8 @@ class TravelInventoryService:
             for quote in found
             if quote.evidence.provider_id == AWARD_PROVIDER_ID
             and quote.miles_total > 0
-            and quote.origin == request.origin
-            and quote.destination == request.destination
+            and request.leaves_from(quote.origin)
+            and request.lands_at(quote.destination)
             and quote.depart_date == request.depart_date
             and quote.return_date is None
             and quote.cabin == request.cabin

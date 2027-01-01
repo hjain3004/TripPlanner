@@ -19,7 +19,7 @@ COMPOSE := docker compose -p tripwise-d1 -f deploy/compose.yaml
         determinism typecheck typecheck-m2 lint float-audit gate-m1 gate-m1b \
         test-m2 test-m3 typecheck-m3 gate-m2 gate-m3 clean gate-f1 fe-lint \
         fe-typecheck fe-token-lint fe-contrast fe-build fe-gate-shots \
-        setup lock contract-check docker-build compose-up compose-down d1-smoke
+        test-world dev-world try-place setup lock contract-check docker-build compose-up compose-down d1-smoke
 
 help:
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -45,6 +45,20 @@ dev-live: seed ## Run the API locally with every live price source on, and say w
 	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
 	  export $(LIVE_SOURCES) TRIPWISE_LLM_PROVIDER=$(LLM_PROVIDER) TRIPWISE_CORS_ORIGINS=$(WEB_ORIGIN); \
 	  $(PY) -m scripts.live_sources && $(PY) -m uvicorn api.main:app --port $(API_PORT)
+
+# The ten cities prepared by hand are switched off in these three: new work is tested everywhere else.
+NO_TEN := TRIPWISE_EXCLUDE_PREPARED_CITIES=1
+
+test-world: ## Every test that does not use one of the ten prepared cities, with those ten switched off
+	cd $(BACKEND) && $(NO_TEN) $(PY) -m pytest evals/ -q
+	cd $(FRONTEND) && $(NO_TEN) npx vitest run
+
+dev-world: export TRIPWISE_EXCLUDE_PREPARED_CITIES = 1
+dev-world: dev-live ## Run the API with live sources on and the ten prepared cities refused
+
+PLACE ?= Timbuktu
+try-place: seed ## Plan a real trip to any place and print it: make try-place PLACE="Cusco"
+	cd $(BACKEND) && $(PY) -m scripts.try_place "$(PLACE)"
 
 demo: ## Print the worked-example optimizer report (02 §8)
 	cd $(BACKEND) && $(PY) -m core.optimizer demo

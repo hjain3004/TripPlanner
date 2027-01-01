@@ -92,7 +92,7 @@ from gateway.travel.product import refresh_inventory_freshness
 from gateway.travel.service import TravelInventoryService
 from gateway.weather.adapter import OpenMeteoWeatherAdapter
 from gateway.weather.budget import WeatherCallBudget
-from gateway.weather.contracts import WeatherLocation
+from gateway.weather.contracts import WeatherLocation, plain_label
 from gateway.weather.errors import WeatherGatewayError
 from gateway.weather.planning import WeatherContextService
 from gateway.weather.registry import (
@@ -158,7 +158,7 @@ def get_weather_context_service() -> WeatherContextService:
             WeatherLocation(
                 latitude=region.centroid_lat,
                 longitude=region.centroid_lon,
-                label=region.city_name,
+                label=plain_label(region.city_name),
             )
             if region is not None
             else None

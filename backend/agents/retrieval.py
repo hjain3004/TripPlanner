@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 import string
 from collections import Counter, deque
@@ -23,6 +24,8 @@ from gateway.catalog.regions import Region
 from gateway.places.contracts import PlaceCandidate
 from gateway.untrusted import remove_instructions
 
+logger = logging.getLogger(__name__)
+
 CITY_BY_IATA = {"SIN": "Singapore"}
 
 
@@ -31,20 +34,6 @@ def default_catalog_root() -> Path:
     if root.exists():
         return root
     return Path(__file__).resolve().parent.parent / "catalogs"
-
-
-def destinations_with_places(kb: KnowledgeBase) -> list[str]:
-    """Supported destinations this installation can fill, as "City (IATA)" or "City"."""
-    from gateway.catalog.activate import active_catalog_summary
-    from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
-
-    root = default_catalog_root()
-    return [
-        region.label
-        for region in load_regions(DEFAULT_REGIONS_PATH).values()
-        if kb.pois(region.city_name)
-        or active_catalog_summary(root, catalog_id=region.catalog_id) is not None
-    ]
 
 
 _GEO_CELL = "geo-cell:"
@@ -57,6 +46,46 @@ _TYPICAL_VISIT_MIN = {
     "food_court": 60,
     "cafe": 45,
 }
+
+
+def destinations_with_places(kb: KnowledgeBase) -> list[str]:
+    """Prepared cities whose place list is on this computer. Any other place is fetched."""
+    from gateway.catalog.activate import active_catalog_summary
+    from gateway.catalog.regions import listed_regions
+
+    root = default_catalog_root()
+    return [
+        region.label
+        for region in listed_regions().values()
+        if kb.pois(region.city_name)
+        or active_catalog_summary(root, catalog_id=region.catalog_id) is not None
+    ]
+
+
+def saved_places(region: Region) -> Path | None:
+    """The place list on this computer for a region, without asking anybody for it."""
+    from gateway.catalog.activate import active_catalog_path
+    from gateway.live_places import places_root
+
+    root = places_root() if region.on_request else default_catalog_root()
+    try:
+        return active_catalog_path(root, catalog_id=region.catalog_id)
+    except FileNotFoundError:
+        return None
+
+
+def places_for(region: Region) -> Path | None:
+    """The place list for a region, fetched now if this is the first trip there."""
+    from gateway.live_places import PlacesUnavailable, ensure_places
+
+    saved = saved_places(region)
+    if saved is not None:
+        return saved
+    try:
+        return ensure_places(region)
+    except PlacesUnavailable as exc:
+        logger.warning("no places for %s: %s", region.catalog_id, exc)
+        return None
 
 
 def geo_cell_area_id(
@@ -173,7 +202,9 @@ def _geo_cell_area(area_id: str, city: str, tags: list[str], places: int) -> Are
         name=area_display_name(area_id),
         good_for_tags=sorted(set(tags)),
         # More of the suggested places here means less travel from a hotel here.
-        centrality_score=0.4 if ":" in area_id.removeprefix(_GEO_CELL)[4:] else 0.5
+        centrality_score=0.4
+        if ":" in area_id.removeprefix(_GEO_CELL).partition(":")[2]
+        else 0.5
         + min(places, 9) * 0.05,
         provenance=Provenance(
             source_url=None,
@@ -189,14 +220,13 @@ def _geo_cell_area(area_id: str, city: str, tags: list[str], places: int) -> Are
 
 def get_catalog_poi(poi_id: str, destination_iata: str) -> POI | None:
 
-    from gateway.catalog.activate import active_catalog_path
     from gateway.catalog.regions import get_region
 
     region = get_region(destination_iata)
     if region is None:
         return None
     try:
-        catalog = active_catalog_path(default_catalog_root(), catalog_id=region.catalog_id)
+        catalog = saved_places(region)
         if catalog and catalog.exists():
             from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
 
@@ -350,12 +380,7 @@ def retrieve_candidates(
     region = get_region(spec.destination_city)
 
     if catalog is None and region is not None:
-        from gateway.catalog.activate import active_catalog_path
-
-        try:
-            catalog = active_catalog_path(default_catalog_root(), catalog_id=region.catalog_id)
-        except FileNotFoundError:
-            catalog = None
+        catalog = places_for(region)
 
     city = resolve_destination_city(spec.destination_city)
     pois = kb.pois(city)

@@ -89,7 +89,8 @@ _ALLOWED_SOURCE_HOSTS = frozenset(
         "climate-api.open-meteo.com",
     }
 )
-_LABEL_RE = re.compile(r"^[A-Za-z0-9 ,.'\-]{1,80}$")
+# Letters of any alphabet: Reykjavík and São Tomé are places too.
+_LABEL_RE = re.compile(r"(?:[^\W_]|[ ,.'’‘ʻʼ()\-]){1,80}")
 
 
 class _Model(BaseModel):
@@ -111,6 +112,11 @@ def check_window(
 
 
 # --- Requests ---------------------------------------------------------------
+def plain_label(name: str) -> str | None:
+    """A place name as a label, or none: weather is found by coordinates and never needs it."""
+    return name if _LABEL_RE.fullmatch(name) else None
+
+
 class WeatherLocation(_Model):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)

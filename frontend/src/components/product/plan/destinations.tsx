@@ -9,12 +9,12 @@ import { CardCarousel } from "@/components/ui/card-carousel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coverFor } from "@/lib/scenes/scenes";
 import { placeCountry } from "@/lib/plan/places";
-import { usePlanOptions } from "@/lib/plan/use-plan-options";
+import { useSuggestions } from "@/lib/plan/use-plan-options";
 import { cn } from "@/lib/utils";
 
-/** Every city the planner knows, straight from the server, as a row of cards. Each opens over the whole window. */
+/** A few cities to start from, as a row of cards. Any other place can be typed. Each opens over the whole window. */
 export function Destinations() {
-  const { data: options, isPending } = usePlanOptions();
+  const { data: options, isPending } = useSuggestions();
   const [open, setOpen] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const last = useRef<string | null>(null);
@@ -45,8 +45,8 @@ export function Destinations() {
       <CardCarousel
         listRef={list}
         label="city"
-        heading={<h2 id="cities-heading" className="text-h2 font-semibold tracking-[-0.02em] text-text">Pick a city</h2>}
-        intro={<p className="mt-1.5 max-w-[60ch] text-[16px] text-text-muted">Open one to see what TripWise can plan there.</p>}
+        heading={<h2 id="cities-heading" className="text-h2 font-semibold tracking-[-0.02em] text-text">Need an idea?</h2>}
+        intro={<p className="mt-1.5 max-w-[60ch] text-[16px] text-text-muted">Open one of these, or type any place in the world above.</p>}
       >
         {places.map((place) => (
           <li key={place.code} className="card-slide w-[76vw] max-w-[360px] shrink-0 snap-start">

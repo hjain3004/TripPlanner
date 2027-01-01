@@ -10,6 +10,7 @@ import type {
   FinalReport,
   FlightPriceObservation,
   PlanJobStatus,
+  PlaceOption,
   PlanOptionsOut,
   RecomputeRequest,
   RefreshProseRequest,
@@ -564,7 +565,7 @@ function createRegionCapabilityReport(): FinalReport {
       catalog_status: "active",
       place_count: 340,
       budget_supported: false,
-      known_gaps: ["No FX rates or per-diem data for INR"],
+      known_gaps: ["We have no exchange rate or daily costs for INR yet."],
     },
   };
 }
@@ -1028,16 +1029,28 @@ export function acquisitionIncompleteTermsHandler() {
   });
 }
 
+const place = (code: string, name: string, country_code: string, country_name: string, more: Partial<PlaceOption> = {}): PlaceOption => ({ code, name, country_code, country_name, state_name: null, airports: [], available: true, prices_available: true, can_start: false, ...more });
+
+/** Real places, as the server lists them. The search finds these; the real one finds any place on earth. */
+const PLACES: PlaceOption[] = [
+  place("G1850147", "Tokyo", "JP", "Japan", { state_name: "Tokyo", airports: ["HND", "NRT"] }),
+  place("G1857910", "Kyoto", "JP", "Japan", { state_name: "Kyoto" }),
+  place("G2449067", "Timbuktu", "ML", "Mali", { state_name: "Tombouctou" }),
+  place("G3413829", "Reykjavik", "IS", "Iceland", { state_name: "Capital Region" }),
+  place("Q4648", "Bali", "ID", "Indonesia"),
+  place("DEL", "Delhi", "IN", "India", { can_start: true }),
+];
+
 const PLAN_OPTIONS: PlanOptionsOut = {
   origins: [
-    { code: "DEL", name: "Delhi", country_code: "IN", airports: [], available: true, prices_available: true },
-    { code: "BOM", name: "Mumbai", country_code: "IN", airports: [], available: true, prices_available: true },
-    { code: "DXB", name: "Dubai", country_code: "AE", airports: ["DWC"], available: true, prices_available: false },
+    place("DEL", "Delhi", "IN", "India", { can_start: true }),
+    place("BOM", "Mumbai", "IN", "India", { can_start: true }),
+    place("DXB", "Dubai", "AE", "United Arab Emirates", { airports: ["DWC"], prices_available: false, can_start: true }),
   ],
   destinations: [
-    { code: "SIN", name: "Singapore", country_code: "SG", airports: [], available: true, prices_available: true },
-    { code: "LON", name: "London", country_code: "GB", airports: ["LGW", "LHR"], available: true, prices_available: false },
-    { code: "PAR", name: "Paris", country_code: "FR", airports: ["CDG", "ORY"], available: false, prices_available: false },
+    place("SIN", "Singapore", "SG", "Singapore"),
+    place("LON", "London", "GB", "United Kingdom", { airports: ["LGW", "LHR"], prices_available: false }),
+    place("PAR", "Paris", "FR", "France", { airports: ["CDG", "ORY"], available: false, prices_available: false }),
   ],
   cards: [
     { card_id: "axis-atlas", display_name: "Axis Atlas", issuer: "Axis Bank", country: "IN", is_eligible: true },
@@ -1059,7 +1072,16 @@ export const handlers = [
   ...workspaceHandlers,
   ...advisorHandlers,
   http.get("*/planning/options", () => HttpResponse.json(PLAN_OPTIONS)),
-  http.post("*/places/tripadvisor", () =>
+  http.get("*/planning/places", ({ request }) => {
+    const asked = new URL(request.url).searchParams;
+    const known = [...PLAN_OPTIONS.destinations, ...PLAN_OPTIONS.origins, ...PLACES].filter((found, index, all) => all.findIndex(({ code }) => code === found.code) === index);
+    const codes = asked.getAll("code");
+    const words = (asked.get("q") ?? "").trim().toLowerCase();
+    return HttpResponse.json({
+      places: known.filter((found) => (codes.length > 0 ? codes.includes(found.code) : [found.name, found.code, ...found.airports].some((name) => name.toLowerCase().startsWith(words)) && (asked.get("start") !== "true" || found.can_start))),
+    });
+  }),
+http.post("*/places/tripadvisor", () =>
     HttpResponse.json({
       status: "not_found",
       reason: null,
@@ -1628,7 +1650,7 @@ export const handlers = [
     const record: MswTripRecord = {
       summary: {
         id,
-        title: body.title ?? "DEL → SIN · 2026-11-01",
+        title: body.title ?? "Delhi → Singapore · 2026-11-01",
         origin_city: "DEL",
         destination_city: "SIN",
         start_date: "2026-11-01",

@@ -18,8 +18,8 @@ import type { PlaceOption, PlanOptionsOut } from "@/lib/api";
 import { today } from "@/lib/plan/dates";
 
 const MOST_TRAVELERS = 9;
-/** The same search box as the planner, over the airports the advisor knows. */
-const AIRPORTS: PlaceOption[] = AIRPORT_OPTIONS.map(({ code, name }) => ({ code, name, country_code: "", airports: [code], available: true, prices_available: true }));
+/** The same search box as the planner, over the airports we have award charts for. */
+const AIRPORTS: PlaceOption[] = AIRPORT_OPTIONS.map(({ code, name }) => ({ code, name, country_code: "", country_name: null, state_name: null, airports: [code], available: true, prices_available: true, can_start: true }));
 
 export type FlightForm = { origin: string; destination: string; cabin: Cabin; date: string; travelers: string; cash: string };
 export const EMPTY_FLIGHT: FlightForm = { origin: "DEL", destination: "", cabin: "economy", date: "", travelers: "1", cash: "" };
@@ -58,8 +58,8 @@ export function FlightCheck({ form, onForm, held, options }: { form: FlightForm;
   return (
     <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
       <form noValidate onSubmit={submit} className="space-y-3">
-        <CityPicker id="flight-origin" leaving label="Flying from" options={AIRPORTS} value={form.origin} onChange={(code) => put("origin", code)} error={errors.origin} />
-        <CityPicker id="flight-destination" label="Flying to" options={AIRPORTS} value={form.destination} onChange={(code) => put("destination", code)} error={errors.destination} />
+        <CityPicker id="flight-origin" leaving label="Flying from" listed options={AIRPORTS} value={form.origin} onChange={(code) => put("origin", code)} error={errors.origin} />
+        <CityPicker id="flight-destination" label="Flying to" listed options={AIRPORTS} value={form.destination} onChange={(code) => put("destination", code)} error={errors.destination} />
         <DateField id="flight-date" label="Date" value={form.date} onChange={(day) => put("date", day)} error={errors.date} />
         <Stepper id="flight-travelers" label="Travelers" icon={<UsersIcon />} min={1} max={MOST_TRAVELERS} value={wholeNumber(form.travelers) ?? null} onChange={(travelers) => put("travelers", travelers === null ? "" : String(travelers))} error={errors.travelers} />
         <div className="pt-2">

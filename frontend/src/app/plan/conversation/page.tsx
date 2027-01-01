@@ -68,8 +68,9 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
 
 function Consultation() {
   const router = useRouter();
-  const options = usePlanOptions();
   const [session, setSession] = useState<SessionOut | null>(null);
+  const asked = session?.answers.trip_essentials?.payload as { origin?: string | null; destination?: string | null } | null | undefined;
+  const options = usePlanOptions([asked?.origin, asked?.destination]);
   const [value, setValue] = useState<AnswerValue>(null);
   const [draftPayload, setDraftPayload] = useState<AnswerRequest["payload"]>(null);
   const mutationInFlight = useRef(false);

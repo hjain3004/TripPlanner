@@ -1067,6 +1067,88 @@
         }
       }
     },
+    "/planning/places": {
+      "get": {
+        "tags": [
+          "planning"
+        ],
+        "summary": "Find Places",
+        "description": "Places on earth: by name as somebody types (``q``), or by the codes of a saved trip.\n\n``start`` keeps only where a trip can begin.",
+        "operationId": "find_places_planning_places_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account/card-products": {
       "get": {
         "tags": [
@@ -14025,6 +14107,28 @@
             ],
             "title": "Country Code"
           },
+          "country_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Name"
+          },
+          "state_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Name"
+          },
           "airports": {
             "items": {
               "type": "string"
@@ -14039,6 +14143,10 @@
           "prices_available": {
             "type": "boolean",
             "title": "Prices Available"
+          },
+          "can_start": {
+            "type": "boolean",
+            "title": "Can Start"
           }
         },
         "additionalProperties": false,
@@ -14047,9 +14155,12 @@
           "code",
           "name",
           "country_code",
+          "country_name",
+          "state_name",
           "airports",
           "available",
-          "prices_available"
+          "prices_available",
+          "can_start"
         ],
         "title": "PlaceOption",
         "description": "A city a trip can start from or go to. ``airports`` are other codes that mean it."
@@ -14219,6 +14330,23 @@
           "evidence"
         ],
         "title": "PlaceSearchResult"
+      },
+      "PlacesOut": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOption"
+            },
+            "type": "array",
+            "title": "Places"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "places"
+        ],
+        "title": "PlacesOut"
       },
       "PlanJobStatus": {
         "properties": {

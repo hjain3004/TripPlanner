@@ -4838,6 +4838,14 @@ export type PlaceOption = {
      */
     country_code: string | null;
     /**
+     * Country Name
+     */
+    country_name: string | null;
+    /**
+     * State Name
+     */
+    state_name: string | null;
+    /**
      * Airports
      */
     airports: Array<string>;
@@ -4849,6 +4857,10 @@ export type PlaceOption = {
      * Prices Available
      */
     prices_available: boolean;
+    /**
+     * Can Start
+     */
+    can_start: boolean;
 };
 
 /**
@@ -4950,6 +4962,16 @@ export type PlaceSearchResult = {
      */
     currency?: string;
     evidence: PoiEvidence;
+};
+
+/**
+ * PlacesOut
+ */
+export type PlacesOut = {
+    /**
+     * Places
+     */
+    places: Array<PlaceOption>;
 };
 
 /**
@@ -9863,6 +9885,44 @@ export type PlanOptionsPlanningOptionsGetResponses = {
 };
 
 export type PlanOptionsPlanningOptionsGetResponse = PlanOptionsPlanningOptionsGetResponses[keyof PlanOptionsPlanningOptionsGetResponses];
+
+export type FindPlacesPlanningPlacesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Code
+         */
+        code?: Array<string> | null;
+        /**
+         * Start
+         */
+        start?: boolean;
+    };
+    url: '/planning/places';
+};
+
+export type FindPlacesPlanningPlacesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FindPlacesPlanningPlacesGetError = FindPlacesPlanningPlacesGetErrors[keyof FindPlacesPlanningPlacesGetErrors];
+
+export type FindPlacesPlanningPlacesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacesOut;
+};
+
+export type FindPlacesPlanningPlacesGetResponse = FindPlacesPlanningPlacesGetResponses[keyof FindPlacesPlanningPlacesGetResponses];
 
 export type GetCardProductsAccountCardProductsGetData = {
     body?: never;

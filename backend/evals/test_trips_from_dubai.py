@@ -203,15 +203,17 @@ def test_the_planner_is_told_how_large_a_dirham_budget_is(
     assert _budget_band(_spec(f"{FORM}, budget {budget}", kb)) == band
 
 
-def test_only_starting_cities_with_a_listed_fare_say_so(
-    signed_in: tuple[TestClient, AccountStore, dict[str, str]],
+def test_places_promise_prices_only_while_live_prices_are_on(
+    signed_in: tuple[TestClient, AccountStore, dict[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    origins = signed_in[0].get("/planning/options").json()["origins"]
-    assert [(o["code"], o["country_code"], o["prices_available"]) for o in origins] == [
-        ("DEL", "IN", True),
-        ("BOM", "IN", True),
-        ("DXB", "AE", False),
-    ]
+    for live in (False, True):
+        monkeypatch.setattr("api.plan_options.live_prices_enabled", lambda live=live: live)
+        origins = signed_in[0].get("/planning/options").json()["origins"]
+        assert [(o["code"], o["country_code"], o["prices_available"]) for o in origins] == [
+            ("DEL", "IN", live),
+            ("BOM", "IN", live),
+            ("DXB", "AE", live),
+        ]
 
 
 # Sentences -------------------------------------------------------------------
@@ -311,7 +313,7 @@ def test_a_signed_in_dubai_plan_keeps_the_hotel_and_says_the_flight_is_missing(
     assert _hotel_minor(dubai) == each_night * rate.rate_micro // 1_000_000 * nights
     assert dubai.estimate.hotel is not None
     assert (
-        "No live flight price was found from DXB to SIN, so flights are not in the budget."
+        "No live flight price was found from Dubai to Singapore, so flights are not in the budget."
         in dubai.estimate.assumptions
     )
     assert not any("not in the budget" in note for note in delhi.estimate.assumptions)

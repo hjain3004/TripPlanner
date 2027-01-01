@@ -7,30 +7,12 @@ import { coverFor } from "@/lib/scenes/scenes";
 import { MAP_PIN, paintDusk } from "@/themes/dusk-map";
 import type { DraftItineraryOutput as DraftItinerary, ItineraryDayOutput } from "@/lib/api";
 
-const REGION_CENTROIDS: Record<string, { lat: number; lng: number }> = {
-  SIN: { lat: 1.3521, lng: 103.8198 },
-  BOM: { lat: 19.076, lng: 72.8777 },
-  DXB: { lat: 25.2048, lng: 55.2708 },
-  NYC: { lat: 40.7128, lng: -74.006 },
-  LON: { lat: 51.5074, lng: -0.1278 },
-  PAR: { lat: 48.8566, lng: 2.3522 },
-  VIE: { lat: 48.2082, lng: 16.3738 },
-  MIL: { lat: 45.4642, lng: 9.19 },
-  XCO: { lat: 45.987, lng: 9.262 },
-  XIN: { lat: 46.6863, lng: 7.8632 },
-};
-
 interface TripMapProps {
   destination?: string;
-  mapData?: {
-    origin?: { lat: number; lng: number };
-    destination: { lat: number; lng: number };
-  };
-  label?: string;
   itinerary?: DraftItinerary;
 }
 
-export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
+export function TripMap({ destination, itinerary }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -63,18 +45,13 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
     });
   }
 
-  const destCentroid =
-    (destination ? REGION_CENTROIDS[destination.toUpperCase()] : undefined) ||
-    mapData?.destination || { lat: 1.3521, lng: 103.8198 };
-
   const pointsKey = validPoints.map((p) => `${p.poi_id}:${p.lat}:${p.lon}`).join("|");
 
   useEffect(() => {
     let map: MaplibreMap | null = null;
 
-    if (validPoints.length === 0) {
-      return;
-    }
+    const first = validPoints[0];
+    if (!first) return;
 
     const init = async () => {
       try {
@@ -84,8 +61,8 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
         maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
         if (!containerRef.current) return;
 
-        const centerLng = validPoints[0]?.lon ?? destCentroid.lng;
-        const centerLat = validPoints[0]?.lat ?? destCentroid.lat;
+        const centerLng = first.lon;
+        const centerLat = first.lat;
 
         const m = new maplibregl.Map({
           container: containerRef.current,
@@ -134,7 +111,7 @@ export function TripMap({ destination, mapData, itinerary }: TripMapProps) {
       map?.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pointsKey, destCentroid.lat, destCentroid.lng]);
+  }, [pointsKey]);
 
   const frame = "relative isolate aspect-[4/3] overflow-hidden rounded-lg bg-deep lg:aspect-auto lg:h-[min(calc(100dvh-7rem),680px)]";
 

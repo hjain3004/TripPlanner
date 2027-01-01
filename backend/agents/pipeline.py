@@ -32,7 +32,6 @@ from agents.models import PipelineStatus, PlannerResult, PlanResponse, RegionCap
 from agents.no_model import DeterministicLLMClient, check_without_model
 from agents.planner import run_brief_planner, run_planner
 from agents.retrieval import (
-    destinations_with_places,
     resolve_destination_city,
     retrieve_candidates,
 )
@@ -64,6 +63,10 @@ def build_region_capability(destination_iata: str, catalog_root: Path) -> Region
         return None
 
     summary = active_catalog_summary(catalog_root, catalog_id=region.catalog_id)
+    if summary is None:
+        from gateway.live_places import places_root
+
+        summary = active_catalog_summary(places_root(), catalog_id=region.catalog_id)
 
     if summary is not None:
         catalog_status = "active"
@@ -77,7 +80,7 @@ def build_region_capability(destination_iata: str, catalog_root: Path) -> Region
 
     gaps: list[str] = []
     if not region.budget_supported:
-        gaps.append(f"No FX rates or per-diem data for {region.currency}")
+        gaps.append(f"We have no exchange rate or daily costs for {region.currency} yet.")
 
     return RegionCapability(
         region=region.iata,
@@ -88,13 +91,11 @@ def build_region_capability(destination_iata: str, catalog_root: Path) -> Region
     )
 
 
-def _no_destination_data(destination_iata: str, kb: KnowledgeBase) -> str:
-    message = (
-        f"There are no places or prices for {resolve_destination_city(destination_iata)} on this "
-        "site yet, so a plan could not be made."
+def _no_destination_data(destination: str) -> str:
+    return (
+        f"We could not get any places or prices for {resolve_destination_city(destination)} just "
+        "now, so a plan could not be made. Please try again in a few minutes."
     )
-    ready = destinations_with_places(kb)
-    return f"{message} You can plan a trip to: {', '.join(ready)}." if ready else message
 
 
 def run_pipeline(
@@ -280,7 +281,7 @@ def run_pipeline(
         return PlanResponse(
             status=PipelineStatus.ERROR,
             trace_id=trace_id,
-            error=_no_destination_data(spec.destination_city, kb),
+            error=_no_destination_data(spec.destination_city),
             error_code=DESTINATION_DATA_MISSING,
         )
     if on_stage is not None:

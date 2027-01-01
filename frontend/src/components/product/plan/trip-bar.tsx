@@ -16,7 +16,7 @@ const FIRST = { origin: "bar-origin", destination: "bar-destination", startDate:
 
 /** Where, when and how many, written straight onto the view. It hands over to the rest of the quick form. */
 export function TripBar({ wizard, onChange, onDone }: { wizard: WizardData; onChange: (next: WizardData) => void; onDone: () => void }) {
-  const { data: options, isPending } = usePlanOptions();
+  const { data: options, isPending } = usePlanOptions([wizard.origin, wizard.destination]);
   const [errors, setErrors] = useState<BasicsErrors>({});
   // As tall as the bar it stands in for, so that nothing below it jumps.
   if (isPending) return <div role="status" aria-label="Loading cities" className={BOX}><Skeleton className="h-[486px] w-full sm:h-[250px] xl:h-[78px]" /></div>;

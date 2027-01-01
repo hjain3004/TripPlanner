@@ -22,6 +22,7 @@ from typing import Annotated, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from core.place_codes import normalize_place_code
 from core.strict import WholeNumbers
 
 # Bumped when a stored JSON payload's shape changes incompatibly. Written onto
@@ -147,12 +148,7 @@ class UserProfile(AccountModel):
     @field_validator("origin_city")
     @classmethod
     def normalize_iata(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        normalized = value.strip().upper()
-        if len(normalized) != 3 or not normalized.isalpha():
-            raise ValueError("origin_city must be a 3-letter IATA code")
-        return normalized
+        return None if value is None else normalize_place_code(value)
 
 
 # --------------------------------------------------------------------------- #
@@ -396,10 +392,7 @@ class SavedTrip(AccountModel):
     @field_validator("origin_city", "destination_city")
     @classmethod
     def normalize_iata(cls, value: str) -> str:
-        normalized = value.strip().upper()
-        if len(normalized) != 3 or not normalized.isalpha():
-            raise ValueError("city must be a 3-letter IATA code")
-        return normalized
+        return normalize_place_code(value)
 
     @field_validator("trip_spec_json")
     @classmethod

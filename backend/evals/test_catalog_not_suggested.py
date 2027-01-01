@@ -137,5 +137,5 @@ def test_every_place_with_a_list_can_be_chosen(
     monkeypatch.setattr(retrieval, "default_catalog_root", lambda: tmp_path)
     kb = load_kb()
     options = plan_options(kb)
-    assert {place.code for place in options.destinations if place.available} == set(regions)
+    assert {place.code for place in options.destinations if place.available} >= set(regions)
     assert not any("(X" in label for label in retrieval.destinations_with_places(kb))

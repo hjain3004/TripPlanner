@@ -46,12 +46,12 @@ export function TripScreen({ tripId }: { tripId: string }) {
 /** One page from the first moment: its picture and name stay in place while the trip is filled in under them. */
 function SignedInTrip({ tripId }: { tripId: string }) {
   const trip = useTrip(tripId);
-  const { data: options, isPending: namesPending } = usePlanOptions();
   const queryClient = useQueryClient();
   // Opened from the list, the trip is known already, so its own picture and name are there from the start.
   const [listed] = useState(() => queryClient.getQueryData<TripSummaryOut[]>(tripKeys.list)?.find((item) => item.id === tripId));
   const missing = trip.isError && failureFrom(trip.error).status === 404;
   const known = trip.isError ? undefined : trip.data ?? listed;
+  const { data: options, isPending: namesPending } = usePlanOptions([known?.origin_city, known?.destination_city]);
   const loading = trip.isPending || namesPending;
   return (
     <AppFrame
@@ -96,7 +96,7 @@ function TripFigures({ trip }: { trip: TripDetailOut }) {
 function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
-  const { data: options } = usePlanOptions();
+  const { data: options } = usePlanOptions([trip.origin_city, trip.destination_city]);
   const name = tripName(trip, allPlaces(options));
   const home = `/trips/${encodeURIComponent(trip.id)}`;
 

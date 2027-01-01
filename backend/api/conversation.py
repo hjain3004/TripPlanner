@@ -31,12 +31,11 @@ from accounts.models import (
 )
 from accounts.projection import build_user_wallet
 from accounts.store import AccountStore, ReportTooLargeError, StalePlanningSessionError
-from agents.intake import IATA_ALIASES
 from agents.interview_assistant import INTERPRETABLE_QUESTIONS, get_interview_llm
 from agents.llm import LLMClient
 from agents.models import FinalReport, JobError, PlanJobStatus, SectionState
 from agents.pipeline import build_region_capability
-from agents.request_parser import ORIGIN_COUNTRIES
+from agents.places import home_country_of
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.interview_assistance import (
@@ -783,7 +782,7 @@ def _home_of_starting_city(
     trip = answer.payload
     if home_saved or not isinstance(trip, TripEssentialsPayload):
         return session
-    country = ORIGIN_COUNTRIES.get(IATA_ALIASES.get(trip.origin, trip.origin))
+    country = home_country_of(trip.origin)
     if country is None:
         return session
     home = TravelerHomeContext(

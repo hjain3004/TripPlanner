@@ -221,8 +221,8 @@ def normalize_seats_aero_awards(
         program_norm = mileage_program.strip().lower()
 
         if (
-            origin.strip().upper() != request.origin
-            or destination.strip().upper() != request.destination
+            not request.leaves_from(origin.strip().upper())
+            or not request.lands_at(destination.strip().upper())
         ):
             continue
         if cabin_norm != request.cabin:

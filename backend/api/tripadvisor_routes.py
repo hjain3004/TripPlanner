@@ -15,7 +15,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from accounts.models import User
-from agents.request_parser import DESTINATION_NAMES
 from agents.retrieval import default_catalog_root
 from api.access import SignInRequiredResponse
 from api.auth import current_user, require_csrf
@@ -24,7 +23,7 @@ from api.wallet import get_kb
 from core.db import KnowledgeBase
 from core.strict import WholeNumbers
 from gateway.catalog.activate import active_catalog_path
-from gateway.catalog.regions import Region, get_region
+from gateway.catalog.regions import Region, get_region, listed_regions
 from gateway.places.adapters.snapshot import SnapshotPlaceAdapter
 from gateway.places.adapters.tripadvisor.location_id_store import open_shared_tripadvisor_id_store
 from gateway.places.adapters.tripadvisor.locations_transport import (
@@ -95,12 +94,10 @@ def _resolve_region(destination: str) -> tuple[Region | None, str]:
     if region is not None:
         return region, region.city_name
     low = raw.casefold()
-    for code, name in DESTINATION_NAMES.items():
-        if name.casefold() == low:
-            found = get_region(code)
-            if found is not None:
-                return found, found.city_name
-            return None, name
+    for code in listed_regions():
+        found = get_region(code)
+        if found is not None and found.city_name.casefold() == low:
+            return found, found.city_name
     return None, raw
 
 

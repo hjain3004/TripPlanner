@@ -72,9 +72,9 @@ def test_intake_schema_failure_becomes_clarification() -> None:
 
 def test_intake_unsupported_route_is_unresolved() -> None:
     result = run_intake(
-        "Plan SFO to LHR",
+        "Plan San Francisco to Xyzzyqq",
         load_kb(),
-        ScriptedLLMClient({"intake": [_valid_payload(origin_city="SFO", destination_city="LHR")]}),
+        ScriptedLLMClient({"intake": [_valid_payload(origin_city="SFO", destination_city="ZZZ")]}),
     )
     assert result.needs_clarification is True
-    assert any("unsupported route" in row for row in result.unresolved)
+    assert any("ZZZ" in row for row in result.unresolved)
