@@ -18,7 +18,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-from gateway.catalog.regions import get_region
+from gateway.catalog.regions import prepared_regions
 
 BACKEND = Path(__file__).resolve().parent.parent
 CORRIDORS = ("SIN", "BOM", "DXB", "NYC", "LON", "PAR")
@@ -33,7 +33,7 @@ def required_catalog_files(root: Path | None = None) -> list[Path]:
     base = (root or BACKEND) / "catalogs"
     files: list[Path] = []
     for iata in CORRIDORS:
-        region = get_region(iata)
+        region = prepared_regions().get(iata)
         assert region is not None, iata
         files.append(base / f"active_{region.catalog_id}.json")
     return files

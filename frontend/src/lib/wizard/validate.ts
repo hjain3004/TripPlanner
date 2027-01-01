@@ -1,4 +1,4 @@
-import type { PlaceOption, PlanOptionsOut } from "@/lib/api";
+import type { PlanOptionsOut } from "@/lib/api";
 import { nightsBetween } from "@/lib/plan/dates";
 
 export interface TripBasics {
@@ -13,20 +13,16 @@ export type BasicsErrors = Partial<Record<keyof TripBasics, string>>;
 
 type Limits = Pick<PlanOptionsOut, "origins" | "destinations" | "min_nights" | "max_nights" | "max_travelers">;
 
-const names = (places: PlaceOption[]) =>
-  new Intl.ListFormat("en-GB", { type: "disjunction" }).format(places.map((place) => place.name));
-
 /** What still stops this trip from being planned, in words the visitor can act on. */
 export function basicsErrors(trip: TripBasics, limits: Limits, today: string): BasicsErrors {
   const errors: BasicsErrors = {};
   const origin = limits.origins.find((place) => place.code === trip.origin);
   const destination = limits.destinations.find((place) => place.code === trip.destination);
-  const open = limits.destinations.filter((place) => place.available);
 
-  if (!origin) errors.origin = `Choose where you leave from: ${names(limits.origins)}.`;
-  if (!destination) errors.destination = `Choose where you are going: ${names(open)}.`;
+  if (!origin) errors.origin = "Choose a town in India, the United Arab Emirates or the United States to leave from.";
+  if (!destination) errors.destination = "Choose where you are going. Type any town or city in the world.";
   else if (!destination.available) {
-    errors.destination = `We don't have places for ${destination.name} yet. You can plan ${names(open)}.`;
+    errors.destination = `We can't plan a trip to ${destination.name} right now. Try another place.`;
   } else if (origin && origin.code === destination.code) {
     errors.destination = "Choose a destination that is different from where you leave.";
   }

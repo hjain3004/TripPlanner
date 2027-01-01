@@ -13,6 +13,7 @@ export {
   putChecklistAccountTripsTripIdRevisionsRevisionChecklistPut,
   type Options,
   planPlanPost,
+  findPlacesPlanningPlacesGet,
   planOptionsPlanningOptionsGet,
   listSessionsPlanningSessionsGet,
   createSessionPlanningSessionsPost,

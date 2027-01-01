@@ -94,8 +94,8 @@ class SeatsAeroAdapter:
 
     def _build_get_flights_args(self, request: AwardSearchRequest) -> dict[str, Any]:
         args: dict[str, Any] = {
-            "origins": [request.origin],
-            "destinations": [request.destination],
+            "origins": request.origin_airports or [request.origin],
+            "destinations": request.destination_airports or [request.destination],
             "start_date": request.depart_date.isoformat(),
             "end_date": request.depart_date.isoformat(),
             "cabin": request.cabin,

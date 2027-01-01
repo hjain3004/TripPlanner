@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 from agents.models import EstimatorResult, KernelResult, TripSpec
+from agents.places import main_airport
 from core.db import KnowledgeBase
 from core.home_currency import in_home_currency
 from core.loyalty.catalog_loader import kb_with_current_transfer_rates
@@ -21,8 +22,8 @@ def _flight_cash_price_minor(estimate: EstimatorResult) -> int:
 def _award_target(spec: TripSpec, estimate: EstimatorResult) -> AwardTarget:
     # Miles for one cabin only compare fairly with a cash fare in that same cabin.
     return AwardTarget(
-        origin=spec.origin_city,
-        destination=spec.destination_city,
+        origin=main_airport(spec.origin_city),
+        destination=main_airport(spec.destination_city),
         cabin=estimate.flight.cabin if estimate.flight is not None else "business",
         trip_type="round_trip",
         travelers=spec.travelers,

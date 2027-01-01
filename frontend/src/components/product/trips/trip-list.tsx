@@ -22,7 +22,7 @@ const MOST_TRIPS = 50;
 export function TripList() {
   const trips = useTrips();
   const queryClient = useQueryClient();
-  const { data: options, isPending: namesPending } = usePlanOptions();
+  const { data: options, isPending: namesPending } = usePlanOptions(trips.data?.flatMap((trip) => [trip.origin_city, trip.destination_city]));
   const [deleted, setDeleted] = useState<string | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
 

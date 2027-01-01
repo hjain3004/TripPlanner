@@ -20,11 +20,12 @@ describe("price warnings a group must see", () => {
   });
   it("says in the open that the total leaves out the flights or the hotel", () => {
     for (const note of [
-      "No live flight price was found from DXB to SIN, so flights are not in the budget.",
+      "No live flight price was found from Delhi to Timbuktu, so flights are not in the budget.",
+      "Today's limit on live price searches is reached, so we did not look for a flight price and flights are not in the budget. Try again tomorrow.",
       "No live comfort hotel price was found for SIN, so a hotel is not in the budget.",
       "We have no real daily costs for SIN yet, so food and local transport are not in the budget.",
       "No hotel price we have can be used for this trip, so a hotel is not in the budget.",
-    ]) expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [note] }))).toContain(note);
+    ]) expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: [note] }))).toContain(note.replaceAll("'", "&#x27;"));
   });
   it("shows nothing when there is nothing to warn about", () => {
     expect(renderToStaticMarkup(createElement(PriceWarnings, { assumptions: ["Meals use a daily average."] }))).toBe("");

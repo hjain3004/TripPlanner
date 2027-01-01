@@ -232,8 +232,8 @@ def normalize_kiwi_flights(
         if outbound_segs[0].departure_at.date() != request.depart_date:
             continue
         if not request.nearby_airports and (
-            outbound_segs[0].origin != request.origin
-            or outbound_segs[-1].destination != request.destination
+            not request.leaves_from(outbound_segs[0].origin)
+            or not request.lands_at(outbound_segs[-1].destination)
         ):
             continue
         if request.nonstop_only and len(outbound_segs) != 1:
@@ -253,8 +253,8 @@ def normalize_kiwi_flights(
             ):
                 continue
             if not request.nearby_airports and (
-                inbound_segs[0].origin != request.destination
-                or inbound_segs[-1].destination != request.origin
+                not request.lands_at(inbound_segs[0].origin)
+                or not request.leaves_from(inbound_segs[-1].destination)
             ):
                 continue
             if request.nonstop_only and len(inbound_segs) != 1:

@@ -26,7 +26,7 @@ function Letters({ text }: { text: string }) {
 
 /** The trip as it stands, on the picture side of a form. It repeats answers and never adds to them. The name shrinks to fit a narrow side. */
 export function TripSoFar({ wizard }: { wizard: TripSketch }) {
-  const { data: options } = usePlanOptions();
+  const { data: options } = usePlanOptions([wizard.origin, wizard.destination]);
   const places = allPlaces(options);
   const to = placeName(places, wizard.destination);
   const from = placeName(places, wizard.origin);

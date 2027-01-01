@@ -2,8 +2,14 @@ import type { PlaceOption } from "@/lib/api";
 
 const clean = (text: string) => text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
-/** Places without an airport code of their own. The server's code for them is ours, so it is never shown. */
+/** Two places without an airport code of their own. The server's code for them is ours, so it is never shown. */
 const NO_AIRPORT_CODE = new Set(["XCO", "XIN"]);
+
+/** A code people know from a ticket, such as KIX. Any other code is a map id, which says nothing to anybody. */
+export const isAirportCode = (code: string) => /^[A-Z]{3}$/.test(code) && !NO_AIRPORT_CODE.has(code);
+
+/** A code the server gives a place, rather than a name somebody typed. */
+export const isPlaceCode = (text: string) => /^([A-Z]{3}|[GQ]\d{1,12})$/.test(text);
 
 /** What else people call a place, or the towns it covers. */
 const ALSO: Partial<Record<string, readonly string[]>> = {
@@ -40,7 +46,9 @@ export function matchingPlaces(options: PlaceOption[], text: string): PlaceOptio
 }
 
 export function placeLabel(place: PlaceOption): string {
-  return NO_AIRPORT_CODE.has(place.code) ? place.name : `${place.name} (${place.code})`;
+  if (isAirportCode(place.code)) return `${place.name} (${place.code})`;
+  const country = NO_AIRPORT_CODE.has(place.code) ? null : placeCountry(place);
+  return country ? `${place.name}, ${country}` : place.name;
 }
 
 const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
@@ -51,7 +59,13 @@ export function placeCountry(place: PlaceOption): string | null {
   return country && country !== place.name ? country : null;
 }
 
-/** A place's name for a code the server sent, or the code when we do not know it. */
+/** "West Bengal, India": what tells two places of one name apart. */
+export function placeWhere(place: PlaceOption): string {
+  const state = place.state_name && place.state_name !== place.name ? place.state_name : null;
+  return [state, placeCountry(place)].filter(Boolean).join(", ");
+}
+
+/** A place's name for a code the server sent. An airport code we do not know is shown; a map id never is. */
 export function placeName(options: PlaceOption[], code: string | null | undefined): string {
-  return options.find((place) => place.code === code)?.name ?? code ?? "";
+  return options.find((place) => place.code === code)?.name ?? (code && !/^[A-Z]\d+$/.test(code) ? code : code ? "a place we could not look up" : "");
 }

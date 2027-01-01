@@ -189,7 +189,7 @@ def test_the_default_title_is_built_server_side(
 
     body = _save(client, session["id"]).json()
 
-    assert body["trip"]["title"] == "DEL → SIN · 2026-11-01"
+    assert body["trip"]["title"] == "Delhi → Singapore · 2026-11-01"
     assert body["trip"]["origin_city"] == "DEL"
     assert body["trip"]["destination_city"] == "SIN"
     assert body["trip"]["start_date"] == "2026-11-01"

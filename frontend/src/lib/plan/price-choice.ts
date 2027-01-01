@@ -73,9 +73,19 @@ export function priceCovers({ price_scope: { basis, scope_verified, travelers: g
   return "what it covers isn’t confirmed";
 }
 
+type Leg = NonNullable<InventoryQuoteSummary["flight_segments"]>[number];
+
+/** The leg that ends the way there. A return is known by coming back to where it began, after the longest stay on the ground. */
+function arrival(legs: readonly Leg[]): Leg | undefined {
+  const last = legs.at(-1);
+  if (!last || legs[0]?.origin !== last.destination) return last;
+  const ground = (index: number) => Date.parse(legs[index + 1]?.departure_at ?? "") - Date.parse(legs[index]?.arrival_at ?? "");
+  return legs.slice(0, -1).reduce<{ leg: Leg | undefined; wait: number }>((most, leg, index) => (ground(index) > most.wait ? { leg, wait: ground(index) } : most), { leg: last, wait: 0 }).leg;
+}
+
 /** A flight that gets in after the plan has already started, so its first stops would be missed. */
-export function landsLate(quote: InventoryQuoteSummary, trip: Pick<TripSpec, "start_date" | "destination_city">): string | null {
-  const landing = quote.flight_segments?.find((leg) => leg.destination === trip.destination_city)?.arrival_at.slice(0, 10);
+export function landsLate(quote: InventoryQuoteSummary, trip: Pick<TripSpec, "start_date">): string | null {
+  const landing = arrival(quote.flight_segments ?? [])?.arrival_at.slice(0, 10);
   if (!landing || landing <= trip.start_date) return null;
   return `This flight lands on ${formatDay(landing)}, but your plan starts on ${formatDay(trip.start_date)}. You would need to move what you planned before you land.`;
 }

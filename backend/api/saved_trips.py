@@ -54,6 +54,7 @@ from accounts.store import (
 )
 from agents.confirmed_trip import compile_confirmed_input
 from agents.models import FinalReport, JobError, TripIntakeRequest
+from agents.places import place_name
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.confirmed_planning import build_travel_service
 from api.job_manager import Finalizer, JobFinalizeError, job_manager
@@ -566,7 +567,8 @@ def save_trip(
                 user_id=user.id,
                 trip_id=trip_id,
                 title=payload.title
-                or f"{spec.origin_city} → {spec.destination_city} · {spec.start_date.isoformat()}",
+                or f"{place_name(spec.origin_city)} → {place_name(spec.destination_city)}"
+                f" · {spec.start_date.isoformat()}",
                 origin_city=spec.origin_city,
                 destination_city=spec.destination_city,
                 start_date=spec.start_date,

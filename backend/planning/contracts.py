@@ -30,6 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from accounts.models import TravelPreferenceProfile
 from core.models import UserWallet
+from core.place_codes import normalize_place_code
 from planning.answers import (
     AdaptiveDetailPayload,
     BudgetObjectivePayload,
@@ -88,10 +89,7 @@ class ConversationEvent(BaseModel):
 
 def _normalize_iata(value: str) -> str:
     """Mirror ``accounts.models.UserProfile.normalize_iata`` exactly."""
-    normalized = value.strip().upper()
-    if len(normalized) != 3 or not normalized.isalpha():
-        raise ValueError("must be a 3-letter IATA code")
-    return normalized
+    return normalize_place_code(value)
 
 
 def _normalize_currency(value: str) -> str:

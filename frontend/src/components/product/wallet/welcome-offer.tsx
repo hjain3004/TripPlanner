@@ -94,7 +94,7 @@ function PickTrip({ entry }: { entry: WalletEntryOut }) {
 
 function Ask({ entry, trips }: { entry: WalletEntryOut; trips: TripSummaryOut[] }) {
   const id = useId();
-  const places = allPlaces(usePlanOptions().data);
+  const places = allPlaces(usePlanOptions(trips.flatMap((trip) => [trip.origin_city, trip.destination_city])).data);
   const [chosen, setChosen] = useState(trips.length === 1 ? trips[0]?.id ?? "" : "");
   const [spent, setSpent] = useState("");
   const [errors, setErrors] = useState<{ trip?: string; spent?: string }>({});

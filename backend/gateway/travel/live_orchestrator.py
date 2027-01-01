@@ -334,7 +334,9 @@ async def fetch_gateway_inventory_async(
                         code=f"provider_fallback_{reason}",
                         domain=diag_domain,
                         provider_id=pid,
-                        message=f"{pid} {domain} fallback ({reason}); using SampleAdapter.",
+                        message=(
+                            f"No {domain} prices from {pid} this time ({reason.replace('_', ' ')})."
+                        ),
                     )
                 )
                 continue

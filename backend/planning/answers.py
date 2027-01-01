@@ -24,6 +24,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from core.place_codes import normalize_place_code
+
 
 class QuestionId(StrEnum):
     # Core (asked on every trip).
@@ -47,10 +49,7 @@ class QuestionId(StrEnum):
 
 def _normalize_iata(value: str) -> str:
     """Mirror ``core.trip_models.TripSpec.normalize_iata`` exactly."""
-    normalized = value.strip().upper()
-    if len(normalized) != 3 or not normalized.isalpha():
-        raise ValueError("must be a 3-letter IATA code")
-    return normalized
+    return normalize_place_code(value)
 
 
 def _normalize_currency(value: str) -> str:

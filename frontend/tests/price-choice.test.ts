@@ -125,8 +125,8 @@ describe("which prices can be chosen", () => {
   });
 
   it("points out a flight that lands after the plan’s first day", () => {
-    const trip = { start_date: "2027-03-17", destination_city: "SIN" };
-    const flight = (arrival: string) => quote({ domain: "flight", flight_segments: [{ ...leg("DEL", "BOM"), arrival_at: "2027-03-17T10:00:00Z" }, { ...leg("BOM", "SIN"), arrival_at: arrival }, { ...leg("SIN", "DEL"), arrival_at: "2027-03-22T02:00:00Z" }] });
+    const trip = { start_date: "2027-03-17" };
+    const flight = (arrival: string) => quote({ domain: "flight", flight_segments: [{ ...leg("DEL", "HKG"), departure_at: "2027-03-17T04:00:00Z", arrival_at: "2027-03-17T10:00:00Z" }, { ...leg("HKG", "KIX"), departure_at: "2027-03-17T14:00:00Z", arrival_at: arrival }, { ...leg("KIX", "DEL"), departure_at: "2027-03-21T14:00:00Z", arrival_at: "2027-03-22T02:00:00Z" }] });
     expect(landsLate(flight("2027-03-17T23:10:00Z"), trip)).toBeNull();
     expect(landsLate(flight("2027-03-18T05:20:00Z"), trip)).toContain("lands on Thu 18 Mar");
     expect(landsLate(quote({}), trip)).toBeNull();

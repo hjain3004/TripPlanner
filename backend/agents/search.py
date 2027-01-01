@@ -196,12 +196,16 @@ def search_catalog_places(
     # 1. Load active snapshot catalog if present
     if region is not None:
         try:
-            from agents.retrieval import default_catalog_root
+            from agents.retrieval import default_catalog_root, places_for
 
             resolved_catalogs_root = (
                 catalogs_root if catalogs_root.exists() else default_catalog_root()
             )
-            catalog_path = active_catalog_path(resolved_catalogs_root, catalog_id=region.catalog_id)
+            catalog_path = (
+                places_for(region)
+                if region.on_request
+                else active_catalog_path(resolved_catalogs_root, catalog_id=region.catalog_id)
+            )
             if catalog_path and catalog_path.exists():
                 items = list(_searchable_catalog(SnapshotPlaceAdapter(catalog_path), region))
         except Exception:

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.models import POI, Area, OptimizationPrefs, UserWallet
+from core.place_codes import normalize_place_code
 
 HOME_CURRENCY_BY_COUNTRY = {"IN": "INR", "AE": "AED", "US": "USD"}
 
@@ -34,10 +35,7 @@ class TripSpec(BaseModel):
     @field_validator("origin_city", "destination_city")
     @classmethod
     def normalize_iata(cls, value: str) -> str:
-        normalized = value.strip().upper()
-        if len(normalized) != 3 or not normalized.isalpha():
-            raise ValueError("city must be an IATA code")
-        return normalized
+        return normalize_place_code(value)
 
     @field_validator("budget_currency")
     @classmethod

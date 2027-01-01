@@ -100,7 +100,7 @@ test.describe("Landing page structure", () => {
     await page.goto(BASE + "/how-it-works");
     await expect(page.locator("h1")).toContainText("One journey");
     await expect(page.locator("h1")).toContainText("Every advantage");
-    await expect(page.getByRole("heading", { name: "Pick a city" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Need an idea?" })).toBeVisible();
     await page.getByRole("button", { name: /^Singapore/ }).click();
     const city = page.getByRole("dialog", { name: "Singapore" });
     await expect(city.getByRole("link", { name: "Plan a trip to Singapore" })).toHaveAttribute("href", "/plan?quick=1&to=SIN");

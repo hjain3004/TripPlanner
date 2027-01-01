@@ -17,6 +17,7 @@ import { useSession } from "@/lib/auth/use-session";
 import { today } from "@/lib/plan/dates";
 import { answersFromLink, linkIdentity, quickAddress, withLeaving } from "@/lib/plan/linked-answers";
 import { rentalChoiceVisible, startQuickSession, type MustPlanAround } from "@/lib/plan/quick-session";
+import { isPlaceCode } from "@/lib/plan/places";
 import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { composeRawRequest, parseWallet } from "@/lib/wizard/composeRequest";
 import type { WizardData } from "@/lib/wizard/types";
@@ -48,19 +49,20 @@ function useSavedWallet(signedIn: boolean): SavedWallet | null {
 }
 
 export function QuickForm(props: QuickFormProps) {
-  const options = usePlanOptions();
   const { wizard, onChange } = props;
-  const link = useSearchParams().toString();
+  const params = useSearchParams();
+  const link = params.toString();
+  const options = usePlanOptions([params.get("to"), params.get("leaving"), wizard.origin, wizard.destination].filter((code) => code && isPlaceCode(code)));
   const filled = useRef<string | null>(null);
   // Once for each link, so that a visitor who clears the box is not overruled.
   useEffect(() => {
     const identity = linkIdentity(link);
-    if (!options.data || filled.current === identity) return;
+    if (!options.data || options.isPending || filled.current === identity) return;
     const first = filled.current === null;
     filled.current = identity;
     const next = answersFromLink(wizard, new URLSearchParams(link), options.data, first);
     if (next) onChange(next);
-  }, [link, onChange, options.data, wizard]);
+  }, [link, onChange, options.data, options.isPending, wizard]);
   if (options.isPending) {
     return <div role="status" aria-label="Loading the form" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-48 w-full" /></div>;
   }

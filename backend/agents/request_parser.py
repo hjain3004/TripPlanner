@@ -16,50 +16,25 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from agents.retrieval import destinations_with_places
+from agents.places import home_country_of, place_name, prepared_names, what_place
 from core.db import KnowledgeBase
 from core.models import UserWallet
 from core.travel_taxonomy import TravelCategory, canonical_travel_category
 from core.trip_models import HOME_CURRENCY_BY_COUNTRY, TripSpec
-from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
+from gateway.catalog import world
 
 Style = Literal["budget", "balanced", "luxury"]
 Pace = Literal["relaxed", "moderate", "packed"]
-HomeCountry = Literal["IN", "AE", "US"]
 
 MIN_NIGHTS, MAX_NIGHTS = 3, 7
 MAX_REQUEST_CHARS = 2000
 DATE_EXAMPLE = "for example 10 Feb 2027 to 15 Feb 2027"
 
-ORIGIN_NAMES: dict[str, str] = {"DEL": "Delhi", "BOM": "Mumbai", "DXB": "Dubai"}
-ORIGIN_COUNTRIES: dict[str, HomeCountry] = {"DEL": "IN", "BOM": "IN", "DXB": "AE"}
-_REGIONS = load_regions(DEFAULT_REGIONS_PATH)
-DESTINATION_NAMES: dict[str, str] = {code: r.city_name for code, r in _REGIONS.items()}
-PLACE_NAMES: dict[str, str] = {**ORIGIN_NAMES, **DESTINATION_NAMES}
-_PLACE_WORDS: dict[str, str] = {
-    **{name.casefold(): code for code, name in PLACE_NAMES.items()},
-    "new delhi": "DEL",
-    "bombay": "BOM",
-    "new york": "NYC",
-    "wien": "VIE",
-    "milano": "MIL",
-    **{name: "XCO" for name in ("lago di como", "bellagio", "varenna", "menaggio", "como")},
-    **{
-        name: "XIN"
-        for name in (
-            "switzerland", "swiss alps", "jungfrau", "lauterbrunnen", "grindelwald", "wengen",
-            "mürren", "murren",
-        )
-    },
-}
-_PLACE_CODES: dict[str, str] = {
-    **{code: code for code in PLACE_NAMES},
-    **{code: "LON" for code in ("LHR", "LGW", "STN", "LCY", "LTN")},
-    **{code: "NYC" for code in ("JFK", "EWR", "LGA")},
-    **{code: "PAR" for code in ("CDG", "ORY")},
-    "DWC": "DXB",
-    **{code: "MIL" for code in ("MXP", "LIN", "BGY")},
-}
+ANY_PLACE_TEXT = "You can go to any town or city in the world, for example Kyoto or Timbuktu."
+START_TEXT = (
+    "Trips can start from any town in India, the United Arab Emirates or the United States, "
+    "the countries whose cards we know."
+)
 
 
 @dataclass
@@ -67,17 +42,6 @@ class ParsedRequest:
     spec: TripSpec | None = None
     unresolved: list[str] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
-
-
-def supported_route_text(kb: KnowledgeBase) -> str:
-    """Where trips can start and go. Names only destinations this installation has places for."""
-    *others, last = [f"{name} ({code})" for code, name in ORIGIN_NAMES.items()]
-    origins = f"{', '.join(others)} or {last}"
-    places = ", ".join(
-        destinations_with_places(kb)
-        or [region.label for region in _REGIONS.values()]
-    )
-    return f"Trips can start from {origins} and go to: {places}."
 
 
 # --------------------------------------------------------------------------- #
@@ -279,15 +243,11 @@ def _read_budget(text: str) -> tuple[int, str | None] | None:
 # Route                                                                        #
 # --------------------------------------------------------------------------- #
 
-_PLACE = re.compile(
-    r"\b(" + "|".join(sorted(_PLACE_WORDS, key=len, reverse=True)) + r")\b", re.IGNORECASE
-)
-_CODE = re.compile(r"\b(" + "|".join(sorted(_PLACE_CODES)) + r")\b")
 _STOP = (
     r"(?=\s*(?:[,.;|()]|$|\s(?:from|to|for|in|on|and|with|via|between|during|starting|leaving"
     r"|next|this|budget|trip|under|at)\b))"
 )
-_NAME = r"([a-z][a-z'’ -]{1,40}?)"
+_NAME = r"([^\W\d_](?:[^\W\d_]|['’. -]){1,40}?)"
 _PAIR = re.compile(
     rf"(?:^|[,.;|]|\bfrom\b|\b(?:trip|travel|fly|go)\b)\s*{_NAME}\s+to\s+{_NAME}{_STOP}", re.I
 )
@@ -296,18 +256,17 @@ _GOING = re.compile(rf"\b(?:to|in|visit|visiting|explore|see|around)\s+{_NAME}{_
 _NOT_PLACES = re.compile(
     r"^(?:the|a|an|my|our|we|i|me|see|do|go|travel|eat|be|have|visit|plan|book|spend|get|total"
     r"|trip|flight|flights|fly|holiday|vacation|journey|going|want|like|days?|nights?"
+    r"|food|art|history|culture|nature|shopping|nightlife|beach|beaches|music|sports|temples"
+    r"|museums|total|all|between|return|moderate|relaxed|packed|balanced|luxury|budget|april"
     r"|advance|business|economy|style|general|peace|home|january|february|march|april|may|june"
     r"|july|august|september|october|november|december|spring|summer|autumn|winter)\b",
     re.IGNORECASE,
 )
 
 
-def _resolve(name: str) -> str | None:
-    cleaned = " ".join(name.split())
-    known = _PLACE.fullmatch(cleaned)
-    if known:
-        return _PLACE_WORDS[known.group(1).casefold()]
-    return _PLACE_CODES.get(cleaned.upper()) if len(cleaned) == 3 else None
+_ALSO = re.compile(rf"\s+(?:and|&|then)\s+{_NAME}{_STOP}", re.IGNORECASE)
+_IN_COUNTRY = re.compile(r"\s*,\s*([^\W\d_][^\W\d_. -]*(?: [^\W\d_]+){0,3})\s*(?=[,.;|]|$)")
+_FORM_ROUTE = re.compile(r"\s*([^,|]+?) to ([^,|]+?)\s*[,|]")
 
 
 def _label(name: str) -> str:
@@ -315,69 +274,139 @@ def _label(name: str) -> str:
     return cleaned.upper() if len(cleaned) == 3 else cleaned.title()
 
 
-def _read_route(
-    text: str, kb: KnowledgeBase
-) -> tuple[str | None, str | None, list[str]]:
-    """(origin code, destination code, problems). Unknown places are named, never guessed."""
-    origin_name: str | None = None
-    destination_name: str | None = None
+def _with_country(text: str, match: re.Match[str], group: int) -> str:
+    """ "Cordoba, Spain": the country after the comma belongs to the name."""
+    name = match.group(group)
+    after = _IN_COUNTRY.match(text, match.end(group))
+    if after is not None and world.country_named(after.group(1)) is not None:
+        return f"{name}, {after.group(1)}"
+    return name
+
+
+def _prepared_in(text: str) -> list[str]:
+    """Prepared cities named anywhere in the text, in the order they are named."""
+    names = prepared_names()
+    if not names:
+        return []
+    pattern = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+    found = re.finditer(rf"\b({pattern})\b", world.fold(text))
+    return list(dict.fromkeys(names[match.group(1)] for match in found))
+
+
+def _named_route(text: str, *, form: bool) -> tuple[str | None, str | None, list[str]]:
+    """(starting place, destination, other places that may be the destination), as written."""
+    if form and (route := _FORM_ROUTE.match(text)):
+        return route.group(1), route.group(2), []
+    origin: str | None = None
+    destination: str | None = None
     for pair in _PAIR.finditer(text):
-        first, second = re.sub(r"^from\s+", "", pair.group(1), flags=re.I), pair.group(2)
-        if not _NOT_PLACES.match(first) and not _NOT_PLACES.match(second):
-            origin_name, destination_name = first, second
+        first = re.sub(r"^from\s+", "", pair.group(1), flags=re.I)
+        if not _NOT_PLACES.match(first) and not _NOT_PLACES.match(pair.group(2)):
+            origin, destination = first, _with_country(text, pair, 2)
             break
-    if origin_name is None:
+    if origin is None:
         for match in _FROM.finditer(text):
             if not _NOT_PLACES.match(match.group(1)):
-                origin_name = match.group(1)
+                origin = _with_country(text, match, 1)
                 break
+    going = [
+        _with_country(text, match, 1)
+        for match in _GOING.finditer(text)
+        if not _NOT_PLACES.match(match.group(1))
+    ]
+    return origin, destination, going
 
-    origin = _resolve(origin_name) if origin_name else None
-    if origin_name and origin is None:
-        # "from Delhi airport": a known place inside the phrase is still that place.
-        inside = _PLACE.search(origin_name)
-        origin = _PLACE_WORDS[inside.group(1).casefold()] if inside else None
 
-    found: list[str] = []
-    for match in sorted([*_PLACE.finditer(text), *_CODE.finditer(text)], key=lambda m: m.start()):
-        token = match.group(1)
-        code = _PLACE_WORDS.get(token.casefold()) or _PLACE_CODES[token]
-        if code != origin and code not in found:
-            found.append(code)
-    destination = _resolve(destination_name) if destination_name else None
-    if destination is not None and destination not in found and destination != origin:
-        found.append(destination)
-    if destination_name is not None and destination is None and not _PLACE.search(destination_name):
-        found = []  # "Delhi to Tokyo via Dubai": the named destination is Tokyo, not Dubai
-    elif destination_name is None and not found:
-        for match in _GOING.finditer(text):
-            name = match.group(1)
-            if not _NOT_PLACES.match(name) and _resolve(name) is None:
-                destination_name = name
-                break
+def _second_place(text: str, name: str, code: str) -> str | None:
+    """"Tokyo and Kyoto": a second place asked for in the same breath, as its code."""
+    at = text.casefold().find(name.partition(",")[0].casefold())
+    also = _ALSO.match(text, at + len(name.partition(",")[0])) if at >= 0 else None
+    if also is None or _NOT_PLACES.match(also.group(1)):
+        return None
+    second = what_place(also.group(1)).code
+    # A short common word is a tiny town somewhere, so only a capital letter says it is one here.
+    return second if second != code and also.group(1)[:1].isupper() else None
 
+
+def _read_route(text: str, *, form: bool = False) -> tuple[str | None, str | None, list[str]]:
+    """(origin code, destination code, problems). Unknown places are named, never guessed."""
+    origin_name, destination_name, going = _named_route(text, form=form)
     problems: list[str] = []
-    if len(found) > 1:
-        names = " and ".join(PLACE_NAMES[code] for code in found)
-        problems.append(f"one destination per trip: you mentioned {names}; choose one")
-    elif found:
-        destination = found[0]
-    elif destination is not None and destination == origin:
-        problems.append("origin and destination are the same place; choose a different destination")
-    elif destination_name:
-        problems.append(
-            f'unsupported destination: "{_label(destination_name)}". {supported_route_text(kb)}'
-        )
+
+    origin: str | None = None
+    origin_problem: str | None = None
+    if origin_name:
+        answer = what_place(origin_name)
+        origin, origin_problem = answer.code, answer.problem
+        if origin is None and (inside := _prepared_in(origin_name)):
+            origin = inside[0]  # "from Delhi airport"
+
+    destination: str | None = None
+    destination_problem: str | None = None
+    prepared = [code for code in _prepared_in(text) if code != origin]
+    if destination_name:
+        answer = what_place(destination_name)
+        destination, destination_problem = answer.code, answer.problem
+        if destination is None and (inside := _prepared_in(destination_name)):
+            destination = inside[0]
+        if destination in prepared and len(prepared) > 1:
+            names = " and ".join(place_name(code) for code in prepared)
+            problems.append(f"one destination per trip: you mentioned {names}; choose one")
+    elif prepared:
+        destination = prepared[0]
+        if len(prepared) > 1:
+            names = " and ".join(place_name(code) for code in prepared)
+            problems.append(f"one destination per trip: you mentioned {names}; choose one")
     else:
-        problems.append(f"missing destination. {supported_route_text(kb)}")
+        for name in going:
+            answer = what_place(name)
+            destination_name = destination_name or name
+            destination_problem = destination_problem or answer.problem
+            if answer.code is not None and answer.code != origin:
+                destination, destination_name = answer.code, name
+                break
+    if destination and destination_name and not problems:
+        second = _second_place(text, destination_name, destination)
+        if second is not None:
+            names = f"{place_name(destination)} and {place_name(second)}"
+            problems.append(f"one destination per trip: you mentioned {names}; choose one")
+
+    if destination is not None and destination == origin:
+        problems.append("origin and destination are the same place; choose a different destination")
+    elif destination is None and destination_problem:
+        problems.append(destination_problem)
+    elif destination is None and destination_name:
+        problems.append(
+            f'we could not find a place called "{_label(destination_name)}"; check the spelling '
+            "or name the nearest town"
+        )
+    elif destination is None:
+        problems.append(f"missing destination. {ANY_PLACE_TEXT}")
 
     if origin is None:
         problems.append(
-            f'unsupported starting city: "{_label(origin_name)}". {supported_route_text(kb)}'
-            if origin_name
-            else "missing starting city: say where you leave from, for example from Delhi"
+            origin_problem
+            or (
+                f'we could not find a starting place called "{_label(origin_name)}"; check the '
+                "spelling or name the nearest town"
+                if origin_name
+                else "missing starting city: say where you leave from, for example from Delhi"
+            )
         )
+    elif home_country_of(origin) is None:
+        problems.append(f"trips cannot start from {place_name(origin)} yet. {START_TEXT}")
     return origin, destination, problems
+
+
+def places_named(raw_request: str) -> tuple[str | None, str | None]:
+    """(origin, destination) the traveler wrote, where that is certain. For checking a model."""
+    text = " ".join(raw_request.split())[:MAX_REQUEST_CHARS]
+    text = re.sub(r"\|\s*(?:to|until|till|-|–)\s*\|", "|", _DATES.sub(" | ", text))
+    origin, destination, _going = _named_route(text, form=is_form_text(raw_request))
+    return (
+        what_place(origin).code if origin else None,
+        what_place(destination).code if destination else None,
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -497,7 +526,7 @@ def parse_trip_request(
 
     without_dates = _DATES.sub(" | ", text)
     without_dates = re.sub(r"\|\s*(?:to|until|till|-|–)\s*\|", "|", without_dates)
-    origin, destination, route_problems = _read_route(without_dates, kb)
+    origin, destination, route_problems = _read_route(without_dates, form=is_form_text(text))
     problems.extend(route_problems)
 
     start, end, date_problems, date_assumptions = _read_dates(text, today)
@@ -564,7 +593,8 @@ def parse_trip_request(
     if not wallet_supplied:
         wallet, wallet_notes = _read_wallet(text, kb)
     assumptions.extend(wallet_notes)
-    country = ORIGIN_COUNTRIES[origin]
+    country = home_country_of(origin)
+    assert country is not None  # _read_route refuses any other start
     spec = TripSpec(
         home_country=country,
         origin_city=origin,

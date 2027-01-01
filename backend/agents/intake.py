@@ -13,46 +13,14 @@ from agents.llm import (
     llm_error_code,
 )
 from agents.models import TripSpec
+from agents.places import home_country_of, place_name, what_place
 from agents.request_parser import (
-    ORIGIN_NAMES,
+    START_TEXT,
     is_form_text,
     parse_trip_request,
-    supported_route_text,
+    places_named,
 )
 from core.db import KnowledgeBase
-from gateway.catalog.regions import DEFAULT_REGIONS_PATH, load_regions
-
-# India is the initial corridor origin (CLAUDE.md). Unrelated to which regional
-# catalogs exist - this is the traveler's home airport, not a destination.
-ORIGIN_CITIES = set(ORIGIN_NAMES)
-
-IATA_ALIASES: dict[str, str] = {
-    "CDG": "PAR",
-    "ORY": "PAR",
-    "LHR": "LON",
-    "LGW": "LON",
-    "STN": "LON",
-    "LCY": "LON",
-    "LTN": "LON",
-    "JFK": "NYC",
-    "EWR": "NYC",
-    "LGA": "NYC",
-    "DWC": "DXB",
-    "MXP": "MIL",
-    "LIN": "MIL",
-    "BGY": "MIL",
-}
-
-
-def _supported_destinations() -> set[str]:
-    """A destination is supported when it has a registered Region entry.
-
-    Derived from regions.yaml rather than hardcoded, so Task 7/8 additions make
-    a destination selectable without another edit here. Whether that region's
-    catalog is actually *built* is a separate, request-time concern reported by
-    RegionCapability - not something intake-time route validation checks.
-    """
-    return set(load_regions(DEFAULT_REGIONS_PATH).keys())
 
 
 class IntakeResult(BaseModel):
@@ -70,20 +38,23 @@ def _card_catalog(kb: KnowledgeBase) -> str:
 
 
 def _validate_intake(spec: TripSpec, kb: KnowledgeBase) -> list[str]:
-    spec.destination_city = IATA_ALIASES.get(spec.destination_city, spec.destination_city)
-    spec.origin_city = IATA_ALIASES.get(spec.origin_city, spec.origin_city)
     unresolved = list(spec.unresolved)
     for card_id in spec.wallet.card_ids:
         if not kb.has_card(card_id):
             unresolved.append(f"unknown card id: {card_id}")
-    unsupported_origin = spec.origin_city not in ORIGIN_CITIES
-    unsupported_destination = spec.destination_city not in _supported_destinations()
-    if unsupported_origin or unsupported_destination:
-        unresolved.append(
-            f"unsupported route: {spec.origin_city}->{spec.destination_city}. "
-            f"{supported_route_text(kb)}"
-        )
-    elif spec.origin_city == spec.destination_city:
+    origin, destination = what_place(spec.origin_city), what_place(spec.destination_city)
+    for asked, answer in ((spec.origin_city, origin), (spec.destination_city, destination)):
+        if answer.code is None:
+            unresolved.append(answer.problem or f"we could not find a place with the code {asked}")
+    if origin.code is not None:
+        spec.origin_city = origin.code
+        if home_country_of(origin.code) is None:
+            unresolved.append(
+                f"trips cannot start from {place_name(origin.code)} yet. {START_TEXT}"
+            )
+    if destination.code is not None:
+        spec.destination_city = destination.code
+    if origin.code is not None and origin.code == destination.code:
         unresolved.append(
             "origin and destination are the same place; choose a different destination"
         )
@@ -213,6 +184,10 @@ def run_intake(
             needs_clarification=False,
         )
 
+    # A model answers with airport codes, which cannot say "Hallstatt". The name wins.
+    origin, destination = places_named(raw_request)
+    spec.origin_city = origin or spec.origin_city
+    spec.destination_city = destination or spec.destination_city
     unresolved = _validate_intake(spec, kb)
     if unresolved:
         return IntakeResult(unresolved=unresolved, needs_clarification=True)

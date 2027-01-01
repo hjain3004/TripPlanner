@@ -14,6 +14,8 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
+from core.place_codes import normalize_place_code
+
 Cabin = Literal["economy", "premium", "business", "first"]
 Status = Literal["live", "cached", "estimated", "stale", "verify_required"]
 Completeness = Literal["complete", "taxes_uncertain", "fees_uncertain", "partial"]
@@ -24,10 +26,7 @@ Channel = Literal[
 
 
 def _normalize_iata(value: str) -> str:
-    normalized = value.strip().upper()
-    if len(normalized) != 3 or not normalized.isalpha():
-        raise ValueError("must be an IATA code")
-    return normalized
+    return normalize_place_code(value)
 
 
 def _normalize_currency(value: str) -> str:
@@ -94,6 +93,11 @@ class FlightSearchRequest(BaseModel):
     nearby_airports: bool = False
     nonstop_only: bool = False
     currency: str
+    # The airports that serve each end, main one first. Empty: the code itself is the airport.
+    origin_airports: list[str] = Field(default_factory=list, max_length=6)
+    destination_airports: list[str] = Field(default_factory=list, max_length=6)
+    # Large airports farther away, asked only when the ones above have no flights.
+    farther_airports: list[str] = Field(default_factory=list, max_length=3)
 
     _norm_origin = field_validator("origin")(classmethod(lambda cls, v: _normalize_iata(v)))
     _norm_dest = field_validator("destination")(classmethod(lambda cls, v: _normalize_iata(v)))
@@ -104,6 +108,12 @@ class FlightSearchRequest(BaseModel):
         if self.return_date is not None and self.return_date < self.depart_date:
             raise ValueError("return_date cannot precede depart_date")
         return self
+
+    def leaves_from(self, airport: str) -> bool:
+        return airport in (self.origin, *self.origin_airports)
+
+    def lands_at(self, airport: str) -> bool:
+        return airport in (self.destination, *self.destination_airports)
 
 
 class FlexibleFlightSearchRequest(BaseModel):
@@ -194,6 +204,8 @@ class AwardSearchRequest(BaseModel):
     travelers: TravelerMix
     cabin: Cabin
     program_ids: list[str] = Field(default_factory=list)
+    origin_airports: list[str] = Field(default_factory=list, max_length=6)
+    destination_airports: list[str] = Field(default_factory=list, max_length=6)
 
     _norm_origin = field_validator("origin")(classmethod(lambda cls, v: _normalize_iata(v)))
     _norm_dest = field_validator("destination")(classmethod(lambda cls, v: _normalize_iata(v)))
@@ -203,6 +215,12 @@ class AwardSearchRequest(BaseModel):
         if self.return_date is not None and self.return_date < self.depart_date:
             raise ValueError("return_date cannot precede depart_date")
         return self
+
+    def leaves_from(self, airport: str) -> bool:
+        return airport in (self.origin, *self.origin_airports)
+
+    def lands_at(self, airport: str) -> bool:
+        return airport in (self.destination, *self.destination_airports)
 
 
 # --------------------------------------------------------------------------- #

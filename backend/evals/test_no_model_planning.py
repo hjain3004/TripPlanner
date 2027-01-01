@@ -106,7 +106,7 @@ def test_parser_reads_wizard_and_plain_text(kb: KnowledgeBase, text: str) -> Non
     ("text", "question"),
     [
         ("Delhi to Singapore, one traveler, five nights", "missing travel dates"),
-        ("Delhi to Tokyo, 2027-02-10 to 2027-02-15", "Tokyo"),
+        ("Delhi to Xyzzyqq, 2027-02-10 to 2027-02-15", "Xyzzyqq"),
         ("Singapore, 2027-02-10 to 2027-02-15", "missing starting city"),
     ],
 )

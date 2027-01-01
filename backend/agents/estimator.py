@@ -5,6 +5,7 @@ from typing import Literal
 
 from agents.config import load_agent_config
 from agents.models import DraftItinerary, EstimatorResult, TripSpec
+from agents.places import place_name
 from agents.retrieval import resolve_destination_city
 from core.db import KnowledgeBase
 from core.models import (
@@ -69,8 +70,8 @@ def _pick_flight(spec: TripSpec, kb: KnowledgeBase) -> tuple[SampleFlight | None
         )
     if not matches:
         return None, [
-            f"No live flight price was found from {spec.origin_city} to "
-            f"{spec.destination_city}, so flights are not in the budget."
+            f"No live flight price was found from {place_name(spec.origin_city)} to "
+            f"{place_name(spec.destination_city)}, so flights are not in the budget."
         ]
     return min(matches, key=lambda row: (row.price_minor, row.stops, row.id)), assumptions
 

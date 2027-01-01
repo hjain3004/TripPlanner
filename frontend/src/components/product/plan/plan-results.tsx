@@ -40,7 +40,7 @@ export function ResultsView({ report: initialReport, source, onReload, onRetry }
   const busy = useRef(false);
 
   const destination = report.trip_spec?.destination_city ?? "destination";
-  const { data: options } = usePlanOptions();
+  const { data: options } = usePlanOptions([destination, report.trip_spec?.origin_city]);
   const cityName = placeName(allPlaces(options), destination) || destination;
   const numDays = report.itinerary?.days?.length ?? 0;
 

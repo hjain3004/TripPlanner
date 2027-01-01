@@ -29,6 +29,18 @@ def _fresh_request_limits(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_places_from_the_internet(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Tests never ask the map service, and never read places a running app saved."""
+    monkeypatch.setenv("TRIPWISE_LIVE_PLACES_KILL_SWITCH", "1")
+    monkeypatch.setattr(
+        "gateway.live_places.places_root",
+        lambda: Path(tmp_path_factory.getbasetemp()) / "no-places-saved",
+    )
+
+
+@pytest.fixture(autouse=True)
 def _answers_come_before_the_test_trips(monkeypatch: pytest.MonkeyPatch) -> None:
     from api import conversation
     from evals.answer_day import typed_answer
@@ -59,9 +71,7 @@ def _what_the_app_loads(
     if request.node.get_closest_marker("real_prices_only") is not None:
         from core.db import KnowledgeBase
 
-        monkeypatch.setattr(
-            KnowledgeBase, "without_made_up_prices", _fixed_prices_for_money_tests
-        )
+        monkeypatch.setattr(KnowledgeBase, "without_made_up_prices", _fixed_prices_for_money_tests)
 
 
 @pytest.fixture
@@ -318,36 +328,41 @@ sources:
 
     import json
     import zipfile
-    
+
     zip_path = tmp_path / "dummy.zip"
     with zipfile.ZipFile(zip_path, "w") as z:
         from gateway.catalog.quality import _MIN_PER_CATEGORY
+
         places = []
         idx = 1
         for cat, min_count in _MIN_PER_CATEGORY.items():
             for _ in range(min_count):
-                places.append({
-                    "id": f"ext_{idx}",
-                    "names": {"primary": f"Place {idx}"},
-                    "categories": {"primary": "zoo" if cat == "attraction" else cat},
-                    "geometry": {"lat": 1.3, "lon": 103.8}
-                })
+                places.append(
+                    {
+                        "id": f"ext_{idx}",
+                        "names": {"primary": f"Place {idx}"},
+                        "categories": {"primary": "zoo" if cat == "attraction" else cat},
+                        "geometry": {"lat": 1.3, "lon": 103.8},
+                    }
+                )
                 idx += 1
         z.writestr("data.json", json.dumps(places))
-        
+
     payload = zip_path.read_bytes()
 
     raw = tmp_path / "raw"
     raw.mkdir()
     (raw / "overture_sg_1.zip").write_bytes(payload)
-    
+
     import hashlib
+
     true_checksum = hashlib.sha256(payload).hexdigest()
     old_chk = "3b18c8bfa27eeb355f2f3bf7568833352c719338fa8faa213f1428cfa0fa2975"
     m.write_text(manifest_yaml.replace(old_chk, true_checksum))
 
     artifact = build_catalog(m, raw, tmp_path / "work")
     return activate(artifact, tmp_path / "catalogs")
+
 
 @pytest.fixture(autouse=True)
 def mock_active_catalog_path(
@@ -356,8 +371,10 @@ def mock_active_catalog_path(
     """Prevent tests from loading the real 161MB catalog by default."""
     if "allow_real_catalog" in request.keywords:
         return
+
     def _mock(*args, **kwargs):
         raise FileNotFoundError("Mocked: catalog not found")
+
     monkeypatch.setattr("gateway.catalog.activate.active_catalog_path", _mock)
 
 
@@ -376,8 +393,14 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """With the ten prepared cities switched off, leave out the tests that plan with them."""
     from evals.catalog_guard import SKIP_REASON, missing_catalogs
+    from evals.prepared_cities import uses_the_ten
+    from gateway.catalog.regions import prepared_cities_excluded
 
+    if prepared_cities_excluded():
+        config.hook.pytest_deselected(items=[item for item in items if uses_the_ten(item.path)])
+        items[:] = [item for item in items if not uses_the_ten(item.path)]
     if not missing_catalogs():
         return
     skip = pytest.mark.skip(reason=SKIP_REASON)

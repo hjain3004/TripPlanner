@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { MoneyText } from "@/components/product/money-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,8 @@ import { failureFrom } from "@/lib/api/failure";
 import { signInHref } from "@/lib/auth/safe-next";
 import { chatExamples, chatProblem, readProposal, type ChatProblem, type ChatReply } from "@/lib/plan/plan-chat";
 import { decideChange, openWorkspace, proposeChange, type PlanAsk } from "@/lib/plan/plan-chat-workspace";
+import { placeName } from "@/lib/plan/places";
+import { lookUpPlaces } from "@/lib/plan/use-plan-options";
 import { planState } from "@/lib/trips/plan-state";
 
 const MOST_LETTERS = 500;
@@ -32,6 +35,7 @@ export function PlanChat({ sessionId, report, busy, onPlan, onReload }: {
   const [done, setDone] = useState<string | null>(null);
   const [doing, setDoing] = useState<Doing>(null);
   const working = useRef(false);
+  const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   // One id per press, kept until the server has answered, so sending it again is the same request.
@@ -69,7 +73,10 @@ export function PlanChat({ sessionId, report, busy, onPlan, onReload }: {
       const what = exact ?? { text: said };
       const proposal = await proposeChange(sessionId, report, what, eventId(`ask:${JSON.stringify(what)}`));
       event.current = null;
-      setReply({ about: readProposal(report, said, proposal), state: planState(report) });
+      // A new destination comes as a code; the reply names it.
+      const goal = (proposal.action.patch as { destination?: unknown } | undefined)?.destination;
+      const places = typeof goal === "string" ? await lookUpPlaces(client, [goal, report.trip_spec?.destination_city ?? goal]).catch(() => []) : [];
+      setReply({ about: readProposal(report, said, proposal, (code) => placeName(places, code)), state: planState(report) });
       setWords("");
     });
   };

@@ -40,6 +40,7 @@ from agents.models import (
     HotelSelectionRecord,
     PaymentStrategyRow,
 )
+from agents.places import what_place
 from agents.post_plan_execution import (
     PostPlanExecutionResult,
     recompute_confirmed_report,
@@ -108,6 +109,19 @@ from planning.post_plan import (
     validate_action_references,
 )
 from planning.repository import PlanningSessionRepository
+
+
+def _is_rule(text: str, context: RoutingContext) -> bool:
+    return classify_command(text, context, find_place=_find_place) is not None
+
+
+def _find_place(name: str) -> str | None:
+    """The code of a place named in a message, or a question for the traveler."""
+    answer = what_place(name)
+    if answer.problem:
+        raise ValueError(answer.problem[:1].upper() + answer.problem[1:] + ".")
+    return answer.code
+
 
 router = APIRouter(prefix="/planning/sessions/{session_id}", tags=["post-plan"])
 _ACTION: TypeAdapter[PostPlanAction] = TypeAdapter(PostPlanAction)
@@ -426,7 +440,7 @@ def _proposal_action(body: ActionIn, context: RoutingContext) -> PostPlanAction:
         validate_action_references(action, context)
         return action
     assert body.text is not None
-    deterministic = classify_command(body.text, context)
+    deterministic = classify_command(body.text, context, find_place=_find_place)
     if deterministic is not None:
         validate_action_references(deterministic, context)
         return deterministic
@@ -1075,7 +1089,7 @@ def propose_action(
                 ) from None
         action: PostPlanAction
         if body.action is not None or (
-            clean_text is not None and classify_command(clean_text, context) is not None
+            clean_text is not None and _is_rule(clean_text, context)
         ):
             action = _proposal_action(body.model_copy(update={"text": clean_text}), context)
         else:
@@ -1203,7 +1217,7 @@ def propose_action(
                 },
             )
             if body.action is not None
-            or (clean_text is not None and classify_command(clean_text, context) is not None)
+            or (clean_text is not None and _is_rule(clean_text, context))
             else store.get_post_plan_operation(user_id=user.id, event_id=body.client_event_id)
         )
         assert operation is not None

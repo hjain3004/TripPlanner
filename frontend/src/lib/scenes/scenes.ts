@@ -49,7 +49,7 @@ export const standIn = (scene: SceneName): string => stand[scene] ?? "";
  * The cities the planner knows. Those we have a picture of show it; the others show their real
  * streets at dusk (see public/img/covers/MANIFEST.md).
  */
-const VIEWS = { SIN: "sin", BOM: "bom", DXB: "dxb", NYC: "nyc", LON: "lon", PAR: "par", VIE: "vienna", MIL: "milan", XCO: "como", XIN: "alps" } as const;
+const VIEWS = { SIN: "sin", BOM: "bom", DXB: "dxb", NYC: "nyc", LON: "lon", PAR: "par", VIE: "vienna", MIL: "milan", XCO: "como", XIN: "alps", G1850147: "tyo", G1819729: "hkg", G5391959: "sfo" } as const;
 
 export function coverFor(place: string | null | undefined, plain: SceneName = "lake"): string {
   return VIEWS[(place ?? "").toUpperCase() as keyof typeof VIEWS] ?? plain;
