@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -89,6 +89,7 @@ from core.strict import WholeNumbers
 from gateway.catalog.regions import get_region
 from gateway.places.protocol import PlaceProviderAdapter
 from gateway.places.registry import ProviderRegistry, get_default_place_registry
+from gateway.travel.mcp_readonly import live_search_owner
 from gateway.travel.product import refresh_inventory_freshness
 from gateway.travel.service import TravelInventoryService
 from gateway.weather.adapter import OpenMeteoWeatherAdapter
@@ -530,7 +531,16 @@ def search_places(
         raise HTTPException(status_code=400, detail="Place search failed.") from exc
 
 
-def _run_job(
+def _run_job(*args: Any, owner_id: str | None = None, **kwargs: Any) -> None:
+    """Run one planning job; its live searches count toward its owner's daily share."""
+    token = live_search_owner.set(f"user:{owner_id}" if owner_id else None)
+    try:
+        _run_job_body(*args, owner_id=owner_id, **kwargs)
+    finally:
+        live_search_owner.reset(token)
+
+
+def _run_job_body(
     job_id: str,
     request: TripIntakeRequest,
     kb: KnowledgeBase,

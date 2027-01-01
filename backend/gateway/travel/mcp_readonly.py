@@ -10,6 +10,7 @@ integer minor-unit parsing.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -18,6 +19,7 @@ import threading
 import time
 import unicodedata
 from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -46,6 +48,26 @@ DAILY_CALL_LIMIT_ENV = "TRIPWISE_LIVE_SEARCHES_PER_DAY"
 def daily_call_limit() -> int:
     raw = os.environ.get(DAILY_CALL_LIMIT_ENV, "").strip()
     return int(raw) if raw.isascii() and raw.isdigit() else DAILY_CALL_LIMIT
+
+
+# One person's share of the day's searches, over every site and trip, in any 24 hours. A plan
+# uses about three, so the default leaves three plans a day; 0 turns the per-person count off.
+PER_PERSON_CALL_LIMIT = 9
+PER_PERSON_CALL_LIMIT_ENV = "TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY"
+
+# Who the running plan is for: set by the planning job (api/main.py) for its own thread, and
+# carried into the gateway's event loop. Unset means nobody to count (scripts, tests).
+live_search_owner: ContextVar[str | None] = ContextVar("live_search_owner", default=None)
+
+
+def per_person_call_limit() -> int:
+    raw = os.environ.get(PER_PERSON_CALL_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else PER_PERSON_CALL_LIMIT
+
+
+def _owner_hash(owner: str) -> str:
+    # Only a hash is kept, so the ledger holds no account id.
+    return hashlib.sha256(owner.encode()).hexdigest()
 _DAY_S = 24 * 60 * 60
 # How long a site that turned a search away is left alone.
 REFUSAL_PAUSE_S = _DAY_S
@@ -232,6 +254,10 @@ class McpCallBudget:
                         "CREATE TABLE IF NOT EXISTS mcp_provider_pauses ("
                         "provider_id TEXT PRIMARY KEY, paused_until REAL NOT NULL)"
                     )
+                    conn.execute(
+                        "CREATE TABLE IF NOT EXISTS mcp_owner_calls ("
+                        "owner_hash TEXT NOT NULL, sent_at REAL NOT NULL)"
+                    )
             finally:
                 self._close(conn)
 
@@ -257,6 +283,19 @@ class McpCallBudget:
                         today = conn.execute("SELECT COUNT(*) FROM mcp_provider_calls").fetchone()
                         if int(today[0]) >= daily_call_limit():
                             return False
+                        owner = live_search_owner.get()
+                        owner_hash = _owner_hash(owner) if owner else None
+                        per_person = per_person_call_limit()
+                        if owner_hash is not None and per_person > 0:
+                            conn.execute(
+                                "DELETE FROM mcp_owner_calls WHERE sent_at <= ?", (now - _DAY_S,)
+                            )
+                            mine = conn.execute(
+                                "SELECT COUNT(*) FROM mcp_owner_calls WHERE owner_hash = ?",
+                                (owner_hash,),
+                            ).fetchone()
+                            if int(mine[0]) >= per_person:
+                                return False
                         cur = conn.execute(
                             "SELECT calls_used FROM mcp_provider_call_counts "
                             "WHERE provider_id = ? AND plan_id = ?",
@@ -277,6 +316,11 @@ class McpCallBudget:
                             "INSERT INTO mcp_provider_calls (provider_id, sent_at) VALUES (?, ?)",
                             (self._provider_id, now),
                         )
+                        if owner_hash is not None and per_person > 0:
+                            conn.execute(
+                                "INSERT INTO mcp_owner_calls (owner_hash, sent_at) VALUES (?, ?)",
+                                (owner_hash, now),
+                            )
                         return True
                 except sqlite3.OperationalError as exc:
                     raise TravelGatewayError(

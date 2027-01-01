@@ -21,6 +21,7 @@ ACCOUNTS_TABLES = {
     "planning_jobs",
     "planning_queue",
     "planning_workers",
+    "rate_limits",
     "saved_trips",
     "trip_revisions",
     "checklist_ticks",
