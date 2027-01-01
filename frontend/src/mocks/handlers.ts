@@ -1049,6 +1049,7 @@ const PLAN_OPTIONS: PlanOptionsOut = {
   min_nights: 3,
   max_nights: 7,
   max_travelers: 20,
+  tripadvisor_available: false,
 };
 
 export const handlers = [
@@ -1058,6 +1059,14 @@ export const handlers = [
   ...workspaceHandlers,
   ...advisorHandlers,
   http.get("*/planning/options", () => HttpResponse.json(PLAN_OPTIONS)),
+  http.post("*/places/tripadvisor", () =>
+    HttpResponse.json({
+      status: "not_found",
+      reason: null,
+      read_at: new Date().toISOString(),
+      result: null,
+    })
+  ),
   http.get("*/planning/sessions", () => HttpResponse.json([])),
 
   http.post("*/auth/register", async ({ request }) => {

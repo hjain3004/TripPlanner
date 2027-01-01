@@ -11,7 +11,7 @@ person using the app. The rule is in `CLAUDE.md`. What a trip can use today, as 
 | Gondola | hotel prices | needs the owner's sign-in in the Mac keychain; its answers were text, not usable prices, when last checked |
 | OpenBnB | homes | paid per search; needs the owner's sign-in and `TRIPWISE_OPENBNB_USER_IDS` |
 | Open-Meteo | weather | needs its server installed (Node 24 or newer) |
-| Tripadvisor | places and ratings, not prices | needs the owner's key, and its live connection is not built |
+| Tripadvisor | ratings and review counts (on-demand button, signed-in only), not prices | standard REST path built (`POST /places/tripadvisor`, off by default, refused in production); Discover key returns 403 on agentic search and 200 on `/catalog/locations/search`; live details check pending owner go-ahead |
 
 The app makes at most 20 live searches in 24 hours, over all sites together, and a Kiwi or Trivago price lasts 15 minutes. Production still refuses all of
 these at startup. Card fees, earning rates, transfer rates, award charts, point values and exchange rates are stored
@@ -107,7 +107,7 @@ separates shipped code, disabled experiments, and plans.
 | Travel gateway contracts and `SampleAdapter` | `backend/gateway/travel/`, G1 report | contracts shipped; the adapter has no prices to give in the app, only in the money tests |
 | Reference importers and catalog gateway | `backend/gateway/reference/`, `catalog/`, G2 report | shipped, offline |
 | Gondola adapter and MCP transport | `backend/gateway/travel/adapters/gondola/`, PR #12, G3.1/G3.2 reports | code and fixtures shipped; registry-disabled by default; `/plan` not wired |
-| Tripadvisor Terra | `backend/gateway/places/adapters/tripadvisor/`, I8A.2.1 report | fixture path shipped; live transport disabled and activation pending |
+| Tripadvisor Terra | `backend/gateway/places/adapters/tripadvisor/`, `backend/api/tripadvisor_routes.py`, `reports/tripadvisor_live_connection.md` | standard endpoints (`catalog/locations/search`, `APPEND`-only `allowlist`, `locations/{id}`) and rating button shipped, disabled by default and refused in production; agentic transport kept unwired after 403; live `/locations/{id}` proof pending owner go-ahead |
 | Open-Meteo weather context | `backend/gateway/weather/`, G4 report | third-party `community_mcp`; disabled by default; contextual evidence only; not wired to `/plan`, OpenAPI or the UI; one bounded anonymous forecast probe, sanitized capture committed |
 | Financial ingestion | `backend/ingestion/`, `reports/firecrawl_ingestion_upgrade.md`, `reports/financial_data_usability_and_fixes.md` | Curator staging, Firecrawl Local change checks, selective `/v2/parse` PDF parsing, newsletter-lead import, review queue, controlled welcome/award-profile publication & rollback shipped; real financial facts await owner approval |
 

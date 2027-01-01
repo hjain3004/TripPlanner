@@ -50,6 +50,7 @@ import { CardChip } from "./card-face";
 import { MoneyText } from "./money-text";
 import { TrustChip } from "./trust-chip";
 import { ActivityPickerDialog } from "./activity-picker-dialog";
+import { TripadvisorRatingButton } from "./tripadvisor-rating-button";
 
 const ICON_BUTTON = "inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-text-muted transition-colors hover:bg-accent-2 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -57,6 +58,7 @@ interface ItineraryTimelineProps {
   itinerary: DraftItineraryOutput;
   assignments?: LineAssignment[];
   destination?: string;
+  tripadvisorEnabled?: boolean;
   /** Without it the days are read-only: nothing to drag, move, swap or remove. */
   onEdit?: (
     edit:
@@ -72,6 +74,8 @@ interface ItineraryTimelineProps {
 interface SortableTimelineItemProps {
   readOnly: boolean;
   item: ItineraryItemOutput;
+  destination: string;
+  tripadvisorEnabled: boolean;
   dayIndex: number;
   itemIndex: number;
   totalDays: number;
@@ -89,6 +93,8 @@ interface SortableTimelineItemProps {
 function SortableTimelineItem({
   readOnly,
   item,
+  destination,
+  tripadvisorEnabled,
   dayIndex,
   itemIndex,
   totalDays,
@@ -258,6 +264,13 @@ function SortableTimelineItem({
             )}
           </div>
         )}
+        {tripadvisorEnabled && (
+          <TripadvisorRatingButton
+            destination={destination}
+            placeId={item.poi_id}
+            placeName={name}
+          />
+        )}
       </div>
     </li>
   );
@@ -267,6 +280,7 @@ export function ItineraryTimeline({
   itinerary,
   assignments,
   destination = "SIN",
+  tripadvisorEnabled = false,
   onEdit,
   isRecomputing,
 }: ItineraryTimelineProps) {
@@ -482,6 +496,8 @@ export function ItineraryTimeline({
                             <SortableTimelineItem
                               key={`${dayIndex}:${item.poi_id}`}
                               item={item}
+                              destination={destination}
+                              tripadvisorEnabled={tripadvisorEnabled}
                               dayIndex={dayIndex}
                               itemIndex={itemIndex}
                               totalDays={itinerary.days.length}

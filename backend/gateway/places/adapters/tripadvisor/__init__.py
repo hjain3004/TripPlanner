@@ -15,10 +15,37 @@ from gateway.places.adapters.tripadvisor.live_transport import (
     LiveTripadvisorMcpTransport,
     redact_secret,
 )
+from gateway.places.adapters.tripadvisor.location_id_store import (
+    LocationIdRecord,
+    TripadvisorLocationIdStore,
+    default_tripadvisor_id_cache_path,
+    open_shared_tripadvisor_id_store,
+    validate_location_id,
+)
+from gateway.places.adapters.tripadvisor.locations_transport import (
+    PlaceRatingLookupResult,
+    TripadvisorLocationsTransport,
+    extract_location_rating_fields,
+    haversine_meters,
+    is_valid_tripadvisor_url,
+    normalize_place_name,
+    select_matching_catalog_item,
+)
 from gateway.places.adapters.tripadvisor.normalize import (
     normalize_tripadvisor_category,
     normalize_tripadvisor_location,
     sanitize_provider_text,
+)
+from gateway.places.adapters.tripadvisor.recommendations_transport import (
+    RECOMMENDATIONS_SEARCH_URL,
+    RecommendationGeo,
+    RecommendationSearchArea,
+    RecommendationSearchRequest,
+    RecommendationSearchResponse,
+    TripadvisorRecommendationsTransport,
+    default_tripadvisor_ledger_path,
+    open_shared_tripadvisor_ledger,
+    tripadvisor_live_enabled,
 )
 from gateway.places.adapters.tripadvisor.transport import TripadvisorTransport
 
@@ -36,4 +63,25 @@ __all__ = [
     "normalize_tripadvisor_category",
     "normalize_tripadvisor_location",
     "sanitize_provider_text",
+    "RECOMMENDATIONS_SEARCH_URL",
+    "RecommendationGeo",
+    "RecommendationSearchArea",
+    "RecommendationSearchRequest",
+    "RecommendationSearchResponse",
+    "TripadvisorRecommendationsTransport",
+    "default_tripadvisor_ledger_path",
+    "open_shared_tripadvisor_ledger",
+    "tripadvisor_live_enabled",
+    "LocationIdRecord",
+    "TripadvisorLocationIdStore",
+    "default_tripadvisor_id_cache_path",
+    "open_shared_tripadvisor_id_store",
+    "validate_location_id",
+    "PlaceRatingLookupResult",
+    "TripadvisorLocationsTransport",
+    "extract_location_rating_fields",
+    "haversine_meters",
+    "is_valid_tripadvisor_url",
+    "normalize_place_name",
+    "select_matching_catalog_item",
 ]
