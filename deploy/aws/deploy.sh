@@ -61,6 +61,14 @@ if [ -n "$(database_host "$STATE_DIR/app.env")" ]; then
   fi
 fi
 
+# The public edge needs its origin certificate before the release that serves it starts. Until
+# the domain's name servers point at Route 53 this cannot succeed; the site then stays private.
+if [ -f "$STATE_DIR/edge.env" ] && [ ! -s "$ORIGIN_TLS_DIR/origin.crt" ]; then
+  step "getting the origin certificate for the public edge"
+  "$HERE/origin-cert.sh" >>"$LOG" 2>&1 ||
+    step "no origin certificate yet (is the domain delegated to Route 53?); staying private"
+fi
+
 step "pulling images"
 DOCKER_AUTH="$(mktemp -d)"
 trap 'rm -rf "${DOCKER_AUTH:?}"' EXIT

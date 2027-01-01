@@ -54,15 +54,22 @@ def test_backend_refuses_to_start_on_an_unmounted_data_volume() -> None:
 def test_the_server_accepts_no_inbound_connection() -> None:
     terraform = "\n".join(p.read_text() for p in (ROOT / "infra" / "terraform").glob("*.tf"))
     assert not re.search(r"^\s*(ingress|key_name)\b", terraform, re.M)
-    # The one inbound rule is the database's, and it names the app server's group, not an address.
-    rules = re.findall(
-        r'resource "aws_vpc_security_group_ingress_rule" "(\w+)" \{(.*?)\n\}', terraform, re.S
+    # Two inbound rules: the database's, naming the app server's group, and the server's HTTPS
+    # from CloudFront's prefix list, which exists only once the site has a domain.
+    rules = dict(
+        re.findall(
+            r'resource "aws_vpc_security_group_ingress_rule" "(\w+)" \{(.*?)\n\}', terraform, re.S
+        )
     )
-    assert [name for name, _ in rules] == ["database_from_app"]
-    body = rules[0][1]
-    assert "security_group_id            = aws_security_group.database.id" in body
-    assert "referenced_security_group_id = aws_security_group.origin.id" in body
-    assert "cidr" not in body
+    assert set(rules) == {"database_from_app", "origin_from_cloudfront"}
+    database = rules["database_from_app"]
+    assert "security_group_id            = aws_security_group.database.id" in database
+    assert "referenced_security_group_id = aws_security_group.origin.id" in database
+    edge = rules["origin_from_cloudfront"]
+    assert "count             = local.edge" in edge
+    assert "prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront[0].id" in edge
+    assert "from_port         = 443" in edge and "to_port           = 443" in edge
+    assert "cidr" not in database + edge
 
 
 def test_host_scripts_never_trace_because_their_output_is_public() -> None:
@@ -160,3 +167,28 @@ def test_the_database_password_never_reaches_a_command_line() -> None:
         assert "TRIPWISE_DATABASE_URL=" not in script.read_text().replace(
             "TRIPWISE_DATABASE_URL='", ""
         ), script.name
+
+
+def test_the_public_edge_opens_only_https_and_checks_the_secret() -> None:
+    overlay = yaml.safe_load((ROOT / "deploy" / "compose.edge.yaml").read_text())
+    assert set(overlay["services"]) == {"proxy"}
+    assert overlay["services"]["proxy"]["ports"] == ["443:8443"]
+    nginx = (ROOT / "deploy" / "nginx" / "default.conf").read_text()
+    assert "include /etc/nginx/edge/http-*.conf;" in nginx
+    assert "include /etc/nginx/edge/server-*.conf;" in nginx
+    common = (ROOT / "deploy" / "aws" / "common.sh").read_text()
+    assert '"~^8443:"       1;' in common
+    assert "if (\\$tripwise_edge_refused) { return 403; }" in common
+    assert "ssl_protocols       TLSv1.2 TLSv1.3;" in common
+    render = (ROOT / "deploy" / "aws" / "render-env.sh").read_text()
+    # The origin secret goes to the edge file, never into the backend's environment.
+    assert "/edge/" in render and "edge.env" in render
+
+
+def test_the_origin_certificate_covers_the_site_and_the_origin() -> None:
+    script = (ROOT / "deploy" / "aws" / "origin-cert.sh").read_text()
+    for name in ('"$DOMAIN"', '"www.$DOMAIN"', '"origin.$DOMAIN"'):
+        assert f"--domains {name}" in script
+    assert "@sha256:" in script and "--network host" in script
+    terraform = (ROOT / "infra" / "terraform" / "edge.tf").read_text()
+    assert '"_acme-challenge.${n}"' in terraform and 'values   = ["TXT"]' in terraform

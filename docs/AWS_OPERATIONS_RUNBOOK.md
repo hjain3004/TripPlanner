@@ -255,6 +255,22 @@ and readiness fails: mount it, then restart the stack.
 - A request reaching nginx without the origin header → `403`.
 - `/api/*` and HTML responses are never cache hits; `/_next/static/*` is a hit on repeat.
 
+### 12a. The public edge as built (2027-01-01)
+
+Set `domain_name`, `origin_secret` (`openssl rand -hex 32`) and `acme_email` and apply. Then:
+
+1. Set the four `name_servers` output values as the domain's name servers at its registrar, and wait until
+   `dig NS <domain>` shows them.
+2. Deploy. `deploy.sh` asks Let's Encrypt for the origin certificate first (this accepts its Subscriber
+   Agreement); until the name servers point at Route 53 that fails and the site stays private.
+3. **Verify:** `https://<domain>` loads; `curl -sI https://origin.<domain>` without the header gets 403;
+   the response has `strict-transport-security`; a sign-in from a phone shows that phone's address in the
+   rate-limit logs, not CloudFront's.
+
+The `tripwise-origin-cert` timer renews the origin certificate 30 days before it expires. **Rotate the
+origin secret** by changing `origin_secret` and applying, then deploying at once: until the deploy,
+CloudFront sends the new value and nginx expects the old one.
+
 ## 13. SQLite backup to S3
 
 `deploy/aws/backup-s3.sh` runs every 6 hours (systemd timer) and before every deploy. It works

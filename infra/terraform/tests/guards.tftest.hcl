@@ -24,6 +24,19 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "aws" {
+  alias = "us_east_1"
+  mock_resource "aws_acm_certificate" {
+    defaults = {
+      arn = "arn:aws:acm:us-east-1:000000000000:certificate/mock"
+      domain_validation_options = [
+        { domain_name = "example.app", resource_record_name = "_a.example.app.", resource_record_type = "CNAME", resource_record_value = "_a.acm-validations.aws." },
+        { domain_name = "www.example.app", resource_record_name = "_b.www.example.app.", resource_record_type = "CNAME", resource_record_value = "_b.acm-validations.aws." },
+      ]
+    }
+  }
+}
+
 variables {
   backup_bucket_name  = "example-backups"
   alert_email         = "owner@example.com"
@@ -119,4 +132,58 @@ run "other_postgres_versions_refused" {
     postgres_major_version = "14"
   }
   expect_failures = [var.postgres_major_version]
+}
+
+run "no_public_edge_without_a_domain" {
+  command = plan
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.site) == 0 && length(aws_vpc_security_group_ingress_rule.origin_from_cloudfront) == 0
+    error_message = "The server must accept nothing from outside until a domain is set."
+  }
+}
+
+run "the_public_edge_is_https_only_and_locked_to_cloudfront" {
+  command = apply
+
+  variables {
+    domain_name   = "example.app"
+    origin_secret = "0000000000000000000000000000000000000000000000000000000000000000"
+    acme_email    = "owner@example.com"
+  }
+
+  assert {
+    condition     = length(aws_route53_record.site_validation) == 2 && aws_route53_record.site_validation["www.example.app"].name == "_b.www.example.app."
+    error_message = "Both names on the viewer certificate get their validation record."
+  }
+  assert {
+    condition     = aws_cloudfront_distribution.site[0].default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"
+    error_message = "Viewers must be sent to HTTPS."
+  }
+  assert {
+    condition     = one(aws_cloudfront_distribution.site[0].origin).custom_origin_config[0].origin_protocol_policy == "https-only"
+    error_message = "CloudFront must reach the server over HTTPS."
+  }
+  assert {
+    condition     = aws_cloudfront_distribution.site[0].viewer_certificate[0].minimum_protocol_version == "TLSv1.2_2021"
+    error_message = "TLS 1.2 or newer only."
+  }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.origin_from_cloudfront[0].from_port == 443 && aws_vpc_security_group_ingress_rule.origin_from_cloudfront[0].cidr_ipv4 == null
+    error_message = "The server admits HTTPS from CloudFront's prefix list only."
+  }
+  assert {
+    condition     = aws_ssm_parameter.edge["ORIGIN_SECRET"].type == "SecureString"
+    error_message = "The origin secret is a secret."
+  }
+}
+
+run "public_edge_refused_without_its_secret" {
+  command = plan
+
+  variables {
+    domain_name = "example.app"
+  }
+
+  expect_failures = [aws_cloudfront_distribution.site]
 }

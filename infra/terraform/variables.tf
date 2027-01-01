@@ -107,3 +107,33 @@ variable "database_backup_retention_days" {
     error_message = "Use 1 to 35 days."
   }
 }
+
+variable "domain_name" {
+  description = "The site's domain, such as cardinerary.app. Empty builds no public edge: no DNS zone, certificate, CloudFront or inbound rule."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.domain_name == "" || can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.domain_name))
+    error_message = "Use a lower-case domain such as cardinerary.app, or leave it empty."
+  }
+}
+
+variable "origin_secret" {
+  description = "The header CloudFront adds and nginx requires. Generate it with: openssl rand -hex 32. Rotate per the runbook."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition     = var.origin_secret == "" || can(regex("^[0-9a-f]{64}$", var.origin_secret))
+    error_message = "Use 64 hex characters (openssl rand -hex 32)."
+  }
+}
+
+variable "acme_email" {
+  description = "Let's Encrypt account email for the origin certificate. Expiry warnings go there."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
