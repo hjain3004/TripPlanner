@@ -17,20 +17,19 @@ Rules that hold for every step:
 
 These are the owner's, not Kiro's:
 
-1. **Merge, in this order, with "Create a merge commit"** (not squash; squash makes every later
-   pull request conflict): #113, #114, #115, #116, #117, #118, #119, then #112. Before merging each of
-   #114 to #119, change its base branch to `main` on its GitHub page (Edit next to the title), because
-   the branches don't delete themselves after a merge. A rehearsal of this order on a copy merged
-   with no conflicts.
-2. **Decide and say yes to:**
-   - Open sign-up or invitations only (Clerk dashboard, step 3).
+1. **Merge #119** with "Create a merge commit", after changing its base branch to `main` (Edit next
+   to the title). #112 to #118 are already in `main`.
+2. **Sign-up is open to anyone** (owner, 2027-01-01). What protects the site is email verification
+   and bot protection in Clerk (step 3), plus the per-person and site-wide limits on AI spend and
+   live searches (step 5).
+3. **Decide and say yes to:**
    - Claude spend: a prepaid Anthropic key with auto-reload off, and the caps in step 5.
    - The live providers' terms for a public site: Kiwi, Trivago and Seats.aero.
    - Let's Encrypt's Subscriber Agreement: the first deploy in step 6 accepts it for the origin
      certificate.
-3. **cardinerary.app is registered at Name.com.** Keep its nameserver page open for step 2b.
+4. **cardinerary.app is registered at Name.com.** Keep its nameserver page open for step 2b.
 
-**Check:** `git log origin/main --oneline -1` is a merge of #112; CI on `main` is green.
+**Check:** `git log origin/main --oneline -1` is the merge of #119; CI on `main` is green.
 
 ## 1. Variables
 
@@ -140,13 +139,18 @@ refuses a `pk_test_` key, and the public site's security policy allows only `cle
 2. **Sessions → Customize session token:**
    `{"email": "{{user.primary_email_address}}", "email_verified": "{{user.email_verified}}"}`.
    Without these the backend refuses every sign-in on purpose.
-3. **Restrictions → Sign-up mode:** what the owner chose in step 0 (Public, or Restricted for
-   invitations).
-4. **Paths:** sign-in URL `https://cardinerary.app/sign-in`.
+3. **Restrictions → Sign-up mode: Public** (anyone can sign up). Turn on **Block disposable email
+   addresses** there if the plan offers it.
+4. **User & authentication → Email:** email address required, **Verify at sign-up** on. The backend
+   refuses any account whose email isn't verified, so this must stay on.
+5. **Attack protection:** **Bot sign-up protection** on (Cloudflare's check, which the site's security
+   policy already allows).
+6. **Paths:** sign-in URL `https://cardinerary.app/sign-in`.
 
 **Check:** Clerk shows every DNS record verified; `dig CNAME clerk.cardinerary.app +short` answers.
 
-**Undo:** remove the records from the tfvars and apply; the instance stays in Clerk.
+**Undo:** remove the records from the tfvars and apply; the instance stays in Clerk. To close sign-up
+in a hurry, set the sign-up mode to Restricted: existing people still sign in.
 
 ## 4. Sign-in settings (Parameter Store console, SecureString, `/tripwise/prod/env/`)
 
@@ -168,7 +172,11 @@ missing or malformed, and the deploy then rolls itself back, so step 6 is the re
 
 ## 5. Capacity, Claude and live prices (Parameter Store, same path)
 
-Set only what the owner said yes to in step 0.
+Set only what the owner said yes to in step 0. With sign-up open to anyone, these limits are what
+bound the cost of a stranger or a script: `TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY` and
+`TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY` per person, and the per-day, per-month and lifetime AI
+caps plus `TRIPWISE_LIVE_SEARCHES_PER_DAY` for the whole site. Set every one; none is optional on the
+public site.
 
 | Name | Value | Why |
 |---|---|---|
