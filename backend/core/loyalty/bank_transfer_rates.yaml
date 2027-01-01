@@ -1,3 +1,8 @@
+# Points-transfer rates read from the banks' own pages. Written by ``ingestion.auto_transfers``.
+# Two AI readings agreed on each rate; no person checked it. A card's rates here
+# replace all of its older rates in ``reference_catalog.yaml``.
+# HDFC Infinia is the exception: one reading of a third-party list (points.casa), added by hand on
+# 2026-12-31 because HDFC's site could not be opened. The owner approved the rates that day.
 programs:
 - id: axis-horizon
   kind: card_currency
