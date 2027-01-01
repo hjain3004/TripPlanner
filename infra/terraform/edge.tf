@@ -249,3 +249,23 @@ resource "aws_route53_record" "site" {
     evaluate_target_health = false
   }
 }
+
+# Clerk's production records: its Frontend API (clerk.<domain>), account pages and mail signing.
+resource "aws_route53_record" "clerk" {
+  for_each = local.edge == 1 ? var.clerk_dns_records : {}
+  zone_id  = aws_route53_zone.main[0].zone_id
+  name     = "${each.key}.${var.domain_name}"
+  type     = "CNAME"
+  ttl      = 300
+  records  = [each.value]
+}
+
+# TXT records from other services, such as the DMARC policy Clerk asks for.
+resource "aws_route53_record" "txt" {
+  for_each = local.edge == 1 ? var.txt_records : {}
+  zone_id  = aws_route53_zone.main[0].zone_id
+  name     = "${each.key}.${var.domain_name}"
+  type     = "TXT"
+  ttl      = 300
+  records  = [each.value]
+}

@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ClerkSignIn } from "@/components/product/auth/clerk-sign-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { failureFrom } from "@/lib/api/failure";
 import { safeNext } from "@/lib/auth/safe-next";
-import { useSession, useSignIn } from "@/lib/auth/use-session";
+import { useAuthConfig, useSession, useSignIn } from "@/lib/auth/use-session";
 
 const MIN_PASSWORD = 12;
 
@@ -24,7 +26,30 @@ function messageFor(mode: Mode, error: unknown): string {
   return failure.message;
 }
 
+/** Clerk's screen when the site signs in through Clerk; otherwise this site's own form. */
 export function SignInForm() {
+  const config = useAuthConfig();
+  if (config.isPending) return <Skeleton className="h-96 w-full" />;
+  const key = config.data?.provider === "clerk" ? config.data.clerk_publishable_key : null;
+  return key ? <ClerkSignInPanel publishableKey={key} /> : <PasswordSignInForm />;
+}
+
+function ClerkSignInPanel({ publishableKey }: { publishableKey: string }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const next = safeNext(params.get("next"));
+  return (
+    <div>
+      <h1 className="font-display display-hero text-h1 leading-[1.06] text-text">Sign in</h1>
+      <p className="mt-3 text-[17px] leading-[1.55] text-text-muted">
+        Sign in or create an account to keep your cards, points balances and trips together.
+      </p>
+      <ClerkSignIn publishableKey={publishableKey} onSignedIn={() => router.replace(next)} />
+    </div>
+  );
+}
+
+function PasswordSignInForm() {
   const params = useSearchParams();
   const router = useRouter();
   const next = safeNext(params.get("next"));

@@ -71,12 +71,12 @@ describe("changing the password and deleting the account", () => {
       }),
     );
     await changePassword("old password", "four unrelated words");
-    await deleteAccount("four unrelated words");
+    await deleteAccount({ password: "four unrelated words" });
     expect(seen).toEqual(["first", "second"]);
   });
 
   it("explains a wrong password together with the lockout", async () => {
-    for (const work of [changePassword("wrong-password", "four unrelated words"), deleteAccount("wrong-password")]) {
+    for (const work of [changePassword("wrong-password", "four unrelated words"), deleteAccount({ password: "wrong-password" })]) {
       const problem = await problemOf(work);
       expect(problem).toMatchObject({ kind: "password", refused: true });
       expect(problem.message).toContain("After 10 wrong attempts, wait 15 minutes");
@@ -87,9 +87,9 @@ describe("changing the password and deleting the account", () => {
     const limited = (headers?: Record<string, string>) => http.post("*/account/delete", () =>
       HttpResponse.json({ detail: { code: "RATE_LIMITED", message: "Too many requests." } }, { status: 429, headers }));
     server.use(limited({ "Retry-After": "90" }));
-    expect((await problemOf(deleteAccount("x"))).message).toContain("Wait 2 minutes");
+    expect((await problemOf(deleteAccount({ password: "x" }))).message).toContain("Wait 2 minutes");
     server.use(limited());
-    expect((await problemOf(deleteAccount("x"))).message).toContain("Wait a few minutes");
+    expect((await problemOf(deleteAccount({ password: "x" }))).message).toContain("Wait a few minutes");
   });
 
   it("tells an expired sign-in, a stale page and an unclear answer apart", () => {
@@ -114,5 +114,20 @@ describe("forgetting the visitor", () => {
     expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([[...SESSION_KEY]]);
     expect(client.getQueryData(SESSION_KEY)).toBeNull();
     client.clear();
+  });
+});
+
+describe("deleting an account signed in through Clerk", () => {
+  it("sends a fresh Clerk token as proof and no password", async () => {
+    const seen: { auth: string | null; body: unknown }[] = [];
+    vi.stubGlobal("document", { cookie: "tp_csrf=token" });
+    server.use(
+      http.post("*/account/delete", async ({ request }) => {
+        seen.push({ auth: request.headers.get("Authorization"), body: await request.json() });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await deleteAccount({ clerkToken: "clerk-session-token" });
+    expect(seen).toEqual([{ auth: "Bearer clerk-session-token", body: {} }]);
   });
 });

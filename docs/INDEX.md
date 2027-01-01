@@ -16,7 +16,7 @@ mentions sample prices.
    Deployment (D1, single-instance stack, no live prices yet): [Deployment guide](DEPLOYMENT.md) and `reports/d1_deployment_foundation.md`.
    AWS deployment (files written, nothing provisioned): [setup](../infra/terraform/README.md),
    [AWS deployment plan](AWS_DEPLOYMENT_PLAN.md),
-   [AWS cost and capacity](AWS_COST_AND_CAPACITY.md), [AWS operations runbook](AWS_OPERATIONS_RUNBOOK.md),
+   [AWS cost and capacity](AWS_COST_AND_CAPACITY.md), [AWS operations runbook](AWS_OPERATIONS_RUNBOOK.md), [launch deploy brief](LAUNCH_DEPLOY_BRIEF.md),
    [films and pictures on AWS](AWS_MEDIA_PLAN.md);
    infrastructure research: [brief](AWS_RESEARCH_BRIEF.md) and [report](AWS_RESEARCH_REPORT.md).
    AI side: [research brief](LLM_RESEARCH_BRIEF.md) (what exists, known problems, open questions).

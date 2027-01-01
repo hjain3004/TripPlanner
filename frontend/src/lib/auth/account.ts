@@ -60,8 +60,11 @@ export async function changePassword(current: string, next: string): Promise<voi
   }));
 }
 
-export async function deleteAccount(password: string): Promise<void> {
-  settle(await deleteAccountAccountDeletePost({ client: apiClient, headers: csrfHeaders(), body: { password } }));
+/** With a password, or, when Clerk signs people in, with a fresh Clerk token as the proof. */
+export async function deleteAccount(proof: { password: string } | { clerkToken: string }): Promise<void> {
+  const headers = "clerkToken" in proof ? { ...csrfHeaders(), Authorization: `Bearer ${proof.clerkToken}` } : csrfHeaders();
+  const body = "password" in proof ? { password: proof.password } : {};
+  settle(await deleteAccountAccountDeletePost({ client: apiClient, headers, body }));
 }
 
 /** Drop everything held for the person who was signed in, and show the page as signed out. */

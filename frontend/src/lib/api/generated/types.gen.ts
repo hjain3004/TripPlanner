@@ -728,6 +728,22 @@ export type AppliedOffer = {
 };
 
 /**
+ * AuthConfigOut
+ *
+ * How this site signs people in. ``clerk_publishable_key`` is public by design.
+ */
+export type AuthConfigOut = {
+    /**
+     * Provider
+     */
+    provider: 'local' | 'clerk';
+    /**
+     * Clerk Publishable Key
+     */
+    clerk_publishable_key?: string | null;
+};
+
+/**
  * AuthErrorResponse
  *
  * 401 (no or expired session) and 403 (CSRF check) carry a plain-string detail.
@@ -2207,12 +2223,15 @@ export type DecisionIn = {
 
 /**
  * DeleteAccountIn
+ *
+ * The account's password, or, when Clerk signs people in, nothing: a fresh Clerk token in
+ * ``Authorization: Bearer ...`` proves it is them instead.
  */
 export type DeleteAccountIn = {
     /**
      * Password
      */
-    password: string;
+    password?: string | null;
 };
 
 /**
@@ -11991,6 +12010,51 @@ export type LoginAuthLoginPostResponses = {
 };
 
 export type LoginAuthLoginPostResponse = LoginAuthLoginPostResponses[keyof LoginAuthLoginPostResponses];
+
+export type AuthConfigAuthConfigGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/config';
+};
+
+export type AuthConfigAuthConfigGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuthConfigOut;
+};
+
+export type AuthConfigAuthConfigGetResponse = AuthConfigAuthConfigGetResponses[keyof AuthConfigAuthConfigGetResponses];
+
+export type ClerkSignInAuthClerkPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/clerk';
+};
+
+export type ClerkSignInAuthClerkPostErrors = {
+    /**
+     * The Clerk token was not accepted
+     */
+    401: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type ClerkSignInAuthClerkPostError = ClerkSignInAuthClerkPostErrors[keyof ClerkSignInAuthClerkPostErrors];
+
+export type ClerkSignInAuthClerkPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserOut;
+};
+
+export type ClerkSignInAuthClerkPostResponse = ClerkSignInAuthClerkPostResponses[keyof ClerkSignInAuthClerkPostResponses];
 
 export type LogoutAuthLogoutPostData = {
     body?: never;

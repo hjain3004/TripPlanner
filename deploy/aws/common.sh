@@ -94,6 +94,8 @@ if (\$tripwise_edge_refused) { return 403; }
 set_real_ip_from 0.0.0.0/0;
 set_real_ip_from ::/0;
 real_ip_header X-Forwarded-For;
+# Clerk's Frontend API for this domain (Content-Security-Policy in default.conf).
+set \$tripwise_clerk_origin "https://clerk.$domain";
 CONF
     chmod 644 "$dir/deploy/nginx/edge/"*.conf
     extra+=(-f "$dir/deploy/compose.edge.yaml")

@@ -12,7 +12,7 @@ import { RequireSession } from "@/components/product/auth/require-session";
 import { PageCover } from "@/components/product/city-cover";
 import { Button } from "@/components/ui/button";
 import { forgetVisitor } from "@/lib/auth/account";
-import { useSession } from "@/lib/auth/use-session";
+import { useAuthConfig, useSession } from "@/lib/auth/use-session";
 
 const ELSEWHERE = [
   { href: "/profile", label: "Preferences", about: "How you like to fly, stay and spend your days" },
@@ -53,6 +53,8 @@ export function AccountScreen() {
 
 function AccountSections({ onSignedOut, onDeleted }: { onSignedOut: () => void; onDeleted: () => void }) {
   const email = useSession().user?.email ?? "";
+  // With Clerk, passwords live with Clerk, which has its own page for changing them.
+  const clerk = useAuthConfig().data?.provider === "clerk";
   return (
     <div className="flex flex-col divide-y divide-border">
       <Section id="who" title="Signed in as" text={<span data-testid="account-email" className="text-[17px] font-medium wrap-anywhere text-text">{email}</span>}>
@@ -73,9 +75,11 @@ function AccountSections({ onSignedOut, onDeleted }: { onSignedOut: () => void; 
       <Section id="download" title="Download your data" text="One JSON file with everything saved to your account: cards, points, trips, preferences and sign-ins. Your password is not in it.">
         <DownloadData onSignedOut={onSignedOut} />
       </Section>
-      <Section id="password" title="Change your password" text="You stay signed in on this device. Every other device is signed out.">
-        <ChangePasswordForm email={email} onSignedOut={onSignedOut} />
-      </Section>
+      {clerk ? null : (
+        <Section id="password" title="Change your password" text="You stay signed in on this device. Every other device is signed out.">
+          <ChangePasswordForm email={email} onSignedOut={onSignedOut} />
+        </Section>
+      )}
       <Section id="delete" title="Delete your account" text="Erases your account and everything saved to it. This can’t be undone, so download your data first if you want a copy.">
         <DeleteAccountDialog email={email} onDeleted={onDeleted} onSignedOut={onSignedOut} />
       </Section>

@@ -26,6 +26,7 @@ from api.auth import (
     require_csrf,
     set_session_cookies,
 )
+from api.clerk_auth import require_fresh_proof, uses_clerk
 from api.job_manager import job_manager
 from api.limits import RATE_LIMIT_RESPONSES
 from api.saved_trips import AuthErrorResponse
@@ -72,9 +73,12 @@ class ChangePasswordIn(WholeNumbers):
 
 
 class DeleteAccountIn(WholeNumbers):
+    """The account's password, or, when Clerk signs people in, nothing: a fresh Clerk token in
+    ``Authorization: Bearer ...`` proves it is them instead."""
+
     model_config = ConfigDict(extra="forbid")
 
-    password: str = Field(min_length=1, max_length=MAX_PASSWORD)
+    password: str | None = Field(default=None, min_length=1, max_length=MAX_PASSWORD)
 
 
 def _check_password(store: AccountStore, user: User, password: str) -> None:
@@ -118,6 +122,8 @@ def change_password(
 ) -> Response:
     """Set a new password. Every session ends; this browser gets a fresh one."""
     require_csrf(request)
+    if uses_clerk():
+        raise HTTPException(status_code=404, detail="Change your password in your Clerk account")
     _check_password(store, user, body.current_password)
     now = now_utc()
     store.set_password(user.id, body.new_password, now=now)
@@ -139,7 +145,10 @@ def delete_account(
     A plan still being computed stops at its next stage and its result is discarded.
     """
     require_csrf(request)
-    _check_password(store, user, body.password)
+    if uses_clerk():
+        require_fresh_proof(request, user.id, now=now_utc())
+    else:
+        _check_password(store, user, body.password or "")
     store.delete_user(user.id)
     # After the rows are gone: from here on no new job can be recorded for this person.
     job_manager.forget_user(user.id)

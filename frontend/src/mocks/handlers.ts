@@ -1118,6 +1118,8 @@ http.post("*/places/tripadvisor", () =>
 
   http.post("*/auth/logout", () => new HttpResponse(null, { status: 204 })),
 
+  http.get("*/auth/config", () => HttpResponse.json({ provider: "local", clerk_publishable_key: null })),
+
   http.get("*/auth/me", () => {
     const user: UserOut = {
       id: "msw-user-001",

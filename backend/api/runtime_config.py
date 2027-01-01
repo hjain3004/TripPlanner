@@ -21,6 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
+from api.clerk_auth import auth_provider
+from api.clerk_auth import settings_problems as clerk_problems
+
 ENV_NAME = "TRIPWISE_ENV"
 _ENVIRONMENTS = frozenset({"development", "production"})
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
@@ -268,6 +271,19 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
                         "must be a model in the price table",
                     )
                 )
+
+    raw_provider = source.get("TRIPWISE_AUTH_PROVIDER", "").strip().lower()
+    if raw_provider not in {"", "local", "clerk"}:
+        issues.append(ConfigIssue("TRIPWISE_AUTH_PROVIDER", "must be 'local' or 'clerk'"))
+    elif auth_provider(source) == "clerk":
+        issues.extend(ConfigIssue(name, problem) for name, problem in clerk_problems(source))
+        key = source.get("TRIPWISE_CLERK_PUBLISHABLE_KEY", "").strip()
+        if production and key.startswith("pk_test_"):
+            # A development instance: capped users, a banner, and a host the public site's
+            # Content-Security-Policy does not allow.
+            issues.append(
+                ConfigIssue("TRIPWISE_CLERK_PUBLISHABLE_KEY", "production needs the pk_live_ key")
+            )
 
     if production:
         flagged = flagged_live_providers(source)

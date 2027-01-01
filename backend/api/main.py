@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -60,6 +60,10 @@ from api.auth import (
     set_csrf_cookie,
     set_session_cookies,
 )
+from api.clerk_auth import identity_from_request as clerk_identity
+from api.clerk_auth import load_settings as load_clerk_settings
+from api.clerk_auth import local_user_id as clerk_user_id
+from api.clerk_auth import uses_clerk
 from api.conversation import router as conversation_router
 from api.health import router as health_router
 from api.job_manager import QUEUE_TIMEOUT_MESSAGE, JobCancelledError, job_manager
@@ -701,10 +705,16 @@ class UserOut(BaseModel):
     status: str
 
 
+def _refuse_when_clerk_signs_in() -> None:
+    if uses_clerk():
+        raise HTTPException(status_code=404, detail="Sign in with the site's sign-in page")
+
+
 @app.post("/auth/register", status_code=201, response_model=UserOut, responses=RATE_LIMIT_RESPONSES)
 def register(
     body: RegistrationIn, request: Request, store: AccountStore = Depends(get_store)
 ) -> UserOut:
+    _refuse_when_clerk_signs_in()
     enforce_rate(request, "register")
     now = now_utc()
     try:
@@ -723,12 +733,19 @@ def login(
     response: Response,
     store: AccountStore = Depends(get_store),
 ) -> UserOut:
+    _refuse_when_clerk_signs_in()
     enforce_rate(request, "login", subject=body.email)
     now = now_utc()
     user = store.authenticate(body.email, body.password, now=now)
     if user is None:
         # One message for absent-user, wrong-password and locked-out alike.
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    return _start_session(request, response, store, user, now=now)
+
+
+def _start_session(
+    request: Request, response: Response, store: AccountStore, user: User, *, now: datetime
+) -> UserOut:
     if now - _last_sweep > timedelta(days=1):  # a server that never restarts still cleans up
         _sweep_expired(store)
     replaced = request.cookies.get(SESSION_COOKIE)
@@ -738,6 +755,54 @@ def login(
     session, raw_token = store.create_session(user.id, now=now)
     set_session_cookies(response, raw_token, session.expires_at)
     return UserOut(id=user.id, email=user.email, status=user.status)
+
+
+class AuthConfigOut(BaseModel):
+    """How this site signs people in. ``clerk_publishable_key`` is public by design."""
+
+    provider: Literal["local", "clerk"]
+    clerk_publishable_key: str | None = None
+
+
+@app.get("/auth/config", response_model=AuthConfigOut)
+def auth_config() -> AuthConfigOut:
+    if uses_clerk():
+        key = load_clerk_settings().publishable_key
+        return AuthConfigOut(provider="clerk", clerk_publishable_key=key)
+    return AuthConfigOut(provider="local")
+
+
+@app.post(
+    "/auth/clerk",
+    response_model=UserOut,
+    responses={401: {"description": "The Clerk token was not accepted"}, **RATE_LIMIT_RESPONSES},
+)
+def clerk_sign_in(
+    request: Request, response: Response, store: Annotated[AccountStore, Depends(get_store)]
+) -> UserOut:
+    """Start this site's session from a Clerk session token (``Authorization: Bearer ...``).
+
+    The first sign-in makes the account; later ones find it by the Clerk user, so changing the
+    email address in Clerk keeps the same trips and cards.
+    """
+    if not uses_clerk():
+        raise HTTPException(status_code=404, detail="Not found")
+    enforce_rate(request, "login")
+    now = now_utc()
+    identity = clerk_identity(request, now=now)
+    user_id = clerk_user_id(identity.subject)
+    user = store.get_user(user_id)
+    if user is None:
+        try:
+            user = store.create_user(email=identity.email, now=now, user_id=user_id)
+        except DuplicateEmailError:
+            # An account made another way already has this address.
+            raise HTTPException(
+                status_code=409, detail="This email already belongs to another account"
+            ) from None
+    if user.status != "active":
+        raise HTTPException(status_code=401, detail="Sign in again")
+    return _start_session(request, response, store, user, now=now)
 
 
 @app.post("/auth/logout", status_code=204)

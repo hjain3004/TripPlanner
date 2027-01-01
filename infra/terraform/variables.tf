@@ -137,3 +137,25 @@ variable "acme_email" {
   default     = ""
   sensitive   = true
 }
+
+variable "clerk_dns_records" {
+  description = "Clerk's production DNS records from its dashboard (Domains): name under the domain => CNAME target, such as { clerk = \"frontend-api.clerk.services\" }."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for k, v in var.clerk_dns_records : can(regex("^[a-z0-9._-]+$", k)) && can(regex("^[a-z0-9.-]+$", v))])
+    error_message = "Names and targets are lower-case host names."
+  }
+}
+
+variable "txt_records" {
+  description = "TXT records to keep in the zone, name under the domain => value, such as Clerk's { _dmarc = \"v=DMARC1; p=none;\" }."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for k, v in var.txt_records : can(regex("^[a-z0-9._-]+$", k)) && length(v) > 0 && length(v) <= 255 && !strcontains(v, "\"")])
+    error_message = "Names are lower-case labels; values are one string of at most 255 characters without double quotes."
+  }
+}
