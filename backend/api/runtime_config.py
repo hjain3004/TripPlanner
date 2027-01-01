@@ -277,6 +277,13 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
         issues.append(ConfigIssue("TRIPWISE_AUTH_PROVIDER", "must be 'local' or 'clerk'"))
     elif auth_provider(source) == "clerk":
         issues.extend(ConfigIssue(name, problem) for name, problem in clerk_problems(source))
+        key = source.get("TRIPWISE_CLERK_PUBLISHABLE_KEY", "").strip()
+        if production and key.startswith("pk_test_"):
+            # A development instance: capped users, a banner, and a host the public site's
+            # Content-Security-Policy does not allow.
+            issues.append(
+                ConfigIssue("TRIPWISE_CLERK_PUBLISHABLE_KEY", "production needs the pk_live_ key")
+            )
 
     if production:
         flagged = flagged_live_providers(source)

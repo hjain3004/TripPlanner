@@ -171,6 +171,20 @@ def test_clerk_needs_its_settings_at_startup(monkeypatch: pytest.MonkeyPatch) ->
         "TRIPWISE_CLERK_AUTHORIZED_PARTIES": SITE,
     }
     assert validate_runtime_config(good) == []
+    other_instance = {**good, "TRIPWISE_CLERK_ISSUER": "https://other-owl-1.clerk.accounts.dev"}
+    mismatch = {i.variable for i in validate_runtime_config(other_instance)}
+    assert mismatch == {"TRIPWISE_CLERK_ISSUER"}
+    dev_host = "dashing-flamingo-6324.clerk.accounts.dev"
+    development = {
+        **good,
+        "TRIPWISE_CLERK_PUBLISHABLE_KEY": "pk_test_"
+        + base64.b64encode(f"{dev_host}$".encode()).decode().rstrip("="),
+        "TRIPWISE_CLERK_ISSUER": f"https://{dev_host}",
+    }
+    assert validate_runtime_config(development) == []
+    in_production = {**development, "TRIPWISE_ENV": "production"}
+    refused = {i.variable for i in validate_runtime_config(in_production)}
+    assert "TRIPWISE_CLERK_PUBLISHABLE_KEY" in refused
     typo = {"TRIPWISE_AUTH_PROVIDER": "clerck"}
     assert {i.variable for i in validate_runtime_config(typo)} == {"TRIPWISE_AUTH_PROVIDER"}
 

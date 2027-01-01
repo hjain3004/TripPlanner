@@ -76,6 +76,9 @@ def settings_problems(env: Mapping[str, str]) -> list[tuple[str, str]]:
     issuer = env.get(ISSUER_ENV, "").strip()
     if not issuer.startswith("https://") or issuer.endswith("/"):
         problems.append((ISSUER_ENV, "must be the Frontend API URL: https://, no trailing /"))
+    elif frontend_api_host(key) not in (None, issuer.removeprefix("https://")):
+        # A key from one instance and an issuer from another would refuse every sign-in.
+        problems.append((ISSUER_ENV, "must be the Frontend API the publishable key names"))
     parties = [p.strip() for p in env.get(PARTIES_ENV, "").split(",") if p.strip()]
     if not parties or any(not p.startswith(("https://", "http://localhost")) for p in parties):
         problems.append((PARTIES_ENV, "must list the site's https:// origins"))

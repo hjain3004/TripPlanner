@@ -101,8 +101,14 @@ database has deletion protection on purpose: leave it; it is inside the Free pla
 
 ## 3. Clerk production instance (owner or Kiro, in the Clerk dashboard)
 
+The Clerk application **Cardinerary** already exists with a development instance
+(`dashing-flamingo-6324.clerk.accounts.dev`, key `pk_test_…`). Use that only for trying sign-in on a
+laptop: production refuses a `pk_test_` key, and the public site's security policy allows only
+`clerk.cardinerary.app`.
+
 **Do:**
-1. Create the production instance for `cardinerary.app`.
+1. In the Cardinerary application, create the production instance for `cardinerary.app` (needs the
+   domain registered; it can't be undone).
 2. **Domains:** copy each DNS record Clerk lists into `terraform.tfvars`, name under the domain →
    target, all lower case, for example:
    ```
@@ -131,9 +137,9 @@ database has deletion protection on purpose: leave it; it is inside the Free pla
 | Name | Value |
 |---|---|
 | `TRIPWISE_AUTH_PROVIDER` | `clerk` |
-| `TRIPWISE_CLERK_PUBLISHABLE_KEY` | API keys → Publishable key (`pk_live_…`) |
+| `TRIPWISE_CLERK_PUBLISHABLE_KEY` | Production instance → API keys → Publishable key (`pk_live_…`; `pk_test_` is refused) |
 | `TRIPWISE_CLERK_JWT_KEY` | API keys → JWT public key, PEM; line breaks written as `\n` |
-| `TRIPWISE_CLERK_ISSUER` | `https://clerk.cardinerary.app` |
+| `TRIPWISE_CLERK_ISSUER` | `https://clerk.cardinerary.app` (must match the host the key names) |
 | `TRIPWISE_CLERK_AUTHORIZED_PARTIES` | `https://cardinerary.app,https://www.cardinerary.app` |
 
 **Check:** the five names appear under `/tripwise/prod/env/`. The backend refuses to start with any
