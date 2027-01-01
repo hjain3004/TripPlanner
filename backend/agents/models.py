@@ -227,6 +227,8 @@ class TripIntakeRequest(WholeNumbers):
 
     raw_request: str = Field(max_length=8_000)
     wallet: UserWallet | None = None
+    # The place the traveler picked from the places offered for a request that named none.
+    destination: str | None = Field(default=None, min_length=1, max_length=32)
 
 
 class RecomputeRequest(WholeNumbers):
@@ -245,11 +247,22 @@ class RefreshProseRequest(WholeNumbers):
     previous_freshness: SectionFreshness | None = None
 
 
+class DestinationIdea(BaseModel):
+    """A place the traveler may choose, with the reason it fits what they asked for."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=32)
+    name: str = Field(min_length=1, max_length=120)
+    why: str = Field(default="", max_length=200)
+
+
 class PlanResponse(BaseModel):
     status: PipelineStatus
     trace_id: str = Field(default_factory=lambda: uuid4().hex)
     report: FinalReport | None = None
     unresolved: list[str] = Field(default_factory=list)
+    destination_ideas: list[DestinationIdea] = Field(default_factory=list)
     error: str | None = None
     # A stable machine code for the failure (for example LLM_BUDGET_EXHAUSTED); None for the
     # generic pipeline error. Not part of the public contract: the job layer maps it.
@@ -290,6 +303,8 @@ class PlanJobStatus(BaseModel):
     stage_index: int | None = None
     stages_total: int = len(PIPELINE_STAGES)
     unresolved: list[str] | None = None
+    # Places that fit a request which named none; choosing one plans the trip there.
+    destination_ideas: list[DestinationIdea] | None = None
     report: FinalReport | None = None
     error: JobError | None = None
 

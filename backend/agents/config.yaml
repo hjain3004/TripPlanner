@@ -43,6 +43,11 @@ anthropic:
     effort: low
     thinking: "off"
     timeout_s: 30
+  intake_ideas:
+    max_tokens: 1024
+    effort: low
+    thinking: "off"
+    timeout_s: 30
   interview_review:
     max_tokens: 1200
     effort: low

@@ -9202,6 +9202,36 @@
         ],
         "title": "DeleteAccountIn"
       },
+      "DestinationIdea": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Why",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "DestinationIdea",
+        "description": "A place the traveler may choose, with the reason it fits what they asked for."
+      },
       "DraftItinerary-Input": {
         "properties": {
           "hotel_area_id": {
@@ -14414,6 +14444,20 @@
               }
             ],
             "title": "Unresolved"
+          },
+          "destination_ideas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DestinationIdea"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Ideas"
           },
           "report": {
             "anyOf": [
@@ -19850,6 +19894,19 @@
                 "type": "null"
               }
             ]
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
           }
         },
         "additionalProperties": false,

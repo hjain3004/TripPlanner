@@ -588,12 +588,14 @@ def _run_job(
             weather_service=weather_service,
             wallet_override=request.wallet,
             two_call=two_call_planner_enabled(),
+            destination=request.destination,
         )
         if result.status == PipelineStatus.NEEDS_CLARIFICATION:
             job_manager.complete(
                 job_id,
                 "needs_clarification",
                 unresolved=clarification_messages(result.unresolved),
+                destination_ideas=result.destination_ideas,
             )
         elif result.status == PipelineStatus.ERROR:
             code = result.error_code or "PIPELINE_ERROR"

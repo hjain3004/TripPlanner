@@ -4,6 +4,11 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
+from agents.destination_ideas import (
+    ideas_question,
+    names_a_destination,
+    suggest_destinations,
+)
 from agents.llm import (
     LLMCallError,
     LLMClient,
@@ -12,7 +17,7 @@ from agents.llm import (
     complete_with_repair,
     llm_error_code,
 )
-from agents.models import TripSpec
+from agents.models import DestinationIdea, TripSpec
 from agents.places import home_country_of, place_name, what_place
 from agents.request_parser import (
     START_TEXT,
@@ -31,6 +36,8 @@ class IntakeResult(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     runtime_error: str | None = None
     runtime_error_code: str | None = None
+    # Places that fit a request which named none, for the traveler to choose from.
+    destination_ideas: list[DestinationIdea] = Field(default_factory=list)
 
 
 def _card_catalog(kb: KnowledgeBase) -> str:
@@ -122,6 +129,7 @@ def run_intake(
     today: date | None = None,
     wallet_supplied: bool = False,
     skip_model_when_known: bool = False,
+    destination: str | None = None,
 ) -> IntakeResult:
     if skip_model_when_known and (
         authority is not None or is_form_text(" ".join(raw_request.split()))
@@ -185,10 +193,22 @@ def run_intake(
         )
 
     # A model answers with airport codes, which cannot say "Hallstatt". The name wins.
-    origin, destination = places_named(raw_request)
+    origin, named = places_named(raw_request)
+    # A place the traveler picked from the ones offered wins over any reading of the words.
+    named = destination or named
     spec.origin_city = origin or spec.origin_city
-    spec.destination_city = destination or spec.destination_city
+    spec.destination_city = named or spec.destination_city
     unresolved = _validate_intake(spec, kb)
     if unresolved:
         return IntakeResult(unresolved=unresolved, needs_clarification=True)
+    if (
+        authority is None
+        and named is None
+        and not names_a_destination(raw_request, spec.destination_city)
+    ):
+        # The request named no place, so the model's pick would be a guess: offer choices.
+        ideas = suggest_destinations(raw_request, spec.origin_city, llm)
+        return IntakeResult(
+            unresolved=[ideas_question(ideas)], needs_clarification=True, destination_ideas=ideas
+        )
     return IntakeResult(trip_spec=spec, unresolved=[], needs_clarification=False)

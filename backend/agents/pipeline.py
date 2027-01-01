@@ -116,6 +116,7 @@ def run_pipeline(
     gateway_factories: GatewayProviderFactories | None = None,
     gateway_budget_db_path: Path | str | None = None,
     two_call: bool = False,
+    destination: str | None = None,
 ) -> PlanResponse:
     trace_id = uuid4().hex
     trace = TraceRecorder(trace_id, trace_dir)
@@ -134,6 +135,7 @@ def run_pipeline(
         today=booking_date,
         wallet_supplied=wallet_override is not None,
         skip_model_when_known=two_call,
+        destination=destination,
     )
     trace.record("intake", intake, model=f"{model_label}:intake")
     if intake.runtime_error is not None:
@@ -148,6 +150,7 @@ def run_pipeline(
             status=PipelineStatus.NEEDS_CLARIFICATION,
             trace_id=trace_id,
             unresolved=intake.unresolved,
+            destination_ideas=intake.destination_ideas,
         )
 
     spec = intake.trip_spec

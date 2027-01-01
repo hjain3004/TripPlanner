@@ -37,7 +37,13 @@ from sqlalchemy.exc import OperationalError
 
 from accounts.models import JOB_INTERRUPTED_CODE, PlanningJob
 from accounts.store import AccountStore
-from agents.models import PIPELINE_STAGES, FinalReport, JobError, PlanJobStatus
+from agents.models import (
+    PIPELINE_STAGES,
+    DestinationIdea,
+    FinalReport,
+    JobError,
+    PlanJobStatus,
+)
 from gateway.travel.product import TravelInventorySnapshot, TravelInventorySummary
 
 logger = logging.getLogger(__name__)
@@ -101,6 +107,8 @@ class JobState:
         self.stage_index: int | None = None
         self.stages_total: int = len(PIPELINE_STAGES)
         self.unresolved: list[str] | None = None
+        # Kept in memory only: after a restart the question still names the places.
+        self.destination_ideas: list[DestinationIdea] | None = None
         self.report: FinalReport | None = None
         self.error: JobError | dict[str, str] | None = None
         self.inventory_summary: TravelInventorySummary | None = None
@@ -161,6 +169,7 @@ class JobState:
                 stage_index=self.stage_index,
                 stages_total=self.stages_total,
                 unresolved=self.unresolved,
+                destination_ideas=self.destination_ideas,
                 report=self.report,
                 error=JobError.model_validate(self.error) if self.error is not None else None,
             )
