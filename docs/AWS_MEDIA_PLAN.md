@@ -1,6 +1,6 @@
 # Hosting the films and pictures on AWS (planned — nothing built or created)
 
-**Written:** 2026-12-27. **Updated:** 2026-12-29 (seat home page, sunflower train, sizes, sign-up). **Starts:** after the
+**Written:** 2026-12-27. **Updated:** 2026-12-29 (seat home page, sunflower train, sizes, sign-up); 2027-01-01 (film alarm for 100 people at once). **Starts:** after the
 website is finished; M0 can be done now. Extends [AWS_DEPLOYMENT_PLAN.md](AWS_DEPLOYMENT_PLAN.md). Labels:
 **Exact** = read or measured on the date given, or 2026-12-27 · **Estimated** = calculated · **[V]** = verify before relying on it.
 
@@ -168,13 +168,15 @@ A visitor who looks at every cabin and rides the whole train downloads up to 129
 closes when that is gone. On the Paid plan it would charge.
 
 - **Traffic watcher (not built):** CloudFront's numbers live in `us-east-1`, where this account may read them but not create
-  an alarm. So a small scheduled job in `us-east-2` reads them every 10 minutes and emails above 35 GB in a day (1 TB a
-  month is about 33 GB a day). The existing $2-a-day budget alert is the second line of defence, but can be a day late.
+  an alarm. So a small scheduled job in `us-east-2` reads them every 10 minutes and emails above **10 GB in an hour**
+  (version 2, 2027-01-01; version 1 used 35 GB in a day). The existing $2-a-day budget alert is the second line of
+  defence, but can be a day late.
 - **Stop switch:** a small CloudFront Function on `/media/*` that refuses every request when a stored flag is on. It also
   stops copies already in the cache. The planner keeps working. The watcher turns it on by itself at a hard limit.
-- **The hard limit needs a monthly part.** The [research report](AWS_RESEARCH_REPORT.md) suggests 40 GB an hour or 600 GB a
-  day, but two such days pass the free 1 TB. Also stop at about 900 GB in a month. The owner chooses the numbers. For
-  scale, 40 GB an hour is about 117 city openings.
+- **Hard limit: stop at 30 GB an hour** ([research report § 0.6](AWS_RESEARCH_REPORT.md#06-rate-limits-and-abuse-protection-at-this-size)),
+  and also at about 900 GB in a month. At the version 2 target of 100 people at once, each opening a new city every 15
+  minutes, the free 1 TB lasts about 7.4 hours and then costs $11.60–$15.00 an hour, so the version 1 figure of 600 GB a
+  day was far too loose. The owner chooses the final numbers. For scale, 30 GB an hour is about 88 city openings.
 - **Fixed-price option:** CloudFront's flat-rate Free plan has no overage charges but includes only 100 GB a month
   (about 290 city openings). This account cannot use any flat-rate plan, Free or Paid.
 
