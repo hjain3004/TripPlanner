@@ -1,3 +1,4 @@
+# seeds/point_valuations.yaml — PLACEHOLDER per-point values (micro-major units). VERIFY.
 - id: infinia-portal-val
   card_id: hdfc-infinia
   path: portal_flights
