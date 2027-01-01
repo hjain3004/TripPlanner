@@ -189,11 +189,25 @@ public site.
 | `TRIPWISE_LLM_CAP_PER_PLAN_MICRO_USD`, `…_PER_DAY_…`, `…_PER_MONTH_…`, `…_LIFETIME_…`, `TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY` | the owner's caps | `deploy/.env.example` section 4 has the defaults |
 | `TRIPWISE_GATEWAY_LIVE_ENABLED` | `1` | Lets plans ask live sources |
 | `TRIPWISE_KIWI_LIVE_ENABLED`, `TRIPWISE_TRIVAGO_LIVE_ENABLED`, `TRIPWISE_SEATS_AERO_LIVE_ENABLED` | `1` | Only those whose terms the owner accepted |
-| `TRIPWISE_LIVE_SEARCHES_PER_DAY` | `20` | Site-wide; about 3 per plan |
+| `TRIPWISE_LIVE_SEARCHES_PER_DAY` | `900` | Site-wide, all three services together: 100 people × 9 each. Seats.aero's free access allows 1,000 a day from one server address; Kiwi and Trivago publish no limit |
 | `TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY` | `9` | About three plans per person |
 
 **Check:** the names are present. The backend refuses Tripadvisor, Gondola and Open-Meteo in
 production; do not set them.
+
+What is known about the live services (read 2027-01-01):
+- **Seats.aero:** its free access reports 1,000 requests a day per address (its own capability answer,
+  captured 2026-11-27). Its terms need written permission for any commercial use of its data, require
+  a visible credit with a link to seats.aero, and allow no flights more than 60 days out to be shown
+  (the app already stops at 60).
+- **Kiwi:** no published limit or key. Its website terms bar commercial use, and it has been reported
+  refusing some cloud servers' addresses with 403. A refusal trips the circuit breaker, and plans
+  finish with a note.
+- **Trivago:** free and keyless by its own page; no published limit; full terms not readable by a
+  script.
+
+Raise `TRIPWISE_LIVE_SEARCHES_PER_DAY` above 900 only after a written answer from the services, because
+past Seats.aero's 1,000 a day its searches are refused for the rest of the day.
 
 **Undo:** a provider: set `TRIPWISE_<NAME>_KILL_SWITCH=1` and deploy (it always wins). Claude: disable
 the key in the Anthropic Console (immediate), or delete `TRIPWISE_LLM_PROVIDER` and deploy (runbook § 17).
