@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import gzip
+import http.server
+import json
+import os
 import stat
+import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -356,3 +362,277 @@ def test_the_verdict() -> None:
         ],
     ]
     assert ai_live_test.compute_verdict(undecided) == "Owner to decide"
+
+
+# --- Follow-up regressions -------------------------------------------------- #
+
+
+def test_paid_plans_per_user_per_day_env_does_not_stop_run(tmp_path: Path) -> None:
+    root = _catalog_root_or_skip()
+    caps = ai_live_test.effective_caps({"TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY": "5"})
+    assert caps.paid_plans_per_user_per_day >= 100
+
+    code = ai_live_test.main(
+        ["--catalog-root", str(root)],
+        env=_base_env(tmp_path, TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY="5"),
+    )
+    assert code == 0
+    replies_files = list((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    assert len(replies_files) == 1
+    data = json.loads(replies_files[0].read_text())
+    assert len(data["records"]) == 20
+
+
+def test_all_three_call_kinds_record_stop_reason_usage_and_raw_reply(tmp_path: Path) -> None:
+    root = _catalog_root_or_skip()
+    code = ai_live_test.main(
+        ["--catalog-root", str(root)],
+        env=_base_env(tmp_path),
+    )
+    assert code == 0
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    records = json.loads(replies_file.read_text())["records"]
+    assert len(records) == 20
+    for rec in records:
+        assert rec["stop_reason"] == "end_turn", rec
+        assert rec["usage"].get("input_tokens") == 200, rec
+        assert rec["usage"].get("output_tokens") == 80, rec
+        assert isinstance(rec.get("raw_reply"), str) and rec["raw_reply"], rec
+
+
+def test_rejected_reply_raw_text_is_saved_in_replies_json(tmp_path: Path) -> None:
+    root = _catalog_root_or_skip()
+    bad_text = '{"overview": "Spend 999 rupees", "payments": []}'
+
+    def reject_transport(req: httpx.Request) -> httpx.Response:
+        return _mock_reply("claude-haiku-5-5", text=bad_text)
+
+    client = httpx.Client(transport=httpx.MockTransport(reject_transport))
+    ai_live_test.main(
+        ["--live", "--catalog-root", str(root)],
+        env=_base_env(
+            tmp_path,
+            TRIPWISE_AI_LIVE_TEST_CONFIRMED="1",
+            ANTHROPIC_API_KEY=FAKE_KEY,
+        ),
+        http_client=client,
+    )
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    data = json.loads(replies_file.read_text())
+    assert data["records"]
+    assert data["records"][0]["raw_reply"] == bad_text
+    assert FAKE_KEY not in replies_file.read_text()
+
+
+def test_planner_records_first_failure_and_skips_checking_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _catalog_root_or_skip()
+    from agents.llm import LLMTruncated
+    from agents.planner import BriefPlannerResult
+
+    check_called = 0
+    real_check = ai_live_test.check_without_model
+
+    def spy_check(*args: Any, **kwargs: Any) -> Any:
+        nonlocal check_called
+        check_called += 1
+        return real_check(*args, **kwargs)
+
+    monkeypatch.setattr(ai_live_test, "check_without_model", spy_check)
+
+    def trunc_transport(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content.decode("utf-8"))
+        if body.get("model") == ai_live_test.PLANNER_MODEL:
+            return httpx.Response(
+                200,
+                json={
+                    "id": "msg_trunc",
+                    "model": ai_live_test.PLANNER_MODEL,
+                    "stop_reason": "max_tokens",
+                    "usage": {"input_tokens": 200, "output_tokens": 8000},
+                    "content": [{"type": "text", "text": '{"hotel_area": "A1"'}],
+                },
+            )
+        return ai_live_test._rehearsal_transport(req)
+
+    # Also test BriefPlannerResult directly for LLMTruncated
+    assert "first_failure" in BriefPlannerResult.model_fields
+    client = httpx.Client(transport=httpx.MockTransport(trunc_transport))
+    code = ai_live_test.main(
+        ["--live", "--catalog-root", str(root)],
+        env=_base_env(
+            tmp_path,
+            TRIPWISE_AI_LIVE_TEST_CONFIRMED="1",
+            ANTHROPIC_API_KEY=FAKE_KEY,
+        ),
+        http_client=client,
+    )
+    assert code != 0
+    assert LLMTruncated.__name__ == "LLMTruncated"
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    data = json.loads(replies_file.read_text())
+    planner_recs = [r for r in data["records"] if r["kind"] == "planner"]
+    assert planner_recs
+    assert "LLMTruncated" in planner_recs[0]["failed_checks"][0]
+    assert check_called == 0
+
+
+def test_budget_limit_on_first_planner_call_stops_without_counting_in_verdict(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _catalog_root_or_skip()
+    # Enough for 5 Haiku explanations (< ~$0.015 total), NOT enough for the first Sonnet planner.
+    code = ai_live_test.main(
+        ["--live", "--catalog-root", str(root)],
+        env=_base_env(
+            tmp_path,
+            TRIPWISE_AI_LIVE_TEST_CONFIRMED="1",
+            ANTHROPIC_API_KEY=FAKE_KEY,
+            TRIPWISE_LLM_CAP_PER_DAY_MICRO_USD="50000",
+            TRIPWISE_LLM_CAP_PER_PLAN_MICRO_USD="20000",
+        ),
+        http_client=httpx.Client(transport=httpx.MockTransport(ai_live_test._rehearsal_transport)),
+    )
+    assert code != 0
+    out = capsys.readouterr().out
+    assert "Verdict: Go" not in out
+    assert "incomplete" in out.lower()
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    data = json.loads(replies_file.read_text())
+    assert not any(r["kind"] == "planner" for r in data["records"])
+    assert data["stopped_reason"]
+
+
+def test_stopped_run_never_prints_go_and_says_incomplete() -> None:
+    go_records = [
+        *[_record("explanation", cost_micro_usd=5_000) for _ in range(5)],
+        *[_record("planner", effort="low", seconds=25.0, cost_micro_usd=40_000) for _ in range(5)],
+    ]
+    verdict = ai_live_test.compute_verdict(go_records, stopped_reason="Spending limit reached")
+    assert verdict != "Go"
+    assert "incomplete" in verdict.lower()
+
+
+@pytest.mark.parametrize("status", [401, 403])
+@pytest.mark.parametrize("target", ["explanation", "planner", "intake"])
+def test_401_and_403_stop_from_http_status_for_all_three_call_kinds(
+    tmp_path: Path, status: int, target: str
+) -> None:
+    root = _catalog_root_or_skip()
+    requests: list[httpx.Request] = []
+    seen_target = False
+
+    def transport(req: httpx.Request) -> httpx.Response:
+        nonlocal seen_target
+        requests.append(req)
+        body = json.loads(req.content.decode("utf-8"))
+        user_text = str(body.get("messages", [{}])[0].get("content", ""))
+        if "<payments>" in user_text:
+            kind = "explanation"
+        elif body.get("model") == ai_live_test.PLANNER_MODEL:
+            kind = "planner"
+        else:
+            kind = "intake"
+        if kind == target:
+            seen_target = True
+            return httpx.Response(status, json={"error": {"message": "nope"}})
+        return ai_live_test._rehearsal_transport(req)
+
+    code = ai_live_test.main(
+        ["--live", "--catalog-root", str(root)],
+        env=_base_env(
+            tmp_path,
+            TRIPWISE_AI_LIVE_TEST_CONFIRMED="1",
+            ANTHROPIC_API_KEY=FAKE_KEY,
+        ),
+        http_client=httpx.Client(transport=httpx.MockTransport(transport)),
+    )
+    assert seen_target
+    assert code != 0
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    data = json.loads(replies_file.read_text())
+    assert f"HTTP {status}" in (data["stopped_reason"] or "")
+    # Stop on the VERY first auth error (never wait for two in a row).
+    expected_calls = {"explanation": 1, "planner": 6, "intake": 16}[target]
+    assert len(requests) == expected_calls
+
+
+def test_makefile_passes_catalog_root_to_both_targets() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    for target in ("ai-test-rehearsal", "ai-test-live"):
+        proc = subprocess.run(
+            ["make", "-n", target, "CATALOG_ROOT=/tmp/example-catalogs"],
+            cwd=repo_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert "--catalog-root /tmp/example-catalogs" in proc.stdout or (
+            '--catalog-root "/tmp/example-catalogs"' in proc.stdout
+        ), proc.stdout
+
+
+def test_spend_ledger_path_does_not_chmod_custom_data_dir(tmp_path: Path) -> None:
+    custom = tmp_path / "shared_data"
+    custom.mkdir(mode=0o755)
+    os.chmod(custom, 0o755)
+    before = stat.S_IMODE(custom.stat().st_mode)
+    assert before == 0o755
+    path = spend_ledger_path({"TRIPWISE_DATA_DIR": str(custom)})
+    assert path == custom / "llm_spend.sqlite3"
+    assert stat.S_IMODE(custom.stat().st_mode) == 0o755
+
+
+def test_live_path_against_local_http_server_with_gzip(tmp_path: Path) -> None:
+    root = _catalog_root_or_skip()
+    captured_requests = 0
+
+    class GzipAnthropicHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def do_POST(self) -> None:  # noqa: N802
+            nonlocal captured_requests
+            captured_requests += 1
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_req = self.rfile.read(length)
+            req = httpx.Request("POST", f"http://127.0.0.1{self.path}", content=raw_req)
+            resp = ai_live_test._rehearsal_transport(req)
+            compressed = gzip.compress(resp.content)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(compressed)))
+            self.end_headers()
+            self.wfile.write(compressed)
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), GzipAnthropicHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        code = ai_live_test.main(
+            ["--live", "--catalog-root", str(root)],
+            env=_base_env(
+                tmp_path,
+                TRIPWISE_AI_LIVE_TEST_CONFIRMED="1",
+                ANTHROPIC_API_KEY=FAKE_KEY,
+            ),
+            base_url=f"http://127.0.0.1:{port}",
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    assert code == 0
+    assert captured_requests == 20
+    replies_file = next((tmp_path / ".tripwise" / "ai-live-test").rglob("replies.json"))
+    records = json.loads(replies_file.read_text())["records"]
+    assert len(records) == 20
+    for rec in records:
+        assert rec["stop_reason"] == "end_turn", rec
+        assert rec["usage"].get("input_tokens") == 200, rec
+        assert rec["usage"].get("output_tokens") == 80, rec
+        assert isinstance(rec.get("raw_reply"), str) and rec["raw_reply"], rec

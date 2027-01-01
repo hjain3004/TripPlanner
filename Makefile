@@ -103,12 +103,14 @@ gate: ## THE backend gate: tests + strict types + lint + frozen artifacts + clea
 	@echo ""
 	@echo "================ GATE PASSED ================"
 
+CATALOG_ROOT ?=
+
 ai-test-rehearsal: seed ## Rehearse the owner AI live test with mock replies (no .env, no key, no network)
-	cd $(BACKEND) && $(PY) -m scripts.ai_live_test
+	cd $(BACKEND) && $(PY) -m scripts.ai_live_test $(if $(CATALOG_ROOT),--catalog-root "$(CATALOG_ROOT)")
 
 ai-test-live: seed ## Run the owner AI live test using backend/.env (requires TRIPWISE_AI_LIVE_TEST_CONFIRMED=1)
 	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
-	  $(PY) -m scripts.ai_live_test --live
+	  $(PY) -m scripts.ai_live_test --live $(if $(CATALOG_ROOT),--catalog-root "$(CATALOG_ROOT)")
 
 test: ## Run the full eval suite
 	cd $(BACKEND) && $(PY) -m pytest evals/ -q

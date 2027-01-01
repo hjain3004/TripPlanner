@@ -56,4 +56,19 @@ describe("PaymentStrategyCard why text", () => {
     expect(planBody).toContain("whyByLine");
     expect(planBody).toContain("PaymentStrategyCard");
   });
+
+  it("shows negative benefit as Extra cost without a minus sign or green savings color", () => {
+    const extraCost: LineAssignment = {
+      ...assignment,
+      points_value_minor: 5000,
+      forex_fee_minor: 9200,
+      benefit_minor: -4200,
+    };
+    const html = renderToStaticMarkup(createElement(PaymentStrategyCard, { assignment: extraCost }));
+    expect(html).toContain("Extra cost");
+    expect(html).not.toContain(">Benefit<");
+    expect(html).not.toContain("-₹42");
+    expect(html).toContain("₹42");
+    expect(html).not.toContain("text-savings-text");
+  });
 });

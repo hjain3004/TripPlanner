@@ -14,6 +14,7 @@ Hard limits enforced in code:
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
 import re
@@ -79,6 +80,9 @@ PLAN_AND_INTAKE_TRIP_IDS: tuple[str, ...] = (
 MAX_TOTAL_MICRO_USD = 2_000_000
 MAX_PER_CALL_MICRO_USD = 250_000
 MAX_CALLS_PER_RUN = 20
+# Each call uses its own plan_id; ignore TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY so repeat runs
+# of 20 calls are not halted at call 6 while the $2, $0.25, and 20-call limits still apply.
+FIXED_PAID_PLANS_PER_DAY = 1_000
 
 EXPLANATION_MODEL = "claude-haiku-5-5"
 PLANNER_MODEL = "claude-sonnet-5-6"
@@ -117,9 +121,7 @@ def effective_caps(env: Mapping[str, str]) -> SpendCaps:
         lifetime_micro_usd=_positive_env_int(
             env, "TRIPWISE_LLM_CAP_LIFETIME_MICRO_USD", MAX_TOTAL_MICRO_USD
         ),
-        paid_plans_per_user_per_day=_positive_env_int(
-            env, "TRIPWISE_LLM_PAID_PLANS_PER_USER_PER_DAY", 100
-        ),
+        paid_plans_per_user_per_day=FIXED_PAID_PLANS_PER_DAY,
     )
 
 
@@ -286,8 +288,13 @@ def _worst_case_cost_micro_usd(catalog_root: Path) -> int:
 
 def compute_verdict(
     records: Sequence[Mapping[str, Any]],
-) -> Literal["Go", "Stop", "Owner to decide"]:
-    """Apply the plan's Go / Stop / Owner to decide rules."""
+    *,
+    stopped_reason: str | None = None,
+) -> Literal["Go", "Stop", "Owner to decide", "Incomplete"]:
+    """Apply the plan's Go / Stop / Owner to decide rules.
+
+    A run that stopped early is never reported as ``Go``.
+    """
     planners = [r for r in records if r.get("kind") == "planner"]
     explanations = [r for r in records if r.get("kind") == "explanation"]
 
@@ -315,6 +322,8 @@ def compute_verdict(
 
     if best_combined_cost is not None and best_combined_cost > 150_000:
         return "Stop"
+    if stopped_reason is not None:
+        return "Incomplete"
     if has_go_effort:
         return "Go"
     return "Owner to decide"
@@ -358,7 +367,7 @@ def _write_outputs(
         f"- **Calls recorded:** {len(records)} / {MAX_CALLS_PER_RUN}",
     ]
     if stopped_reason:
-        lines.append(f"- **Stopped early:** {stopped_reason}")
+        lines.append(f"- **Run incomplete (stopped early):** {stopped_reason}")
     lines.extend(["", "## Calls", ""])
     lines.append(
         "| # | Kind | Trip | Model | Effort | Seconds | Stop | Cost "
@@ -455,23 +464,42 @@ def _rehearsal_transport(request: httpx.Request) -> httpx.Response:
 
 
 class _MetaCaptureTransport(httpx.BaseTransport):
-    """Wrap an httpx transport to record only stop_reason and numeric usage fields."""
+    """Wrap an httpx transport to record HTTP status, stop_reason, numeric usage, and raw reply.
+
+    Decompresses gzip bodies cleanly so both capture and httpx.Client read valid decoded JSON.
+    Never records request or response headers or API keys.
+    """
 
     def __init__(self, inner: httpx.BaseTransport) -> None:
         self._inner = inner
+        self.last_status: int | None = None
         self.last_stop_reason: str | None = None
         self.last_usage: dict[str, int] = {}
+        self.last_raw_text: str | None = None
 
     def reset(self) -> None:
+        self.last_status = None
         self.last_stop_reason = None
         self.last_usage = {}
+        self.last_raw_text = None
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         response = self._inner.handle_request(request)
+        self.last_status = response.status_code
+        raw = response.read()
+        encoding = response.headers.get("content-encoding", "").strip().lower()
+        decoded_bytes = raw
+        if encoding == "gzip":
+            try:
+                decoded_bytes = gzip.decompress(raw)
+            except OSError:
+                decoded_bytes = raw
+        decoded_text = decoded_bytes.decode("utf-8", errors="replace")
+        self.last_raw_text = decoded_text
         try:
-            body = json.loads(response.read().decode("utf-8"))
+            body = json.loads(decoded_text)
         except Exception:
-            return response
+            body = None
         if isinstance(body, dict):
             sr = body.get("stop_reason")
             self.last_stop_reason = str(sr) if sr is not None else None
@@ -482,6 +510,28 @@ class _MetaCaptureTransport(httpx.BaseTransport):
                     for k, v in usage.items()
                     if isinstance(v, int) and not isinstance(v, bool)
                 }
+            content = body.get("content")
+            if isinstance(content, list):
+                text_parts = [
+                    str(block.get("text", ""))
+                    for block in content
+                    if isinstance(block, dict) and block.get("type") == "text"
+                ]
+                if text_parts:
+                    self.last_raw_text = "".join(text_parts)
+        if encoding == "gzip" and decoded_bytes is not raw:
+            clean_headers = [
+                (k, v)
+                for k, v in response.headers.raw
+                if k.lower() not in (b"content-encoding", b"content-length")
+            ]
+            return httpx.Response(
+                status_code=response.status_code,
+                headers=clean_headers,
+                content=decoded_bytes,
+                extensions=response.extensions,
+                request=request,
+            )
         return response
 
 
@@ -500,6 +550,7 @@ def _build_client(
     plan_id: str,
     api_key: str,
     http_client: httpx.Client | None,
+    base_url: str = "https://api.anthropic.com",
 ) -> AnthropicMessagesClient:
     return AnthropicMessagesClient(
         model=model,
@@ -508,6 +559,7 @@ def _build_client(
         plan_id=plan_id,
         user_id="owner-live-test",
         api_key=api_key,
+        base_url=base_url,
         http_client=http_client,
         node_models={node: model},
         node_settings={
@@ -528,6 +580,7 @@ def _run_suite(
     catalog_root: Path,
     env: Mapping[str, str],
     http_client: httpx.Client | None,
+    base_url: str = "https://api.anthropic.com",
 ) -> int:
     exp_trips = validate_selected_trips(EXPLANATION_TRIP_IDS)
     plan_trips = validate_selected_trips(PLAN_AND_INTAKE_TRIP_IDS)
@@ -633,6 +686,7 @@ def _run_suite(
                 plan_id=plan_id,
                 api_key=api_key,
                 http_client=transport,
+                base_url=base_url,
             )
             t0 = time.monotonic()
             capture.reset()
@@ -665,16 +719,18 @@ def _run_suite(
                 failed_checks.append(f"budget:{exc.scope}")
                 hard = f"Spending limit reached ({exc.scope})"
             except LLMCallError as exc:
-                msg = _scrub(str(exc), secret)
                 failed_checks.append(f"llm_error:{type(exc).__name__}")
                 fail_sig = type(exc).__name__
-                if "401" in msg or "403" in msg or "authentication" in msg.lower():
-                    hard = f"Provider rejected credentials ({type(exc).__name__})"
+                if capture.last_status in (401, 403):
+                    hard = f"Provider rejected credentials (HTTP {capture.last_status})"
             except Exception as exc:
                 failed_checks.append(f"error:{type(exc).__name__}")
                 fail_sig = type(exc).__name__
             elapsed = time.monotonic() - t0
             cost = _ledger_cost_for_plan(ledger, plan_id)
+            raw_reply = (
+                _scrub(capture.last_raw_text, secret) if capture.last_raw_text is not None else None
+            )
             records.append(
                 {
                     "kind": "explanation",
@@ -684,6 +740,7 @@ def _run_suite(
                     "seconds": elapsed,
                     "stop_reason": capture.last_stop_reason,
                     "usage": dict(capture.last_usage),
+                    "raw_reply": raw_reply,
                     "cost_micro_usd": cost,
                     "usable": usable,
                     "passed": passed,
@@ -695,7 +752,7 @@ def _run_suite(
                 out_dir,
                 mode=mode,
                 records=records,
-                verdict=compute_verdict(records),
+                verdict=compute_verdict(records, stopped_reason=hard),
                 stopped_reason=hard,
                 secret=secret,
             )
@@ -727,57 +784,82 @@ def _run_suite(
                         plan_id=plan_id,
                         api_key=api_key,
                         http_client=transport,
+                        base_url=base_url,
                     )
                     t0 = time.monotonic()
+                    capture.reset()
                     usable = False
                     passed = False
                     failed_checks = []
                     fail_sig = None
                     hard = None
+                    skip_record = False
                     try:
                         res = run_brief_planner(spec, retrieval, cli)
-                        usable = not res.used_fallback
-                        checks = check_without_model(
-                            spec, res.itinerary, None, retrieval, strict=True
-                        )
-                        passed = usable and checks.verdict.passed
-                        if not usable:
-                            failed_checks.append("fallback_used")
-                            fail_sig = "planner_fallback"
-                        for issue in checks.verdict.blocking_issues:
-                            failed_checks.append(f"{issue.kind}:{issue.message}")
+                        if res.first_failure == "LLMBudgetExceeded":
+                            hard = (
+                                "Spending or call limit reached "
+                                f"({res.first_failure_detail or 'LLMBudgetExceeded'})"
+                            )
+                            skip_record = True
+                        elif capture.last_status in (401, 403):
+                            failed_checks.append(f"auth:HTTP {capture.last_status}")
+                            hard = f"Provider rejected credentials (HTTP {capture.last_status})"
+                        else:
+                            usable = not res.used_fallback
+                            if usable:
+                                checks = check_without_model(
+                                    spec, res.itinerary, None, retrieval, strict=True
+                                )
+                                passed = checks.verdict.passed
+                                for issue in checks.verdict.blocking_issues:
+                                    failed_checks.append(f"{issue.kind}:{issue.message}")
+                            else:
+                                # Do not run check_without_model on our own rule-based fallback.
+                                failure = res.first_failure or "fallback_used"
+                                failed_checks.append(failure)
+                                failed_checks.extend(res.first_failed_checks)
+                                fail_sig = f"planner:{failure}"
                     except LLMBudgetExceeded as exc:
-                        failed_checks.append(f"budget:{exc.scope}")
                         hard = f"Spending limit reached ({exc.scope})"
+                        skip_record = True
                     except LLMCallError as exc:
-                        msg = _scrub(str(exc), secret)
                         failed_checks.append(f"llm_error:{type(exc).__name__}")
                         fail_sig = type(exc).__name__
-                        if "401" in msg or "403" in msg or "authentication" in msg.lower():
-                            hard = f"Provider rejected credentials ({type(exc).__name__})"
+                        if capture.last_status in (401, 403):
+                            hard = f"Provider rejected credentials (HTTP {capture.last_status})"
                     except Exception as exc:
                         failed_checks.append(f"error:{type(exc).__name__}")
                         fail_sig = type(exc).__name__
-                    elapsed = time.monotonic() - t0
-                    cost = _ledger_cost_for_plan(ledger, plan_id)
-                    records.append(
-                        {
-                            "kind": "planner",
-                            "trip_id": trip_id,
-                            "model": PLANNER_MODEL,
-                            "effort": effort,
-                            "seconds": elapsed,
-                            "cost_micro_usd": cost,
-                            "usable": usable,
-                            "passed": passed,
-                            "failed_checks": failed_checks,
-                        }
-                    )
+                    if not skip_record:
+                        elapsed = time.monotonic() - t0
+                        cost = _ledger_cost_for_plan(ledger, plan_id)
+                        raw_reply = (
+                            _scrub(capture.last_raw_text, secret)
+                            if capture.last_raw_text is not None
+                            else None
+                        )
+                        records.append(
+                            {
+                                "kind": "planner",
+                                "trip_id": trip_id,
+                                "model": PLANNER_MODEL,
+                                "effort": effort,
+                                "seconds": elapsed,
+                                "stop_reason": capture.last_stop_reason,
+                                "usage": dict(capture.last_usage),
+                                "raw_reply": raw_reply,
+                                "cost_micro_usd": cost,
+                                "usable": usable,
+                                "passed": passed,
+                                "failed_checks": failed_checks,
+                            }
+                        )
                     _write_outputs(
                         out_dir,
                         mode=mode,
                         records=records,
-                        verdict=compute_verdict(records),
+                        verdict=compute_verdict(records, stopped_reason=hard),
                         stopped_reason=hard,
                         secret=secret,
                     )
@@ -803,8 +885,10 @@ def _run_suite(
                     plan_id=plan_id,
                     api_key=api_key,
                     http_client=transport,
+                    base_url=base_url,
                 )
                 t0 = time.monotonic()
+                capture.reset()
                 usable = False
                 passed = False
                 failed_checks = []
@@ -817,7 +901,10 @@ def _run_suite(
                         cli,
                         today=_BOOKING_DATE,
                     )
-                    if intake.runtime_error is not None:
+                    if capture.last_status in (401, 403):
+                        failed_checks.append(f"auth:HTTP {capture.last_status}")
+                        hard = f"Provider rejected credentials (HTTP {capture.last_status})"
+                    elif intake.runtime_error is not None:
                         failed_checks.append(f"runtime_error:{intake.runtime_error_code}")
                         fail_sig = f"intake:{intake.runtime_error_code}"
                         if intake.runtime_error_code == "LLM_BUDGET_EXHAUSTED":
@@ -845,16 +932,20 @@ def _run_suite(
                     failed_checks.append(f"budget:{exc.scope}")
                     hard = f"Spending limit reached ({exc.scope})"
                 except LLMCallError as exc:
-                    msg = _scrub(str(exc), secret)
                     failed_checks.append(f"llm_error:{type(exc).__name__}")
                     fail_sig = type(exc).__name__
-                    if "401" in msg or "403" in msg or "authentication" in msg.lower():
-                        hard = f"Provider rejected credentials ({type(exc).__name__})"
+                    if capture.last_status in (401, 403):
+                        hard = f"Provider rejected credentials (HTTP {capture.last_status})"
                 except Exception as exc:
                     failed_checks.append(f"error:{type(exc).__name__}")
                     fail_sig = type(exc).__name__
                 elapsed = time.monotonic() - t0
                 cost = _ledger_cost_for_plan(ledger, plan_id)
+                raw_reply = (
+                    _scrub(capture.last_raw_text, secret)
+                    if capture.last_raw_text is not None
+                    else None
+                )
                 records.append(
                     {
                         "kind": "intake",
@@ -862,6 +953,9 @@ def _run_suite(
                         "model": INTAKE_MODEL,
                         "effort": "low",
                         "seconds": elapsed,
+                        "stop_reason": capture.last_stop_reason,
+                        "usage": dict(capture.last_usage),
+                        "raw_reply": raw_reply,
                         "cost_micro_usd": cost,
                         "usable": usable,
                         "passed": passed,
@@ -872,7 +966,7 @@ def _run_suite(
                     out_dir,
                     mode=mode,
                     records=records,
-                    verdict=compute_verdict(records),
+                    verdict=compute_verdict(records, stopped_reason=hard),
                     stopped_reason=hard,
                     secret=secret,
                 )
@@ -885,7 +979,7 @@ def _run_suite(
         if rehearsal_tmp is not None:
             rehearsal_tmp.cleanup()
 
-    verdict = compute_verdict(records)
+    verdict = compute_verdict(records, stopped_reason=stopped_reason)
     _write_outputs(
         out_dir,
         mode=mode,
@@ -896,7 +990,7 @@ def _run_suite(
     )
     print(f"Verdict: {verdict}")
     if stopped_reason:
-        print(f"Stopped early: {stopped_reason}")
+        print(f"Run incomplete (stopped early): {stopped_reason}")
     for rec in records:
         if rec.get("kind") == "explanation" and rec.get("rendered_text"):
             print(f"\n[{rec['trip_id']}]\n{rec['rendered_text']}")
@@ -911,6 +1005,7 @@ def main(
     *,
     env: Mapping[str, str] | None = None,
     http_client: httpx.Client | None = None,
+    base_url: str = "https://api.anthropic.com",
 ) -> int:
     parser = argparse.ArgumentParser(prog="scripts.ai_live_test")
     parser.add_argument(
@@ -945,6 +1040,7 @@ def main(
             catalog_root=args.catalog_root,
             env=source_env,
             http_client=http_client,
+            base_url=base_url,
         )
     except (FileNotFoundError, ValueError) as exc:
         print(f"Refused: {exc}")
