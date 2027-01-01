@@ -62,7 +62,9 @@ def test_spend_record_is_not_in_tmp(tmp_path: Path) -> None:
     home = tmp_path / "home"
     path = spend_ledger_path({"HOME": str(home)})
     assert path == home / ".tripwise" / "llm_spend.sqlite3"
-    assert "/tmp" not in str(path)
+    # On Linux CI pytest's tmp_path itself lives under /tmp, so check the default path
+    # stays under HOME/.tripwise rather than switching to a temp directory.
+    assert path.relative_to(home) == Path(".tripwise/llm_spend.sqlite3")
     assert path.parent.is_dir()
     mode = stat.S_IMODE(path.parent.stat().st_mode)
     assert mode == 0o700
