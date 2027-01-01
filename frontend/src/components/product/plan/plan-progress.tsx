@@ -20,6 +20,13 @@ const STAGES = [
 const SLOW_AFTER_MS = 60_000;
 
 /** The stages the server reports, in order. Nothing here is timed or guessed. */
+/** Many trips being planned at once: say where this one is in line. */
+export function waitingLine(position: number | null): string {
+  if (position === null || position < 1) return "Waiting to start";
+  if (position === 1) return "Many trips are being planned right now. Yours starts next.";
+  return `Many trips are being planned right now. Yours is number ${position} in line.`;
+}
+
 export function PollingView({ jobStatus, headingRef, destination, planId }: {
   jobStatus: PlanJobStatus | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -38,7 +45,7 @@ export function PollingView({ jobStatus, headingRef, destination, planId }: {
   return (
     <section data-testid="plan-progress">
       <h1 ref={headingRef} tabIndex={-1} className="font-display display-hero text-h1 leading-[1.08] outline-none">Making your plan</h1>
-      <p role="status" className="mt-3 text-[17px] text-text">{current >= 0 ? STAGES[current]?.[1] : "Waiting to start"}</p>
+      <p role="status" className="mt-3 text-[17px] text-text">{current >= 0 ? STAGES[current]?.[1] : waitingLine(jobStatus?.queue_position ?? null)}</p>
       <ol className="mt-9">
         {STAGES.map(([id, label], index) => {
           const state = index < current ? "done" : index === current ? "now" : "next";

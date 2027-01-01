@@ -14459,6 +14459,17 @@
             ],
             "title": "Destination Ideas"
           },
+          "queue_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Position"
+          },
           "report": {
             "anyOf": [
               {

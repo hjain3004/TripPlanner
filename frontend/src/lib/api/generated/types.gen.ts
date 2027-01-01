@@ -5026,6 +5026,10 @@ export type PlanJobStatus = {
      * Destination Ideas
      */
     destination_ideas?: Array<DestinationIdea> | null;
+    /**
+     * Queue Position
+     */
+    queue_position?: number | null;
     report?: FinalReport | null;
     error?: JobError | null;
 };

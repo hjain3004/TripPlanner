@@ -153,10 +153,40 @@ def validate_runtime_config(env: Mapping[str, str] | None = None) -> list[Config
         issues.append(ConfigIssue("TRIPWISE_RATE_LIMITS", "cannot be 'off' in production"))
     if source.get("TRIPWISE_BEHIND_PROXY", "").strip() not in {"", "0", "1"}:
         issues.append(ConfigIssue("TRIPWISE_BEHIND_PROXY", "must be '1' or '0'"))
-    for name in ("TRIPWISE_MAX_PLANNING_JOBS", "TRIPWISE_MAX_PLANNING_JOBS_PER_USER"):
+    for name in (
+        "TRIPWISE_MAX_PLANNING_JOBS",
+        "TRIPWISE_MAX_PLANNING_JOBS_PER_USER",
+        "TRIPWISE_PLANNING_QUEUE_WAIT_S",
+        "TRIPWISE_WEB_WORKERS",
+    ):
         text = source.get(name, "").strip()
         if text and not (text.isascii() and text.isdigit() and int(text) >= 1):
             issues.append(ConfigIssue(name, "must be a positive integer"))
+    queue_max = source.get("TRIPWISE_PLANNING_QUEUE_MAX", "").strip()
+    if queue_max and not (queue_max.isascii() and queue_max.isdigit()):
+        issues.append(ConfigIssue("TRIPWISE_PLANNING_QUEUE_MAX", "must be a whole number"))
+    database = source.get("TRIPWISE_DATABASE_URL", "").strip()
+    if database:
+        from storage.database import DatabaseConfigError, normalize_url
+
+        try:
+            normalize_url(database)
+        except DatabaseConfigError:
+            issues.append(ConfigIssue("TRIPWISE_DATABASE_URL", "must be a PostgreSQL URL"))
+    workers = source.get("TRIPWISE_WEB_WORKERS", "").strip()
+    if workers.isascii() and workers.isdigit() and int(workers) > 1:
+        # Several processes share plans, slots and ledgers only through PostgreSQL, and
+        # signed-out plans live in one process's memory.
+        if not database:
+            issues.append(
+                ConfigIssue("TRIPWISE_WEB_WORKERS", "above 1 needs TRIPWISE_DATABASE_URL")
+            )
+        if source.get("TRIPWISE_ANONYMOUS_PLANNING", "").strip().lower() == "on":
+            issues.append(
+                ConfigIssue(
+                    "TRIPWISE_WEB_WORKERS", "above 1 needs TRIPWISE_ANONYMOUS_PLANNING off"
+                )
+            )
 
     llm_provider = source.get("TRIPWISE_LLM_PROVIDER", "").strip().lower()
     if llm_provider and llm_provider not in _LLM_PROVIDERS:

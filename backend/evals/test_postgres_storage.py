@@ -133,3 +133,18 @@ def test_not_ready_when_the_shared_database_cannot_be_reached(
     response = TestClient(app).get("/health/ready")
     assert response.status_code == 503
     assert response.json()["checks"]["accounts_db"] == "failed"
+
+
+@needs_postgres
+def test_the_migrations_build_exactly_the_tables_the_code_declares(tmp_path: Path) -> None:
+    """A model change without its Alembic revision fails here, not on the server."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from accounts.db import AccountsBase
+    from accounts.store import AccountStore
+
+    engine = AccountStore.open(tmp_path / "ignored.sqlite").engine
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection)
+        assert compare_metadata(context, AccountsBase.metadata) == []

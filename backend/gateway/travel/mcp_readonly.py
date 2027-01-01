@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -37,7 +38,14 @@ HTTP_OPERATION_TIMEOUT_S = 40.0
 TOTAL_TIMEOUT_S = 45.0
 CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3
 # Counted over every site together, in any 24 hours, however many trips are planned.
+# TRIPWISE_LIVE_SEARCHES_PER_DAY replaces it; a plan uses about three.
 DAILY_CALL_LIMIT = 20
+DAILY_CALL_LIMIT_ENV = "TRIPWISE_LIVE_SEARCHES_PER_DAY"
+
+
+def daily_call_limit() -> int:
+    raw = os.environ.get(DAILY_CALL_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else DAILY_CALL_LIMIT
 _DAY_S = 24 * 60 * 60
 # How long a site that turned a search away is left alone.
 REFUSAL_PAUSE_S = _DAY_S
@@ -247,7 +255,7 @@ class McpCallBudget:
                             "DELETE FROM mcp_provider_calls WHERE sent_at <= ?", (now - _DAY_S,)
                         )
                         today = conn.execute("SELECT COUNT(*) FROM mcp_provider_calls").fetchone()
-                        if int(today[0]) >= DAILY_CALL_LIMIT:
+                        if int(today[0]) >= daily_call_limit():
                             return False
                         cur = conn.execute(
                             "SELECT calls_used FROM mcp_provider_call_counts "

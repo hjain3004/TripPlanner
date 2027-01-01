@@ -176,6 +176,31 @@ class PlanningJobRow(AccountsBase):
     payload: Mapped[str] = mapped_column(Text)
 
 
+class PlanningQueueRow(AccountsBase):
+    """A planning slot: ``running`` while a worker plans, ``waiting`` until one is free.
+
+    Shared by every process (through PostgreSQL), so the site-wide limit on plans running
+    at once holds however many processes serve it. ``owner_key`` is ``user:<id>`` or
+    ``address:<ip>``: no personal data beyond what the rate limiter already keys on, and
+    the row is deleted the moment the plan ends.
+    """
+
+    __tablename__ = "planning_queue"
+    job_id: Mapped[str] = mapped_column(primary_key=True)
+    owner_key: Mapped[str] = mapped_column(index=True)
+    process_id: Mapped[str] = mapped_column(index=True)
+    state: Mapped[str] = mapped_column(index=True)  # "waiting" or "running"
+    enqueued_at: Mapped[str] = mapped_column(index=True)  # ISO datetime: queue order
+
+
+class PlanningWorkerRow(AccountsBase):
+    """One serving process and when it last said it was alive."""
+
+    __tablename__ = "planning_workers"
+    process_id: Mapped[str] = mapped_column(primary_key=True)
+    heartbeat_at: Mapped[str] = mapped_column(index=True)  # ISO datetime
+
+
 class SavedTripRow(AccountsBase):
     __tablename__ = "saved_trips"
     id: Mapped[str] = mapped_column(primary_key=True)

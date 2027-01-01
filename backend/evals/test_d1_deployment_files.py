@@ -66,11 +66,12 @@ class TestBackendImage:
     def test_mutable_state_has_an_explicit_data_directory(self) -> None:
         assert "TRIPWISE_DATA_DIR=/data" in self.text and 'VOLUME ["/data"]' in self.text
 
-    def test_entrypoint_uses_the_real_startup_path_and_one_worker(self) -> None:
+    def test_entrypoint_uses_the_real_startup_path_and_one_worker_by_default(self) -> None:
         entry = read(BACKEND / "docker-entrypoint.sh")
         assert "python -m api.runtime_config" in entry
         assert "python -m core.db seed" in entry
-        assert "--workers 1" in entry
+        # One process unless TRIPWISE_WEB_WORKERS says more (which needs PostgreSQL).
+        assert '--workers "${TRIPWISE_WEB_WORKERS:-1}"' in entry
         assert "CREATE TABLE" not in entry.upper()  # no second schema initialiser
 
     def test_dockerignore_excludes_state_secrets_and_catalogs(self) -> None:

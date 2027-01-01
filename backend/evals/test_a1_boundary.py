@@ -19,6 +19,8 @@ ACCOUNTS_TABLES = {
     "post_plan_results",
     "post_plan_operations",
     "planning_jobs",
+    "planning_queue",
+    "planning_workers",
     "saved_trips",
     "trip_revisions",
     "checklist_ticks",

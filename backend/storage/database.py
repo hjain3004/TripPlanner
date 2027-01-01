@@ -22,6 +22,8 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from sqlalchemy import Connection, Engine, create_engine, event, text
@@ -132,6 +134,29 @@ def begin_exclusive(bind: Session | Connection, scope: str) -> None:
         connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": advisory_key(scope)})
     else:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+
+@contextmanager
+def held_across_processes(engine: Engine, scope: str) -> Iterator[None]:
+    """Hold ``scope`` against every process sharing a PostgreSQL ``engine``.
+
+    For a block that must not run twice at once anywhere (one traveler's confirmation,
+    say). A session-level advisory lock on its own pooled connection, released at the end
+    even if the block fails. On SQLite (one process) it does nothing: the callers' own
+    thread locks already cover the one process.
+    """
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    key = advisory_key(scope)
+    with engine.connect() as connection:
+        connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": key})
+        connection.commit()
+        try:
+            yield
+        finally:
+            connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
+            connection.commit()
 
 
 _PATH_PART = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

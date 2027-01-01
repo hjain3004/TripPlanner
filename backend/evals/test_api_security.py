@@ -131,6 +131,9 @@ def test_planning_capacity_per_person_and_in_total(
         job_manager.release_slot(job_id)
 
     monkeypatch.setattr(main, "_run_job", slow_job)
+    # Two running and no line: the third person is told it is busy straight away.
+    monkeypatch.setenv("TRIPWISE_MAX_PLANNING_JOBS", "2")
+    monkeypatch.setenv("TRIPWISE_PLANNING_QUEUE_MAX", "0")
     people = [_signed_in(f"{name}@example.com") for name in "abc"]
 
     def start(who: int) -> Any:

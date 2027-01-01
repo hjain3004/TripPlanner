@@ -102,6 +102,9 @@ def _no_places_from_the_internet(
         "gateway.live_places.places_root",
         lambda: Path(tmp_path_factory.getbasetemp()) / "no-places-saved",
     )
+    from gateway.live_places import forget_failed_fetches
+
+    forget_failed_fetches()  # one test's failed fetch must not answer another's
 
 
 @pytest.fixture(autouse=True)

@@ -9,12 +9,16 @@ Two kinds of job exist and they do not have the same persistence needs:
   authorize, so persisting them would create ownerless personal data with no lifecycle. They
   stay process-local and are simply gone after a restart (404), as before.
 
-Planning is memory-heavy, so the number of workers is bounded: ``reserve_slot`` refuses a job
-when this process, or this owner, already has as many running as allowed.
+Planning is bounded site-wide: ``reserve_slot`` gives a job a running slot, a place in line,
+or refuses it (this owner already has a plan, or the line is full). A job in line waits in its
+worker thread (``wait_for_turn``) and starts in arrival order as slots free up. With
+``TRIPWISE_DATABASE_URL`` set the slots and the line live in PostgreSQL, so the limit holds
+across every process serving the site; otherwise they live in this process, as before.
 
-Execution is single process: one thread per job, started only after the row is committed.
-A queued or running row whose ``process_id`` is not this process has lost its worker; it is
-reported as interrupted (``JOB_INTERRUPTED``) and is **never** resumed or dispatched again,
+Each job runs on one thread of the process that accepted it, started only after the row is
+committed. Every serving process sends a heartbeat; a queued or running row whose process has
+gone silent has lost its worker. It is reported as interrupted (``JOB_INTERRUPTED``) and is
+**never** resumed or dispatched again,
 because whether model or provider calls were already made cannot be established. Retrying is
 a new, explicit traveler action that creates a new job. Only the process that owns a live
 row can publish to it, and every write is a guarded update, so a late or stale completion
@@ -45,20 +49,50 @@ from agents.models import (
     PlanJobStatus,
 )
 from gateway.travel.product import TravelInventorySnapshot, TravelInventorySummary
+from storage.database import database_url
 
 logger = logging.getLogger(__name__)
 
 _WRITE_ATTEMPTS = 3
 
 
+# Site-wide planning limits (docs/AWS_COST_AND_CAPACITY.md section 10): plans running at
+# once, plans waiting for a slot, and how long a plan may wait before it is given up.
+DEFAULT_MAX_RUNNING = 10
+DEFAULT_MAX_WAITING = 100
+DEFAULT_QUEUE_WAIT_S = 600
+QUEUE_POLL_S = 0.5
+QUEUE_TIMEOUT_MESSAGE = (
+    "So many trips were being planned that this one waited too long to start. "
+    "Nothing was planned; try again."
+)
+
 # Anonymous results are reachable by their random id only, and only for this long.
 ANONYMOUS_JOB_TTL_S = 6 * 3600
 MAX_ANONYMOUS_JOBS = 64
 
 
-def _limit(name: str, default: int) -> int:
+def _limit(name: str, default: int, *, allow_zero: bool = False) -> int:
     text = os.getenv(name, "").strip()
-    return int(text) if text.isdigit() and int(text) > 0 else default
+    if text.isdigit() and (int(text) > 0 or (allow_zero and int(text) == 0)):
+        return int(text)
+    return default
+
+
+def max_running() -> int:
+    return _limit("TRIPWISE_MAX_PLANNING_JOBS", DEFAULT_MAX_RUNNING)
+
+
+def max_waiting() -> int:
+    return _limit("TRIPWISE_PLANNING_QUEUE_MAX", DEFAULT_MAX_WAITING, allow_zero=True)
+
+
+def per_owner() -> int:
+    return _limit("TRIPWISE_MAX_PLANNING_JOBS_PER_USER", 1)
+
+
+def queue_wait_s() -> int:
+    return _limit("TRIPWISE_PLANNING_QUEUE_WAIT_S", DEFAULT_QUEUE_WAIT_S)
 
 
 class PlanningCapacityError(Exception):
@@ -113,6 +147,7 @@ class JobState:
         self.error: JobError | dict[str, str] | None = None
         self.inventory_summary: TravelInventorySummary | None = None
         self.inventory_snapshot: TravelInventorySnapshot | None = None
+        self.queue_position: int | None = None
         self.touched_at = time.monotonic()
         self._lock = threading.Lock()
 
@@ -170,6 +205,7 @@ class JobState:
                 stages_total=self.stages_total,
                 unresolved=self.unresolved,
                 destination_ideas=self.destination_ideas,
+                queue_position=self.queue_position if self.status == "queued" else None,
                 report=self.report,
                 error=JobError.model_validate(self.error) if self.error is not None else None,
             )
@@ -185,32 +221,146 @@ class JobManager:
         self._finalizers: dict[str, Finalizer] = {}
         self._inventory: dict[str, tuple[TravelInventorySummary | None, str | None]] = {}
         self._slots: dict[str, str] = {}  # job id -> owner key, while a worker holds memory
+        self._waiting: list[tuple[str, str]] = []  # (job id, owner key), oldest first
+        # Every job this process put in line or gave a slot, with its owner key; with a
+        # shared database the slots themselves live there.
+        self._placed: dict[str, str] = {}
         self._cancelled: set[str] = set()
         self._lock = threading.Lock()
+        self._heartbeat_stop: threading.Event | None = None
 
     # -- capacity and cancellation ---------------------------------------------- #
 
+    @staticmethod
+    def _shared_store() -> AccountStore | None:
+        """The shared database when several processes serve the site, else ``None``."""
+        if database_url() is None:
+            return None
+        return AccountStore.open()
+
     def reserve_slot(self, job_id: str, owner: str) -> None:
-        """Claim a worker slot, or raise ``PlanningCapacityError``. Two at once by default,
-        the limit set for a 2 GB server (docs/AWS_COST_AND_CAPACITY.md section 6)."""
+        """Give the job a running slot or a place in line, or raise ``PlanningCapacityError``.
+
+        ``owner`` scope: this owner already has as many plans as allowed. ``total`` scope:
+        every slot is taken and the line is full.
+        """
+        shared = self._shared_store()
+        if shared is not None:
+            admission = shared.enqueue_planning(
+                job_id,
+                owner_key=owner,
+                process_id=self.process_id,
+                now=self._now(),
+                max_running=max_running(),
+                max_waiting=max_waiting(),
+                per_owner=per_owner(),
+            )
+            if admission == "owner_full":
+                raise PlanningCapacityError("owner")
+            if admission == "queue_full":
+                raise PlanningCapacityError("total")
+            with self._lock:
+                self._placed[job_id] = owner
+            return
         with self._lock:
             mine = sum(1 for held_by in self._slots.values() if held_by == owner)
-            if mine >= _limit("TRIPWISE_MAX_PLANNING_JOBS_PER_USER", 1):
+            mine += sum(1 for _job, held_by in self._waiting if held_by == owner)
+            if mine >= per_owner():
                 raise PlanningCapacityError("owner")
-            if len(self._slots) >= _limit("TRIPWISE_MAX_PLANNING_JOBS", 2):
+            if len(self._slots) < max_running() and not self._waiting:
+                self._slots[job_id] = owner
+            elif len(self._waiting) < max_waiting():
+                self._waiting.append((job_id, owner))
+            else:
                 raise PlanningCapacityError("total")
-            self._slots[job_id] = owner
+            self._placed[job_id] = owner
+
+    def _claim_turn(self, job_id: str) -> bool | None:
+        """Start waiting jobs while slots are free. ``None``: this job holds no place."""
+        shared = self._shared_store()
+        if shared is not None:
+            return shared.claim_planning_turn(
+                job_id, process_id=self.process_id, now=self._now(), max_running=max_running()
+            )
+        with self._lock:
+            while self._waiting and len(self._slots) < max_running():
+                waiting_id, owner = self._waiting.pop(0)
+                self._slots[waiting_id] = owner
+            if job_id in self._slots:
+                return True
+            return False if any(waiting == job_id for waiting, _ in self._waiting) else None
+
+    def wait_for_turn(self, job_id: str, *, timeout_s: float | None = None) -> bool:
+        """Block this job's worker until it may plan. ``False``: it waited too long.
+
+        A job that holds no slot at all (started outside ``planning_slot``) plans at once.
+        """
+        deadline = time.monotonic() + (queue_wait_s() if timeout_s is None else timeout_s)
+        while True:
+            with self._lock:
+                if job_id in self._cancelled:
+                    raise JobCancelledError(job_id)
+            turn = self._claim_turn(job_id)
+            if turn is None or turn:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(QUEUE_POLL_S)
+
+    def queue_position(self, job_id: str) -> int | None:
+        """1 for the next plan to start; ``None`` when the job is not waiting."""
+        shared = self._shared_store()
+        if shared is not None:
+            return shared.planning_queue_position(job_id)
+        with self._lock:
+            for index, (waiting, _owner) in enumerate(self._waiting):
+                if waiting == job_id:
+                    return index + 1
+        return None
 
     def release_slot(self, job_id: str) -> None:
+        shared = self._shared_store()
+        if shared is not None:
+            shared.release_planning_slot(job_id)
         with self._lock:
             self._slots.pop(job_id, None)
+            self._waiting = [entry for entry in self._waiting if entry[0] != job_id]
+            self._placed.pop(job_id, None)
             self._cancelled.discard(job_id)
+
+    # -- serving-process heartbeat --------------------------------------------- #
+
+    def start_heartbeat(self, store: AccountStore) -> None:
+        """Say this process is alive now and every ``WORKER_HEARTBEAT`` until stopped."""
+        from accounts.store import WORKER_HEARTBEAT
+
+        store.heartbeat_worker(self.process_id, now=self._now())
+        stop = threading.Event()
+        self._heartbeat_stop = stop
+
+        def beat() -> None:
+            while not stop.wait(WORKER_HEARTBEAT.total_seconds()):
+                try:
+                    store.heartbeat_worker(self.process_id, now=self._now())
+                except Exception:  # a missed beat is retried; never kill the thread
+                    logger.exception("planning heartbeat could not be written")
+
+        threading.Thread(target=beat, name="planning-heartbeat", daemon=True).start()
+
+    def stop_heartbeat(self, store: AccountStore) -> None:
+        if self._heartbeat_stop is not None:
+            self._heartbeat_stop.set()
+            self._heartbeat_stop = None
+        try:
+            store.deregister_worker(self.process_id)
+        except Exception:
+            logger.exception("planning worker could not be deregistered")
 
     def forget_user(self, user_id: str) -> None:
         """Stop this person's running jobs and drop their results held in memory."""
         with self._lock:
             owned = {job_id for job_id, job in self._memory.items() if job.owner_id == user_id}
-            running = {job_id for job_id, key in self._slots.items() if key == f"user:{user_id}"}
+            running = {job_id for job_id, key in self._placed.items() if key == f"user:{user_id}"}
             self._cancelled |= running
             for job_id in owned:
                 del self._memory[job_id]
@@ -329,6 +479,8 @@ class JobManager:
             self._expire_memory_jobs()
             memory = self._memory.get(job_id)
         if memory is not None:
+            if memory.status == "queued":
+                memory.queue_position = self.queue_position(job_id)
             return memory
         if store is None:
             return None
@@ -337,7 +489,12 @@ class JobManager:
         record = store.get_planning_job(
             job_id, process_id=self.process_id, now=self._now(), worker_alive=worker_alive
         )
-        return None if record is None else JobState.from_record(record)
+        if record is None:
+            return None
+        state = JobState.from_record(record)
+        if state.status == "queued":
+            state.queue_position = self.queue_position(job_id)
+        return state
 
     # -- worker-side updates -------------------------------------------------- #
 
