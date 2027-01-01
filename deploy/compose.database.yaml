@@ -1,0 +1,25 @@
+# PostgreSQL on RDS. deploy/aws/common.sh includes this file when Parameter Store sets
+# TRIPWISE_DATABASE_URL, and writes egress/stream.d/database.conf with the one database host.
+#
+# The backend stays on the internal network. The relay answers to the database's own host name
+# there, so the backend checks RDS's certificate for that name (sslmode=verify-full) end to end.
+services:
+  egress:
+    volumes:
+      - ./egress/stream.d:/etc/nginx/stream.d:ro
+    networks:
+      internal:
+        aliases:
+          - ${TRIPWISE_DATABASE_HOST:?set by deploy/aws/common.sh}
+
+  backend:
+    volumes:
+      - type: bind
+        source: ${TRIPWISE_RDS_CA_FILE:?set by deploy/aws/common.sh}
+        target: /run/tripwise/rds-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      egress:
+        condition: service_healthy

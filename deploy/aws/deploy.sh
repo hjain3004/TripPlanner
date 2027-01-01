@@ -53,6 +53,14 @@ restore_env() {
   fi
 }
 
+if [ -n "$(database_host "$STATE_DIR/app.env")" ]; then
+  step "fetching the database certificate"
+  if ! fetch_rds_ca >>"$LOG" 2>&1 && [ ! -f "$STATE_DIR/rds-ca.pem" ]; then
+    restore_env
+    die "could not fetch the RDS certificate; the running release was not touched (log: $LOG)"
+  fi
+fi
+
 step "pulling images"
 DOCKER_AUTH="$(mktemp -d)"
 trap 'rm -rf "${DOCKER_AUTH:?}"' EXIT

@@ -53,8 +53,16 @@ def test_backend_refuses_to_start_on_an_unmounted_data_volume() -> None:
 
 def test_the_server_accepts_no_inbound_connection() -> None:
     terraform = "\n".join(p.read_text() for p in (ROOT / "infra" / "terraform").glob("*.tf"))
-    assert "aws_vpc_security_group_ingress_rule" not in terraform
     assert not re.search(r"^\s*(ingress|key_name)\b", terraform, re.M)
+    # The one inbound rule is the database's, and it names the app server's group, not an address.
+    rules = re.findall(
+        r'resource "aws_vpc_security_group_ingress_rule" "(\w+)" \{(.*?)\n\}', terraform, re.S
+    )
+    assert [name for name, _ in rules] == ["database_from_app"]
+    body = rules[0][1]
+    assert "security_group_id            = aws_security_group.database.id" in body
+    assert "referenced_security_group_id = aws_security_group.origin.id" in body
+    assert "cidr" not in body
 
 
 def test_host_scripts_never_trace_because_their_output_is_public() -> None:
@@ -118,3 +126,37 @@ def test_the_relay_is_included_for_claude_or_live_prices() -> None:
     text = (ROOT / "deploy" / "aws" / "common.sh").read_text()
     assert "TRIPWISE_LLM_PROVIDER='anthropic'" in text
     assert "TRIPWISE_GATEWAY_LIVE_ENABLED='(1|true|yes|on)'" in text
+
+
+def test_the_database_route_keeps_the_backend_on_the_internal_network() -> None:
+    overlay = yaml.safe_load((ROOT / "deploy" / "compose.database.yaml").read_text())
+    backend = overlay["services"]["backend"]
+    assert "networks" not in backend and "ports" not in backend
+    (mount,) = backend["volumes"]
+    assert mount["target"] == "/run/tripwise/rds-ca.pem" and mount["read_only"] is True
+    relay = overlay["services"]["egress"]
+    assert relay["networks"]["internal"]["aliases"] == [
+        "${TRIPWISE_DATABASE_HOST:?set by deploy/aws/common.sh}"
+    ]
+    common = (ROOT / "deploy" / "aws" / "common.sh").read_text()
+    # One fixed destination on 5432, written from the URL's host and nothing else.
+    assert 'default "$db_host:5432"' in common and "listen 5432;" in common
+
+
+def test_postgres_backups_are_checked_before_they_count() -> None:
+    backup = (ROOT / "deploy" / "aws" / "backup-s3.sh").read_text()
+    assert "pg_dump --format=custom" in backup
+    assert "pg_restore --list" in backup and "TABLE public users" in backup
+    assert backup.index("TABLE public users") < backup.index("put_metric BackupSucceeded")
+    restore = (ROOT / "deploy" / "aws" / "restore.sh").read_text()
+    assert "restore.sh postgres" in restore and "RENAME TO" in restore
+    assert "DROP DATABASE $LIVE" not in restore  # the live database is renamed aside, never dropped
+
+
+def test_the_database_password_never_reaches_a_command_line() -> None:
+    common = (ROOT / "deploy" / "aws" / "common.sh").read_text()
+    assert "--env-file" in common and "PGPASSWORD" in common
+    for script in (ROOT / "deploy" / "aws").glob("*.sh"):
+        assert "TRIPWISE_DATABASE_URL=" not in script.read_text().replace(
+            "TRIPWISE_DATABASE_URL='", ""
+        ), script.name

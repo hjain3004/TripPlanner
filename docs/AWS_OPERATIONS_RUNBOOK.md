@@ -290,6 +290,24 @@ the restore.
 **From a snapshot:** create a volume from the latest data-volume snapshot, attach it, mount it read-only at
 a test path, and use its `app/accounts.sqlite` in step 3.
 
+### 14a. PostgreSQL backup and restore (RDS, 2027-01-01)
+
+With `TRIPWISE_DATABASE_URL` set, `backup-s3.sh` takes a `pg_dump` of the whole database instead: accounts,
+trips, sessions, planning jobs, and every spend and live-search ledger (each in its own schema). It runs the
+client in a container that matches the server's major version, reads the dump back with `pg_restore --list`,
+refuses a dump without the `users` table, and uploads `postgres-<STAMP>.dump` with its SHA-256. S3 keeps
+60 days; RDS itself keeps 1 day of automatic backups on the Free plan.
+
+To restore, follow steps 1 and 2 above with a `postgres-<STAMP>.dump` file, then:
+`/srv/tripwise/current/deploy/aws/restore.sh postgres /srv/tripwise/backup-staging/restore.dump <sha256>`
+
+The script loads the dump into a new database first, stops the stack, renames the live database to
+`tripwise_replaced_<STAMP>` and the new one to `tripwise`, and starts the stack. If the stack fails its
+checks, the original database is renamed back. Nothing is dropped: once a known account signs in, drop the
+replaced database from a Session Manager session with `psql`.
+
+**Drill before launch:** restore the newest dump on staging and time it against the 60-minute target.
+
 ## 15. Lost process-local jobs (expected behaviour)
 
 Planning jobs live in one process's memory. A restart, deploy, rollback, or reboot loses them, and their
