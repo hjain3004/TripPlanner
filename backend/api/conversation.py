@@ -36,6 +36,7 @@ from agents.llm import LLMClient
 from agents.models import FinalReport, JobError, PlanJobStatus, SectionState
 from agents.pipeline import build_region_capability
 from agents.places import home_country_of
+from agents.refinements import RefinementLimitReached
 from api.access import limited
 from api.auth import current_user, get_store, now_utc, require_csrf
 from api.interview_assistance import (
@@ -1402,6 +1403,8 @@ def recompute_confirmed_session(
         updated = recompute_confirmed_edit(
             report, body.edit, kb=get_kb_for_conversation(), now=now_utc()
         )
+    except RefinementLimitReached as exc:
+        raise _error(409, "REFINEMENT_LIMIT_REACHED", str(exc)) from exc
     except ValueError:  # as in POST /plan/recompute: a refused change, not a server fault
         raise _error(
             422,

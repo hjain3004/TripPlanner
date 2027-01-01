@@ -14485,6 +14485,10 @@
             "type": "integer",
             "title": "Max Travelers"
           },
+          "refinements_per_trip": {
+            "type": "integer",
+            "title": "Refinements Per Trip"
+          },
           "tripadvisor_available": {
             "type": "boolean",
             "title": "Tripadvisor Available",
@@ -14500,7 +14504,8 @@
           "points_programs",
           "min_nights",
           "max_nights",
-          "max_travelers"
+          "max_travelers",
+          "refinements_per_trip"
         ],
         "title": "PlanOptionsOut"
       },

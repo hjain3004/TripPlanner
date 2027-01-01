@@ -358,3 +358,35 @@ def test_refresh_prose_endpoint() -> None:
     assert data2["freshness"]["prose"] == "fresh"
     assert data2["freshness"]["budget"] == "recomputed"
     assert data2["freshness"]["edit_count"] == 1
+
+
+def test_a_trip_gets_a_limited_number_of_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agents.refinements import REFINEMENTS_ENV, refinements_per_trip
+
+    kb = load_kb()
+    app.dependency_overrides[get_kb] = lambda: kb
+    try:
+        client = TestClient(app)
+        used_up = RecomputeRequest(
+            trip_spec=_fixture_spec(),
+            itinerary=_fixture_itinerary(),
+            edit=RemoveItem(poi_id="poi:cloud-forest", day_index=0),
+            previous_freshness=SectionFreshness(edit_count=refinements_per_trip()),
+        )
+        resp = client.post("/plan/recompute", json=used_up.model_dump(mode="json"))
+        assert resp.status_code == 409
+        assert "used all 5 of its changes" in resp.json()["detail"]
+
+        monkeypatch.setenv(REFINEMENTS_ENV, "8")
+        resp = client.post("/plan/recompute", json=used_up.model_dump(mode="json"))
+        assert resp.status_code == 200
+        assert resp.json()["freshness"]["edit_count"] == 6
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(("raw", "allowed"), [("", 5), ("3", 3), ("0", 0), ("-2", 5), ("x", 5)])
+def test_the_number_of_changes_is_one_setting(raw: str, allowed: int) -> None:
+    from agents.refinements import REFINEMENTS_ENV, refinements_per_trip
+
+    assert refinements_per_trip({REFINEMENTS_ENV: raw}) == allowed

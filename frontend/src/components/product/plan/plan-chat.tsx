@@ -12,7 +12,7 @@ import { signInHref } from "@/lib/auth/safe-next";
 import { chatExamples, chatProblem, readProposal, type ChatProblem, type ChatReply } from "@/lib/plan/plan-chat";
 import { decideChange, openWorkspace, proposeChange, type PlanAsk } from "@/lib/plan/plan-chat-workspace";
 import { placeName } from "@/lib/plan/places";
-import { lookUpPlaces } from "@/lib/plan/use-plan-options";
+import { lookUpPlaces, useSuggestions } from "@/lib/plan/use-plan-options";
 import { planState } from "@/lib/trips/plan-state";
 
 const MOST_LETTERS = 500;
@@ -38,6 +38,9 @@ export function PlanChat({ sessionId, report, busy, onPlan, onReload }: {
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
+  const allowed = useSuggestions().data?.refinements_per_trip;
+  const left = allowed === undefined ? null : Math.max(0, allowed - (report.freshness?.edit_count ?? 0));
+  const used = left === 0;
   // One id per press, kept until the server has answered, so sending it again is the same request.
   const event = useRef<{ what: string; id: string } | null>(null);
   const eventId = (what: string) => {
@@ -105,9 +108,13 @@ export function PlanChat({ sessionId, report, busy, onPlan, onReload }: {
         <label htmlFor="plan-chat-words" className="mb-1.5 block text-[15px] font-semibold text-text">What should change?</label>
         <div className="flex flex-wrap gap-3">
           <Input ref={input} id="plan-chat-words" className="min-w-72 flex-1" value={words} maxLength={MOST_LETTERS} autoComplete="off" readOnly={doing !== null} aria-describedby="plan-chat-help" onChange={(change) => setWords(change.target.value)} />
-          <Button type="submit" size="lg" disabled={busy || doing !== null}>{doing === "asking" ? "Checking…" : "See the change"}</Button>
+          <Button type="submit" size="lg" disabled={busy || used || doing !== null}>{doing === "asking" ? "Checking…" : "See the change"}</Button>
         </div>
-        <p id="plan-chat-help" className="mt-1.5 text-[14px] text-text-muted">Ask for one change at a time. You see what it does first, and nothing changes until you press Apply.</p>
+        <p id="plan-chat-help" className="mt-1.5 text-[14px] text-text-muted">
+          {used
+            ? "This trip has used all its changes. Make a new plan to change it again."
+            : <>Ask for one change at a time. You see what it does first, and nothing changes until you press Apply.{left !== null ? ` You can change this trip ${left} more ${left === 1 ? "time" : "times"}.` : ""}</>}
+        </p>
       </form>
       {!about && !problem && !outdated && doing === null ? examples : null}
 

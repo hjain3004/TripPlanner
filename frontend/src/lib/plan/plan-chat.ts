@@ -179,6 +179,7 @@ export function chatProblem(error: unknown, applying = false): ChatProblem {
   if (code === "RATE_LIMITED" || status === 429) return { message: "Too many requests just now, so nothing was changed. Wait a minute and try again.", way: "again" };
   if (code === "UNSAFE_INPUT") return { message: "Please leave out card and account numbers. Nothing was changed.", way: null };
   if (code === "INPUT_TOO_LARGE") return { message: "That is too long. Ask for one change at a time.", way: null };
+  if (code === "REFINEMENT_LIMIT_REACHED") return { message: "This trip has used all its changes, so nothing was changed. Make a new plan to change it again.", way: null };
   if (code === "INVALID_ACTION") return { message: "That change does not fit your current plan, so nothing was changed.", way: "examples" };
   return status >= 500
     ? { message: "Changing the plan isn’t working right now. Try again in a moment.", way: "again" }

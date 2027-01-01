@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from accounts.cards import CardProductOut, list_card_products
 from agents.places import CITY_OF_AIRPORT, home_country_of, place_name, search_places
+from agents.refinements import refinements_per_trip
 from agents.request_parser import MAX_NIGHTS, MIN_NIGHTS
 from api.wallet import get_kb
 from core.db import KnowledgeBase
@@ -64,6 +65,8 @@ class PlanOptionsOut(BaseModel):
     min_nights: int
     max_nights: int
     max_travelers: int
+    # Changes one planned trip may have; each edit, new date or new hotel uses one.
+    refinements_per_trip: int
     tripadvisor_available: bool = False
 
 
@@ -123,6 +126,7 @@ def plan_options(kb: Annotated[KnowledgeBase, Depends(get_kb)]) -> PlanOptionsOu
         min_nights=MIN_NIGHTS,
         max_nights=MAX_NIGHTS,
         max_travelers=MAX_TRAVELERS,
+        refinements_per_trip=refinements_per_trip(),
         tripadvisor_available=tripadvisor_live_enabled(),
     )
 

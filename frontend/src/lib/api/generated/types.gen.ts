@@ -5039,6 +5039,10 @@ export type PlanOptionsOut = {
      */
     max_travelers: number;
     /**
+     * Refinements Per Trip
+     */
+    refinements_per_trip: number;
+    /**
      * Tripadvisor Available
      */
     tripadvisor_available?: boolean;

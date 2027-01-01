@@ -39,6 +39,7 @@ from agents.models import (
 )
 from agents.pipeline import run_pipeline
 from agents.recompute import recompute_itinerary, refresh_prose
+from agents.refinements import RefinementLimitReached
 from agents.search import search_catalog_places
 from agents.trace import prune_traces
 from api.access import OPEN_ROUTE_RESPONSES, open_route, optional_user, signed_out_llm
@@ -464,6 +465,8 @@ def recompute_plan(
             previous_freshness=request.previous_freshness,
             retained_report=retained,
         )
+    except RefinementLimitReached as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         logger.warning("recompute refused: %s", exc)
         raise HTTPException(

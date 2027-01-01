@@ -1061,6 +1061,7 @@ const PLAN_OPTIONS: PlanOptionsOut = {
   ],
   min_nights: 1,
   max_nights: 365,
+  refinements_per_trip: 5,
   max_travelers: 20,
   tripadvisor_available: false,
 };
