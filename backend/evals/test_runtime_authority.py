@@ -244,7 +244,12 @@ def test_a_supplied_wallet_replaces_the_models_reading(tmp_path: Path) -> None:
     llm = Recording(_scripts(_model_spec(wallet=UserWallet(card_ids=[]))))
     wallet = UserWallet(card_ids=["hdfc-infinia"], points_balances={"voyager-prime": 777})
     response = run_pipeline(
-        TRIP_TEXT, kb, llm, booking_date=date(2026, 7, 25), trace_dir=tmp_path, wallet_override=wallet
+        TRIP_TEXT,
+        kb,
+        llm,
+        booking_date=date(2026, 7, 25),
+        trace_dir=tmp_path,
+        wallet_override=wallet,
     )
     assert response.status == PipelineStatus.OK
     assert '"voyager-prime":777' in llm.prompts["critic"][0]
