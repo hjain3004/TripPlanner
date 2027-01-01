@@ -19,12 +19,14 @@ from evals.test_gondola_circuit_breaker import (
     _hotel_request,
 )
 from evals.test_recurring_welcome_publication import Rig, capture, offer_json, page
+from gateway.travel.adapters.gondola.budget import LEDGER_SCHEMA as GONDOLA_LEDGER_SCHEMA
 from gateway.travel.adapters.gondola.budget import GondolaBudgetExhaustedError, GondolaCallBudget
 from gateway.travel.errors import TravelGatewayError
 from ingestion.award_profile_publication import CATALOG_FILE, init_award_profile_catalog
 from ingestion.seed_writer import SeedWriter
 from ingestion.storage import FinancialIngestionStore, IngestionStoreError
 from ingestion.welcome_publication import read_catalog_rows
+from storage.ledger import connect as ledger_connect
 
 
 def _full_disk(*_args: Any, **_kwargs: Any) -> Any:
@@ -126,8 +128,12 @@ def test_an_answer_that_cannot_be_read_counts_as_a_failure() -> None:
 def test_an_unreadable_call_ledger_is_reported_as_spent(tmp_path: Path) -> None:
     budget = GondolaCallBudget(tmp_path / "ledger.sqlite")
     budget.calls_used("plan-1")
-    with sqlite3.connect(tmp_path / "ledger.sqlite") as db:
-        db.execute("DROP TABLE gondola_call_counts")
+    db = ledger_connect(str(tmp_path / "ledger.sqlite"), schema=GONDOLA_LEDGER_SCHEMA)
+    try:
+        with db:
+            db.execute("DROP TABLE gondola_call_counts")
+    finally:
+        db.close()
     with pytest.raises(GondolaBudgetExhaustedError):
         budget.calls_used("plan-1")
 

@@ -633,6 +633,13 @@ def forget_user_spend(path: Path, user_id: str) -> None:
         return
     conn = ledger_connect(str(path), schema=LEDGER_SCHEMA, timeout=30)
     try:
+        # On PostgreSQL the schema is shared and may not hold the table yet: an account
+        # deleted before the first model call has nothing to unlink.
+        if (
+            uses_postgres()
+            and conn.execute("SELECT to_regclass('reservations')").fetchone()[0] is None
+        ):
+            return
         with conn:
             conn.execute("UPDATE reservations SET user_id=NULL WHERE user_id=?", (user_id,))
     finally:

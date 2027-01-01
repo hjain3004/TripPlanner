@@ -8,6 +8,7 @@ test in the suite then runs against PostgreSQL too.
 from __future__ import annotations
 
 import os
+import sqlite3
 import threading
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import psycopg
 import pytest
 
 from agents.llm import LLMBudgetExceeded
-from agents.llm_budget import LLMSpendLedger, SpendCaps
+from agents.llm_budget import LLMSpendLedger, SpendCaps, forget_user_spend
 from gateway.travel.adapters.gondola.budget import GondolaBudgetExhaustedError, GondolaCallBudget
 from gateway.weather.budget import WeatherCallBudget
 from storage.database import (
@@ -25,6 +26,7 @@ from storage.database import (
     normalize_url,
 )
 from storage.ledger import _to_pg
+from storage.ledger import connect as ledger_connect
 
 needs_postgres = pytest.mark.skipif(
     not os.environ.get("TRIPWISE_TEST_POSTGRES_URL"),
@@ -78,6 +80,22 @@ def test_a_held_ledger_lock_gives_the_typed_error_not_a_driver_error(tmp_path: P
             budget.reserve_call("plan-contended")
         blocker.rollback()
     assert budget.reserve_call("plan-contended") is True
+
+
+@needs_postgres
+def test_missing_tables_raise_what_sqlite_raises(tmp_path: Path) -> None:
+    """The ledgers fail closed on sqlite3.OperationalError, so a dropped table must raise it."""
+    conn = ledger_connect(str(tmp_path / "x.sqlite"), schema="missing_table_check")
+    try:
+        with pytest.raises(sqlite3.OperationalError):
+            conn.execute("SELECT * FROM no_such_table")
+    finally:
+        conn.close()
+
+
+@needs_postgres
+def test_deleting_an_account_before_any_model_call_succeeds(tmp_path: Path) -> None:
+    forget_user_spend(tmp_path / "spend.sqlite", "someone")  # no ledger table yet
 
 
 @needs_postgres

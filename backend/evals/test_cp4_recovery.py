@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import socket
-import sqlite3
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -63,11 +62,9 @@ def _clear_overrides() -> Iterator[None]:
 
 
 def rows(path: Path, table: str) -> int:
-    connection = sqlite3.connect(path)
-    try:
-        return int(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
-    finally:
-        connection.close()
+    """Rows in ``table`` of the account database at ``path`` (or the PostgreSQL one)."""
+    with AccountStore.open(path).engine.connect() as connection:
+        return int(connection.exec_driver_sql(f"SELECT COUNT(*) FROM {table}").scalar_one())
 
 
 def reserved_state(
@@ -124,6 +121,8 @@ def count_commit_statements(tmp_path: Path) -> int:
     return len(statements)
 
 
+# One store per directory: on PostgreSQL they would all share the test's one database.
+@pytest.mark.sqlite_only
 def test_a_failure_at_every_commit_statement_leaves_no_partial_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -399,16 +398,13 @@ def test_account_deletion_leaves_no_post_plan_row_in_the_reopened_file(tmp_path:
     store.delete_user("alice")
 
     reopened = AccountStore.open(path)
-    connection = sqlite3.connect(path)
-    try:
+    with reopened.engine.connect() as connection:
         for table in AccountsBase.metadata.sorted_tables:
             if "user_id" in {c.name for c in table.columns}:
-                (count,) = connection.execute(
+                count = connection.exec_driver_sql(
                     f"SELECT COUNT(*) FROM {table.name} WHERE user_id = 'alice'"
-                ).fetchone()
+                ).scalar_one()
                 assert count == 0, table.name
-    finally:
-        connection.close()
     assert reopened.get_post_plan_workspace(user_id="bob", session_id="s-bob") is not None
 
 

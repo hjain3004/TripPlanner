@@ -147,10 +147,17 @@ class _Cursor:
 
 
 def _translate_error(exc: psycopg.Error) -> sqlite3.Error:
+    """The sqlite3 error a caller would have seen for the same failure on SQLite."""
     if isinstance(exc, psycopg.errors.IntegrityError):
         return sqlite3.IntegrityError(str(exc))
     if isinstance(exc, psycopg.OperationalError | psycopg.errors.LockNotAvailable):
         return sqlite3.OperationalError(str(exc))
+    # SQLite reports a missing table or column and bad SQL as OperationalError, and the
+    # ledgers fail closed on it; PostgreSQL's class 42 covers the same cases.
+    if exc.sqlstate is not None and exc.sqlstate.startswith("42"):
+        return sqlite3.OperationalError(str(exc))
+    if isinstance(exc, psycopg.ProgrammingError) and exc.sqlstate is None:
+        return sqlite3.ProgrammingError(str(exc))
     return sqlite3.DatabaseError(str(exc))
 
 
