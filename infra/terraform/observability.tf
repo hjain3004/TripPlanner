@@ -17,8 +17,9 @@ resource "aws_sns_topic_subscription" "email" {
 locals {
   instance = { InstanceId = aws_instance.app.id }
   disk     = { InstanceId = aws_instance.app.id, fstype = "xfs" }
+  database = { DBInstanceIdentifier = aws_db_instance.main.identifier }
 
-  # Ten alarms and ten custom metrics are free. These are seven and five.
+  # Ten alarms and ten custom metrics are free. These are ten and five.
   alarms = {
     host-check-failed = {
       about     = "The instance or its hardware failed a status check"
@@ -57,6 +58,25 @@ locals {
       namespace = "TripWise", metric = "StackReady", dimensions = {}
       statistic = "Maximum", comparison = "LessThanThreshold", threshold = 1
       period    = 300, periods = 3, missing = "breaching"
+    }
+    database-cpu-high = {
+      about     = "The database's CPU above 80 percent for 15 minutes"
+      namespace = "AWS/RDS", metric = "CPUUtilization", dimensions = local.database
+      statistic = "Average", comparison = "GreaterThanThreshold", threshold = 80
+      period    = 300, periods = 3, missing = "missing"
+    }
+    # db.t4g.micro allows about 110 connections; three web processes use at most 30.
+    database-connections-high = {
+      about     = "More than 80 database connections"
+      namespace = "AWS/RDS", metric = "DatabaseConnections", dimensions = local.database
+      statistic = "Maximum", comparison = "GreaterThanThreshold", threshold = 80
+      period    = 300, periods = 2, missing = "missing"
+    }
+    database-storage-low = {
+      about     = "Less than 2 GiB free on the database"
+      namespace = "AWS/RDS", metric = "FreeStorageSpace", dimensions = local.database
+      statistic = "Minimum", comparison = "LessThanThreshold", threshold = 2147483648
+      period    = 300, periods = 2, missing = "missing"
     }
     no-recent-backup = {
       about     = "No verified backup reached S3 in the last eight hours"

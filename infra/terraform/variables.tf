@@ -49,15 +49,15 @@ variable "alarm_emails_enabled" {
 }
 
 variable "monthly_budget_usd" {
-  description = "Planned monthly spend before credits (docs/AWS_COST_AND_CAPACITY.md section 2.2)."
+  description = "Planned monthly spend before credits: $33.46 with the RDS database (plan version 2, pull request 112)."
   type        = number
-  default     = 21
+  default     = 34
 }
 
 variable "credit_allocation_usd" {
-  description = "AWS credit this deployment may use up. Alerts at 50, 75 and 90 percent."
+  description = "AWS credit this deployment may use up (about $200 on the Free plan). Alerts at 50, 75 and 90 percent."
   type        = number
-  default     = 100
+  default     = 200
 }
 
 variable "repository_url" {
@@ -77,5 +77,33 @@ variable "github_oidc_subject" {
   validation {
     condition     = can(regex("^repo:[^*?]+:environment:production$", var.github_oidc_subject))
     error_message = "Must be one exact subject, without wildcards, ending in :environment:production."
+  }
+}
+
+variable "postgres_major_version" {
+  description = "PostgreSQL major version. 16 was orderable for db.t4g.micro in us-east-2 on 2027-01-01; 14 enters paid Extended Support on 2027-03-01."
+  type        = string
+  default     = "16"
+
+  validation {
+    condition     = contains(["16", "17"], var.postgres_major_version)
+    error_message = "Use 16 or 17."
+  }
+}
+
+variable "database_password_version" {
+  description = "Raise by one to give the database a new random password. The new one reaches the server at the next deploy."
+  type        = number
+  default     = 1
+}
+
+variable "database_backup_retention_days" {
+  description = "RDS automatic backups. The Free plan allows 1; raise it on the Paid plan. Daily dumps in S3 are kept 60 days either way."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.database_backup_retention_days >= 1 && var.database_backup_retention_days <= 35
+    error_message = "Use 1 to 35 days."
   }
 }

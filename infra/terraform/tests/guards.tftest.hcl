@@ -8,7 +8,7 @@ mock_provider "aws" {
     defaults = { account_id = "000000000000" }
   }
   mock_data "aws_availability_zones" {
-    defaults = { names = ["us-east-2a"] }
+    defaults = { names = ["us-east-2a", "us-east-2b"] }
   }
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::000000000000:role/mock" }
@@ -61,6 +61,31 @@ run "free_plan_defaults" {
   }
 }
 
+run "the_database_stays_small_private_and_kept" {
+  command = apply
+
+  assert {
+    condition     = aws_db_instance.main.instance_class == "db.t4g.micro" && !aws_db_instance.main.multi_az
+    error_message = "One single-zone db.t4g.micro is the plan; anything larger is re-planned with the owner."
+  }
+  assert {
+    condition     = !aws_db_instance.main.publicly_accessible && aws_db_instance.main.storage_encrypted
+    error_message = "The database must be private and encrypted."
+  }
+  assert {
+    condition     = aws_db_instance.main.deletion_protection && !aws_db_instance.main.skip_final_snapshot
+    error_message = "The database holds every account: deleting it must take deliberate steps."
+  }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.database_from_app.referenced_security_group_id == aws_security_group.origin.id && aws_vpc_security_group_ingress_rule.database_from_app.cidr_ipv4 == null
+    error_message = "Only the app server's security group may reach the database."
+  }
+  assert {
+    condition     = aws_ssm_parameter.database_url.type == "SecureString"
+    error_message = "The connection URL holds the password."
+  }
+}
+
 run "paid_plan_can_stop_the_instance" {
   command = apply
   variables {
@@ -86,4 +111,12 @@ run "wildcard_deploy_subject_refused" {
     github_oidc_subject = "repo:example/example:*"
   }
   expect_failures = [var.github_oidc_subject]
+}
+
+run "other_postgres_versions_refused" {
+  command = plan
+  variables {
+    postgres_major_version = "14"
+  }
+  expect_failures = [var.postgres_major_version]
 }

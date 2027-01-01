@@ -7,7 +7,8 @@ locals {
       limit  = 1, unit = "MONTHLY", after_credits = true
       alerts = [{ type = "ACTUAL", kind = "ABSOLUTE_VALUE", at = 0.01 }]
     }
-    # The fast one. The planned setup uses about $0.70 a day; $2 means something unplanned is running.
+    # The fast one. The planned setup uses about $1.12 a day with the database; $2 means something
+    # unplanned is running.
     tripwise-daily-usage = {
       limit  = 2, unit = "DAILY", after_credits = false
       alerts = [{ type = "ACTUAL", kind = "PERCENTAGE", at = 100 }]
@@ -129,9 +130,47 @@ data "aws_iam_policy_document" "guardrail" {
       "elasticache:Create*",
       "elasticloadbalancing:CreateLoadBalancer",
       "organizations:CreateOrganization",
-      "rds:Create*",
+      "rds:CreateBlueGreenDeployment",
+      "rds:CreateDBCluster",
+      "rds:CreateDBProxy",
+      "rds:CreateGlobalCluster",
+      "rds:CreateIntegration",
+      "rds:PurchaseReservedDBInstancesOffering",
       "savingsplans:CreateSavingsPlan",
     ]
+    resources = ["*"]
+  }
+
+  # Version 2 of the plan (2027-01-01) adds one RDS PostgreSQL db.t4g.micro, single-zone. Any other
+  # database size, a standby copy or a read replica is denied.
+  statement {
+    sid       = "OnlyTheMicroDatabase"
+    effect    = "Deny"
+    actions   = ["rds:CreateDBInstance", "rds:ModifyDBInstance", "rds:RestoreDBInstanceFromDBSnapshot", "rds:RestoreDBInstanceToPointInTime"]
+    resources = ["*"]
+    condition {
+      test     = "StringNotEquals"
+      variable = "rds:DatabaseClass"
+      values   = ["db.t4g.micro"]
+    }
+  }
+
+  statement {
+    sid       = "NoStandbyOrReplicaDatabase"
+    effect    = "Deny"
+    actions   = ["rds:CreateDBInstance", "rds:ModifyDBInstance", "rds:CreateDBInstanceReadReplica"]
+    resources = ["*"]
+    condition {
+      test     = "Bool"
+      variable = "rds:MultiAz"
+      values   = ["true"]
+    }
+  }
+
+  statement {
+    sid       = "NoReadReplicas"
+    effect    = "Deny"
+    actions   = ["rds:CreateDBInstanceReadReplica"]
     resources = ["*"]
   }
 
@@ -150,7 +189,7 @@ data "aws_iam_policy_document" "guardrail" {
   statement {
     sid       = "OnlyThePlannedRegion"
     effect    = "Deny"
-    actions   = ["ec2:RunInstances", "ec2:CreateVolume", "ec2:AllocateAddress", "s3:CreateBucket", "ecr:CreateRepository"]
+    actions   = ["ec2:RunInstances", "ec2:CreateVolume", "ec2:AllocateAddress", "s3:CreateBucket", "ecr:CreateRepository", "rds:CreateDBInstance"]
     resources = ["*"]
     condition {
       test     = "StringNotEquals"
