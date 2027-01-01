@@ -189,6 +189,14 @@ _LENGTH = re.compile(rf"\b{_NUMBER}[\s-]*(nights?|days?)\b", re.IGNORECASE)
 _WEEK = re.compile(r"\b(?:a|one|1)[\s-]week\b", re.IGNORECASE)
 
 
+_WEEKS = re.compile(rf"\b{_NUMBER}[\s-]weeks?\b", re.IGNORECASE)
+_IN_MONTH = re.compile(
+    rf"\b(?:in|during|around|through|throughout|early|mid|late|sometime in|this|next)\s+"
+    rf"{_MONTH}(?:\s+(\d{{4}}))?\b",
+    re.IGNORECASE,
+)
+
+
 _NO_ADULTS = re.compile(r"\b(?:(?:0|zero)\s+adults?|no\s+adults)\b", re.IGNORECASE)
 
 
@@ -415,6 +423,60 @@ def places_named(raw_request: str) -> tuple[str | None, str | None]:
     )
 
 
+def _nights_asked(text: str) -> int | None:
+    """The length of stay the traveler gave, in nights, or None when they gave none."""
+    if (length := _LENGTH.search(text)) is not None:
+        nights = _number(length.group(1))
+        return nights - 1 if length.group(2).casefold().startswith("day") else nights
+    if (weeks := _WEEKS.search(text)) is not None:
+        return 7 * _number(weeks.group(1))
+    return 7 if _WEEK.search(text) else None
+
+
+def _last_day(year: int, month: int) -> date:
+    return date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)
+
+
+def window_note(start: date, latest_end: date, nights: int) -> str:
+    return (
+        f"You gave {nights} nights between {start:%-d %B %Y} and {latest_end:%-d %B %Y}, so the "
+        "trip leaves on the day with the lowest flight price we find in that window."
+    )
+
+
+def read_date_window(text: str, today: date) -> tuple[date, date, int] | None:
+    """(earliest day to leave, latest day to be back, nights) when the traveler gave a window
+    and a length, as in "a week in March" or "5 nights between 1 and 20 March 2027"."""
+    text = " ".join(text.split())
+    # "between 1 and 20 March" is the range "1 to 20 March".
+    text = re.sub(
+        r"\bbetween\s+(\d{1,2})(?:st|nd|rd|th)?\s+and\s+", r"\1 to ", text, flags=re.IGNORECASE
+    )
+    without_dates = re.sub(r"\|\s*(?:to|until|till|-|–)\s*\|", "|", _DATES.sub(" | ", text))
+    nights = _nights_asked(without_dates)
+    if nights is None or nights < MIN_NIGHTS:
+        return None
+    start, end, problems, _ = _read_dates(text, today)
+    if problems:
+        return None
+    if start is not None and end is not None:
+        return (start, end, nights) if nights < (end - start).days else None
+    if start is not None:
+        return None
+    month = _IN_MONTH.search(without_dates)
+    if month is None:
+        return None
+    number = _month(month.group(1))
+    year = int(month.group(2)) if month.group(2) else today.year
+    if month.group(2) is None and (year, number) < (today.year, today.month):
+        year += 1
+    first = max(date(year, number, 1), today + timedelta(days=1))
+    last = _last_day(year, number)
+    if first > last:
+        return None
+    return first, max(last, first + timedelta(days=nights)), nights
+
+
 # --------------------------------------------------------------------------- #
 # Preferences                                                                  #
 # --------------------------------------------------------------------------- #
@@ -536,12 +598,14 @@ def parse_trip_request(
     problems.extend(route_problems)
 
     start, end, date_problems, date_assumptions = _read_dates(text, today)
+    window_end: date | None = None
+    if (window := read_date_window(text, today)) is not None:
+        start, window_end, window_nights = window
+        end = start + timedelta(days=window_nights)
+        date_problems, date_assumptions = [], [window_note(start, window_end, window_nights)]
     problems.extend(date_problems)
     assumptions.extend(date_assumptions)
-    length = _LENGTH.search(without_dates)
-    nights = _number(length.group(1)) if length else (7 if _WEEK.search(without_dates) else None)
-    if length and length.group(2).casefold().startswith("day") and nights is not None:
-        nights -= 1
+    nights = _nights_asked(without_dates)
     if start is not None and end is None and nights is not None:
         end = start + timedelta(days=nights)
         assumptions.append(
@@ -612,5 +676,6 @@ def parse_trip_request(
         pace=pace or "moderate",
         dietary=[name for name, pattern in _DIETS.items() if re.search(pattern, text, re.I)],
         wallet=wallet,
+        date_window_end=window_end,
     )
     return ParsedRequest(spec=spec, assumptions=assumptions)

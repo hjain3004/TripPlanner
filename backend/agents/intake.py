@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,8 @@ from agents.request_parser import (
     is_form_text,
     parse_trip_request,
     places_named,
+    read_date_window,
+    window_note,
 )
 from core.db import KnowledgeBase
 
@@ -192,6 +194,21 @@ def run_intake(
             needs_clarification=False,
         )
 
+    window = read_date_window(raw_request, today or date.today()) if authority is None else None
+    window_notes: list[str] = []
+    if window is not None:
+        # "A week in March": the traveler gave a window, not days. The cheapest day is found
+        # when prices are read; the model's own pick of days would only be a guess.
+        earliest, latest, nights = window
+        spec = spec.model_copy(
+            update={
+                "start_date": earliest,
+                "end_date": earliest + timedelta(days=nights),
+                "date_window_end": latest,
+                "unresolved": [item for item in spec.unresolved if "date" not in item.casefold()],
+            }
+        )
+        window_notes.append(window_note(earliest, latest, nights))
     # A model answers with airport codes, which cannot say "Hallstatt". The name wins.
     origin, named = places_named(raw_request)
     # A place the traveler picked from the ones offered wins over any reading of the words.
@@ -211,4 +228,6 @@ def run_intake(
         return IntakeResult(
             unresolved=[ideas_question(ideas)], needs_clarification=True, destination_ideas=ideas
         )
-    return IntakeResult(trip_spec=spec, unresolved=[], needs_clarification=False)
+    return IntakeResult(
+        trip_spec=spec, unresolved=[], needs_clarification=False, assumptions=window_notes
+    )

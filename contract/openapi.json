@@ -20204,6 +20204,18 @@
             },
             "type": "array",
             "title": "Unresolved"
+          },
+          "date_window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Window End"
           }
         },
         "type": "object",

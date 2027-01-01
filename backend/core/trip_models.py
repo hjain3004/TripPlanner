@@ -41,6 +41,9 @@ class TripSpec(BaseModel):
     wallet: UserWallet
     optimization: OptimizationPrefs = Field(default_factory=OptimizationPrefs)
     unresolved: list[str] = Field(default_factory=list)
+    # With a window, start_date is the earliest day to leave and the trip may start on any day
+    # that still ends by this date; the day with the lowest fare found is used.
+    date_window_end: date | None = None
 
     @property
     def nights(self) -> int:
@@ -60,6 +63,11 @@ class TripSpec(BaseModel):
     def validate_trip_length(self) -> TripSpec:
         if (problem := trip_length_problem(self.nights)) is not None:
             raise ValueError(problem)
+        if self.date_window_end is not None:
+            if self.date_window_end < self.end_date:
+                raise ValueError("the travel window must end on or after the trip's end date")
+            if (self.date_window_end - self.start_date).days > 2 * MAX_TRIP_NIGHTS:
+                raise ValueError("the travel window is too long")
         return self
 
 

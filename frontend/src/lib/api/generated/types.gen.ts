@@ -8178,6 +8178,10 @@ export type TripSpec = {
      * Unresolved
      */
     unresolved?: Array<string>;
+    /**
+     * Date Window End
+     */
+    date_window_end?: string | null;
 };
 
 /**
