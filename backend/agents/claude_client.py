@@ -303,8 +303,10 @@ class AnthropicMessagesClient:
         reserve_amount = reservation_micro_usd(
             model_price, input_upper=input_upper, max_tokens=effective_max_tokens
         )
-        if self.refusal_fallback_model:
-            fb_price = price_for(self.refusal_fallback_model)
+        allow_retry = not getattr(schema, "no_transport_retry", False)
+        fallback_model = self.refusal_fallback_model if allow_retry else None
+        if fallback_model:
+            fb_price = price_for(fallback_model)
             reserve_amount += reservation_micro_usd(
                 fb_price, input_upper=input_upper, max_tokens=effective_max_tokens
             )
@@ -314,7 +316,7 @@ class AnthropicMessagesClient:
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
         }
-        if self.refusal_fallback_model:
+        if fallback_model:
             headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
 
         payload: dict[str, Any] = {
@@ -333,8 +335,8 @@ class AnthropicMessagesClient:
         thinking_conf = self._format_thinking(effective_model, settings)
         if thinking_conf is not None:
             payload["thinking"] = thinking_conf
-        if self.refusal_fallback_model:
-            payload["fallbacks"] = [{"model": self.refusal_fallback_model}]
+        if fallback_model:
+            payload["fallbacks"] = [{"model": fallback_model}]
 
         # Retry loop: at most 1 retry (max 2 attempts)
         for attempt in range(2):
@@ -489,7 +491,8 @@ class AnthropicMessagesClient:
                     )
                     rem = self._remaining_deadline()
                     if (
-                        attempt == 0
+                        allow_retry
+                        and attempt == 0
                         and self._effective_timeout_for(
                             node, effective_timeout_s, rem - retry_after
                         )
@@ -528,7 +531,8 @@ class AnthropicMessagesClient:
                 elif status in (500, 502, 503, 504, 529):
                     rem = self._remaining_deadline()
                     if (
-                        attempt == 0
+                        allow_retry
+                        and attempt == 0
                         and self._effective_timeout_for(node, effective_timeout_s, rem - 2.0)
                         is not None
                     ):

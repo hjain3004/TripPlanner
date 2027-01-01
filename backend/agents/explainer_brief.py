@@ -6,7 +6,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -119,6 +119,7 @@ class PaymentNote(BaseModel):
 
 
 class CardStory(BaseModel):
+    no_transport_retry: ClassVar[bool] = True
     model_config = ConfigDict(extra="forbid")
     overview: str = Field(max_length=600)
     payments: list[PaymentNote]

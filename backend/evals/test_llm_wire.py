@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from agents.discovery.contracts import SearchIntent
 from agents.explainer import ExplainerOutput
+from agents.explainer_brief import CardStory
 from agents.llm_wire import (
     PlannerTurn,
     find_wire_problems,
@@ -23,7 +24,15 @@ from core.trip_models import DraftItinerary
 
 
 def test_all_runtime_models_have_zero_wire_problems() -> None:
-    models = [TripSpec, PlannerTurn, DraftItinerary, CriticVerdict, ExplainerOutput, SearchIntent]
+    models = [
+        TripSpec,
+        PlannerTurn,
+        DraftItinerary,
+        CriticVerdict,
+        ExplainerOutput,
+        SearchIntent,
+        CardStory,
+    ]
     for model in models:
         schema = to_wire_schema(model)
         problems = find_wire_problems(schema)
