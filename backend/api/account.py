@@ -8,7 +8,6 @@ Wrong passwords here count towards the same lockout as wrong passwords at sign-i
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response

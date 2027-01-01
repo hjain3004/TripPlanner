@@ -284,7 +284,9 @@ def _worst_case_cost_micro_usd(catalog_root: Path) -> int:
     return total
 
 
-def compute_verdict(records: Sequence[Mapping[str, Any]]) -> Literal["Go", "Stop", "Owner to decide"]:
+def compute_verdict(
+    records: Sequence[Mapping[str, Any]],
+) -> Literal["Go", "Stop", "Owner to decide"]:
     """Apply the plan's Go / Stop / Owner to decide rules."""
     planners = [r for r in records if r.get("kind") == "planner"]
     explanations = [r for r in records if r.get("kind") == "explanation"]
@@ -359,7 +361,8 @@ def _write_outputs(
         lines.append(f"- **Stopped early:** {stopped_reason}")
     lines.extend(["", "## Calls", ""])
     lines.append(
-        "| # | Kind | Trip | Model | Effort | Seconds | Stop | Cost | Usable | Passed | Failed checks |"
+        "| # | Kind | Trip | Model | Effort | Seconds | Stop | Cost "
+        "| Usable | Passed | Failed checks |"
     )
     lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for idx, rec in enumerate(records, start=1):
@@ -418,7 +421,10 @@ def _rehearsal_transport(request: httpx.Request) -> httpx.Response:
                 note += " {{runner_up_card}} would be another option."
             payments.append({"payment": fields[0], "text": note})
         text = json.dumps(
-            {"overview": "Estimated total after rewards is {{cost_after_rewards}}.", "payments": payments}
+            {
+                "overview": "Estimated total after rewards is {{cost_after_rewards}}.",
+                "payments": payments,
+            }
         )
     else:
         text = json.dumps(
@@ -553,7 +559,8 @@ def _run_suite(
     if mode == "rehearsal":
         print(
             f"AI live test rehearsal (mock transport, no key, no network)\n"
-            f"Calls planned: {MAX_CALLS_PER_RUN} (5 explanations, 10 day plans, 5 free-text intake)\n"
+            f"Calls planned: {MAX_CALLS_PER_RUN} "
+            f"(5 explanations, 10 day plans, 5 free-text intake)\n"
             f"Explanation trips: {', '.join(EXPLANATION_TRIP_IDS)}\n"
             f"Plan & intake trips: {', '.join(PLAN_AND_INTAKE_TRIP_IDS)}\n"
             f"Most the live test could cost (worst-case reservations): {_format_usd(worst_case)}\n"
@@ -571,8 +578,10 @@ def _run_suite(
     call_num = 0
     inner_client = (
         http_client
-        if mode == "live"
+        if mode == "live" and http_client is not None
         else httpx.Client(transport=httpx.MockTransport(_rehearsal_transport))
+        if mode == "rehearsal"
+        else httpx.Client()
     )
     capture = _MetaCaptureTransport(inner_client._transport)
     transport = httpx.Client(transport=capture)
@@ -711,7 +720,7 @@ def _run_suite(
                     cli = _build_client(
                         model=PLANNER_MODEL,
                         node="planner",
-                        effort=effort,  # type: ignore[arg-type]
+                        effort=effort,
                         max_tokens=PLANNER_MAX_TOKENS,
                         thinking="adaptive",
                         ledger=ledger,
@@ -812,7 +821,10 @@ def _run_suite(
                         failed_checks.append(f"runtime_error:{intake.runtime_error_code}")
                         fail_sig = f"intake:{intake.runtime_error_code}"
                         if intake.runtime_error_code == "LLM_BUDGET_EXHAUSTED":
-                            hard = f"Spending limit or call ceiling reached ({intake.runtime_error_code})"
+                            hard = (
+                                "Spending limit or call ceiling reached "
+                                f"({intake.runtime_error_code})"
+                            )
                     else:
                         usable = True
                         if intake.trip_spec is not None:
@@ -868,7 +880,7 @@ def _run_suite(
                     break
     finally:
         transport.close()
-        if mode == "rehearsal":
+        if http_client is None:
             inner_client.close()
         if rehearsal_tmp is not None:
             rehearsal_tmp.cleanup()
@@ -901,7 +913,9 @@ def main(
     http_client: httpx.Client | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="scripts.ai_live_test")
-    parser.add_argument("--live", action="store_true", help="Send real Claude API calls (owner only).")
+    parser.add_argument(
+        "--live", action="store_true", help="Send real Claude API calls (owner only)."
+    )
     parser.add_argument(
         "--catalog-root",
         type=Path,

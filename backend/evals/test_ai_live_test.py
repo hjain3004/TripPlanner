@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import os
 import stat
 from pathlib import Path
 from typing import Any
@@ -14,11 +12,13 @@ import pytest
 from agents.llm_budget import LLMSpendLedger, UsageCounts, spend_ledger_path
 from scripts import ai_live_test
 
-FAKE_KEY = "sk-ant-test-not-a-real-key-000000"
+FAKE_KEY = "synthetic-test-key-000000"
 
 
 def _vienna_catalog_root() -> Path | None:
-    candidate = Path("/Users/himanshu_jain/TripPlanner/.worktrees/journey-openings/backend/catalogs")
+    candidate = Path(
+        "/Users/himanshu_jain/TripPlanner/.worktrees/journey-openings/backend/catalogs"
+    )
     if (candidate / "active_vie-core.json").exists():
         return candidate
     return None
@@ -67,7 +67,9 @@ def test_spend_record_is_not_in_tmp(tmp_path: Path) -> None:
     assert custom.is_dir()
 
 
-def test_rehearsal_needs_no_key_and_no_network(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_rehearsal_needs_no_key_and_no_network(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = _catalog_root_or_skip()
     code = ai_live_test.main(
         ["--catalog-root", str(root)],
@@ -188,7 +190,12 @@ def test_a_second_run_counts_the_first(tmp_path: Path) -> None:
         ledger.settle(rid, UsageCounts(input_tokens=10, output_tokens=10), 249_950)
 
     requests: list[httpx.Request] = []
-    client = httpx.Client(transport=httpx.MockTransport(lambda r: (requests.append(r), _mock_reply("claude-haiku-5-5"))[1]))
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        requests.append(req)
+        return _mock_reply("claude-haiku-5-5")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
     code = ai_live_test.main(
         ["--live", "--catalog-root", str(root)],
         env=_base_env(
@@ -206,7 +213,12 @@ def test_a_missing_catalog_stops_before_any_request(tmp_path: Path) -> None:
     empty = tmp_path / "no_catalogs"
     empty.mkdir()
     requests: list[httpx.Request] = []
-    client = httpx.Client(transport=httpx.MockTransport(lambda r: (requests.append(r), _mock_reply("claude-haiku-5-5"))[1]))
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        requests.append(req)
+        return _mock_reply("claude-haiku-5-5")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
     code = ai_live_test.main(
         ["--live", "--catalog-root", str(empty)],
         env=_base_env(
@@ -310,7 +322,10 @@ def test_the_verdict() -> None:
         *[_record("explanation", cost_micro_usd=5_000) for _ in range(5)],
         *[_record("planner", effort="low", seconds=25.0, cost_micro_usd=40_000) for _ in range(4)],
         _record("planner", effort="low", passed=False, seconds=30.0, cost_micro_usd=40_000),
-        *[_record("planner", effort="medium", seconds=40.0, cost_micro_usd=50_000) for _ in range(5)],
+        *[
+            _record("planner", effort="medium", seconds=40.0, cost_micro_usd=50_000)
+            for _ in range(5)
+        ],
     ]
     assert ai_live_test.compute_verdict(go_records) == "Go"
 
@@ -331,7 +346,13 @@ def test_the_verdict() -> None:
 
     undecided = [
         *[_record("explanation", cost_micro_usd=5_000) for _ in range(5)],
-        *[_record("planner", effort="low", passed=True, seconds=70.0, cost_micro_usd=90_000) for _ in range(5)],
-        *[_record("planner", effort="medium", passed=False, seconds=70.0, cost_micro_usd=90_000) for _ in range(5)],
+        *[
+            _record("planner", effort="low", passed=True, seconds=70.0, cost_micro_usd=90_000)
+            for _ in range(5)
+        ],
+        *[
+            _record("planner", effort="medium", passed=False, seconds=70.0, cost_micro_usd=90_000)
+            for _ in range(5)
+        ],
     ]
     assert ai_live_test.compute_verdict(undecided) == "Owner to decide"
