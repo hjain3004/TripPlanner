@@ -8,7 +8,6 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Literal
 
 import httpx
@@ -29,7 +28,13 @@ from agents.llm import (
     RefusalLLMClient,
     ScriptedLLMClient,
 )
-from agents.llm_budget import NODE_MODEL_ENV_VARS, LLMSpendLedger, SpendCaps, price_for
+from agents.llm_budget import (
+    NODE_MODEL_ENV_VARS,
+    LLMSpendLedger,
+    SpendCaps,
+    price_for,
+    spend_ledger_path,
+)
 from agents.no_model import DeterministicLLMClient
 
 LLMProvider = Literal[
@@ -149,9 +154,7 @@ def build_llm_client(
             )
 
         caps = SpendCaps.from_env(env)
-        data_dir_str = env.get("TRIPWISE_DATA_DIR", "").strip()
-        data_dir = Path(data_dir_str) if data_dir_str else Path("/tmp")
-        db_path = data_dir / "llm_spend.sqlite3"
+        db_path = spend_ledger_path(env)
         spend_ledger = ledger or LLMSpendLedger(db_path, caps)
 
         model = env.get("TRIPWISE_ANTHROPIC_MODEL", "claude-sonnet-5-5").strip()

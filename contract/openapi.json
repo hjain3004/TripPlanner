@@ -13880,6 +13880,11 @@
           "action_sentence": {
             "type": "string",
             "title": "Action Sentence"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
           }
         },
         "type": "object",

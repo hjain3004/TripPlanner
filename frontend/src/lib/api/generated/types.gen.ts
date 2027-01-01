@@ -4785,6 +4785,10 @@ export type PaymentStrategyRow = {
      * Action Sentence
      */
     action_sentence: string;
+    /**
+     * Why
+     */
+    why?: string;
 };
 
 /**
