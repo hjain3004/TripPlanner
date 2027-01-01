@@ -36,15 +36,19 @@ resource "aws_acm_certificate" "site" {
   }
 }
 
+# Keyed by the names we asked for, which are known when planning; ACM's answers fill in the values.
+locals {
+  site_validation = local.edge == 1 ? {
+    for o in aws_acm_certificate.site[0].domain_validation_options : o.domain_name => o
+  } : {}
+}
+
 resource "aws_route53_record" "site_validation" {
-  for_each = {
-    for o in(local.edge == 1 ? aws_acm_certificate.site[0].domain_validation_options : []) :
-    o.domain_name => o
-  }
+  for_each        = toset(local.site_names)
   zone_id         = aws_route53_zone.main[0].zone_id
-  name            = each.value.resource_record_name
-  type            = each.value.resource_record_type
-  records         = [each.value.resource_record_value]
+  name            = local.site_validation[each.key].resource_record_name
+  type            = local.site_validation[each.key].resource_record_type
+  records         = [local.site_validation[each.key].resource_record_value]
   ttl             = 300
   allow_overwrite = true
 }

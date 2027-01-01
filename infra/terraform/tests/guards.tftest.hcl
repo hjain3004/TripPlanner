@@ -26,6 +26,15 @@ mock_provider "aws" {
 
 mock_provider "aws" {
   alias = "us_east_1"
+  mock_resource "aws_acm_certificate" {
+    defaults = {
+      arn = "arn:aws:acm:us-east-1:000000000000:certificate/mock"
+      domain_validation_options = [
+        { domain_name = "example.app", resource_record_name = "_a.example.app.", resource_record_type = "CNAME", resource_record_value = "_a.acm-validations.aws." },
+        { domain_name = "www.example.app", resource_record_name = "_b.www.example.app.", resource_record_type = "CNAME", resource_record_value = "_b.acm-validations.aws." },
+      ]
+    }
+  }
 }
 
 variables {
@@ -143,6 +152,10 @@ run "the_public_edge_is_https_only_and_locked_to_cloudfront" {
     acme_email    = "owner@example.com"
   }
 
+  assert {
+    condition     = length(aws_route53_record.site_validation) == 2 && aws_route53_record.site_validation["www.example.app"].name == "_b.www.example.app."
+    error_message = "Both names on the viewer certificate get their validation record."
+  }
   assert {
     condition     = aws_cloudfront_distribution.site[0].default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"
     error_message = "Viewers must be sent to HTTPS."
