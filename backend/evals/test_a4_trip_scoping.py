@@ -277,6 +277,7 @@ def _revision_rows(path: Path) -> list[tuple[str, str, int, str]]:
         connection.close()
 
 
+@pytest.mark.sqlite_only
 def test_a_pre_a4_database_upgrades_without_rewriting_rows(tmp_path: Path) -> None:
     path = tmp_path / "accounts.sqlite"
     original = _pre_a4_database(path)
@@ -317,6 +318,7 @@ def test_a_database_with_legacy_duplicate_revisions_still_opens(tmp_path: Path) 
     assert _revision_rows(path) == before
 
 
+@pytest.mark.sqlite_only
 def test_reopening_does_not_rescan_revisions_once_the_index_exists(tmp_path: Path) -> None:
     """``get_store`` opens the database on every request; the duplicate scan must not
     run again once the unique index is already in place."""

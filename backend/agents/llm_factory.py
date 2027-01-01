@@ -47,6 +47,9 @@ NO_MODEL_PROVIDERS = frozenset({"deterministic", "scripted"})
 LLMRole = Literal["pipeline", "interview", "post_plan"]
 
 
+DEFAULT_MAX_CONCURRENT_DISPATCH = 16
+
+
 class ThreadingDispatchGate:
     """One process-wide BoundedSemaphore gating all concurrent model dispatches."""
 
@@ -120,8 +123,16 @@ def build_llm_client(
             LLMProviderUnavailable("LLM kill switch is active", reason="kill_switch")
         )
 
-    max_concurrent_str = env.get("TRIPWISE_LLM_MAX_CONCURRENT_DISPATCH", "2").strip()
-    max_concurrent = int(max_concurrent_str) if max_concurrent_str.isdigit() else 2
+    # Model calls in flight at once in this process. 16 keeps up with its share of 50 plans
+    # running site-wide; Anthropic's own per-minute limits still apply on top.
+    max_concurrent_str = env.get(
+        "TRIPWISE_LLM_MAX_CONCURRENT_DISPATCH", str(DEFAULT_MAX_CONCURRENT_DISPATCH)
+    ).strip()
+    max_concurrent = (
+        int(max_concurrent_str)
+        if max_concurrent_str.isdigit() and int(max_concurrent_str) > 0
+        else DEFAULT_MAX_CONCURRENT_DISPATCH
+    )
     dispatch_gate = gate or get_dispatch_gate(max_concurrent)
 
     if provider == "replay":

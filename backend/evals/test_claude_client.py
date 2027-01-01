@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -29,9 +31,10 @@ from agents.llm import (
     LLMTimeoutError,
     LLMTruncated,
 )
-from agents.llm_budget import LLMSpendLedger, SpendCaps
+from agents.llm_budget import LEDGER_SCHEMA, LLMSpendLedger, SpendCaps
 from agents.llm_factory import ThreadingDispatchGate
 from core.trip_models import DraftItinerary
+from storage.ledger import connect as ledger_connect
 
 
 class DummySchema(BaseModel):
@@ -52,6 +55,16 @@ def caps(**updates: int) -> SpendCaps:
     }
     base.update(updates)
     return SpendCaps(**base)
+
+
+@contextmanager
+def _ledger(path: Path) -> Iterator[sqlite3.Connection]:
+    """The spend ledger's own connection: the file on SQLite, its schema on PostgreSQL."""
+    conn = ledger_connect(str(path), schema=LEDGER_SCHEMA)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def make_client(
@@ -332,7 +345,7 @@ def test_missing_usage_marks_uncertain_and_raises_invalid_response(tmp_path: Pat
         client.complete_json(node="intake", system="sys", user="usr", schema=DummySchema)
 
     # Assert ledger has reservation in state 'uncertain', never settled to zero
-    with sqlite3.connect(db.path) as conn:
+    with _ledger(db.path) as conn:
         row = conn.execute(
             "SELECT state, reserved_micro_usd, settled_micro_usd FROM reservations"
         ).fetchone()
@@ -406,7 +419,7 @@ def test_reservation_delay_prevents_expired_dispatch(
     with pytest.raises(LLMTimeoutError):
         client.complete_json(node="intake", system="sys", user="usr", schema=DummySchema)
     assert not calls
-    with sqlite3.connect(db.path) as conn:
+    with _ledger(db.path) as conn:
         assert conn.execute("SELECT state FROM reservations").fetchone() == ("released",)
     assert client.gate.acquire(timeout_s=0)
     client.gate.release()
@@ -425,7 +438,7 @@ def test_transport_errors_redact_secrets(tmp_path: Path, error_type: Any) -> Non
         client.complete_json(node="intake", system="sys", user="usr", schema=DummySchema)
     assert secret not in str(exc.value)
     assert token not in str(exc.value)
-    with sqlite3.connect(db.path) as conn:
+    with _ledger(db.path) as conn:
         assert conn.execute("SELECT state FROM reservations").fetchone() == ("uncertain",)
 
 
@@ -479,7 +492,7 @@ def test_effort_and_max_tokens_sent_and_reserved_consistently(tmp_path: Path) ->
         ),
         max_tokens=4096,
     )
-    with sqlite3.connect(db.path) as conn:
+    with _ledger(db.path) as conn:
         row = conn.execute("SELECT reserved_micro_usd FROM reservations").fetchone()
         assert row == (expected_reserved,)
 
@@ -526,7 +539,7 @@ def test_per_step_model_reserves_and_settles_with_actual_model(tmp_path: Path) -
         input_upper=input_token_upper_bound(system="s", user="u", wire_schema_json=wire_json),
         max_tokens=1024,
     )
-    with sqlite3.connect(db.path) as conn:
+    with _ledger(db.path) as conn:
         model_row = conn.execute(
             "SELECT model, reserved_micro_usd FROM reservations"
         ).fetchone()

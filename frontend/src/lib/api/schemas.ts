@@ -208,6 +208,7 @@ export const planJobStatusSchema = z.object({
   stages_total: z.number().int().optional(),
   unresolved: z.array(z.string()).nullable().optional(),
   destination_ideas: z.array(z.object({ code: z.string(), name: z.string(), why: z.string().optional() })).nullable().optional(),
+  queue_position: z.number().int().positive().nullable().optional(),
   report: finalReportSchema.nullable().optional(),
   error: jobErrorSchema.nullable().optional(),
 }).refine(

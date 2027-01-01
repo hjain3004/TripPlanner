@@ -272,6 +272,7 @@ def test_double_press_from_same_user_sends_one_request(
         app.dependency_overrides.clear()
 
 
+@pytest.mark.sqlite_only
 def test_saved_trip_contains_no_tripadvisor_content(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

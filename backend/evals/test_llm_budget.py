@@ -293,6 +293,7 @@ def test_two_processes_share_one_allowance(tmp_path: Path) -> None:
     assert db.plan_committed_micro_usd("p1") == 3_000
 
 
+@pytest.mark.sqlite_only
 def test_ledger_stores_counts_only(tmp_path: Path) -> None:
     import sqlite3
 
@@ -346,6 +347,7 @@ def test_lifetime_cap_blocks_dispatch_when_exhausted(tmp_path: Path) -> None:
     assert db.lifetime_committed_micro_usd() == 2_500
 
 
+@pytest.mark.sqlite_only
 def test_schema_v1_to_v2_migration_preserves_existing_data(tmp_path: Path) -> None:
     import sqlite3
 

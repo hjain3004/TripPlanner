@@ -7,7 +7,6 @@ failure loud: it inspects every table in the accounts schema.
 
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -15,6 +14,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from accounts.db import AccountsBase
 from accounts.models import PlanningSessionSnapshot
@@ -133,7 +133,6 @@ def test_delete_user_erases_trip_events_trips_and_revisions(tmp_path: Path) -> N
 
 def test_no_table_in_the_schema_keeps_a_deleted_users_rows(tmp_path: Path) -> None:
     """Enumerates every table: a new one that erasure forgot fails here."""
-    path = tmp_path / "accounts.sqlite"
     store = _store(tmp_path)
     saved = _save(store, "u-alice", "evt-1")
     _session(store, "u-alice", "s1", saved.trip.id)
@@ -149,22 +148,20 @@ def test_no_table_in_the_schema_keeps_a_deleted_users_rows(tmp_path: Path) -> No
 
     store.delete_user("u-alice")
 
-    connection = sqlite3.connect(path)
-    try:
+    with store._engine.connect() as connection:
         for table in AccountsBase.metadata.sorted_tables:
             columns = {c.name for c in table.columns}
             if "user_id" in columns:
-                (count,) = connection.execute(
-                    f"SELECT COUNT(*) FROM {table.name} WHERE user_id = 'u-alice'"
-                ).fetchone()
+                count = connection.execute(
+                    text(f"SELECT COUNT(*) FROM {table.name} WHERE user_id = 'u-alice'")
+                ).scalar_one()
                 assert count == 0, f"{table.name} still holds the deleted user's rows"
             if "trip_id" in columns:
-                (count,) = connection.execute(
-                    f"SELECT COUNT(*) FROM {table.name} WHERE trip_id = ?", (trip_id,)
-                ).fetchone()
+                count = connection.execute(
+                    text(f"SELECT COUNT(*) FROM {table.name} WHERE trip_id = :trip"),
+                    {"trip": trip_id},
+                ).scalar_one()
                 assert count == 0, f"{table.name} still references the deleted trip"
-    finally:
-        connection.close()
 
 
 def test_account_erasure_removes_revisions_even_if_a_save_raced_the_trip_listing(
@@ -179,11 +176,8 @@ def test_account_erasure_removes_revisions_even_if_a_save_raced_the_trip_listing
 
     monkeypatch.undo()
     assert store._revisions_of_trip(saved.trip.id) == []
-    connection = sqlite3.connect(tmp_path / "accounts.sqlite")
-    try:
-        (count,) = connection.execute("SELECT COUNT(*) FROM trip_revisions").fetchone()
-    finally:
-        connection.close()
+    with store._engine.connect() as connection:
+        count = connection.execute(text("SELECT COUNT(*) FROM trip_revisions")).scalar_one()
     assert count == 0
 
 
