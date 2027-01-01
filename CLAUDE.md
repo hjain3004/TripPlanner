@@ -20,6 +20,17 @@ Orientation: `docs/ARCHITECTURE.md` (one page). Product destination: specs `08` 
 - Progress means demonstrated behavior through the actual application, API or operator CLI. Lines of code, test counts, coverage, added complexity and counts of commits/reviews are not progress metrics or achievements. Lead updates with what works and the remaining blocker. Report checks as pass/fail; numeric totals belong only in explicitly requested answers or required acceptance records.
 - User time and paid agent usage are real costs. Prove one permitted real provider response through the product path before expanding assumed-schema adapters. Check installed SDK behavior early, fix observed failures narrowly and rerun promptly within authorization. Keep necessary identifiers transiently through dependent calls; do not discard them or insert avoidable handoffs/report cycles between approved steps. Keep focused regressions and existing gates; do not substitute speculative infrastructure or broad audit/test campaigns for delivery. Financial, security and permission boundaries remain intact.
 
+## Product rules (owner, 2027-01-01)
+
+These are the owner's own words in short, and they win over every older line in this file, in `docs/` and in `docs/specs/` that sets a narrower scope (the Kernel MVP "India to Singapore, 3 to 7 nights" corridor is history).
+
+- A traveler based in any city in India, the UAE or the USA can plan a trip to any place in the world.
+- The plan makes the most of their credit cards, points, miles, hotel points and loyalty programs.
+- They describe the trip in natural language, including vague wishes ("somewhere warm and quiet in March"), and the app understands it: Claude suggests real places to choose from and finds the cheapest days in a window.
+- They get a limited number of refinements per trip (`TRIPWISE_REFINEMENTS_PER_TRIP`, 5 by default), not unlimited.
+- No arbitrary limits: no cap on trip length (only a one-year sanity ceiling), departure airport or destination. A limit needs a technical reason, written next to it.
+- The AI is on for planning, the interview and the plan chat wherever a model is configured, under the spending caps. Never switch a role off without the owner.
+
 ## Real numbers only (owner, from 2027-01-01)
 
 The official testing period starts on 1 January 2027. From that day **no made-up number may appear anywhere a person using the app can see it**: no sample prices, placeholder fares, assumed costs, example savings or guessed point values. This rule wins over every older line in this file and in `docs/` that allows sample prices.
