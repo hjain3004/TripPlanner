@@ -11,6 +11,10 @@ checkpoints: [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY.md). Local stack b
 variables, health checks, and the D1 backup script: [DEPLOYMENT.md](DEPLOYMENT.md) — this runbook
 links to it rather than repeating it.
 
+> **Version 2 (2027-01-01):** the plan now puts the database in RDS PostgreSQL with a planning queue, for 100 people and 50
+> plans at once ([AWS plan § 0](AWS_DEPLOYMENT_PLAN.md#0-version-2-on-2027-01-01-100-users-50-plans-at-once-postgresql)).
+> The SQLite backup, restore and export steps below still match the code as it is; they are rewritten with the move.
+
 ## Conventions
 
 - Placeholders: `<account-id>`, `<your-domain>`, `<owner>/<repo>`, `<instance-id>`, `<digest>`,
@@ -357,7 +361,7 @@ Trigger: the daily-cost alarm, a ledger anomaly, or the Console balance falling 
 4. Fix the quota, ceiling, prompt, or routing through a normal change; then re-enable.
 
 **Verify:** cost per completed plan is back within the conservative scenario in the
-[cost model](AWS_COST_AND_CAPACITY.md#54-per-plan-scenarios-estimated).
+[cost model](AWS_COST_AND_CAPACITY.md#64-per-plan-scenarios-estimated).
 
 ## 20. Origin-header secret rotation
 
@@ -386,7 +390,7 @@ is terminated once the human confirms the evidence is no longer needed.
 
 ## 22. Final data export before the credit period ends
 
-Run at day 150 and again at day 165 ([cost model § 3.3](AWS_COST_AND_CAPACITY.md#33-checkpoints)).
+Run at day 150 and again at day 165 ([cost model § 3.3](AWS_COST_AND_CAPACITY.md#32-monthly-totals)).
 
 1. Take a fresh backup (§ 13); download it and the newest S3 object to an encrypted location outside AWS
    that the human controls.

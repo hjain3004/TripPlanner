@@ -14,6 +14,11 @@ about what the profile is *not*: **it is single-instance by design.** The databa
 files and planning jobs live in one process's memory, so the backend must run as exactly one
 replica. Section 11 lists what has to change before that can be true.
 
+> **Planned (2027-01-01):** the hosting plan now targets 100 people and 50 plans at once on PostgreSQL with a planning
+> queue ([AWS plan § 0](AWS_DEPLOYMENT_PLAN.md#0-version-2-on-2027-01-01-100-users-50-plans-at-once-postgresql),
+> [the code changes](AWS_COST_AND_CAPACITY.md#8-what-the-code-must-change-not-started)). Not built: this page still
+> describes the code as it is.
+
 ## 1. Architecture and ports
 
 ```text

@@ -1,9 +1,200 @@
 # TripWise on AWS: hosting, sign-in and launch research
 
-Dec 30, 2026. Written by a research agent from [the brief](AWS_RESEARCH_BRIEF.md). **Research, not decisions:** what was
-checked and accepted is in [the deployment plan, § 0](AWS_DEPLOYMENT_PLAN.md#checked-from-the-research-report-on-2026-12-29).
+Version 1: Dec 30, 2026. **Version 2: Jan 1, 2027** (section 0), for 100 users and 50 trip plans at once on PostgreSQL. Written by a research agent from [the brief](AWS_RESEARCH_BRIEF.md). **Research, not decisions:** what was
+checked and accepted is in [the deployment plan, § 0](AWS_DEPLOYMENT_PLAN.md#0-version-2-on-2027-01-01-100-users-50-plans-at-once-postgresql). Section 0 replaces sections 1–12 wherever the two differ.
+
+## 0. Version 2 (2027-01-01): re-plan for 100 users, 50 plans at once and PostgreSQL
+
+Run one `t4g.small` EC2 server (2 vCPU, 2 GiB) plus an RDS PostgreSQL `db.t4g.micro` on the Free plan, about **$33.46 a month** from credit, and prove 100 users and 50 plans with a load test before launch. No EKS, no ECS: on one server they only add fixed fees. Version 1 (sections 1–12 below) assumed 50 accounts, 20 people at once and 2 plans at once, numbers copied from background files the owner had never reviewed. Section 0 replaces them wherever the two differ.
+
+Same rules as version 1: official sources, read on 2027-01-01 unless noted, prices for `us-east-2` from the AWS Price List files. Evidence is in the research worker files `F1-aws-at-new-size.md` and `F2-capacity-limits.md` (kept outside this repository). Nothing here has been tested.
+
+### 0.1 What changed from version 1
+
+| Topic | Version 1 (2026-12-30) | Version 2 (2027-01-01) |
+| --- | --- | --- |
+| Target | 50 accounts, 20 at once, 2 plans at once | **100 users at once, 50 plans at once** |
+| Database | SQLite, hourly backup | **PostgreSQL on RDS `db.t4g.micro`** (PostgreSQL 17) |
+| Backend processes | Exactly one | Several become possible; job queue and counters move to PostgreSQL |
+| Monthly cost (always on) | $19.48 | **$33.46** |
+| Credit | $100 | \~$200 once the five activities are done |
+| CPU credit mode | `standard` | **`unlimited` with an alarm**, because a new T4g has no CPU credits and 50 plans would be throttled on day one |
+| Planning slots | 2 in total | A durable queue; start at **10 running**, raise to 50 only after the load test |
+| Claude daily cap | $0.21 | Cannot cover one 50-plan burst ($1.74 typical); your choice (0.8) |
+| Film alarm | 600 GB a day | **30 GB an hour**: 100 people can use the free 1 TB in about 7 hours |
+| Background “guardrail” policy | Blocks RDS and names `us-east-1` | Must allow RDS and name `us-east-2` |
+
+### 0.2 EC2, ECS or EKS?
+
+**EC2, with Docker Compose as today.** EKS charges **$0.10 an hour per cluster** before any server runs: $73 a month ([EKS pricing](https://aws.amazon.com/eks/pricing/), copy of 2026-12-31). That alone explains most of your earlier $150 (Calculated: two months × $73 = $146). EKS setups also commonly add a NAT gateway and a load balancer (Likely), each another fixed fee. This account would allow EKS (`eks:*` is in the Free plan’s allow list, Confirmed), so nothing would stop the same thing happening again.
+
+| Option | Monthly, always on | Fixed fees before any traffic | Fit for this app |
+| --- | --- | --- | --- |
+| **EC2 `t4g.small` + RDS micro** | **$33.46** | Server, database, one IPv4 address, disks, DNS zone | Good: one host, Compose already written |
+| ECS on EC2 (same server) | \~$33.46 | Same; ECS itself adds no fee on EC2 (Likely) | Works, but more parts for one host; learning value only |
+| ECS on Fargate (2 vCPU, 8 GB Arm) + load balancer | \~$96 (68.07 + ALB \~24 + IPv4 3.65) | Tasks, load balancer, IPv4 per zone | Poor: 3× the cost, and Fargate is allowed but not needed |
+| EKS, one small node | \~$142 (73 + 12.26 + NAT 32.85 + ALB \~24) | Cluster fee, node, NAT, load balancer | Poor: the cluster fee alone is twice the whole plan |
+
+**Every fixed fee, so nothing burns credit while idle** (us-east-2, Confirmed prices; “idle month” = 730 hours with no traffic):
+
+| Item | Fixed fee | Idle month | In this plan? |
+| --- | --- | --- | --- |
+| EKS cluster | $0.10/h ($0.60/h on extended support) | $73 ($438) | **No** |
+| NAT gateway | $0.045/h + $0.045/GB | $32.85 | **No** |
+| Load balancer (ALB) + 2 IPv4 | $0.0225/h + LCU + $0.01/h | \~$24 | **No** |
+| Aurora Serverless v2 with a connection open | 0.5 ACU × $0.12/h | $43.80 | **No** |
+| Interface VPC endpoint | $0.01/h per zone | $7.30 each | **No** |
+| ElastiCache Serverless minimum | 100 MB × $0.084/GB-h | \~$6.13 | **No** |
+| WAF | $5/ACL + $1/rule (from 2027-02-01: $0.01/h per protected resource) | $7.30+ | **No** |
+| Secrets Manager, customer KMS key | $0.40/secret, $1/key | — | **No** (Parameter Store, AWS-managed keys) |
+| EC2 `t4g.small` | $0.0168/h while running | $12.26 | Yes |
+| RDS `db.t4g.micro` | $0.016/h while running | $11.68 | Yes |
+| Public IPv4 address | $0.005/h, in use or idle | $3.65 | Yes, one |
+| EBS 30 GB + RDS storage 20 GB | $0.08 and $0.115 per GB-month, even when stopped | $4.70 | Yes |
+| Route 53 hosted zone | $0.50/month | $0.50 | Yes |
+| CloudWatch alarms above 10 | $0.10 each | — | Keep 10 or fewer |
+
+### 0.3 What the Free plan allows at this size
+
+- **EC2: only 2-vCPU types.** The eligible list is `t3.micro`, `t3.small`, `t4g.micro`, `t4g.small`, `t8i`/`t9g` micro and small, `c7i-flex.large` (4 GiB) and `m7i-flex.large` (8 GiB) ([EC2 Free Tier](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html)). Other types are refused with “not eligible for Free Tier” (Likely, strong: EC2’s own error text and user reports; AWS’s docs do not say it). So `t4g.medium` and anything with 4 vCPU need the Paid plan. On the Free plan a bigger box buys memory, not more CPU.
+- **RDS PostgreSQL: only `db.t3.micro` or `db.t4g.micro`** (1 GiB) on the Free plan (Confirmed, [RDS Free plan](https://aws.amazon.com/rds/free/)). Bigger classes are refused (Likely, user reports). Backup retention above **1 day** is reported refused (Likely), so keep your own `pg_dump` to S3 as well.
+- **Aurora Serverless** is capped at 4 ACU and 1 GiB of storage per cluster; **Aurora DSQL** is free up to 100,000 DPU and 1 GiB but is not drop-in PostgreSQL (3,000 rows per transaction, one DDL per transaction, no `TRUNCATE`). Neither fits.
+- **Use PostgreSQL 16 or 17.** PostgreSQL 14 goes into paid Extended Support on 2027-03-01, about $146 a month extra on 2 vCPU (Calculated from [RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/)).
+- **RDS T-class databases always run in unlimited CPU mode** at $0.075 per surplus vCPU-hour. A runaway query pegging it all month would cost $98.55 (Calculated). Add an RDS CPU alarm.
+
+### 0.4 The five credit activities: do them now, in this order
+
+There are 7 activities at $20 each; at most $100 can be earned, so five count ([earning credits](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans-activities.html), copy of 2027-01-01). Your deployment plan names only the Bedrock one, so it covers them only in part.
+
+1. **Set up a cost budget with AWS Budgets:** $0. Use it for the real budget alerts.
+2. **Create a table with DynamoDB:** about $0 (always free); delete the table after.
+3. **Create a web app with Lambda (function URL):** about $0; delete the function URL after, because it is public.
+4. **Launch an EC2 instance and terminate it:** under $0.01 with a throwaway `t4g.micro` for 10 minutes. It must be **terminated**, so never use the real server.
+5. **Create a database with RDS:** about $0.02, or make this the real `db.t4g.micro`.
+
+All five cost under $0.10 of credit (Calculated). Spares: Bedrock playground, Amplify. Rules: finish within 6 months of opening the account (about 2027-04-23); activity credits expire 12 months after opening; they can be earned on the Paid plan too, but **never after activating advanced features, joining AWS Organizations or setting up Control Tower**; leftover credit carries over on upgrade (all Confirmed). **Finish all five on the Free plan and check each one posts on the Credits page before any upgrade.**
+
+### 0.5 What breaks first at 50 plans at once
+
+1. **The app’s own settings.** On `main`, the code allows 2 Claude calls at a time and 2 planning jobs in total. With those, plan 50 waits about 21 minutes (Calculated, assuming 40 s planner and 10 s explainer calls). These are settings; the code review covers them.
+2. **Anthropic’s usage tier.** Tiers are now Evaluation, Start, Build and Scale, and “There’s no deposit or purchase that moves you up” ([rate limits](https://platform.claude.com/docs/en/api/rate-limits), read 2027-01-01). Evaluation limits are not published; check your tier in the Console. At Start, 50 plans in one minute fit the two-call design (about 170,000 input and 135,000 output Sonnet tokens a minute against 2,000,000 and 400,000). The old multi-call design does not. Sudden bursts can still get 429 “ramp” errors, so start plans gradually.
+3. **Claude money.** One burst of 50 plans costs $1.74 typical, $8.04 bad, $13.03 at the ceiling. Fifty plans running all the time would cost about $52 an hour, so “50 at once” can only be a peak the site survives (Calculated from the LLM research’s per-plan figures).
+4. **Film traffic.** 100 people opening a new city every 15 minutes use the free 1 TB in about 7.4 hours, then cost $11.60–$15.00 an hour (Calculated).
+5. **Database connections**, if each plan holds a session during its Claude call. `db.t4g.micro` allows about 112 connections by AWS’s formula, fewer in practice. Never hold a session across a Claude call. RDS Proxy is not needed.
+6. **CPU.** 50 plans need about 25 × T seconds on 2 vCPUs, or 50 × T if the solvers hold Python’s GIL, where T is CPU-seconds per plan. T has never been measured.
+7. **Memory.** Unmeasured. It decides between 2 and 4 GiB.
+
+CloudFront cuts off requests after 30 seconds, so plans must stay “start a job, then poll”.
+
+### 0.6 Rate limits and abuse protection at this size
+
+Changes to section 5, D4; everything else there stands.
+
+| Route or resource | Counted by | Limit (starting value) | Layer | Visitor sees |
+| --- | --- | --- | --- | --- |
+| `POST /plan` | User ID | 1 running + 1 queued per user; 5 plans per user per day | FastAPI + PostgreSQL | “You already have a plan running” / “Daily plan limit reached” |
+| Refinements of one plan | Plan ID | 3 per plan | FastAPI + PostgreSQL | “No refinements left for this plan” |
+| Running plans, whole site | — | 10 at first; 50 after the load test passes | PostgreSQL job queue (`SELECT … FOR UPDATE SKIP LOCKED`) | “Busy, you’re #N” with an estimated wait |
+| Queue length, whole site | — | 100 waiting; cancel after 10 minutes | PostgreSQL | 503 “planner busy” with `Retry-After` |
+| Claude calls | Whole site | At most 5 new Sonnet calls a second, then ramp | App dispatch gate | Nothing; the plan just waits |
+| Claude spend | Whole site and per user | Daily cap (your choice, 0.8); $0.50 per user per day; Anthropic Console spend limit as a second stop | PostgreSQL ledger + Console | A labelled simpler plan without AI text |
+| `/api/*`, signed in | User ID | 600 a minute | FastAPI | 429 with `Retry-After` |
+| `/api/*`, anonymous | Real address | 10 a second, burst 20; 300 a minute | nginx + FastAPI | 429 |
+| Sign-up | Address + bot check | 30 an hour per address (a class can join together) | Clerk | Clerk’s message |
+| Films | Distribution bytes | Email at 10 GB an hour; stop at 30 GB an hour | Watcher + stop switch | “Films paused” picture |
+
+Counters that protect money or last over a minute go in PostgreSQL. Redis (ElastiCache) and SQS are allowed but not needed at this size.
+
+### 0.7 Cost and how long $200 lasts
+
+Fixed lines as version 1: IPv4 3.65 + disks 2.40 + snapshots 0.25 + ECR 0.33 + S3 0.08 + DNS 0.50 = $7.21 a month. Runway counted from 2027-01-15 to the Free plan’s end on 2027-04-23 (98 days, 3.22 months). All Calculated.
+
+| Setup | Plan | $/month | Needed to 2027-04-23 | $200 lasts until |
+| --- | --- | --- | --- | --- |
+| **`t4g.small` + RDS `db.t4g.micro`** | Free | **$33.46** | $107.80 | Past 04-23, about $92 left |
+| `t4g.small` + PostgreSQL on the same server | Free | $20.52 | $66.10 | Past 04-23; **the only option if the activity credit never arrives** |
+| `c7i-flex.large` (4 GiB) + PostgreSQL on it | Free | $70.16 | $226.05 | 2027-04-11: account suspended 12 days early |
+| `t4g.medium` (4 GiB) + RDS micro | Paid | $45.72 | $147.28 | Past 04-23 |
+| `t4g.large` (8 GiB) + RDS `db.t4g.small` | Paid | $81.93 | $263.97 | About 2027-03-30 |
+| `t4g.xlarge` (4 vCPU, 16 GiB) + RDS `db.t4g.small` | Paid | $130.98 | $421.99 | About 2027-03-02 |
+
+Not included: CPU surplus (at most $0.064 a fully busy hour on the server), film traffic above 1 TB, the load-test machine. The \~$92 left on the recommended setup is the buffer for those.
+
+### 0.8 Free or Paid plan
+
+**Stay Free while the load test passes.** The Paid plan is needed only if the test shows 2 vCPU or 2 GiB is not enough, or to keep the site up after 2027-04-23. Upgrading is permanent and puts a card on file; the spend limit (at least $20 or AWS’s estimate) counts cost before credits, so set it above the monthly cost; near the limit AWS blocks new resources and Lambda calls (Confirmed, version 1 section 2). The \~$125 promotional credit works only on Paid. **Order:** all five activities posted → load test → upgrade only if needed → resize.
+
+### 0.9 Load test before launch
+
+Use k6 ([thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/)) with the app’s `replay` Claude mode plus an artificial delay of 30–45 s for the planner and 5–10 s for the explainer, so the test spends no Claude credit. Run from your laptop through CloudFront, and do not download films in the test.
+
+1. One plan alone, five times: record wall time and CPU-seconds (T).
+2. 100 virtual users browsing for 30 minutes.
+3. At the same time, 50 plans started within one minute; repeat with the cap at 10, 25 and 50.
+4. 75 plans: 50 run, 25 queue with correct positions, none lost. 160 plans: the extra get “planner busy”.
+5. Restart the API mid-test: queued jobs resume or fail cleanly.
+6. Live: 5, then 10 real plans (about $0.35 typical).
+
+**Pass:** errors under 1%; p95 under 1 s on non-plan API calls; no job lost; database connections under 70% of the maximum; server memory under 75% with no swapping; no 429 from Claude at 10 at once.
+
+### 0.10 Trying to disprove the pick
+
+- **“2 GiB is too small for 50 plans.”** Not disproved; nothing is measured. The capacity worker recommended 4 GiB (`t4g.medium`), but the Free plan Likely refuses it. If memory fails: lower the running cap first, then upgrade to Paid and use `t4g.medium` ($45.72/month).
+- **“PostgreSQL on the server is cheaper than RDS.”** True: $20.52 against $33.46. RDS keeps the database apart from solver CPU bursts, patches itself and is good interview material, but on the Free plan its backups reportedly keep only 1 day, so you need your own dumps anyway. If the activity credit does not arrive, self-host.
+- **“2 vCPU cannot run 50 solves.”** Possible if T is large: with T = 16 s, a burst queues about 7 minutes. Nothing on the Free plan adds CPU; that needs the Paid plan and `t4g.xlarge`.
+- **“`unlimited` credits can overspend.”** A pegged server for a whole month costs at most $46.72 extra. The alarm on surplus credits catches it within an hour.
+- **“50 at once is the wrong goal.”** The money caps limit the site long before the servers do. A cap of 10–20 running plans with a visible queue would serve 100 people almost as well; raise to 50 to prove it, not to run it all day.
+
+### 0.11 Decisions for you (version 2)
+
+| # | Decision | My recommendation | Latest sensible date |
+| --- | --- | --- | --- |
+| 1 | Finish the five credit activities on the Free plan | Yes, in the order in 0.4 | 2027-01-15 |
+| 2 | RDS `db.t4g.micro` or PostgreSQL on the server | RDS, plus your own daily dump to S3; self-host if the credit does not arrive | Before D2 |
+| 3 | Daily Claude cap | $2 a day during testing (57 typical plans); $5 on launch day (143 plans); your Claude credit is the real limit | Before the live test |
+| 4 | Running-plan cap at launch | 10, raised to 50 only after the load test | Before launch |
+| 5 | Film stop threshold | 30 GB an hour | Before D5 |
+| 6 | Upgrade to Paid | Only if the load test fails, after all five credits post | 2027-03-24 |
+
+**Also check:** your Anthropic tier in the Console, and the Credits page for the real balance.
+
+### 0.12 Your account check (2027-01-01) and the 4 GiB servers
+
+Your read-only check of the real account (your own tool, 2027-01-01) shows the pick fits the Free plan. Nothing in it forces the Paid plan.
+
+- **Offered in `us-east-2`:** `t4g.small` and `db.t4g.micro` with PostgreSQL 16.16. PostgreSQL 17 was not reported, so use 16 unless 17 shows as orderable.
+- **Quotas:** 16 running vCPU, not the default 5 assumed earlier. RDS, CloudFront and IP quotas are far above what one server and one database need.
+- **Alarms:** readable in both regions; creating one was not tested. The AWS policy for this account type allows only read-only CloudWatch in `us-east-1` (version 1, D0), so the traffic watcher in `us-east-2` stays. Creating and deleting one test alarm in `us-east-1` would settle it at $0; that step is yours.
+- **Guardrail policy:** could not be read. Confirm it allows RDS and names `us-east-2` before building.
+- **Free plan end date:** AWS ends the Free plan six months after the account opened, or earlier when credits run out (Confirmed, [free account plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), read 2027-01-01). The date 2027-04-23 is what your console showed on 2026-12-22, as your deployment plan records; the account check did not read it. The Billing home page shows it.
+
+**Is a 4 GiB Free-plan server a better fit? Not now.** Prices from the [AWS Price List for EC2](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-2/index.json), `us-east-2`, file published 2026-12-29, read 2027-01-01. Monthly totals include RDS `db.t4g.micro`, its storage and the $7.21 of fixed lines (Calculated).
+
+|  | `t4g.small` | `c7i-flex.large` | `m7i-flex.large` |
+| --- | --- | --- | --- |
+| vCPU, memory | 2, 2 GiB | 2, 4 GiB | 2, 8 GiB |
+| CPU | Arm; 20% baseline, full speed with paid surplus at $0.04 per vCPU-hour | x86; 40% baseline, full speed 95% of each day, no surplus charge ([instance types](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html)) | Same as `c7i-flex.large` |
+| Price per hour | $0.0168 | $0.08479 | $0.09576 |
+| Month with RDS | **$33.46** | $83.09 | $91.10 |
+| $200 lasts until | Past 2027-04-23, about $92 left | About 2027-03-29 | About 2027-03-22 |
+
+- All three have 2 vCPUs, so 50 solves queue about as long on each. The flex servers add memory, not CPU.
+- `t4g.small` running flat out for a whole month costs $58.98 with surplus, still less than `c7i-flex.large`.
+- Either flex server kept to 2027-04-23 runs out of credit first, and the account is suspended.
+- Flex servers are x86, so the images need an `amd64` build as well as Arm.
+- **If the load test shows 2 GiB is too small,** resize late: `t4g.small` to 2027-03-15, then `c7i-flex.large` to 2027-04-23, costs about $171 with RDS (Calculated), leaving about $29 for films and surplus. The other way is the Paid plan with `t4g.medium` at $45.72 a month.
+
+**Changes to this repository's docs (made in the same pull request):**
+
+1. `AWS_DEPLOYMENT_PLAN.md`, the guardrail list (§ near line 256): it still denies RDS and every Region but `us-east-1`. Allow RDS `db.t4g.micro` and name `us-east-2`; keep EKS, NAT gateways, load balancers and ElastiCache denied.
+2. `AWS_DEPLOYMENT_PLAN.md`, line 382: “would consume the credit in under two months” holds only for $100. On $200, `c7i-flex.large` lasts to about 2027-03-29 with RDS, or 2027-04-11 with PostgreSQL on the server. Add the late resize.
+3. `AWS_DEPLOYMENT_PLAN.md`, line 101: “No alarm can be created in `us-east-1`” should read “Likely cannot (AWS allows read-only CloudWatch there); not tested”.
+4. PostgreSQL version: the docs say 17; your check confirmed 16.16. Write “16 or 17, whichever is orderable”.
+5. Add the 16-vCPU quota where quotas are listed.
 
 ## 1. One-page answer
+
+*Version 1 (2026-12-30). Section 0 replaces the size, database, cost, CPU credit mode and film alarm below.*
 
 Launch TripWise on one small AWS server behind CloudFront, with the films in a private S3 bucket and Clerk for sign-in. AWS costs you $0 out of pocket until 2027-04-23, because the $100 credit pays. The only new spending is a domain, about $11 a year, and that needs your approval.
 
@@ -120,6 +311,8 @@ One EC2 server behind CloudFront, with films in a private S3 bucket, is the chea
 5. Hourly database backups instead of every 6 hours.
 
 ## 3. Final architecture
+
+*Version 1. Version 2 adds RDS PostgreSQL `db.t4g.micro` ($11.68/month + $2.30 storage) and `unlimited` CPU credits; see section 0.*
 
 Every visitor request enters through CloudFront; only CloudFront can reach the server, and the containers still reach nothing on the internet except Claude through the relay.
 
@@ -656,6 +849,8 @@ The internal user ID stays the key of every table, and there are no outside user
 
 ## 8. Costs
 
+*Version 1. For the new size, section 0.7 replaces these sums.*
+
 Until 2027-04-23 every tier costs the same on AWS: $0 out of pocket. The tiers differ after that date and by whether you buy a domain. All sums are Calculated from the `us-east-2` prices in section 3; the `.com` is $11.08 a year = $0.92 a month.
 
 | Tier | Until 2027-04-23 | After 2027-04-23 | Monthly out of pocket | What you get |
@@ -731,6 +926,8 @@ Twenty-eight steps in order, from this week to the first invitation. **Owner** =
 After launch: raise HSTS step by step to two years over about six weeks; reconsider the VPC origin after D3 has been stable; decide by 2027-03-24 what happens after 2027-04-23.
 
 ## 10. Decisions for you
+
+*Version 1. Section 0.11 adds six decisions for the new size; decisions 4 and 8 here are superseded by 0.11 decisions 5 and 6.*
 
 Nine decisions, in the order the work needs them. Dates are the latest that still leaves time to launch before 2027-04-23.
 

@@ -99,6 +99,8 @@ and frontend on a network with no outbound access) is defined in `deploy/compose
 [DEPLOYMENT.md](DEPLOYMENT.md). It is **single-instance by design** (SQLite files, process-local planning jobs and
 locks, anonymous-plan jobs) and has no prices yet: every live provider is refused at startup in production. `make compose-up` builds
 and starts it; `make d1-smoke` drives a genuine browser → proxy → backend journey including a backend restart.
+The planned move to PostgreSQL and a planning queue for 100 users and 50 plans at once is in
+[AWS_COST_AND_CAPACITY.md § 8](AWS_COST_AND_CAPACITY.md#8-what-the-code-must-change-not-started) (not built).
 
 **AWS (written, not provisioned):** [AWS_DEPLOYMENT_PLAN.md](AWS_DEPLOYMENT_PLAN.md) plans this same stack on one
 EC2 instance behind CloudFront; [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY.md) carries the estimates and

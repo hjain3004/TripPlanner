@@ -4,9 +4,9 @@
 Anthropic API key exists for this plan. Nothing in this document has been executed against AWS or
 Anthropic. It is not a production-readiness claim, and none of its phases has started.
 
-**Research date for every time-sensitive claim:** 2026-10-22. **Region assumption:** US East
-(N. Virginia), `us-east-1`. Re-verify every price and policy immediately before provisioning, and
-price the final design in the AWS Pricing Calculator.
+**Research date for every time-sensitive claim:** 2026-10-22, with the version 2 changes of 2027-01-01 in § 0.
+**Region:** US East (Ohio), `us-east-2` (the text below still says `us-east-1` in places; § 0 corrects it).
+Re-verify every price and policy immediately before provisioning, and price the final design in the AWS Pricing Calculator.
 
 This is the canonical architecture and Claude runtime design. The canonical cost and capacity
 figures are in [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY.md); the planned procedures are in
@@ -14,6 +14,42 @@ figures are in [AWS_COST_AND_CAPACITY.md](AWS_COST_AND_CAPACITY.md); the planned
 [DEPLOYMENT.md](DEPLOYMENT.md) and [the D1 report](../reports/d1_deployment_foundation.md).
 
 ---
+
+## 0. Version 2 on 2027-01-01: 100 users, 50 plans at once, PostgreSQL
+
+**Nothing here has been built or applied to AWS.** The owner set the target on 2027-01-01: at least **100 people using the
+site at once** and **50 trip plans running at once**, on **PostgreSQL**. Earlier versions of this plan sized the site for 50
+invited accounts, 20 people at once and 2 plans at once; those numbers came from background files the owner had never
+reviewed and are withdrawn. This section replaces the rest of the document wherever the two differ. Evidence:
+[research report § 0](AWS_RESEARCH_REPORT.md#0-version-2-2027-01-01-re-plan-for-100-users-50-plans-at-once-and-postgresql);
+figures: [cost and capacity](AWS_COST_AND_CAPACITY.md).
+
+- **Shape:** one EC2 `t4g.small` (2 vCPU, 2 GiB) running Docker Compose, plus **RDS PostgreSQL `db.t4g.micro`** (PostgreSQL
+  16 or 17, whichever is orderable; the account offered 16.16 on 2027-01-01), behind CloudFront, on the Free plan. About **$33.46 a month** from credit; about $92 of the ~$200 credit is left
+  at the Free plan's end on 2027-04-23.
+- **No EKS, no ECS, no load balancer.** EKS alone is $73 a month before any server runs; on one host these add only fixed
+  fees ([cost § 3.3](AWS_COST_AND_CAPACITY.md#33-fixed-fees-this-plan-avoids)).
+- **Database:** PostgreSQL holds all live state: accounts, trips, sessions, planning jobs, spend and search ledgers, rate-limit
+  counters. The read-only card knowledge base stays a SQLite file in the image. Keep a daily `pg_dump` to S3, because the
+  Free plan reportedly keeps RDS backups for 1 day only.
+- **Planning:** a durable PostgreSQL job queue (`SELECT … FOR UPDATE SKIP LOCKED` with a lease) and a separate worker service.
+  Start with 10 plans running and raise to 50 only after the load test passes
+  ([cost § 9](AWS_COST_AND_CAPACITY.md#9-load-test-before-launch)).
+- **CPU credits:** `unlimited`, with a surplus-credit alarm. A new T4g has no credits, so `standard` mode would throttle 50
+  plans on day one. § 9's advice to use `standard` is withdrawn.
+- **Credits first:** do the five credit activities on the Free plan before any upgrade
+  ([cost § 4](AWS_COST_AND_CAPACITY.md#4-credit-activities-and-the-free-or-paid-plan)). Upgrade to Paid only if the load
+  test shows 2 vCPU or 2 GiB is not enough.
+- **The account's guardrail policy must change:** the planned policy blocks RDS and names `us-east-1`; it must allow RDS and
+  name `us-east-2`.
+- **Account check (2027-01-01, the owner's read-only check):** `t4g.small` and `db.t4g.micro` with PostgreSQL 16.16 are
+  offered in `us-east-2`; the running-vCPU quota is 16. The 4 GiB Free-plan servers are not a better fit now
+  ([research report § 0.12](AWS_RESEARCH_REPORT.md#012-your-account-check-2027-01-01-and-the-4-gib-servers)).
+- **Film alarm:** email at 10 GB an hour, stop at 30 GB an hour ([media plan § 6](AWS_MEDIA_PLAN.md#6-cost-and-limits)).
+- **The code is not ready for this.** `main` allows 2 planning jobs and 2 Claude calls at once, 20 live price searches a day
+  for everyone, and stores everything in SQLite. The changes, about 1.5 to 2 weeks of work, are listed in
+  [cost § 8](AWS_COST_AND_CAPACITY.md#8-what-the-code-must-change-not-started). Terraform, Compose and the deploy scripts
+  still describe the SQLite design and change with that work.
 
 ## 0. Status on 2026-12-22
 
@@ -52,7 +88,7 @@ Review this list again when they land.
 - **Planning jobs of signed-in people survive a restart** as records (§ 2 says they are lost). A job that was running is
   marked interrupted, not resumed.
 - **The Claude limits exist in code; the planned values must still be set** in the server's environment file
-  ([cost model § 7](AWS_COST_AND_CAPACITY.md#7-hard-runtime-controls)).
+  ([cost model § 7](AWS_COST_AND_CAPACITY.md#10-runtime-limits-at-this-size)).
 - **The daily watch on bank card pages runs on the owner's Mac**, not on this server. New card facts reach the site
   through a normal release.
 
@@ -65,7 +101,8 @@ load balancer. The points below were checked against AWS's
 
 - **A public launch is allowed by those rules:** CloudFront, Route 53 and a certificate in `us-east-1` are all permitted.
   Request the certificate with Terraform or the CLI, set to `us-east-1`.
-- **No alarm can be created in `us-east-1`,** where CloudFront's traffic numbers live; they can only be read. A small scheduled
+- **An alarm likely cannot be created in `us-east-1`** (AWS allows read-only CloudWatch there for this account type; not
+  tested), where CloudFront's traffic numbers live; they can be read. A small scheduled
   job in `us-east-2` must watch film traffic instead ([media plan § 6](AWS_MEDIA_PLAN.md#6-cost-and-limits)). Not built.
 - **No flat-rate CloudFront plan** (§ 18): neither the Free nor the Paid plan's list includes it. **Plan without WAF:** AWS's
   pages disagree, and one says it is not available with CloudFront here.
@@ -95,9 +132,9 @@ stands until Clerk passes a local trial.
 ## 1. Executive recommendation
 
 Run the existing D1 Docker Compose stack, unchanged in shape, on **one Amazon Elastic Compute
-Cloud (EC2) instance** in a new, standalone AWS account, behind **Amazon CloudFront**. Keep SQLite
-on a separate encrypted Amazon Elastic Block Store (EBS) volume, back it up to a private Amazon
-Simple Storage Service (S3) bucket, deliver immutable images from Amazon Elastic Container Registry
+Cloud (EC2) instance** in a new, standalone AWS account, behind **Amazon CloudFront**, with the
+database in **Amazon RDS for PostgreSQL** (version 2, § 0; version 1 kept SQLite on an encrypted Amazon
+Elastic Block Store (EBS) volume). Back it up to a private Amazon Simple Storage Service (S3) bucket, deliver immutable images from Amazon Elastic Container Registry
 (ECR) through GitHub Actions using OpenID Connect (OIDC), and administer the host only through AWS
 Systems Manager (SSM). Integrate Claude through the native Anthropic Messages API with a persistent
 usage ledger and hard runtime limits, and launch to invited users only.
@@ -211,7 +248,7 @@ From the [D1 report](../reports/d1_deployment_foundation.md) and [DEPLOYMENT.md]
 | AWS **Paid account plan** (Profile P) | Promotional credits apply; "Account doesn't close when credits are depleted" (same source). | Charges the payment method for usage beyond credits, or for services credits do not cover. |
 | **AWS Budgets** | Notifications, and budget actions that can stop EC2 instances or attach an IAM policy. | Not a cap: data "is updated up to three times a day" and you "might incur additional costs or usage that exceed your budget notification threshold before AWS Budgets can notify you" ([Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)). |
 | Anthropic **prepaid credits, auto-reload off** | "If you run out of credits, you can no longer call the API or use the playground until you add more" ([billing](https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage)). | Nothing additional is needed; the stop is structural. |
-| GitHub Actions included minutes | Usage within included minutes; see the [cost model](AWS_COST_AND_CAPACITY.md#4-github-actions). | Charges only if a payment method and a non-zero budget are set. |
+| GitHub Actions included minutes | Usage within included minutes; see the [cost model](AWS_COST_AND_CAPACITY.md#5-github-actions). | Charges only if a payment method and a non-zero budget are set. |
 
 ### 4.2 Profile P residual risk and its controls
 
@@ -219,10 +256,15 @@ Profile P's exposure is the gap between usage and AWS noticing it. The controls 
 gap and the blast radius; they do not close it.
 
 1. **Fixed footprint.** Every hourly charge comes from resources Terraform declares; the monthly
-   total is predictable to within a few dollars ([cost model § 2](AWS_COST_AND_CAPACITY.md#2-aws-monthly-scenarios)).
+   total is predictable to within a few dollars ([cost model § 2](AWS_COST_AND_CAPACITY.md#3-aws-monthly-scenarios)).
 2. **Guardrail policy on human and automation roles** denying the expensive mistakes: NAT gateways,
-   load balancers, instance types other than the selected one, Regions other than `us-east-1`
-   (global services excepted), RDS, ElastiCache, EKS, Savings Plans and Reserved Instances.
+   load balancers, instance types other than the selected one, Regions other than `us-east-2`
+   (global services excepted), RDS database classes other than `db.t4g.micro`, ElastiCache, EKS,
+   Savings Plans and Reserved Instances. **Version 2 (2027-01-01):** the database is RDS
+   PostgreSQL `db.t4g.micro`, so the policy must allow that one class; earlier text denied RDS and
+   named `us-east-1`. `infra/terraform/spend.tf` already names `var.region` (`us-east-2`) but
+   still denies `rds:Create*`; change it with the PostgreSQL work, before the database is built.
+   The account check of 2027-01-01 could not read the live policy, so confirm it then.
 3. **Budgets:** a monthly cost budget on spend net of credits with an alert at $0.01 actual; a
    forecast alert on gross spend; credit-burn alerts at 50%, 75% and 90% of the planned credit
    allocation; and one **budget action that stops the EC2 instance** if net-of-credit spend exceeds
@@ -234,7 +276,7 @@ gap and the blast radius; they do not close it.
    CloudWatch log volume bounded by retention and log-level policy; S3 requests limited to the backup
    schedule; no public S3 access.
 6. **Calendar:** the day-120/150/165 checkpoints and a fixed teardown date before credits run out
-   ([cost model § 3](AWS_COST_AND_CAPACITY.md#3-credit-lifetime-and-checkpoints)).
+   ([cost model § 3](AWS_COST_AND_CAPACITY.md#32-monthly-totals)).
 
 The largest remaining risk is a compromised credential creating resources faster than Budgets can
 report them. The approval request must state that risk plainly.
@@ -260,10 +302,14 @@ flowchart LR
   subgraph ec2[One EC2 instance · no SSH · no inbound except CloudFront]
     direction TB
     nginx[proxy · nginx<br/>origin TLS · header check · rate limits] --> fe[frontend · Next.js]
-    nginx --> be[backend · FastAPI · 1 worker]
+    nginx --> be[backend · FastAPI web]
+    wk[planning workers · PostgreSQL queue]
     be -.L1 only.-> egp[egress proxy<br/>allowlist: api.anthropic.com:443]
     be --- data[(gp3 data volume<br/>TRIPWISE_DATA_DIR)]
   end
+
+  be --> rds[(RDS PostgreSQL<br/>db.t4g.micro)]
+  wk --> rds
 
   egp -->|HTTPS| anth[Anthropic Messages API]
   ec2 -->|instance role · put only| s3[(S3 backups<br/>private · versioned · SSE-S3)]
@@ -282,7 +328,8 @@ flowchart LR
 | gp3 data volume | Holds `TRIPWISE_DATA_DIR`, separate from the root volume | D2 |
 | Systems Manager | Shell access and deploy commands without SSH | D2–D3 |
 | ECR | Immutable backend and frontend images | D3 |
-| S3 backup bucket | Off-instance SQLite backups | D3 |
+| RDS PostgreSQL | All live state and the planning queue (version 2) | D2 |
+| S3 backup bucket | Daily `pg_dump` and data-volume backups | D3 |
 | Parameter Store | Runtime secrets | D3, L1 |
 | CloudWatch | Logs, metrics, dashboard, alarms | D3 |
 | Egress proxy | The backend's only outbound path, allowlisted to Anthropic | L1 |
@@ -295,7 +342,7 @@ flowchart LR
 Certificate Manager (ACM) certificate) → HTTPS to `origin.<your-domain>` on port 443 → the security
 group admits only CloudFront origin-facing addresses → nginx checks the secret origin header,
 terminates origin TLS, applies rate limits, and routes `/api/*` (prefix stripped) to the backend and
-everything else to the frontend → the backend reads and writes SQLite on the data volume. D1's
+everything else to the frontend → the backend reads and writes PostgreSQL on RDS and hands plans to the worker queue. D1's
 same-origin cookie and CSRF design is unchanged.
 
 **Deployment (D3 onward).** Merge to `main` → CI runs the existing gates and builds images for the
@@ -318,27 +365,22 @@ except the CloudFront origin-header secret, which the distribution configuration
 
 ## 7. Why one EC2 instance
 
-1. **SQLite is the durable database** in default rollback-journal mode
-   ([DEPLOYMENT.md § 11](DEPLOYMENT.md)). It needs exactly one writer process on local block storage.
-2. **Planning jobs are process-local**; a second replica could not see the first one's jobs.
-3. **Locks are process-local** (`api/conversation.py`).
-4. **Budgets and call ceilings are per-process or per-file**, including the LLM ceiling.
-
-An orchestrator, load balancer, or managed database would add cost and moving parts while still
-being pinned to one replica. One instance running the Compose file D1 already verified keeps the
-deployment an accurate representation of the application.
+Version 1 needed exactly one instance because SQLite, the in-memory job list, locks and budgets all lived in one
+process. Version 2 moves all of them to PostgreSQL, so several web and worker processes can run. They still run on
+**one** EC2 instance, because at 100 users and 50 plans the money limits (Claude spend, film traffic) bind long before a
+second server would help, and a second server would add a load balancer's fixed fee. More servers come only when a
+§ 25 trigger fires.
 
 ## 8. What this deployment does not claim
 
-Until the database, job system, locks, and budgets are redesigned (section 25), this deployment does
-not provide high availability, horizontal scalability, zero-downtime deploys, autoscaling, or
+Even with PostgreSQL and the queue (§ 0), this deployment does not provide high availability, horizontal scalability, zero-downtime deploys, autoscaling, or
 multi-region failover, and it has no measured user capacity. A deploy, reboot, or instance failure
-takes the site offline for its duration and loses in-flight planning jobs; users re-run them.
+takes the site offline for its duration; with the queue, planning jobs resume or fail cleanly afterwards.
 
 ## 9. Instance-selection gate
 
 The instance type is chosen by measurement in D2. Prices are in the
-[cost model](AWS_COST_AND_CAPACITY.md#2-aws-monthly-scenarios).
+[cost model](AWS_COST_AND_CAPACITY.md#3-aws-monthly-scenarios).
 
 | Step | Rule |
 |---|---|
@@ -346,7 +388,7 @@ The instance type is chosen by measurement in D2. Prices are in the
 | 2 | Build both images for the candidate architecture, run `make d1-smoke` and a scripted planning workload on the candidate instance, and record peak memory per container (`docker stats`), host memory, swap use, and CPU credit balance. |
 | 3 | **Prefer `t4g.small`** (Graviton, 2 vCPU, 2 GiB) if, with a 1 GiB swap file as a guard, peak memory leaves at least 15% headroom and the swap-in rate stays near zero under the workload. |
 | 4 | **Use `t3.small`** (x86, 2 vCPU, 2 GiB) instead if a tested native dependency fails on Arm. Do not force Graviton for a résumé keyword. |
-| 5 | **If 2 GiB does not fit, stop and reduce memory first** (catalog overlay off, smaller buffers, fewer Next.js workers). On Profile P, `t4g.medium` (4 GiB) is the next option at about $12 more per month; on Profile F, the only eligible 4 GiB-class types (`c7i-flex.large`, `m7i-flex.large`) would consume the credit in under two months. Either change is re-planned with the human. |
+| 5 | **If 2 GiB does not fit, stop and reduce memory first** (catalog overlay off, smaller buffers, fewer Next.js workers). On Profile P, `t4g.medium` (4 GiB) is the next option at about $12 more per month; on Profile F, the eligible 4 GiB-class types are `c7i-flex.large` (4 GiB) and `m7i-flex.large` (8 GiB), still 2 vCPU each. On the ~$200 of credit with RDS they cost about $83.09 and $91.10 a month, so the credit lasts to about 2027-03-29 and 2027-03-22, before the Free plan ends (`c7i-flex.large` with PostgreSQL on the server: about 2027-04-11). If the load test shows 2 GiB is too small, resize late: `t4g.small` to 2027-03-15, then `c7i-flex.large` to 2027-04-23, about $171 in all with RDS. They are x86, so the images also need an `amd64` build. Either change is re-planned with the human. |
 
 - D1 built and smoke-tested the stack on an `arm64` host (`uname -m` = `arm64`). That is strong but
   indirect evidence for `linux/arm64`; D2 confirms it with an explicit `--platform linux/arm64` build.
@@ -354,7 +396,8 @@ The instance type is chosen by measurement in D2. Prices are in the
   minutes ([changelog](https://github.blog/changelog/2026-01-29-arm64-standard-runners-are-now-available-in-private-repositories/)),
   so Arm images build natively.
 - `t4g.small` has a 20% per-vCPU baseline ([T4g](https://aws.amazon.com/ec2/instance-types/t4/)).
-  Launch it in **standard** credit mode: unlimited mode bills surplus CPU credits.
+  Version 1 said to launch it in **standard** credit mode. **Version 2: `unlimited`, with a surplus-credit alarm** (§ 0),
+  because a new instance has no credits and 50 plans would be throttled at once.
 - **No memory measurement exists yet.** Fitting in 2 GiB is the largest technical risk in this plan.
 
 ## 10. Docker Compose on EC2
@@ -403,8 +446,9 @@ limits, non-root users, health-gated startup, one backend worker) stays.
   current backups after 60 days.
 - **Writer:** the instance role may `PutObject` under `backups/` only; it cannot list, read, or
   delete. Restores use a separate human-assumed role.
-- **Consistency:** the online-backup procedure from `scripts/d1-backup.sh`, adapted to upload to S3.
-  A live `.sqlite` file is never copied directly.
+- **Consistency:** version 2: a daily `pg_dump` of the RDS database uploaded to S3, on top of RDS's own backups (the Free
+  plan reportedly keeps them 1 day). Until the move, the online-backup procedure from `scripts/d1-backup.sh`, adapted to
+  upload to S3; a live `.sqlite` file is never copied directly.
 - **Schedule:** every 6 hours and before every deployment. Targets: recovery point objective (RPO)
   6 hours, recovery time objective (RTO) 60 minutes. Both are targets until the D3 drill measures them.
 - **EBS snapshots** of the data volume daily through Amazon Data Lifecycle Manager, keeping 7.
@@ -469,7 +513,7 @@ limits, non-root users, health-gated startup, one backend worker) stays.
   payloads, wallet contents, profiles, cookies, or credentials.
 - **Metrics:** EC2 basic metrics, plus the CloudWatch agent for memory and disk utilisation.
   Application metrics (D3 and L1): request count and latency by route class, planning-job duration and
-  failures, SQLite busy errors, LLM calls and cost per day.
+  failures, queue depth and wait, database errors and connections (RDS CPU alarm, version 2), LLM calls and cost per day.
 - **Alarms (at most 10, to stay inside the always-free allowance):** status check failed; CPU credit
   balance low; memory above 85%; data volume above 80%; root volume above 85%; readiness failing; no
   successful backup in 8 hours; origin certificate expiring within 14 days; daily LLM cost above 80%
@@ -614,7 +658,7 @@ The original requirements:
   unauthenticated route is a direct cost-abuse path.
 - **Rate limits** per account and per client address.
 - **Durable usage limits:** the per-user quota and global ceilings in
-  [cost model § 7](AWS_COST_AND_CAPACITY.md#7-hard-runtime-controls).
+  [cost model § 7](AWS_COST_AND_CAPACITY.md#10-runtime-limits-at-this-size).
 - **CSP** and the remaining security headers at nginx.
 - **Bounded traces:** retention and size limits for `/data/traces`, with no personal data in them.
 - **Privacy validation:** export and delete exercised end to end on the deployed stack.
@@ -668,7 +712,7 @@ are configuration. Haiku 5.5 is not retired before 2027-10-07 and Sonnet 5.5 not
   structured-output calls.
 - **No forced `tool_choice`:** `any` or `tool` returns a 400 on Sonnet 5.5, so the planner uses `auto`.
 - **Per-request ceiling.** `TRIPWISE_LLM_MAX_CALLS` (default 25) is the only overall bound today; L1
-  lowers it to 10 ([cost model § 5.4](AWS_COST_AND_CAPACITY.md#54-per-plan-scenarios-estimated)).
+  lowers it to 10 ([cost model § 5.4](AWS_COST_AND_CAPACITY.md#64-per-plan-scenarios-estimated)).
 - **Thinking** is billed as output and counts toward `max_tokens`
   ([thinking](https://platform.claude.com/docs/en/build-with-claude/thinking)). Haiku roles send
   `thinking: {"type": "disabled"}` (accepted at effort `high` or below). Sonnet 5.5 rejects `disabled`;
@@ -694,7 +738,7 @@ compute) all stay. **No LLM-generated financial amount can reach the user.**
   cached and no error is returned
   ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)).
 - Intake and explainer payloads measure about 1,000–1,400 characters
-  ([cost model § 5](AWS_COST_AND_CAPACITY.md#5-claude-cost-model)), likely under 512 tokens. **No cache
+  ([cost model § 5](AWS_COST_AND_CAPACITY.md#6-claude-cost-model)), likely under 512 tokens. **No cache
   markers on those roles.**
 - Planner and critic payloads measure about 11,000–14,000 characters, mostly the candidate list, while
   today's system prompts are about 250 characters. L1 orders each prompt so stable content
@@ -718,13 +762,13 @@ compute) all stay. **No LLM-generated financial amount can reach the user.**
 
 ### 22.7 Accounting, limits, logging
 
-- **Persistent usage ledger** (SQLite, data volume): per call — role, model, input, output, cache-write
+- **Persistent usage ledger** (SQLite on the data volume today; PostgreSQL after § 0): per call — role, model, input, output, cache-write
   and cache-read tokens from `usage`, cost computed from a versioned price table carrying its research
   date, latency, `stop_reason`, and the request ID. **No prompt or response content.**
 - **Per-role limits:** `max_tokens` per role (raised where thinking is on, because thinking counts toward
   it), the spec 03 call bound per plan, and per-call timeouts.
 - **Global limits:** the daily cost ceiling, per-user quota, concurrency cap, and kill switch in
-  [cost model § 7](AWS_COST_AND_CAPACITY.md#7-hard-runtime-controls).
+  [cost model § 7](AWS_COST_AND_CAPACITY.md#10-runtime-limits-at-this-size).
 - **Never logged or sent to the model:** complete prompts in logs, provider payloads, wallet contents,
   personal profiles, account identity beyond an opaque ID, `last4`, private wallet metadata, credentials.
 
@@ -761,9 +805,8 @@ These are fit decisions for this application and budget, not judgments on the se
 |---|---|---|
 | NAT Gateway | A public subnet with an internet gateway gives the one instance outbound access. NAT's hourly charge alone (AWS's example: $0.045 per hour in US East (Ohio), [VPC pricing](https://aws.amazon.com/vpc/pricing/)) exceeds the whole planned monthly run rate. | Private subnets become a requirement and a paid budget exists. |
 | Application Load Balancer | Spreads traffic across targets; with one target, CloudFront already terminates viewer TLS. | Two or more backend replicas exist (section 25). |
-| ECS / Fargate | Orchestrates many tasks; would still be pinned to one replica. | After SQLite, the in-memory queue, and process-local locks are replaced. |
-| EKS | A Kubernetes control plane and operating surface far beyond one host. | Many independently scaled services and a team to run them. |
-| RDS | SQLite is the database; a managed instance would roughly double the run rate. | The PostgreSQL trigger in section 25 fires. |
+| ECS / Fargate | One host runs Compose fine; Fargate with a load balancer is about $96 a month (version 2). | Several hosts are needed (section 25). |
+| EKS | $73 a month per cluster before any server runs; about $142 a month with one node, NAT and a load balancer (version 2). | Many independently scaled services and a team to run them. |
 | ElastiCache | One process holds all state; nothing to share. | Replicas need shared sessions, counters, or locks. |
 | Savings Plans / Reserved Instances | Unavailable on Profile F; commitments outlast the credit period on Profile P. | A steady multi-year workload on a funded account. |
 | Spot Instances (for the only public host) | An interruption takes the site offline. | Interruptible work such as batch evaluation runners. |
@@ -771,15 +814,14 @@ These are fit decisions for this application and budget, not judgments on the se
 
 ## 25. Triggers for the scaling milestone
 
-None is expected during the credit period.
+PostgreSQL and a durable queue are no longer triggers: version 2 builds them before launch (§ 0). These point to the next step.
 
 | Trigger, sustained over 7 days | Points to |
 |---|---|
-| SQLite busy or locked errors on more than 0.1% of writes, or p95 write latency above 200 ms | PostgreSQL |
-| Jobs lost to restarts or deploys visible to users more than once a week, or queue depth above the concurrency cap persisting | A durable queue (for example Amazon SQS) with job re-hydration |
-| CPU above 70% or memory above 85% on the largest affordable instance | More replicas, which first need PostgreSQL, the durable queue, and distributed locks |
-| A requirement to stay available through deploys or instance failure | Multiple replicas behind a load balancer |
-| Rate-limit or budget counters that must be shared across processes | A shared store and distributed locking |
+| The load test, or real traffic, shows 2 GiB or 2 vCPU is not enough at the running-plan cap | The Paid plan and a larger instance (`t4g.medium`, then `t4g.xlarge`) |
+| CPU above 70% or memory above 85% on the largest affordable instance | A second host, which needs a load balancer |
+| RDS CPU or connections above 70% of the maximum | A larger RDS class |
+| A requirement to stay available through deploys or instance failure | Multiple hosts behind a load balancer |
 
 ## 26. Launch phases
 
@@ -798,7 +840,7 @@ No phase is started by this document. Each ends with a milestone report and a pa
   only through Session Manager; images built for the candidate architecture; the smoke suite passes on
   the instance; **memory measured** and the section 9 gate decided; `terraform plan` shows no drift.
 - **Rollback condition:** no viable 2 GiB configuration → stop and re-plan with the human.
-- **Cost effect:** staging can run part-time; see [cost model § 3](AWS_COST_AND_CAPACITY.md#3-credit-lifetime-and-checkpoints).
+- **Cost effect:** staging can run part-time; see [cost model § 3](AWS_COST_AND_CAPACITY.md#32-monthly-totals).
 - **Security effect:** no inbound surface; root user unused; one MFA-protected administrator.
 - **Evidence:** redacted console view of plan state, eligible-type list, memory measurements, smoke
   output, non-secret Terraform outputs.
@@ -860,8 +902,8 @@ No phase is started by this document. Each ends with a milestone report and a pa
 - **Non-goals:** open registration, scaling, provider activation.
 - **Acceptance:** viewer and origin TLS verified; direct requests to the origin address fail; requests
   without the origin header get 403; cache behaviour verified per path; the
-  [load test](AWS_COST_AND_CAPACITY.md#8-load-test-plan) completed; section 23 drills repeated; the
-  beta cap enforced.
+  [load test](AWS_COST_AND_CAPACITY.md#9-load-test-before-launch) completed; section 23 drills repeated; the
+  running-plan cap and queue enforced.
 - **Rollback condition:** an origin bypass, a cached personalised response, or a failed drill → disable
   the distribution and return to private staging.
 - **Cost effect:** Route 53 zone; CloudFront inside its always-free allowance at beta traffic.
@@ -870,9 +912,10 @@ No phase is started by this document. Each ends with a milestone report and a pa
 
 ### Later — scaling milestone
 
-Planned only when a section 25 trigger fires, on a funded account with a human-approved budget:
-PostgreSQL with migrations, a durable queue with job re-hydration, distributed locks, shared rate
-limits and budgets, multiple replicas, then ECS.
+Version 2 moves PostgreSQL with migrations, the durable queue, shared rate limits and budgets **before launch**
+([cost § 8](AWS_COST_AND_CAPACITY.md#8-what-the-code-must-change-not-started)). What remains for later, when a section 25
+trigger fires on a funded account with a human-approved budget: a larger instance, then several hosts behind a load
+balancer.
 
 ## 27. Risks and trade-offs
 
@@ -880,7 +923,7 @@ limits and budgets, multiple replicas, then ECS.
 |---|---|---|
 | Profile P charges beyond credits | Section 4.2 controls; teardown date before credits run out | Every checkpoint |
 | Profile F closes at six months and deletes data | Scheduled export and teardown; data kept off AWS | Day 120 |
-| The stack does not fit in 2 GiB | Section 9 gate; memory reduction first | D2 |
+| The stack does not fit in 2 GiB at 50 plans | Load test; lower the running cap first, then Paid and `t4g.medium` | Load test |
 | A service is unavailable on the chosen profile | Each phase confirms availability before building on it | First use of each service |
 | No WAF in the baseline | Origin restriction, authentication, nginx rate limits, invitations | Flat-rate plan available, or abuse observed |
 | One host is a single point of failure | Documented downtime; tested restore; accurate claims | Section 25 triggers |
@@ -888,7 +931,7 @@ limits and budgets, multiple replicas, then ECS.
 | Claude cost per plan exceeds estimates | Ledger, ceilings, degraded mode | L1 measurement |
 | Heavy film traffic uses up the credit | Daily traffic alarm and stop switch ([media plan § 6](AWS_MEDIA_PLAN.md)) | Every checkpoint |
 | CloudFront prefix list admits every distribution | Secret origin header, rotated | Each rotation |
-| In-flight jobs lost on deploy | Deploy at low traffic; users re-run | Section 25 queue trigger |
+| In-flight jobs lost on deploy | The PostgreSQL queue resumes them (version 2) | Load test |
 | Origin-header secret in Terraform state | Private, versioned, encrypted state; human-only access | Any state-access change |
 | GitHub Pro lacks required reviewers | Manual dispatch; environment limited to `main` | A plan that offers reviewers |
 
