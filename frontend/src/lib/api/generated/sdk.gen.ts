@@ -19,39 +19,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Post Acquisition Assessment
- */
-export const postAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPost = <ThrowOnError extends boolean = false>(options: Options<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostData, ThrowOnError>): RequestResult<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses, PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors, ThrowOnError> => (options.client ?? client).post<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses, PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors, ThrowOnError>({
-    url: '/account/acquisition/trips/{trip_id}/revisions/{revision}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Card Products
- */
-export const getCardProductsAccountCardProductsGet = <ThrowOnError extends boolean = false>(options?: Options<GetCardProductsAccountCardProductsGetData, ThrowOnError>): RequestResult<GetCardProductsAccountCardProductsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetCardProductsAccountCardProductsGetResponses, unknown, ThrowOnError>({ url: '/account/card-products', ...options });
-
-/**
- * Delete Account
- *
- * Erase the account and everything it owns. There is no undo.
- *
- * A plan still being computed stops at its next stage and its result is discarded.
- */
-export const deleteAccountAccountDeletePost = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountAccountDeletePostData, ThrowOnError>): RequestResult<DeleteAccountAccountDeletePostResponses, DeleteAccountAccountDeletePostErrors, ThrowOnError> => (options.client ?? client).post<DeleteAccountAccountDeletePostResponses, DeleteAccountAccountDeletePostErrors, ThrowOnError>({
-    url: '/account/delete',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Export Account
  *
  * Everything stored about the signed-in person, as one JSON file.
@@ -73,419 +40,20 @@ export const changePasswordAccountPasswordPost = <ThrowOnError extends boolean =
 });
 
 /**
- * List Trips
+ * Delete Account
  *
- * The caller's saved trips, newest first. Summaries only: no report bodies.
- */
-export const listTripsAccountTripsGet = <ThrowOnError extends boolean = false>(options?: Options<ListTripsAccountTripsGetData, ThrowOnError>): RequestResult<ListTripsAccountTripsGetResponses, ListTripsAccountTripsGetErrors, ThrowOnError> => (options?.client ?? client).get<ListTripsAccountTripsGetResponses, ListTripsAccountTripsGetErrors, ThrowOnError>({ url: '/account/trips', ...options });
-
-/**
- * Save Trip
+ * Erase the account and everything it owns. There is no undo.
  *
- * Save the confirmed session's current plan as a new trip with revision 1.
+ * A plan still being computed stops at its next stage and its result is discarded.
  */
-export const saveTripAccountTripsPost = <ThrowOnError extends boolean = false>(options: Options<SaveTripAccountTripsPostData, ThrowOnError>): RequestResult<SaveTripAccountTripsPostResponses, SaveTripAccountTripsPostErrors, ThrowOnError> => (options.client ?? client).post<SaveTripAccountTripsPostResponses, SaveTripAccountTripsPostErrors, ThrowOnError>({
-    url: '/account/trips',
+export const deleteAccountAccountDeletePost = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountAccountDeletePostData, ThrowOnError>): RequestResult<DeleteAccountAccountDeletePostResponses, DeleteAccountAccountDeletePostErrors, ThrowOnError> => (options.client ?? client).post<DeleteAccountAccountDeletePostResponses, DeleteAccountAccountDeletePostErrors, ThrowOnError>({
+    url: '/account/delete',
     ...options,
     headers: {
         'Content-Type': 'application/json',
         ...options.headers
     }
 });
-
-/**
- * Delete Trip
- *
- * Hard-delete a trip, all its revisions and the planning session attached to it.
- *
- * There is no tombstone. With a ``client_event_id`` a retried delete replays as 204
- * rather than reporting the 404 a genuine second delete gets.
- */
-export const deleteTripAccountTripsTripIdDelete = <ThrowOnError extends boolean = false>(options: Options<DeleteTripAccountTripsTripIdDeleteData, ThrowOnError>): RequestResult<DeleteTripAccountTripsTripIdDeleteResponses, DeleteTripAccountTripsTripIdDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTripAccountTripsTripIdDeleteResponses, DeleteTripAccountTripsTripIdDeleteErrors, ThrowOnError>({ url: '/account/trips/{trip_id}', ...options });
-
-/**
- * Get Trip
- */
-export const getTripAccountTripsTripIdGet = <ThrowOnError extends boolean = false>(options: Options<GetTripAccountTripsTripIdGetData, ThrowOnError>): RequestResult<GetTripAccountTripsTripIdGetResponses, GetTripAccountTripsTripIdGetErrors, ThrowOnError> => (options.client ?? client).get<GetTripAccountTripsTripIdGetResponses, GetTripAccountTripsTripIdGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}', ...options });
-
-/**
- * Start Rerun
- *
- * Plan a saved trip again with current prices; the result becomes the next revision.
- */
-export const startRerunAccountTripsTripIdRerunsPost = <ThrowOnError extends boolean = false>(options: Options<StartRerunAccountTripsTripIdRerunsPostData, ThrowOnError>): RequestResult<StartRerunAccountTripsTripIdRerunsPostResponses, StartRerunAccountTripsTripIdRerunsPostErrors, ThrowOnError> => (options.client ?? client).post<StartRerunAccountTripsTripIdRerunsPostResponses, StartRerunAccountTripsTripIdRerunsPostErrors, ThrowOnError>({
-    url: '/account/trips/{trip_id}/reruns',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Rerun Status
- *
- * Progress of a re-run, read from the stored job: it survives a restart.
- *
- * A re-run whose worker was lost in a restart reads ``failed`` with code
- * ``JOB_INTERRUPTED``; the trip is unchanged and nothing was repeated automatically.
- */
-export const rerunStatusAccountTripsTripIdRerunsJobIdGet = <ThrowOnError extends boolean = false>(options: Options<RerunStatusAccountTripsTripIdRerunsJobIdGetData, ThrowOnError>): RequestResult<RerunStatusAccountTripsTripIdRerunsJobIdGetResponses, RerunStatusAccountTripsTripIdRerunsJobIdGetErrors, ThrowOnError> => (options.client ?? client).get<RerunStatusAccountTripsTripIdRerunsJobIdGetResponses, RerunStatusAccountTripsTripIdRerunsJobIdGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/reruns/{job_id}', ...options });
-
-/**
- * Append Revision
- *
- * Append the attached session's *current* plan to the trip as the next revision.
- */
-export const appendRevisionAccountTripsTripIdRevisionsPost = <ThrowOnError extends boolean = false>(options: Options<AppendRevisionAccountTripsTripIdRevisionsPostData, ThrowOnError>): RequestResult<AppendRevisionAccountTripsTripIdRevisionsPostResponses, AppendRevisionAccountTripsTripIdRevisionsPostErrors, ThrowOnError> => (options.client ?? client).post<AppendRevisionAccountTripsTripIdRevisionsPostResponses, AppendRevisionAccountTripsTripIdRevisionsPostErrors, ThrowOnError>({
-    url: '/account/trips/{trip_id}/revisions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Revision
- *
- * One stored revision, with its report returned exactly as it was stored.
- *
- * The report is parsed as a plain JSON object and **not** validated through
- * ``FinalReport``: a snapshot written under an older schema must read back as it
- * was computed, flagged by ``is_current_schema``, not silently reshaped.
- */
-export const getRevisionAccountTripsTripIdRevisionsRevisionGet = <ThrowOnError extends boolean = false>(options: Options<GetRevisionAccountTripsTripIdRevisionsRevisionGetData, ThrowOnError>): RequestResult<GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses, GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors, ThrowOnError> => (options.client ?? client).get<GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses, GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/revisions/{revision}', ...options });
-
-/**
- * Get Checklist
- */
-export const getChecklistAccountTripsTripIdRevisionsRevisionChecklistGet = <ThrowOnError extends boolean = false>(options: Options<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetData, ThrowOnError>): RequestResult<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses, GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors, ThrowOnError> => (options.client ?? client).get<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses, GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/revisions/{revision}/checklist', ...options });
-
-/**
- * Put Checklist
- *
- * Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved.
- */
-export const putChecklistAccountTripsTripIdRevisionsRevisionChecklistPut = <ThrowOnError extends boolean = false>(options: Options<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutData, ThrowOnError>): RequestResult<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses, PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors, ThrowOnError> => (options.client ?? client).put<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses, PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors, ThrowOnError>({
-    url: '/account/trips/{trip_id}/revisions/{revision}/checklist',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Wallet
- */
-export const getWalletAccountWalletGet = <ThrowOnError extends boolean = false>(options?: Options<GetWalletAccountWalletGetData, ThrowOnError>): RequestResult<GetWalletAccountWalletGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetWalletAccountWalletGetResponses, unknown, ThrowOnError>({ url: '/account/wallet', ...options });
-
-/**
- * Create Wallet Entry
- */
-export const createWalletEntryAccountWalletPost = <ThrowOnError extends boolean = false>(options: Options<CreateWalletEntryAccountWalletPostData, ThrowOnError>): RequestResult<CreateWalletEntryAccountWalletPostResponses, CreateWalletEntryAccountWalletPostErrors, ThrowOnError> => (options.client ?? client).post<CreateWalletEntryAccountWalletPostResponses, CreateWalletEntryAccountWalletPostErrors, ThrowOnError>({
-    url: '/account/wallet',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Wallet Projection
- *
- * Derive the kernel's ``UserWallet`` from stored rows. Never stored itself.
- */
-export const getWalletProjectionAccountWalletProjectionGet = <ThrowOnError extends boolean = false>(options?: Options<GetWalletProjectionAccountWalletProjectionGetData, ThrowOnError>): RequestResult<GetWalletProjectionAccountWalletProjectionGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetWalletProjectionAccountWalletProjectionGetResponses, unknown, ThrowOnError>({ url: '/account/wallet/projection', ...options });
-
-/**
- * Delete Wallet Entry
- */
-export const deleteWalletEntryAccountWalletEntryIdDelete = <ThrowOnError extends boolean = false>(options: Options<DeleteWalletEntryAccountWalletEntryIdDeleteData, ThrowOnError>): RequestResult<DeleteWalletEntryAccountWalletEntryIdDeleteResponses, DeleteWalletEntryAccountWalletEntryIdDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DeleteWalletEntryAccountWalletEntryIdDeleteResponses, DeleteWalletEntryAccountWalletEntryIdDeleteErrors, ThrowOnError>({ url: '/account/wallet/{entry_id}', ...options });
-
-/**
- * Patch Wallet Entry
- */
-export const patchWalletEntryAccountWalletEntryIdPatch = <ThrowOnError extends boolean = false>(options: Options<PatchWalletEntryAccountWalletEntryIdPatchData, ThrowOnError>): RequestResult<PatchWalletEntryAccountWalletEntryIdPatchResponses, PatchWalletEntryAccountWalletEntryIdPatchErrors, ThrowOnError> => (options.client ?? client).patch<PatchWalletEntryAccountWalletEntryIdPatchResponses, PatchWalletEntryAccountWalletEntryIdPatchErrors, ThrowOnError>({
-    url: '/account/wallet/{entry_id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Welcome Status
- */
-export const postWelcomeStatusAccountWalletEntryIdWelcomeStatusPost = <ThrowOnError extends boolean = false>(options: Options<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostData, ThrowOnError>): RequestResult<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses, PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors, ThrowOnError> => (options.client ?? client).post<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses, PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors, ThrowOnError>({
-    url: '/account/wallet/{entry_id}/welcome-status',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Advisor Ask
- *
- * Parse question -> execute deterministic engine -> synthesize grounded answer.
- */
-export const postAdvisorAskAdvisorAskPost = <ThrowOnError extends boolean = false>(options: Options<PostAdvisorAskAdvisorAskPostData, ThrowOnError>): RequestResult<PostAdvisorAskAdvisorAskPostResponses, PostAdvisorAskAdvisorAskPostErrors, ThrowOnError> => (options.client ?? client).post<PostAdvisorAskAdvisorAskPostResponses, PostAdvisorAskAdvisorAskPostErrors, ThrowOnError>({
-    url: '/advisor/ask',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Award Roadmap
- *
- * Build deterministic award booking roadmap (Scenarios 1 & 2).
- */
-export const postAwardRoadmapAdvisorAwardRoadmapPost = <ThrowOnError extends boolean = false>(options: Options<PostAwardRoadmapAdvisorAwardRoadmapPostData, ThrowOnError>): RequestResult<PostAwardRoadmapAdvisorAwardRoadmapPostResponses, PostAwardRoadmapAdvisorAwardRoadmapPostErrors, ThrowOnError> => (options.client ?? client).post<PostAwardRoadmapAdvisorAwardRoadmapPostResponses, PostAwardRoadmapAdvisorAwardRoadmapPostErrors, ThrowOnError>({
-    url: '/advisor/award-roadmap',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Advisor Deals
- *
- * Rank best award transfer, pooling, and buy-points deals for a route and wallet.
- */
-export const postAdvisorDealsAdvisorDealsPost = <ThrowOnError extends boolean = false>(options: Options<PostAdvisorDealsAdvisorDealsPostData, ThrowOnError>): RequestResult<PostAdvisorDealsAdvisorDealsPostResponses, PostAdvisorDealsAdvisorDealsPostErrors, ThrowOnError> => (options.client ?? client).post<PostAdvisorDealsAdvisorDealsPostResponses, PostAdvisorDealsAdvisorDealsPostErrors, ThrowOnError>({
-    url: '/advisor/deals',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Hotel Arbitrage
- *
- * Evaluate hotel points/FNC/FHR arbitrage (Scenario 6) or portal cap-split (Scenario 7).
- */
-export const postHotelArbitrageAdvisorHotelArbitragePost = <ThrowOnError extends boolean = false>(options: Options<PostHotelArbitrageAdvisorHotelArbitragePostData, ThrowOnError>): RequestResult<PostHotelArbitrageAdvisorHotelArbitragePostResponses, PostHotelArbitrageAdvisorHotelArbitragePostErrors, ThrowOnError> => (options.client ?? client).post<PostHotelArbitrageAdvisorHotelArbitragePostResponses, PostHotelArbitrageAdvisorHotelArbitragePostErrors, ThrowOnError>({
-    url: '/advisor/hotel-arbitrage',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Reverse Engineer
- *
- * Reverse-engineer claimed mileage or cash-equivalent award deals (Scenarios 4 & 5).
- */
-export const postReverseEngineerAdvisorReverseEngineerPost = <ThrowOnError extends boolean = false>(options: Options<PostReverseEngineerAdvisorReverseEngineerPostData, ThrowOnError>): RequestResult<PostReverseEngineerAdvisorReverseEngineerPostResponses, PostReverseEngineerAdvisorReverseEngineerPostErrors, ThrowOnError> => (options.client ?? client).post<PostReverseEngineerAdvisorReverseEngineerPostResponses, PostReverseEngineerAdvisorReverseEngineerPostErrors, ThrowOnError>({
-    url: '/advisor/reverse-engineer',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Wallet Audit
- *
- * Audit held card transfer partners, 2-hop Avios bridges, EUR pegs, and expiry.
- */
-export const postWalletAuditAdvisorWalletAuditPost = <ThrowOnError extends boolean = false>(options: Options<PostWalletAuditAdvisorWalletAuditPostData, ThrowOnError>): RequestResult<PostWalletAuditAdvisorWalletAuditPostResponses, PostWalletAuditAdvisorWalletAuditPostErrors, ThrowOnError> => (options.client ?? client).post<PostWalletAuditAdvisorWalletAuditPostResponses, PostWalletAuditAdvisorWalletAuditPostErrors, ThrowOnError>({
-    url: '/advisor/wallet-audit',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Login
- */
-export const loginAuthLoginPost = <ThrowOnError extends boolean = false>(options: Options<LoginAuthLoginPostData, ThrowOnError>): RequestResult<LoginAuthLoginPostResponses, LoginAuthLoginPostErrors, ThrowOnError> => (options.client ?? client).post<LoginAuthLoginPostResponses, LoginAuthLoginPostErrors, ThrowOnError>({
-    url: '/auth/login',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Logout
- */
-export const logoutAuthLogoutPost = <ThrowOnError extends boolean = false>(options?: Options<LogoutAuthLogoutPostData, ThrowOnError>): RequestResult<LogoutAuthLogoutPostResponses, unknown, ThrowOnError> => (options?.client ?? client).post<LogoutAuthLogoutPostResponses, unknown, ThrowOnError>({ url: '/auth/logout', ...options });
-
-/**
- * Me
- */
-export const meAuthMeGet = <ThrowOnError extends boolean = false>(options?: Options<MeAuthMeGetData, ThrowOnError>): RequestResult<MeAuthMeGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<MeAuthMeGetResponses, unknown, ThrowOnError>({ url: '/auth/me', ...options });
-
-/**
- * Register
- */
-export const registerAuthRegisterPost = <ThrowOnError extends boolean = false>(options: Options<RegisterAuthRegisterPostData, ThrowOnError>): RequestResult<RegisterAuthRegisterPostResponses, RegisterAuthRegisterPostErrors, ThrowOnError> => (options.client ?? client).post<RegisterAuthRegisterPostResponses, RegisterAuthRegisterPostErrors, ThrowOnError>({
-    url: '/auth/register',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Health
- */
-export const healthHealthGet = <ThrowOnError extends boolean = false>(options?: Options<HealthHealthGetData, ThrowOnError>): RequestResult<HealthHealthGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthHealthGetResponses, unknown, ThrowOnError>({ url: '/health', ...options });
-
-/**
- * Post Diagnose Infeasibility
- *
- * Compute subset-minimal conflict core (QUICKXPLAIN) and minimal discrete relaxations.
- */
-export const postDiagnoseInfeasibilityOptDiagnoseInfeasibilityPost = <ThrowOnError extends boolean = false>(options: Options<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostData, ThrowOnError>): RequestResult<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses, PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors, ThrowOnError> => (options.client ?? client).post<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses, PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors, ThrowOnError>({
-    url: '/opt/diagnose-infeasibility',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Explain Audit
- *
- * Compute plan allocation alongside always-on explanations and XAIOR audit certificate.
- */
-export const postExplainAuditOptExplainAuditPost = <ThrowOnError extends boolean = false>(options: Options<PostExplainAuditOptExplainAuditPostData, ThrowOnError>): RequestResult<PostExplainAuditOptExplainAuditPostResponses, PostExplainAuditOptExplainAuditPostErrors, ThrowOnError> => (options.client ?? client).post<PostExplainAuditOptExplainAuditPostResponses, PostExplainAuditOptExplainAuditPostErrors, ThrowOnError>({
-    url: '/opt/explain-audit',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Optimize V2
- *
- * Run OPT-3 exact milestone + Gamma-robust solver (or frozen allocator when inactive).
- */
-export const postOptimizeV2OptOptimizeV2Post = <ThrowOnError extends boolean = false>(options: Options<PostOptimizeV2OptOptimizeV2PostData, ThrowOnError>): RequestResult<PostOptimizeV2OptOptimizeV2PostResponses, PostOptimizeV2OptOptimizeV2PostErrors, ThrowOnError> => (options.client ?? client).post<PostOptimizeV2OptOptimizeV2PostResponses, PostOptimizeV2OptOptimizeV2PostErrors, ThrowOnError>({
-    url: '/opt/optimize-v2',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Post Pooled Transfers
- *
- * Plan single-source and pooled multi-currency award transfers (OPT-2).
- */
-export const postPooledTransfersOptTransfersPooledPost = <ThrowOnError extends boolean = false>(options: Options<PostPooledTransfersOptTransfersPooledPostData, ThrowOnError>): RequestResult<PostPooledTransfersOptTransfersPooledPostResponses, PostPooledTransfersOptTransfersPooledPostErrors, ThrowOnError> => (options.client ?? client).post<PostPooledTransfersOptTransfersPooledPostResponses, PostPooledTransfersOptTransfersPooledPostErrors, ThrowOnError>({
-    url: '/opt/transfers/pooled',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Search Places
- */
-export const searchPlacesPlacesSearchPost = <ThrowOnError extends boolean = false>(options: Options<SearchPlacesPlacesSearchPostData, ThrowOnError>): RequestResult<SearchPlacesPlacesSearchPostResponses, SearchPlacesPlacesSearchPostErrors, ThrowOnError> => (options.client ?? client).post<SearchPlacesPlacesSearchPostResponses, SearchPlacesPlacesSearchPostErrors, ThrowOnError>({
-    url: '/places/search',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Lookup Tripadvisor Rating
- */
-export const lookupTripadvisorRatingPlacesTripadvisorPost = <ThrowOnError extends boolean = false>(options: Options<LookupTripadvisorRatingPlacesTripadvisorPostData, ThrowOnError>): RequestResult<LookupTripadvisorRatingPlacesTripadvisorPostResponses, LookupTripadvisorRatingPlacesTripadvisorPostErrors, ThrowOnError> => (options.client ?? client).post<LookupTripadvisorRatingPlacesTripadvisorPostResponses, LookupTripadvisorRatingPlacesTripadvisorPostErrors, ThrowOnError>({
-    url: '/places/tripadvisor',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Plan
- */
-export const planPlanPost = <ThrowOnError extends boolean = false>(options: Options<PlanPlanPostData, ThrowOnError>): RequestResult<PlanPlanPostResponses, PlanPlanPostErrors, ThrowOnError> => (options.client ?? client).post<PlanPlanPostResponses, PlanPlanPostErrors, ThrowOnError>({
-    url: '/plan',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Recompute Plan
- */
-export const recomputePlanPlanRecomputePost = <ThrowOnError extends boolean = false>(options: Options<RecomputePlanPlanRecomputePostData, ThrowOnError>): RequestResult<RecomputePlanPlanRecomputePostResponses, RecomputePlanPlanRecomputePostErrors, ThrowOnError> => (options.client ?? client).post<RecomputePlanPlanRecomputePostResponses, RecomputePlanPlanRecomputePostErrors, ThrowOnError>({
-    url: '/plan/recompute',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Refresh Prose Plan
- */
-export const refreshProsePlanPlanRefreshProsePost = <ThrowOnError extends boolean = false>(options: Options<RefreshProsePlanPlanRefreshProsePostData, ThrowOnError>): RequestResult<RefreshProsePlanPlanRefreshProsePostResponses, RefreshProsePlanPlanRefreshProsePostErrors, ThrowOnError> => (options.client ?? client).post<RefreshProsePlanPlanRefreshProsePostResponses, RefreshProsePlanPlanRefreshProsePostErrors, ThrowOnError>({
-    url: '/plan/refresh-prose',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Job Status
- */
-export const getJobStatusPlanJobIdGet = <ThrowOnError extends boolean = false>(options: Options<GetJobStatusPlanJobIdGetData, ThrowOnError>): RequestResult<GetJobStatusPlanJobIdGetResponses, GetJobStatusPlanJobIdGetErrors, ThrowOnError> => (options.client ?? client).get<GetJobStatusPlanJobIdGetResponses, GetJobStatusPlanJobIdGetErrors, ThrowOnError>({ url: '/plan/{job_id}', ...options });
-
-/**
- * Plan Options
- */
-export const planOptionsPlanningOptionsGet = <ThrowOnError extends boolean = false>(options?: Options<PlanOptionsPlanningOptionsGetData, ThrowOnError>): RequestResult<PlanOptionsPlanningOptionsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PlanOptionsPlanningOptionsGetResponses, unknown, ThrowOnError>({ url: '/planning/options', ...options });
-
-/**
- * Find Places
- *
- * Places on earth: by name as somebody types (``q``), or by the codes of a saved trip.
- *
- * ``start`` keeps only where a trip can begin.
- */
-export const findPlacesPlanningPlacesGet = <ThrowOnError extends boolean = false>(options?: Options<FindPlacesPlanningPlacesGetData, ThrowOnError>): RequestResult<FindPlacesPlanningPlacesGetResponses, FindPlacesPlanningPlacesGetErrors, ThrowOnError> => (options?.client ?? client).get<FindPlacesPlanningPlacesGetResponses, FindPlacesPlanningPlacesGetErrors, ThrowOnError>({ url: '/planning/places', ...options });
 
 /**
  * Get Preferences
@@ -541,10 +109,513 @@ export const createSessionPlanningSessionsPost = <ThrowOnError extends boolean =
 export const readSessionPlanningSessionsSessionIdGet = <ThrowOnError extends boolean = false>(options: Options<ReadSessionPlanningSessionsSessionIdGetData, ThrowOnError>): RequestResult<ReadSessionPlanningSessionsSessionIdGetResponses, ReadSessionPlanningSessionsSessionIdGetErrors, ThrowOnError> => (options.client ?? client).get<ReadSessionPlanningSessionsSessionIdGetResponses, ReadSessionPlanningSessionsSessionIdGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}', ...options });
 
 /**
+ * Answer Session
+ */
+export const answerSessionPlanningSessionsSessionIdAnswersPost = <ThrowOnError extends boolean = false>(options: Options<AnswerSessionPlanningSessionsSessionIdAnswersPostData, ThrowOnError>): RequestResult<AnswerSessionPlanningSessionsSessionIdAnswersPostResponses, AnswerSessionPlanningSessionsSessionIdAnswersPostErrors, ThrowOnError> => (options.client ?? client).post<AnswerSessionPlanningSessionsSessionIdAnswersPostResponses, AnswerSessionPlanningSessionsSessionIdAnswersPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/answers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Skip Session
+ */
+export const skipSessionPlanningSessionsSessionIdSkipPost = <ThrowOnError extends boolean = false>(options: Options<SkipSessionPlanningSessionsSessionIdSkipPostData, ThrowOnError>): RequestResult<SkipSessionPlanningSessionsSessionIdSkipPostResponses, SkipSessionPlanningSessionsSessionIdSkipPostErrors, ThrowOnError> => (options.client ?? client).post<SkipSessionPlanningSessionsSessionIdSkipPostResponses, SkipSessionPlanningSessionsSessionIdSkipPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/skip',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Interpret Session
+ */
+export const interpretSessionPlanningSessionsSessionIdInterpretPost = <ThrowOnError extends boolean = false>(options: Options<InterpretSessionPlanningSessionsSessionIdInterpretPostData, ThrowOnError>): RequestResult<InterpretSessionPlanningSessionsSessionIdInterpretPostResponses, InterpretSessionPlanningSessionsSessionIdInterpretPostErrors, ThrowOnError> => (options.client ?? client).post<InterpretSessionPlanningSessionsSessionIdInterpretPostResponses, InterpretSessionPlanningSessionsSessionIdInterpretPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/interpret',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Amend Session
+ */
+export const amendSessionPlanningSessionsSessionIdAmendPost = <ThrowOnError extends boolean = false>(options: Options<AmendSessionPlanningSessionsSessionIdAmendPostData, ThrowOnError>): RequestResult<AmendSessionPlanningSessionsSessionIdAmendPostResponses, AmendSessionPlanningSessionsSessionIdAmendPostErrors, ThrowOnError> => (options.client ?? client).post<AmendSessionPlanningSessionsSessionIdAmendPostResponses, AmendSessionPlanningSessionsSessionIdAmendPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/amend',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Back Session
+ */
+export const backSessionPlanningSessionsSessionIdBackPost = <ThrowOnError extends boolean = false>(options: Options<BackSessionPlanningSessionsSessionIdBackPostData, ThrowOnError>): RequestResult<BackSessionPlanningSessionsSessionIdBackPostResponses, BackSessionPlanningSessionsSessionIdBackPostErrors, ThrowOnError> => (options.client ?? client).post<BackSessionPlanningSessionsSessionIdBackPostResponses, BackSessionPlanningSessionsSessionIdBackPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/back',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Approve Profile Update
+ */
+export const approveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePost = <ThrowOnError extends boolean = false>(options: Options<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostData, ThrowOnError>): RequestResult<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses, ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors, ThrowOnError> => (options.client ?? client).post<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses, ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/profile-updates/{proposal_id}/approve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Review Session
+ */
+export const reviewSessionPlanningSessionsSessionIdReviewGet = <ThrowOnError extends boolean = false>(options: Options<ReviewSessionPlanningSessionsSessionIdReviewGetData, ThrowOnError>): RequestResult<ReviewSessionPlanningSessionsSessionIdReviewGetResponses, ReviewSessionPlanningSessionsSessionIdReviewGetErrors, ThrowOnError> => (options.client ?? client).get<ReviewSessionPlanningSessionsSessionIdReviewGetResponses, ReviewSessionPlanningSessionsSessionIdReviewGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/review', ...options });
+
+/**
+ * Confirm Session
+ */
+export const confirmSessionPlanningSessionsSessionIdConfirmPost = <ThrowOnError extends boolean = false>(options: Options<ConfirmSessionPlanningSessionsSessionIdConfirmPostData, ThrowOnError>): RequestResult<ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses, ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors, ThrowOnError> => (options.client ?? client).post<ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses, ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Session Job
+ */
+export const sessionJobPlanningSessionsSessionIdJobGet = <ThrowOnError extends boolean = false>(options: Options<SessionJobPlanningSessionsSessionIdJobGetData, ThrowOnError>): RequestResult<SessionJobPlanningSessionsSessionIdJobGetResponses, SessionJobPlanningSessionsSessionIdJobGetErrors, ThrowOnError> => (options.client ?? client).get<SessionJobPlanningSessionsSessionIdJobGetResponses, SessionJobPlanningSessionsSessionIdJobGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/job', ...options });
+
+/**
+ * Recompute Confirmed Session
+ */
+export const recomputeConfirmedSessionPlanningSessionsSessionIdRecomputePost = <ThrowOnError extends boolean = false>(options: Options<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostData, ThrowOnError>): RequestResult<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses, RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors, ThrowOnError> => (options.client ?? client).post<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses, RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/recompute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Refresh Confirmed Session Prose
+ */
+export const refreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePost = <ThrowOnError extends boolean = false>(options: Options<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostData, ThrowOnError>): RequestResult<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses, RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors, ThrowOnError> => (options.client ?? client).post<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses, RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/refresh-prose',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Plan Options
+ */
+export const planOptionsPlanningOptionsGet = <ThrowOnError extends boolean = false>(options?: Options<PlanOptionsPlanningOptionsGetData, ThrowOnError>): RequestResult<PlanOptionsPlanningOptionsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PlanOptionsPlanningOptionsGetResponses, unknown, ThrowOnError>({ url: '/planning/options', ...options });
+
+/**
+ * Find Places
+ *
+ * Places on earth: by name as somebody types (``q``), or by the codes of a saved trip.
+ *
+ * ``start`` keeps only where a trip can begin.
+ */
+export const findPlacesPlanningPlacesGet = <ThrowOnError extends boolean = false>(options?: Options<FindPlacesPlanningPlacesGetData, ThrowOnError>): RequestResult<FindPlacesPlanningPlacesGetResponses, FindPlacesPlanningPlacesGetErrors, ThrowOnError> => (options?.client ?? client).get<FindPlacesPlanningPlacesGetResponses, FindPlacesPlanningPlacesGetErrors, ThrowOnError>({ url: '/planning/places', ...options });
+
+/**
+ * Get Card Products
+ */
+export const getCardProductsAccountCardProductsGet = <ThrowOnError extends boolean = false>(options?: Options<GetCardProductsAccountCardProductsGetData, ThrowOnError>): RequestResult<GetCardProductsAccountCardProductsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetCardProductsAccountCardProductsGetResponses, unknown, ThrowOnError>({ url: '/account/card-products', ...options });
+
+/**
+ * Get Wallet
+ */
+export const getWalletAccountWalletGet = <ThrowOnError extends boolean = false>(options?: Options<GetWalletAccountWalletGetData, ThrowOnError>): RequestResult<GetWalletAccountWalletGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetWalletAccountWalletGetResponses, unknown, ThrowOnError>({ url: '/account/wallet', ...options });
+
+/**
+ * Create Wallet Entry
+ */
+export const createWalletEntryAccountWalletPost = <ThrowOnError extends boolean = false>(options: Options<CreateWalletEntryAccountWalletPostData, ThrowOnError>): RequestResult<CreateWalletEntryAccountWalletPostResponses, CreateWalletEntryAccountWalletPostErrors, ThrowOnError> => (options.client ?? client).post<CreateWalletEntryAccountWalletPostResponses, CreateWalletEntryAccountWalletPostErrors, ThrowOnError>({
+    url: '/account/wallet',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Wallet Projection
+ *
+ * Derive the kernel's ``UserWallet`` from stored rows. Never stored itself.
+ */
+export const getWalletProjectionAccountWalletProjectionGet = <ThrowOnError extends boolean = false>(options?: Options<GetWalletProjectionAccountWalletProjectionGetData, ThrowOnError>): RequestResult<GetWalletProjectionAccountWalletProjectionGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetWalletProjectionAccountWalletProjectionGetResponses, unknown, ThrowOnError>({ url: '/account/wallet/projection', ...options });
+
+/**
+ * Delete Wallet Entry
+ */
+export const deleteWalletEntryAccountWalletEntryIdDelete = <ThrowOnError extends boolean = false>(options: Options<DeleteWalletEntryAccountWalletEntryIdDeleteData, ThrowOnError>): RequestResult<DeleteWalletEntryAccountWalletEntryIdDeleteResponses, DeleteWalletEntryAccountWalletEntryIdDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DeleteWalletEntryAccountWalletEntryIdDeleteResponses, DeleteWalletEntryAccountWalletEntryIdDeleteErrors, ThrowOnError>({ url: '/account/wallet/{entry_id}', ...options });
+
+/**
+ * Patch Wallet Entry
+ */
+export const patchWalletEntryAccountWalletEntryIdPatch = <ThrowOnError extends boolean = false>(options: Options<PatchWalletEntryAccountWalletEntryIdPatchData, ThrowOnError>): RequestResult<PatchWalletEntryAccountWalletEntryIdPatchResponses, PatchWalletEntryAccountWalletEntryIdPatchErrors, ThrowOnError> => (options.client ?? client).patch<PatchWalletEntryAccountWalletEntryIdPatchResponses, PatchWalletEntryAccountWalletEntryIdPatchErrors, ThrowOnError>({
+    url: '/account/wallet/{entry_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Trips
+ *
+ * The caller's saved trips, newest first. Summaries only: no report bodies.
+ */
+export const listTripsAccountTripsGet = <ThrowOnError extends boolean = false>(options?: Options<ListTripsAccountTripsGetData, ThrowOnError>): RequestResult<ListTripsAccountTripsGetResponses, ListTripsAccountTripsGetErrors, ThrowOnError> => (options?.client ?? client).get<ListTripsAccountTripsGetResponses, ListTripsAccountTripsGetErrors, ThrowOnError>({ url: '/account/trips', ...options });
+
+/**
+ * Save Trip
+ *
+ * Save the confirmed session's current plan as a new trip with revision 1.
+ */
+export const saveTripAccountTripsPost = <ThrowOnError extends boolean = false>(options: Options<SaveTripAccountTripsPostData, ThrowOnError>): RequestResult<SaveTripAccountTripsPostResponses, SaveTripAccountTripsPostErrors, ThrowOnError> => (options.client ?? client).post<SaveTripAccountTripsPostResponses, SaveTripAccountTripsPostErrors, ThrowOnError>({
+    url: '/account/trips',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Append Revision
+ *
+ * Append the attached session's *current* plan to the trip as the next revision.
+ */
+export const appendRevisionAccountTripsTripIdRevisionsPost = <ThrowOnError extends boolean = false>(options: Options<AppendRevisionAccountTripsTripIdRevisionsPostData, ThrowOnError>): RequestResult<AppendRevisionAccountTripsTripIdRevisionsPostResponses, AppendRevisionAccountTripsTripIdRevisionsPostErrors, ThrowOnError> => (options.client ?? client).post<AppendRevisionAccountTripsTripIdRevisionsPostResponses, AppendRevisionAccountTripsTripIdRevisionsPostErrors, ThrowOnError>({
+    url: '/account/trips/{trip_id}/revisions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Trip
+ *
+ * Hard-delete a trip, all its revisions and the planning session attached to it.
+ *
+ * There is no tombstone. With a ``client_event_id`` a retried delete replays as 204
+ * rather than reporting the 404 a genuine second delete gets.
+ */
+export const deleteTripAccountTripsTripIdDelete = <ThrowOnError extends boolean = false>(options: Options<DeleteTripAccountTripsTripIdDeleteData, ThrowOnError>): RequestResult<DeleteTripAccountTripsTripIdDeleteResponses, DeleteTripAccountTripsTripIdDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTripAccountTripsTripIdDeleteResponses, DeleteTripAccountTripsTripIdDeleteErrors, ThrowOnError>({ url: '/account/trips/{trip_id}', ...options });
+
+/**
+ * Get Trip
+ */
+export const getTripAccountTripsTripIdGet = <ThrowOnError extends boolean = false>(options: Options<GetTripAccountTripsTripIdGetData, ThrowOnError>): RequestResult<GetTripAccountTripsTripIdGetResponses, GetTripAccountTripsTripIdGetErrors, ThrowOnError> => (options.client ?? client).get<GetTripAccountTripsTripIdGetResponses, GetTripAccountTripsTripIdGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}', ...options });
+
+/**
+ * Get Revision
+ *
+ * One stored revision, with its report returned exactly as it was stored.
+ *
+ * The report is parsed as a plain JSON object and **not** validated through
+ * ``FinalReport``: a snapshot written under an older schema must read back as it
+ * was computed, flagged by ``is_current_schema``, not silently reshaped.
+ */
+export const getRevisionAccountTripsTripIdRevisionsRevisionGet = <ThrowOnError extends boolean = false>(options: Options<GetRevisionAccountTripsTripIdRevisionsRevisionGetData, ThrowOnError>): RequestResult<GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses, GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors, ThrowOnError> => (options.client ?? client).get<GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses, GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/revisions/{revision}', ...options });
+
+/**
+ * Get Checklist
+ */
+export const getChecklistAccountTripsTripIdRevisionsRevisionChecklistGet = <ThrowOnError extends boolean = false>(options: Options<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetData, ThrowOnError>): RequestResult<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses, GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors, ThrowOnError> => (options.client ?? client).get<GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses, GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/revisions/{revision}/checklist', ...options });
+
+/**
+ * Put Checklist
+ *
+ * Keep the traveler's ticks. They are notes beside the plan: the plan stays as saved.
+ */
+export const putChecklistAccountTripsTripIdRevisionsRevisionChecklistPut = <ThrowOnError extends boolean = false>(options: Options<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutData, ThrowOnError>): RequestResult<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses, PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors, ThrowOnError> => (options.client ?? client).put<PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses, PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors, ThrowOnError>({
+    url: '/account/trips/{trip_id}/revisions/{revision}/checklist',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Start Rerun
+ *
+ * Plan a saved trip again with current prices; the result becomes the next revision.
+ */
+export const startRerunAccountTripsTripIdRerunsPost = <ThrowOnError extends boolean = false>(options: Options<StartRerunAccountTripsTripIdRerunsPostData, ThrowOnError>): RequestResult<StartRerunAccountTripsTripIdRerunsPostResponses, StartRerunAccountTripsTripIdRerunsPostErrors, ThrowOnError> => (options.client ?? client).post<StartRerunAccountTripsTripIdRerunsPostResponses, StartRerunAccountTripsTripIdRerunsPostErrors, ThrowOnError>({
+    url: '/account/trips/{trip_id}/reruns',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rerun Status
+ *
+ * Progress of a re-run, read from the stored job: it survives a restart.
+ *
+ * A re-run whose worker was lost in a restart reads ``failed`` with code
+ * ``JOB_INTERRUPTED``; the trip is unchanged and nothing was repeated automatically.
+ */
+export const rerunStatusAccountTripsTripIdRerunsJobIdGet = <ThrowOnError extends boolean = false>(options: Options<RerunStatusAccountTripsTripIdRerunsJobIdGetData, ThrowOnError>): RequestResult<RerunStatusAccountTripsTripIdRerunsJobIdGetResponses, RerunStatusAccountTripsTripIdRerunsJobIdGetErrors, ThrowOnError> => (options.client ?? client).get<RerunStatusAccountTripsTripIdRerunsJobIdGetResponses, RerunStatusAccountTripsTripIdRerunsJobIdGetErrors, ThrowOnError>({ url: '/account/trips/{trip_id}/reruns/{job_id}', ...options });
+
+/**
+ * Post Welcome Status
+ */
+export const postWelcomeStatusAccountWalletEntryIdWelcomeStatusPost = <ThrowOnError extends boolean = false>(options: Options<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostData, ThrowOnError>): RequestResult<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses, PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors, ThrowOnError> => (options.client ?? client).post<PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses, PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors, ThrowOnError>({
+    url: '/account/wallet/{entry_id}/welcome-status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Acquisition Assessment
+ */
+export const postAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPost = <ThrowOnError extends boolean = false>(options: Options<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostData, ThrowOnError>): RequestResult<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses, PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors, ThrowOnError> => (options.client ?? client).post<PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses, PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors, ThrowOnError>({
+    url: '/account/acquisition/trips/{trip_id}/revisions/{revision}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Wallet Audit
+ *
+ * Audit held card transfer partners, 2-hop Avios bridges, EUR pegs, and expiry.
+ */
+export const postWalletAuditAdvisorWalletAuditPost = <ThrowOnError extends boolean = false>(options: Options<PostWalletAuditAdvisorWalletAuditPostData, ThrowOnError>): RequestResult<PostWalletAuditAdvisorWalletAuditPostResponses, PostWalletAuditAdvisorWalletAuditPostErrors, ThrowOnError> => (options.client ?? client).post<PostWalletAuditAdvisorWalletAuditPostResponses, PostWalletAuditAdvisorWalletAuditPostErrors, ThrowOnError>({
+    url: '/advisor/wallet-audit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Hotel Arbitrage
+ *
+ * Evaluate hotel points/FNC/FHR arbitrage (Scenario 6) or portal cap-split (Scenario 7).
+ */
+export const postHotelArbitrageAdvisorHotelArbitragePost = <ThrowOnError extends boolean = false>(options: Options<PostHotelArbitrageAdvisorHotelArbitragePostData, ThrowOnError>): RequestResult<PostHotelArbitrageAdvisorHotelArbitragePostResponses, PostHotelArbitrageAdvisorHotelArbitragePostErrors, ThrowOnError> => (options.client ?? client).post<PostHotelArbitrageAdvisorHotelArbitragePostResponses, PostHotelArbitrageAdvisorHotelArbitragePostErrors, ThrowOnError>({
+    url: '/advisor/hotel-arbitrage',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Award Roadmap
+ *
+ * Build deterministic award booking roadmap (Scenarios 1 & 2).
+ */
+export const postAwardRoadmapAdvisorAwardRoadmapPost = <ThrowOnError extends boolean = false>(options: Options<PostAwardRoadmapAdvisorAwardRoadmapPostData, ThrowOnError>): RequestResult<PostAwardRoadmapAdvisorAwardRoadmapPostResponses, PostAwardRoadmapAdvisorAwardRoadmapPostErrors, ThrowOnError> => (options.client ?? client).post<PostAwardRoadmapAdvisorAwardRoadmapPostResponses, PostAwardRoadmapAdvisorAwardRoadmapPostErrors, ThrowOnError>({
+    url: '/advisor/award-roadmap',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Reverse Engineer
+ *
+ * Reverse-engineer claimed mileage or cash-equivalent award deals (Scenarios 4 & 5).
+ */
+export const postReverseEngineerAdvisorReverseEngineerPost = <ThrowOnError extends boolean = false>(options: Options<PostReverseEngineerAdvisorReverseEngineerPostData, ThrowOnError>): RequestResult<PostReverseEngineerAdvisorReverseEngineerPostResponses, PostReverseEngineerAdvisorReverseEngineerPostErrors, ThrowOnError> => (options.client ?? client).post<PostReverseEngineerAdvisorReverseEngineerPostResponses, PostReverseEngineerAdvisorReverseEngineerPostErrors, ThrowOnError>({
+    url: '/advisor/reverse-engineer',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Advisor Ask
+ *
+ * Parse question -> execute deterministic engine -> synthesize grounded answer.
+ */
+export const postAdvisorAskAdvisorAskPost = <ThrowOnError extends boolean = false>(options: Options<PostAdvisorAskAdvisorAskPostData, ThrowOnError>): RequestResult<PostAdvisorAskAdvisorAskPostResponses, PostAdvisorAskAdvisorAskPostErrors, ThrowOnError> => (options.client ?? client).post<PostAdvisorAskAdvisorAskPostResponses, PostAdvisorAskAdvisorAskPostErrors, ThrowOnError>({
+    url: '/advisor/ask',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Advisor Deals
+ *
+ * Rank best award transfer, pooling, and buy-points deals for a route and wallet.
+ */
+export const postAdvisorDealsAdvisorDealsPost = <ThrowOnError extends boolean = false>(options: Options<PostAdvisorDealsAdvisorDealsPostData, ThrowOnError>): RequestResult<PostAdvisorDealsAdvisorDealsPostResponses, PostAdvisorDealsAdvisorDealsPostErrors, ThrowOnError> => (options.client ?? client).post<PostAdvisorDealsAdvisorDealsPostResponses, PostAdvisorDealsAdvisorDealsPostErrors, ThrowOnError>({
+    url: '/advisor/deals',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Pooled Transfers
+ *
+ * Plan single-source and pooled multi-currency award transfers (OPT-2).
+ */
+export const postPooledTransfersOptTransfersPooledPost = <ThrowOnError extends boolean = false>(options: Options<PostPooledTransfersOptTransfersPooledPostData, ThrowOnError>): RequestResult<PostPooledTransfersOptTransfersPooledPostResponses, PostPooledTransfersOptTransfersPooledPostErrors, ThrowOnError> => (options.client ?? client).post<PostPooledTransfersOptTransfersPooledPostResponses, PostPooledTransfersOptTransfersPooledPostErrors, ThrowOnError>({
+    url: '/opt/transfers/pooled',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Optimize V2
+ *
+ * Run OPT-3 exact milestone + Gamma-robust solver (or frozen allocator when inactive).
+ */
+export const postOptimizeV2OptOptimizeV2Post = <ThrowOnError extends boolean = false>(options: Options<PostOptimizeV2OptOptimizeV2PostData, ThrowOnError>): RequestResult<PostOptimizeV2OptOptimizeV2PostResponses, PostOptimizeV2OptOptimizeV2PostErrors, ThrowOnError> => (options.client ?? client).post<PostOptimizeV2OptOptimizeV2PostResponses, PostOptimizeV2OptOptimizeV2PostErrors, ThrowOnError>({
+    url: '/opt/optimize-v2',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Explain Audit
+ *
+ * Compute plan allocation alongside always-on explanations and XAIOR audit certificate.
+ */
+export const postExplainAuditOptExplainAuditPost = <ThrowOnError extends boolean = false>(options: Options<PostExplainAuditOptExplainAuditPostData, ThrowOnError>): RequestResult<PostExplainAuditOptExplainAuditPostResponses, PostExplainAuditOptExplainAuditPostErrors, ThrowOnError> => (options.client ?? client).post<PostExplainAuditOptExplainAuditPostResponses, PostExplainAuditOptExplainAuditPostErrors, ThrowOnError>({
+    url: '/opt/explain-audit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Post Diagnose Infeasibility
+ *
+ * Compute subset-minimal conflict core (QUICKXPLAIN) and minimal discrete relaxations.
+ */
+export const postDiagnoseInfeasibilityOptDiagnoseInfeasibilityPost = <ThrowOnError extends boolean = false>(options: Options<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostData, ThrowOnError>): RequestResult<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses, PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors, ThrowOnError> => (options.client ?? client).post<PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses, PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors, ThrowOnError>({
+    url: '/opt/diagnose-infeasibility',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Workspace
+ */
+export const getWorkspacePlanningSessionsSessionIdWorkspaceGet = <ThrowOnError extends boolean = false>(options: Options<GetWorkspacePlanningSessionsSessionIdWorkspaceGetData, ThrowOnError>): RequestResult<GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses, GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors, ThrowOnError> => (options.client ?? client).get<GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses, GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/workspace', ...options });
+
+/**
+ * Initialize Workspace
+ */
+export const initializeWorkspacePlanningSessionsSessionIdWorkspacePost = <ThrowOnError extends boolean = false>(options: Options<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostData, ThrowOnError>): RequestResult<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses, InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors, ThrowOnError> => (options.client ?? client).post<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses, InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/workspace',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Propose Action
  */
 export const proposeActionPlanningSessionsSessionIdActionsPost = <ThrowOnError extends boolean = false>(options: Options<ProposeActionPlanningSessionsSessionIdActionsPostData, ThrowOnError>): RequestResult<ProposeActionPlanningSessionsSessionIdActionsPostResponses, ProposeActionPlanningSessionsSessionIdActionsPostErrors, ThrowOnError> => (options.client ?? client).post<ProposeActionPlanningSessionsSessionIdActionsPostResponses, ProposeActionPlanningSessionsSessionIdActionsPostErrors, ThrowOnError>({
     url: '/planning/sessions/{session_id}/actions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Hotel Selection Options
+ *
+ * Expose only the server-owned hotel alternatives retained for this workspace.
+ */
+export const hotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGet = <ThrowOnError extends boolean = false>(options: Options<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetData, ThrowOnError>): RequestResult<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses, HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors, ThrowOnError> => (options.client ?? client).get<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses, HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/hotel-selection', ...options });
+
+/**
+ * Preview Hotel Selection
+ *
+ * Create a durable CP4 proposal whose response contains the deterministic preview.
+ */
+export const previewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPost = <ThrowOnError extends boolean = false>(options: Options<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostData, ThrowOnError>): RequestResult<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses, PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors, ThrowOnError> => (options.client ?? client).post<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses, PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/hotel-selection/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Flight Selection Options
+ *
+ * Expose retained complete flight quotes and separate non-bookable observations.
+ */
+export const flightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGet = <ThrowOnError extends boolean = false>(options: Options<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetData, ThrowOnError>): RequestResult<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses, FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors, ThrowOnError> => (options.client ?? client).get<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses, FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/flight-selection', ...options });
+
+/**
+ * Preview Flight Selection
+ */
+export const previewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPost = <ThrowOnError extends boolean = false>(options: Options<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostData, ThrowOnError>): RequestResult<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses, PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors, ThrowOnError> => (options.client ?? client).post<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses, PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors, ThrowOnError>({
+    url: '/planning/sessions/{session_id}/flight-selection/preview',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -577,181 +648,6 @@ export const rejectActionPlanningSessionsSessionIdActionsProposalIdRejectPost = 
 });
 
 /**
- * Amend Session
- */
-export const amendSessionPlanningSessionsSessionIdAmendPost = <ThrowOnError extends boolean = false>(options: Options<AmendSessionPlanningSessionsSessionIdAmendPostData, ThrowOnError>): RequestResult<AmendSessionPlanningSessionsSessionIdAmendPostResponses, AmendSessionPlanningSessionsSessionIdAmendPostErrors, ThrowOnError> => (options.client ?? client).post<AmendSessionPlanningSessionsSessionIdAmendPostResponses, AmendSessionPlanningSessionsSessionIdAmendPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/amend',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Answer Session
- */
-export const answerSessionPlanningSessionsSessionIdAnswersPost = <ThrowOnError extends boolean = false>(options: Options<AnswerSessionPlanningSessionsSessionIdAnswersPostData, ThrowOnError>): RequestResult<AnswerSessionPlanningSessionsSessionIdAnswersPostResponses, AnswerSessionPlanningSessionsSessionIdAnswersPostErrors, ThrowOnError> => (options.client ?? client).post<AnswerSessionPlanningSessionsSessionIdAnswersPostResponses, AnswerSessionPlanningSessionsSessionIdAnswersPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/answers',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Back Session
- */
-export const backSessionPlanningSessionsSessionIdBackPost = <ThrowOnError extends boolean = false>(options: Options<BackSessionPlanningSessionsSessionIdBackPostData, ThrowOnError>): RequestResult<BackSessionPlanningSessionsSessionIdBackPostResponses, BackSessionPlanningSessionsSessionIdBackPostErrors, ThrowOnError> => (options.client ?? client).post<BackSessionPlanningSessionsSessionIdBackPostResponses, BackSessionPlanningSessionsSessionIdBackPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/back',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Confirm Session
- */
-export const confirmSessionPlanningSessionsSessionIdConfirmPost = <ThrowOnError extends boolean = false>(options: Options<ConfirmSessionPlanningSessionsSessionIdConfirmPostData, ThrowOnError>): RequestResult<ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses, ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors, ThrowOnError> => (options.client ?? client).post<ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses, ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/confirm',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Flight Selection Options
- *
- * Expose retained complete flight quotes and separate non-bookable observations.
- */
-export const flightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGet = <ThrowOnError extends boolean = false>(options: Options<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetData, ThrowOnError>): RequestResult<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses, FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors, ThrowOnError> => (options.client ?? client).get<FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses, FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/flight-selection', ...options });
-
-/**
- * Preview Flight Selection
- */
-export const previewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPost = <ThrowOnError extends boolean = false>(options: Options<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostData, ThrowOnError>): RequestResult<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses, PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors, ThrowOnError> => (options.client ?? client).post<PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses, PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/flight-selection/preview',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Hotel Selection Options
- *
- * Expose only the server-owned hotel alternatives retained for this workspace.
- */
-export const hotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGet = <ThrowOnError extends boolean = false>(options: Options<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetData, ThrowOnError>): RequestResult<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses, HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors, ThrowOnError> => (options.client ?? client).get<HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses, HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/hotel-selection', ...options });
-
-/**
- * Preview Hotel Selection
- *
- * Create a durable CP4 proposal whose response contains the deterministic preview.
- */
-export const previewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPost = <ThrowOnError extends boolean = false>(options: Options<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostData, ThrowOnError>): RequestResult<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses, PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors, ThrowOnError> => (options.client ?? client).post<PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses, PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/hotel-selection/preview',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Interpret Session
- */
-export const interpretSessionPlanningSessionsSessionIdInterpretPost = <ThrowOnError extends boolean = false>(options: Options<InterpretSessionPlanningSessionsSessionIdInterpretPostData, ThrowOnError>): RequestResult<InterpretSessionPlanningSessionsSessionIdInterpretPostResponses, InterpretSessionPlanningSessionsSessionIdInterpretPostErrors, ThrowOnError> => (options.client ?? client).post<InterpretSessionPlanningSessionsSessionIdInterpretPostResponses, InterpretSessionPlanningSessionsSessionIdInterpretPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/interpret',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Session Job
- */
-export const sessionJobPlanningSessionsSessionIdJobGet = <ThrowOnError extends boolean = false>(options: Options<SessionJobPlanningSessionsSessionIdJobGetData, ThrowOnError>): RequestResult<SessionJobPlanningSessionsSessionIdJobGetResponses, SessionJobPlanningSessionsSessionIdJobGetErrors, ThrowOnError> => (options.client ?? client).get<SessionJobPlanningSessionsSessionIdJobGetResponses, SessionJobPlanningSessionsSessionIdJobGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/job', ...options });
-
-/**
- * Approve Profile Update
- */
-export const approveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePost = <ThrowOnError extends boolean = false>(options: Options<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostData, ThrowOnError>): RequestResult<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses, ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors, ThrowOnError> => (options.client ?? client).post<ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses, ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/profile-updates/{proposal_id}/approve',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Recompute Confirmed Session
- */
-export const recomputeConfirmedSessionPlanningSessionsSessionIdRecomputePost = <ThrowOnError extends boolean = false>(options: Options<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostData, ThrowOnError>): RequestResult<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses, RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors, ThrowOnError> => (options.client ?? client).post<RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses, RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/recompute',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Refresh Confirmed Session Prose
- */
-export const refreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePost = <ThrowOnError extends boolean = false>(options: Options<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostData, ThrowOnError>): RequestResult<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses, RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors, ThrowOnError> => (options.client ?? client).post<RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses, RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/refresh-prose',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Review Session
- */
-export const reviewSessionPlanningSessionsSessionIdReviewGet = <ThrowOnError extends boolean = false>(options: Options<ReviewSessionPlanningSessionsSessionIdReviewGetData, ThrowOnError>): RequestResult<ReviewSessionPlanningSessionsSessionIdReviewGetResponses, ReviewSessionPlanningSessionsSessionIdReviewGetErrors, ThrowOnError> => (options.client ?? client).get<ReviewSessionPlanningSessionsSessionIdReviewGetResponses, ReviewSessionPlanningSessionsSessionIdReviewGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/review', ...options });
-
-/**
- * Skip Session
- */
-export const skipSessionPlanningSessionsSessionIdSkipPost = <ThrowOnError extends boolean = false>(options: Options<SkipSessionPlanningSessionsSessionIdSkipPostData, ThrowOnError>): RequestResult<SkipSessionPlanningSessionsSessionIdSkipPostResponses, SkipSessionPlanningSessionsSessionIdSkipPostErrors, ThrowOnError> => (options.client ?? client).post<SkipSessionPlanningSessionsSessionIdSkipPostResponses, SkipSessionPlanningSessionsSessionIdSkipPostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/skip',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Get Workspace
- */
-export const getWorkspacePlanningSessionsSessionIdWorkspaceGet = <ThrowOnError extends boolean = false>(options: Options<GetWorkspacePlanningSessionsSessionIdWorkspaceGetData, ThrowOnError>): RequestResult<GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses, GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors, ThrowOnError> => (options.client ?? client).get<GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses, GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors, ThrowOnError>({ url: '/planning/sessions/{session_id}/workspace', ...options });
-
-/**
- * Initialize Workspace
- */
-export const initializeWorkspacePlanningSessionsSessionIdWorkspacePost = <ThrowOnError extends boolean = false>(options: Options<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostData, ThrowOnError>): RequestResult<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses, InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors, ThrowOnError> => (options.client ?? client).post<InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses, InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors, ThrowOnError>({
-    url: '/planning/sessions/{session_id}/workspace',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Save Workspace Revision
  *
  * Explicitly append the selected durable result; working approvals never autosave.
@@ -764,3 +660,107 @@ export const saveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPos
         ...options.headers
     }
 });
+
+/**
+ * Lookup Tripadvisor Rating
+ */
+export const lookupTripadvisorRatingPlacesTripadvisorPost = <ThrowOnError extends boolean = false>(options: Options<LookupTripadvisorRatingPlacesTripadvisorPostData, ThrowOnError>): RequestResult<LookupTripadvisorRatingPlacesTripadvisorPostResponses, LookupTripadvisorRatingPlacesTripadvisorPostErrors, ThrowOnError> => (options.client ?? client).post<LookupTripadvisorRatingPlacesTripadvisorPostResponses, LookupTripadvisorRatingPlacesTripadvisorPostErrors, ThrowOnError>({
+    url: '/places/tripadvisor',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Health
+ */
+export const healthHealthGet = <ThrowOnError extends boolean = false>(options?: Options<HealthHealthGetData, ThrowOnError>): RequestResult<HealthHealthGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthHealthGetResponses, unknown, ThrowOnError>({ url: '/health', ...options });
+
+/**
+ * Plan
+ */
+export const planPlanPost = <ThrowOnError extends boolean = false>(options: Options<PlanPlanPostData, ThrowOnError>): RequestResult<PlanPlanPostResponses, PlanPlanPostErrors, ThrowOnError> => (options.client ?? client).post<PlanPlanPostResponses, PlanPlanPostErrors, ThrowOnError>({
+    url: '/plan',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Job Status
+ */
+export const getJobStatusPlanJobIdGet = <ThrowOnError extends boolean = false>(options: Options<GetJobStatusPlanJobIdGetData, ThrowOnError>): RequestResult<GetJobStatusPlanJobIdGetResponses, GetJobStatusPlanJobIdGetErrors, ThrowOnError> => (options.client ?? client).get<GetJobStatusPlanJobIdGetResponses, GetJobStatusPlanJobIdGetErrors, ThrowOnError>({ url: '/plan/{job_id}', ...options });
+
+/**
+ * Recompute Plan
+ */
+export const recomputePlanPlanRecomputePost = <ThrowOnError extends boolean = false>(options: Options<RecomputePlanPlanRecomputePostData, ThrowOnError>): RequestResult<RecomputePlanPlanRecomputePostResponses, RecomputePlanPlanRecomputePostErrors, ThrowOnError> => (options.client ?? client).post<RecomputePlanPlanRecomputePostResponses, RecomputePlanPlanRecomputePostErrors, ThrowOnError>({
+    url: '/plan/recompute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Refresh Prose Plan
+ */
+export const refreshProsePlanPlanRefreshProsePost = <ThrowOnError extends boolean = false>(options: Options<RefreshProsePlanPlanRefreshProsePostData, ThrowOnError>): RequestResult<RefreshProsePlanPlanRefreshProsePostResponses, RefreshProsePlanPlanRefreshProsePostErrors, ThrowOnError> => (options.client ?? client).post<RefreshProsePlanPlanRefreshProsePostResponses, RefreshProsePlanPlanRefreshProsePostErrors, ThrowOnError>({
+    url: '/plan/refresh-prose',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Search Places
+ */
+export const searchPlacesPlacesSearchPost = <ThrowOnError extends boolean = false>(options: Options<SearchPlacesPlacesSearchPostData, ThrowOnError>): RequestResult<SearchPlacesPlacesSearchPostResponses, SearchPlacesPlacesSearchPostErrors, ThrowOnError> => (options.client ?? client).post<SearchPlacesPlacesSearchPostResponses, SearchPlacesPlacesSearchPostErrors, ThrowOnError>({
+    url: '/places/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Register
+ */
+export const registerAuthRegisterPost = <ThrowOnError extends boolean = false>(options: Options<RegisterAuthRegisterPostData, ThrowOnError>): RequestResult<RegisterAuthRegisterPostResponses, RegisterAuthRegisterPostErrors, ThrowOnError> => (options.client ?? client).post<RegisterAuthRegisterPostResponses, RegisterAuthRegisterPostErrors, ThrowOnError>({
+    url: '/auth/register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Login
+ */
+export const loginAuthLoginPost = <ThrowOnError extends boolean = false>(options: Options<LoginAuthLoginPostData, ThrowOnError>): RequestResult<LoginAuthLoginPostResponses, LoginAuthLoginPostErrors, ThrowOnError> => (options.client ?? client).post<LoginAuthLoginPostResponses, LoginAuthLoginPostErrors, ThrowOnError>({
+    url: '/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Logout
+ */
+export const logoutAuthLogoutPost = <ThrowOnError extends boolean = false>(options?: Options<LogoutAuthLogoutPostData, ThrowOnError>): RequestResult<LogoutAuthLogoutPostResponses, unknown, ThrowOnError> => (options?.client ?? client).post<LogoutAuthLogoutPostResponses, unknown, ThrowOnError>({ url: '/auth/logout', ...options });
+
+/**
+ * Me
+ */
+export const meAuthMeGet = <ThrowOnError extends boolean = false>(options?: Options<MeAuthMeGetData, ThrowOnError>): RequestResult<MeAuthMeGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<MeAuthMeGetResponses, unknown, ThrowOnError>({ url: '/auth/me', ...options });

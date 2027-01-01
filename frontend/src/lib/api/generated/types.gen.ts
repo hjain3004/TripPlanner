@@ -40,23 +40,23 @@ export type AcquisitionAssessmentIn = {
      * Candidate Card Id
      */
     candidate_card_id?: string | null;
-    /**
-     * Closed Card Ids
-     */
-    closed_card_ids?: Array<string> | null;
-    /**
-     * Home Country
-     */
-    home_country?: 'IN' | 'AE' | 'US' | null;
-    /**
-     * Open Card Ids
-     */
-    open_card_ids?: Array<string> | null;
     payment_timing?: PaymentTimingIn | null;
     /**
      * Top M
      */
     top_m?: number | null;
+    /**
+     * Home Country
+     */
+    home_country?: 'IN' | 'AE' | 'US' | null;
+    /**
+     * Closed Card Ids
+     */
+    closed_card_ids?: Array<string> | null;
+    /**
+     * Open Card Ids
+     */
+    open_card_ids?: Array<string> | null;
 };
 
 /**
@@ -66,34 +66,34 @@ export type AcquisitionAssessmentIn = {
  */
 export type AcquisitionAssessmentReport = {
     /**
-     * As Of
+     * Trip Id
      */
-    as_of: string;
-    /**
-     * Assumptions
-     */
-    assumptions: Array<string>;
-    held_cards_strategy: HeldCardsStrategySummary;
-    /**
-     * Limitations
-     */
-    limitations: Array<Limitation>;
-    /**
-     * Refusals
-     */
-    refusals: Array<AcquisitionRefusal>;
+    trip_id: string;
     /**
      * Revision
      */
     revision: number;
     /**
+     * As Of
+     */
+    as_of: string;
+    held_cards_strategy: HeldCardsStrategySummary;
+    /**
      * Suggestions
      */
     suggestions: Array<AcquisitionSuggestion>;
     /**
-     * Trip Id
+     * Refusals
      */
-    trip_id: string;
+    refusals: Array<AcquisitionRefusal>;
+    /**
+     * Limitations
+     */
+    limitations: Array<Limitation>;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
 };
 
 /**
@@ -112,9 +112,21 @@ export type AcquisitionErrorResponse = {
  */
 export type AcquisitionOfferOut = {
     /**
-     * Annual Fee Minor
+     * Id
      */
-    annual_fee_minor: number;
+    id: string;
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Bonus Points
+     */
+    bonus_points: number | null;
     /**
      * Bonus Currency Id
      */
@@ -124,21 +136,13 @@ export type AcquisitionOfferOut = {
      */
     bonus_flat_minor: number | null;
     /**
-     * Bonus Points
+     * Min Spend Minor
      */
-    bonus_points: number | null;
+    min_spend_minor: number;
     /**
-     * Card Id
+     * Spend Window Days
      */
-    card_id: string;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Eligibility Exclusions
-     */
-    eligibility_exclusions: Array<string>;
+    spend_window_days: number;
     /**
      * Expected Approval Days
      */
@@ -148,30 +152,26 @@ export type AcquisitionOfferOut = {
      */
     expected_card_in_hand_days: number;
     /**
+     * Annual Fee Minor
+     */
+    annual_fee_minor: number;
+    /**
      * Fee Waiver Condition
      */
     fee_waiver_condition: string | null;
     /**
-     * Id
+     * Currency
      */
-    id: string;
-    /**
-     * Min Spend Minor
-     */
-    min_spend_minor: number;
-    provenance: OfferProvenanceOut;
-    /**
-     * Spend Window Days
-     */
-    spend_window_days: number;
-    /**
-     * Title
-     */
-    title: string;
+    currency: string;
     /**
      * Valid To
      */
     valid_to: string;
+    /**
+     * Eligibility Exclusions
+     */
+    eligibility_exclusions: Array<string>;
+    provenance: OfferProvenanceOut;
 };
 
 /**
@@ -189,16 +189,6 @@ export type AcquisitionRefusal = {
      */
     card_name: string | null;
     /**
-     * Details
-     */
-    details?: {
-        [key: string]: unknown;
-    };
-    /**
-     * Message
-     */
-    message: string;
-    /**
      * Offer Id
      */
     offer_id: string | null;
@@ -206,6 +196,16 @@ export type AcquisitionRefusal = {
      * Reason
      */
     reason: 'PAYMENT_TIMING_UNKNOWN' | 'TIMING_GATE_FAILED' | 'SPEND_WINDOW_EXCEEDED' | 'MINIMUM_SPEND_NOT_MET' | 'NONPOSITIVE_NET_VALUE' | 'OFFER_EXPIRED' | 'POINTS_PROGRAM_NOT_ESTABLISHED' | 'ALREADY_HELD_CARD' | 'CURRENCY_MISMATCH' | 'NO_APPROVED_OFFER' | 'AMBIGUOUS_OFFER' | 'OFFER_TERMS_INCOMPLETE';
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Details
+     */
+    details?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -215,18 +215,6 @@ export type AcquisitionRefusal = {
  */
 export type AcquisitionSuggestion = {
     /**
-     * Annual Fee Minor
-     */
-    annual_fee_minor: number;
-    /**
-     * Assumptions
-     */
-    assumptions: Array<string>;
-    /**
-     * Bonus Value Minor
-     */
-    bonus_value_minor: number;
-    /**
      * Card Id
      */
     card_id: string;
@@ -234,6 +222,36 @@ export type AcquisitionSuggestion = {
      * Card Name
      */
     card_name: string | null;
+    offer: AcquisitionOfferOut;
+    /**
+     * Verbatim Framing
+     */
+    verbatim_framing: string;
+    timing: CandidateTimingAssessment;
+    /**
+     * Trip Eligible Spend Minor
+     */
+    trip_eligible_spend_minor: number;
+    /**
+     * Min Spend Minor
+     */
+    min_spend_minor: number;
+    /**
+     * Bonus Value Minor
+     */
+    bonus_value_minor: number;
+    /**
+     * Trip Earn Delta Minor
+     */
+    trip_earn_delta_minor: number;
+    /**
+     * Annual Fee Minor
+     */
+    annual_fee_minor: number;
+    /**
+     * Net First Year Minor
+     */
+    net_first_year_minor: number;
     /**
      * Currency
      */
@@ -243,39 +261,15 @@ export type AcquisitionSuggestion = {
      */
     eligibility_exclusions: Array<string>;
     /**
-     * Min Spend Minor
+     * Assumptions
      */
-    min_spend_minor: number;
-    /**
-     * Net First Year Minor
-     */
-    net_first_year_minor: number;
-    offer: AcquisitionOfferOut;
-    timing: CandidateTimingAssessment;
-    /**
-     * Trip Earn Delta Minor
-     */
-    trip_earn_delta_minor: number;
-    /**
-     * Trip Eligible Spend Minor
-     */
-    trip_eligible_spend_minor: number;
-    /**
-     * Verbatim Framing
-     */
-    verbatim_framing: string;
+    assumptions: Array<string>;
 };
 
 /**
  * ActionIn
  */
 export type ActionIn = {
-    /**
-     * Action
-     */
-    action?: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Client Event Id
      */
@@ -292,6 +286,12 @@ export type ActionIn = {
      * Text
      */
     text?: string | null;
+    /**
+     * Action
+     */
+    action?: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
@@ -299,15 +299,23 @@ export type ActionIn = {
  */
 export type ActionProposalOut = {
     /**
+     * Proposal Id
+     */
+    proposal_id: string;
+    /**
+     * Operation Id
+     */
+    operation_id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
      * Action
      */
     action: {
         [key: string]: unknown;
     };
-    /**
-     * Decision
-     */
-    decision: string | null;
     /**
      * Impact
      */
@@ -315,21 +323,13 @@ export type ActionProposalOut = {
         [key: string]: unknown;
     };
     /**
-     * Operation Id
+     * Decision
      */
-    operation_id: string;
+    decision: string | null;
     /**
      * Preview
      */
     preview?: HotelSelectionPreviewOut | FlightSelectionPreviewOut | null;
-    /**
-     * Proposal Id
-     */
-    proposal_id: string;
-    /**
-     * Status
-     */
-    status: string;
 };
 
 /**
@@ -347,6 +347,10 @@ export type AdaptiveDetailPayload = {
  */
 export type AdaptiveTextControl = {
     /**
+     * Type
+     */
+    type: 'text';
+    /**
      * Allow Skip
      */
     allow_skip: boolean;
@@ -354,20 +358,12 @@ export type AdaptiveTextControl = {
      * Options
      */
     options?: Array<ControlOption>;
-    /**
-     * Type
-     */
-    type: 'text';
 };
 
 /**
  * AddItem
  */
 export type AddItem = {
-    /**
-     * Day Index
-     */
-    day_index: number;
     /**
      * Op
      */
@@ -376,6 +372,10 @@ export type AddItem = {
      * Poi Id
      */
     poi_id: string;
+    /**
+     * Day Index
+     */
+    day_index: number;
     /**
      * Position
      */
@@ -389,17 +389,13 @@ export type AddItem = {
  */
 export type AdvisorAskRequest = {
     /**
-     * Booking Date
+     * Question
      */
-    booking_date?: string | null;
+    question: string;
     /**
-     * Home Currency
+     * Wallet Cards
      */
-    home_currency?: string;
-    /**
-     * Passenger Ages
-     */
-    passenger_ages?: Array<number> | null;
+    wallet_cards?: Array<string>;
     /**
      * Points Balances
      */
@@ -407,23 +403,27 @@ export type AdvisorAskRequest = {
         [key: string]: number;
     };
     /**
+     * Home Currency
+     */
+    home_currency?: string;
+    /**
+     * Use Llm
+     */
+    use_llm?: boolean;
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
+    /**
      * Program Statuses
      */
     program_statuses?: {
         [key: string]: string;
     };
     /**
-     * Question
+     * Passenger Ages
      */
-    question: string;
-    /**
-     * Use Llm
-     */
-    use_llm?: boolean;
-    /**
-     * Wallet Cards
-     */
-    wallet_cards?: Array<string>;
+    passenger_ages?: Array<number> | null;
 };
 
 /**
@@ -432,6 +432,10 @@ export type AdvisorAskRequest = {
  * Grounded natural-language Concierge response payload.
  */
 export type AdvisorAskResponse = {
+    /**
+     * Intent Kind
+     */
+    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage' | 'find_deals' | 'points_transfer';
     /**
      * Card Bank Active
      */
@@ -443,21 +447,17 @@ export type AdvisorAskResponse = {
         [key: string]: unknown;
     };
     /**
+     * Summary Markdown
+     */
+    summary_markdown: string;
+    /**
      * Groundedness Ok
      */
     groundedness_ok: boolean;
     /**
-     * Intent Kind
-     */
-    intent_kind: 'wallet_audit' | 'award_roadmap' | 'reverse_engineer' | 'hotel_arbitrage' | 'find_deals' | 'points_transfer';
-    /**
      * Provenance Warnings
      */
     provenance_warnings: Array<string>;
-    /**
-     * Summary Markdown
-     */
-    summary_markdown: string;
 };
 
 /**
@@ -467,35 +467,45 @@ export type AdvisorAskResponse = {
  */
 export type AdvisorDealsRequest = {
     /**
+     * Origin Or Region
+     */
+    origin_or_region: string;
+    /**
+     * Destination Or Region
+     */
+    destination_or_region: string;
+    /**
+     * Cabin
+     */
+    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Wallet Balances
+     */
+    wallet_balances?: {
+        [key: string]: number;
+    };
+    /**
      * Baseline Valuations Micro
      */
     baseline_valuations_micro?: {
         [key: string]: number;
     } | null;
     /**
-     * Booking Date
+     * Home Currency
      */
-    booking_date?: string | null;
-    /**
-     * Cabin
-     */
-    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    home_currency?: string;
     /**
      * Cash Benchmark Minor
      */
     cash_benchmark_minor?: number | null;
     /**
-     * Child Travelers 2 To 11
+     * Max Source Points Budget
      */
-    child_travelers_2_to_11?: number;
-    /**
-     * Destination Or Region
-     */
-    destination_or_region: string;
-    /**
-     * Home Currency
-     */
-    home_currency?: string;
+    max_source_points_budget?: number | null;
     /**
      * Include Buy Points
      */
@@ -505,21 +515,25 @@ export type AdvisorDealsRequest = {
      */
     max_results?: number;
     /**
-     * Max Source Points Budget
+     * Use Live Benchmarks
      */
-    max_source_points_budget?: number | null;
+    use_live_benchmarks?: boolean;
     /**
-     * Operating Carrier
+     * Booking Date
      */
-    operating_carrier?: string | null;
+    booking_date?: string | null;
     /**
-     * Origin Or Region
+     * User Home Country
      */
-    origin_or_region: string;
+    user_home_country?: string | null;
     /**
-     * Passenger Ages
+     * Travelers
      */
-    passenger_ages?: Array<number> | null;
+    travelers?: number;
+    /**
+     * Child Travelers 2 To 11
+     */
+    child_travelers_2_to_11?: number;
     /**
      * Program Statuses
      */
@@ -527,27 +541,13 @@ export type AdvisorDealsRequest = {
         [key: string]: string;
     };
     /**
-     * Travel Date
+     * Passenger Ages
      */
-    travel_date: string;
+    passenger_ages?: Array<number> | null;
     /**
-     * Travelers
+     * Operating Carrier
      */
-    travelers?: number;
-    /**
-     * Use Live Benchmarks
-     */
-    use_live_benchmarks?: boolean;
-    /**
-     * User Home Country
-     */
-    user_home_country?: string | null;
-    /**
-     * Wallet Balances
-     */
-    wallet_balances?: {
-        [key: string]: number;
-    };
+    operating_carrier?: string | null;
 };
 
 /**
@@ -603,65 +603,65 @@ export type AlwaysOnExplanation = {
  * AmendRequest
  */
 export type AmendRequest = {
-    /**
-     * Client Event Id
-     */
-    client_event_id: string;
-    /**
-     * Delegated
-     */
-    delegated?: boolean;
+    question_id: QuestionId;
     /**
      * Expected Version
      */
     expected_version: number;
     /**
+     * Payload
+     */
+    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
+    /**
+     * Delegated
+     */
+    delegated?: boolean;
+    /**
      * Memory Scope
      */
     memory_scope?: 'trip_only' | 'propose_profile_update';
     /**
-     * Payload
+     * Client Event Id
      */
-    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
-    question_id: QuestionId;
+    client_event_id: string;
 };
 
 /**
  * AnswerCandidate
  */
 export type AnswerCandidate = {
+    question_id: QuestionId;
     /**
      * Payload
      */
     payload: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload;
-    question_id: QuestionId;
 };
 
 /**
  * AnswerRequest
  */
 export type AnswerRequest = {
-    /**
-     * Client Event Id
-     */
-    client_event_id: string;
-    /**
-     * Delegated
-     */
-    delegated?: boolean;
+    question_id: QuestionId;
     /**
      * Expected Version
      */
     expected_version: number;
     /**
+     * Payload
+     */
+    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
+    /**
+     * Delegated
+     */
+    delegated?: boolean;
+    /**
      * Memory Scope
      */
     memory_scope?: 'trip_only' | 'propose_profile_update';
     /**
-     * Payload
+     * Client Event Id
      */
-    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
-    question_id: QuestionId;
+    client_event_id: string;
 };
 
 /**
@@ -692,21 +692,21 @@ export type ApiErrorBody = {
  */
 export type AppendRevisionIn = {
     /**
-     * Client Event Id
-     */
-    client_event_id: string;
-    /**
-     * Expected Workspace Version
-     */
-    expected_workspace_version?: number | null;
-    /**
      * Session Id
      */
     session_id: string;
     /**
+     * Client Event Id
+     */
+    client_event_id: string;
+    /**
      * Source Result Id
      */
     source_result_id?: string | null;
+    /**
+     * Expected Workspace Version
+     */
+    expected_workspace_version?: number | null;
 };
 
 /**
@@ -714,13 +714,13 @@ export type AppendRevisionIn = {
  */
 export type AppliedOffer = {
     /**
-     * Discount Minor
-     */
-    discount_minor: number;
-    /**
      * Offer Id
      */
     offer_id: string;
+    /**
+     * Discount Minor
+     */
+    discount_minor: number;
     /**
      * Stacking Class
      */
@@ -746,17 +746,37 @@ export type AuthErrorResponse = {
  */
 export type AwardBookingRoadmap = {
     /**
-     * Active Bonus Bp
+     * Origin
      */
-    active_bonus_bp: number;
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Operating Carrier
+     */
+    operating_carrier: string;
     /**
      * Booking Program Id
      */
     booking_program_id: string;
     /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
      * Cabin
      */
     cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Miles Required
+     */
+    miles_required: number;
+    /**
+     * Taxes Yq Minor
+     */
+    taxes_yq_minor: number;
     /**
      * Cash Fare Minor
      */
@@ -766,57 +786,37 @@ export type AwardBookingRoadmap = {
      */
     currency: string;
     /**
-     * Destination
-     */
-    destination: string;
-    /**
-     * Effective Cash Outlay Minor
-     */
-    effective_cash_outlay_minor: number;
-    /**
-     * Miles Required
-     */
-    miles_required: number;
-    /**
-     * Net Savings Minor
-     */
-    net_savings_minor: number;
-    /**
-     * Operating Carrier
-     */
-    operating_carrier: string;
-    /**
-     * Origin
-     */
-    origin: string;
-    /**
-     * Provenance Warnings
-     */
-    provenance_warnings?: Array<string>;
-    /**
      * Recommended Funding Mode
      */
     recommended_funding_mode: 'TRANSFER_EXISTING' | 'BUY_POINTS' | 'CASH' | 'HYBRID_TOP_UP';
-    /**
-     * Risks And Gotchas
-     */
-    risks_and_gotchas?: Array<string>;
     /**
      * Source Points Needed
      */
     source_points_needed: number;
     /**
+     * Active Bonus Bp
+     */
+    active_bonus_bp: number;
+    /**
+     * Effective Cash Outlay Minor
+     */
+    effective_cash_outlay_minor: number;
+    /**
+     * Net Savings Minor
+     */
+    net_savings_minor: number;
+    /**
      * Steps
      */
     steps: Array<AwardRoadmapStep>;
     /**
-     * Taxes Yq Minor
+     * Risks And Gotchas
      */
-    taxes_yq_minor: number;
+    risks_and_gotchas?: Array<string>;
     /**
-     * Travel Date
+     * Provenance Warnings
      */
-    travel_date: string;
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -824,17 +824,37 @@ export type AwardBookingRoadmap = {
  */
 export type AwardChartEntry = {
     /**
-     * Availability Note
+     * Id
      */
-    availability_note?: string | null;
+    id: string;
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
     /**
      * Cabin
      */
     cabin: 'economy' | 'premium' | 'business' | 'first';
     /**
-     * Destination
+     * Trip Type
      */
-    destination: string;
+    trip_type: 'one_way' | 'round_trip';
+    /**
+     * Miles Cost
+     */
+    miles_cost: number;
+    /**
+     * Fees Minor
+     */
+    fees_minor: number;
     /**
      * Fees Currency
      */
@@ -844,34 +864,14 @@ export type AwardChartEntry = {
      */
     fees_known?: boolean;
     /**
-     * Fees Minor
-     */
-    fees_minor: number;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Miles Cost
-     */
-    miles_cost: number;
-    /**
      * Operating Airline Hint
      */
     operating_airline_hint?: string | null;
     /**
-     * Origin
+     * Availability Note
      */
-    origin: string;
-    /**
-     * Program Id
-     */
-    program_id: string;
+    availability_note?: string | null;
     provenance: Provenance;
-    /**
-     * Trip Type
-     */
-    trip_type: 'one_way' | 'round_trip';
 };
 
 /**
@@ -881,33 +881,33 @@ export type AwardChartEntry = {
  */
 export type AwardClaimExplanation = {
     /**
-     * Best Explanation
-     */
-    best_explanation: string;
-    /**
      * Claim Plausible
      */
     claim_plausible: boolean;
-    /**
-     * Hidden Catches
-     */
-    hidden_catches?: Array<string>;
-    /**
-     * Matched Mechanisms
-     */
-    matched_mechanisms?: Array<MatchedAwardMechanism>;
-    /**
-     * Provenance Warnings
-     */
-    provenance_warnings?: Array<string>;
     /**
      * Route Distance Miles
      */
     route_distance_miles: number;
     /**
+     * Matched Mechanisms
+     */
+    matched_mechanisms?: Array<MatchedAwardMechanism>;
+    /**
+     * Best Explanation
+     */
+    best_explanation: string;
+    /**
      * Yq Arbitrage Note
      */
     yq_arbitrage_note?: string | null;
+    /**
+     * Hidden Catches
+     */
+    hidden_catches?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -917,47 +917,6 @@ export type AwardClaimExplanation = {
  */
 export type AwardRealityProfile = {
     /**
-     * Best Workarounds
-     */
-    best_workarounds?: Array<string>;
-    /**
-     * Blunt Reality Check
-     */
-    blunt_reality_check: string;
-    /**
-     * Calendar Open Days
-     */
-    calendar_open_days: number;
-    /**
-     * Child Discount Bp
-     */
-    child_discount_bp?: number;
-    child_discount_policy?: ChildDiscountPolicy | null;
-    /**
-     * Difficulty Rating
-     */
-    difficulty_rating: 'EXTREME' | 'HIGH' | 'MODERATE' | 'ACCESSIBLE';
-    /**
-     * Exact Drop Time
-     */
-    exact_drop_time: string;
-    /**
-     * Family Of 4 Business Feasible
-     */
-    family_of_4_business_feasible: boolean;
-    /**
-     * Operational Traps
-     */
-    operational_traps?: Array<string>;
-    /**
-     * Partner Lag Warning
-     */
-    partner_lag_warning?: string | null;
-    /**
-     * Pricing Traps
-     */
-    pricing_traps?: Array<string>;
-    /**
      * Program Id
      */
     program_id: string;
@@ -965,15 +924,56 @@ export type AwardRealityProfile = {
      * Program Name
      */
     program_name: string;
-    provenance: Provenance;
+    /**
+     * Difficulty Rating
+     */
+    difficulty_rating: 'EXTREME' | 'HIGH' | 'MODERATE' | 'ACCESSIBLE';
+    /**
+     * Calendar Open Days
+     */
+    calendar_open_days: number;
+    /**
+     * Exact Drop Time
+     */
+    exact_drop_time: string;
+    /**
+     * Partner Lag Warning
+     */
+    partner_lag_warning?: string | null;
+    /**
+     * Typical Business Saver Seats
+     */
+    typical_business_saver_seats: string;
+    /**
+     * Family Of 4 Business Feasible
+     */
+    family_of_4_business_feasible: boolean;
+    /**
+     * Child Discount Bp
+     */
+    child_discount_bp?: number;
+    child_discount_policy?: ChildDiscountPolicy | null;
     /**
      * Sniping Warning
      */
     sniping_warning?: string | null;
     /**
-     * Typical Business Saver Seats
+     * Pricing Traps
      */
-    typical_business_saver_seats: string;
+    pricing_traps?: Array<string>;
+    /**
+     * Operational Traps
+     */
+    operational_traps?: Array<string>;
+    /**
+     * Best Workarounds
+     */
+    best_workarounds?: Array<string>;
+    /**
+     * Blunt Reality Check
+     */
+    blunt_reality_check: string;
+    provenance: Provenance;
 };
 
 /**
@@ -983,21 +983,25 @@ export type AwardRealityProfile = {
  */
 export type AwardRoadmapRequest = {
     /**
-     * Booking Date
+     * Origin
      */
-    booking_date?: string | null;
+    origin: string;
     /**
-     * Booking Program Id
+     * Destination
      */
-    booking_program_id?: string | null;
+    destination: string;
     /**
      * Cabin
      */
     cabin?: 'economy' | 'premium' | 'business' | 'first';
     /**
-     * Candidate Origins
+     * Travel Date
      */
-    candidate_origins?: Array<string>;
+    travel_date: string;
+    /**
+     * Booking Date
+     */
+    booking_date?: string | null;
     /**
      * Cash Fare Minor
      */
@@ -1007,57 +1011,35 @@ export type AwardRoadmapRequest = {
      */
     currency?: string;
     /**
-     * Destination
+     * Operating Carrier
      */
-    destination: string;
+    operating_carrier?: string | null;
     /**
-     * Fx Rates
+     * Booking Program Id
      */
-    fx_rates?: {
-        [key: string]: number;
-    };
-    /**
-     * Issuer Region
-     */
-    issuer_region?: string | null;
+    booking_program_id?: string | null;
     /**
      * Miles Required
      */
     miles_required?: number | null;
     /**
-     * Operating Carrier
+     * Taxes Yq Minor
      */
-    operating_carrier?: string | null;
+    taxes_yq_minor?: number | null;
     /**
-     * Origin
+     * Candidate Origins
      */
-    origin: string;
+    candidate_origins?: Array<string>;
     /**
-     * Passenger Ages
+     * Wallet Source Balances
      */
-    passenger_ages?: Array<number> | null;
-    /**
-     * Program Account Age Days
-     */
-    program_account_age_days?: number | null;
-    /**
-     * Program Statuses
-     */
-    program_statuses?: {
-        [key: string]: string;
+    wallet_source_balances?: {
+        [key: string]: number;
     };
-    /**
-     * Source Baseline Value Micro
-     */
-    source_baseline_value_micro?: number;
     /**
      * Source Program Id
      */
     source_program_id?: string | null;
-    /**
-     * Taxes Yq Minor
-     */
-    taxes_yq_minor?: number | null;
     /**
      * Transfer Bonus Bp
      */
@@ -1075,19 +1057,37 @@ export type AwardRoadmapRequest = {
      */
     transfer_ratio_to?: number | null;
     /**
-     * Travel Date
+     * Source Baseline Value Micro
      */
-    travel_date: string;
+    source_baseline_value_micro?: number;
+    /**
+     * Fx Rates
+     */
+    fx_rates?: {
+        [key: string]: number;
+    };
+    /**
+     * Program Account Age Days
+     */
+    program_account_age_days?: number | null;
     /**
      * User Home Country
      */
     user_home_country?: string;
     /**
-     * Wallet Source Balances
+     * Program Statuses
      */
-    wallet_source_balances?: {
-        [key: string]: number;
+    program_statuses?: {
+        [key: string]: string;
     };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
+    /**
+     * Issuer Region
+     */
+    issuer_region?: string | null;
 };
 
 /**
@@ -1097,13 +1097,13 @@ export type AwardRoadmapRequest = {
  */
 export type AwardRoadmapResponse = {
     /**
-     * Active Bonus Source
-     */
-    active_bonus_source?: string | null;
-    /**
      * Card Bank Active
      */
     card_bank_active: boolean;
+    /**
+     * Active Bonus Source
+     */
+    active_bonus_source?: string | null;
     roadmap: AwardBookingRoadmap;
 };
 
@@ -1114,21 +1114,21 @@ export type AwardRoadmapResponse = {
  */
 export type AwardRoadmapStep = {
     /**
-     * Blocking
-     */
-    blocking: boolean;
-    /**
-     * Detail
-     */
-    detail: string;
-    /**
      * Step Number
      */
     step_number: number;
     /**
+     * Blocking
+     */
+    blocking: boolean;
+    /**
      * Title
      */
     title: string;
+    /**
+     * Detail
+     */
+    detail: string;
 };
 
 /**
@@ -1138,69 +1138,13 @@ export type AwardRoadmapStep = {
  */
 export type AwardSeatSighting = {
     /**
-     * Arrives Local
+     * Sighting Id
      */
-    arrives_local?: string | null;
+    sighting_id: string;
     /**
-     * Attribution
+     * Provider Id
      */
-    attribution?: string | null;
-    /**
-     * Cabin
-     */
-    cabin: 'economy' | 'premium' | 'business' | 'first';
-    /**
-     * Depart Date
-     */
-    depart_date: string;
-    /**
-     * Departs Local
-     */
-    departs_local?: string | null;
-    /**
-     * Destination
-     */
-    destination: string;
-    /**
-     * Fees Currency
-     */
-    fees_currency?: string | null;
-    /**
-     * Fees Minor
-     */
-    fees_minor?: number | null;
-    /**
-     * Flight Numbers
-     */
-    flight_numbers?: string | null;
-    /**
-     * Last Seen At
-     */
-    last_seen_at: string;
-    /**
-     * Long Layover Airport
-     */
-    long_layover_airport?: string | null;
-    /**
-     * Long Layover Minutes
-     */
-    long_layover_minutes?: number | null;
-    /**
-     * Needs Verification
-     */
-    needs_verification?: true;
-    /**
-     * Origin
-     */
-    origin: string;
-    /**
-     * Point Routes
-     */
-    point_routes?: Array<SeatPointRoute> | null;
-    /**
-     * Points Total
-     */
-    points_total: number;
+    provider_id: string;
     /**
      * Program Id
      */
@@ -1210,41 +1154,97 @@ export type AwardSeatSighting = {
      */
     program_name: string;
     /**
-     * Provider Id
+     * Origin
      */
-    provider_id: string;
+    origin: string;
     /**
-     * Retrieved At
+     * Destination
      */
-    retrieved_at: string;
+    destination: string;
+    /**
+     * Depart Date
+     */
+    depart_date: string;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travelers
+     */
+    travelers: number;
     /**
      * Seats Seen
      */
     seats_seen?: number | null;
     /**
-     * Sighting Id
+     * Points Total
      */
-    sighting_id: string;
+    points_total: number;
     /**
-     * Source Url
+     * Fees Minor
      */
-    source_url?: string | null;
+    fees_minor?: number | null;
     /**
-     * Status
+     * Fees Currency
      */
-    status: 'cached' | 'stale';
+    fees_currency?: string | null;
     /**
      * Stops
      */
     stops?: number | null;
     /**
+     * Flight Numbers
+     */
+    flight_numbers?: string | null;
+    /**
+     * Departs Local
+     */
+    departs_local?: string | null;
+    /**
+     * Arrives Local
+     */
+    arrives_local?: string | null;
+    /**
      * Total Minutes
      */
     total_minutes?: number | null;
     /**
-     * Travelers
+     * Long Layover Airport
      */
-    travelers: number;
+    long_layover_airport?: string | null;
+    /**
+     * Long Layover Minutes
+     */
+    long_layover_minutes?: number | null;
+    /**
+     * Point Routes
+     */
+    point_routes?: Array<SeatPointRoute> | null;
+    /**
+     * Last Seen At
+     */
+    last_seen_at: string;
+    /**
+     * Retrieved At
+     */
+    retrieved_at: string;
+    /**
+     * Status
+     */
+    status: 'cached' | 'stale';
+    /**
+     * Needs Verification
+     */
+    needs_verification?: true;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Attribution
+     */
+    attribution?: string | null;
 };
 
 /**
@@ -1252,29 +1252,29 @@ export type AwardSeatSighting = {
  */
 export type AwardTarget = {
     /**
-     * Cabin
+     * Origin
      */
-    cabin: 'economy' | 'premium' | 'business' | 'first';
+    origin: string;
     /**
      * Destination
      */
     destination: string;
     /**
-     * Home Currency
+     * Cabin
      */
-    home_currency?: string;
+    cabin: 'economy' | 'premium' | 'business' | 'first';
     /**
-     * Origin
+     * Trip Type
      */
-    origin: string;
+    trip_type: 'one_way' | 'round_trip';
     /**
      * Travelers
      */
     travelers: number;
     /**
-     * Trip Type
+     * Home Currency
      */
-    trip_type: 'one_way' | 'round_trip';
+    home_currency?: string;
 };
 
 /**
@@ -1282,19 +1282,23 @@ export type AwardTarget = {
  */
 export type BackRequest = {
     /**
-     * Client Event Id
-     */
-    client_event_id: string;
-    /**
      * Expected Version
      */
     expected_version: number;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
 };
 
 /**
  * BonusOut
  */
 export type BonusOut = {
+    /**
+     * Bonus Points
+     */
+    bonus_points: number | null;
     /**
      * Bonus Currency Id
      */
@@ -1303,10 +1307,6 @@ export type BonusOut = {
      * Bonus Flat Minor
      */
     bonus_flat_minor: number | null;
-    /**
-     * Bonus Points
-     */
-    bonus_points: number | null;
     /**
      * Bonus Value Minor
      */
@@ -1324,25 +1324,9 @@ export type BonusOut = {
  */
 export type BridgeArbitrageFinding = {
     /**
-     * Bridge Value Micro
-     */
-    bridge_value_micro: number;
-    /**
      * Card Id
      */
     card_id: string;
-    /**
-     * Direct Value Micro
-     */
-    direct_value_micro: number;
-    /**
-     * Explanation
-     */
-    explanation: string;
-    /**
-     * Gain Multiplier Bp
-     */
-    gain_multiplier_bp: number;
     /**
      * Intermediate Program Id
      */
@@ -1351,6 +1335,22 @@ export type BridgeArbitrageFinding = {
      * Target Program Id
      */
     target_program_id: string;
+    /**
+     * Direct Value Micro
+     */
+    direct_value_micro: number;
+    /**
+     * Bridge Value Micro
+     */
+    bridge_value_micro: number;
+    /**
+     * Gain Multiplier Bp
+     */
+    gain_multiplier_bp: number;
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -1366,6 +1366,10 @@ export type BudgetObjectivePayload = {
      */
     currency: string;
     /**
+     * Travel Style
+     */
+    travel_style: 'budget' | 'balanced' | 'luxury';
+    /**
      * Objective
      */
     objective: 'lowest_cash' | 'highest_value' | 'convenience' | 'balanced';
@@ -1373,16 +1377,36 @@ export type BudgetObjectivePayload = {
      * Points Priority
      */
     points_priority: 'save_points' | 'use_points' | 'best_value';
-    /**
-     * Travel Style
-     */
-    travel_style: 'budget' | 'balanced' | 'luxury';
 };
 
 /**
  * BudgetTotals
  */
 export type BudgetTotals = {
+    /**
+     * Gross Minor
+     */
+    gross_minor: number;
+    /**
+     * Discounts Minor
+     */
+    discounts_minor: number;
+    /**
+     * Rewards Value Minor
+     */
+    rewards_value_minor: number;
+    /**
+     * Forex Fees Minor
+     */
+    forex_fees_minor: number;
+    /**
+     * Surcharges Minor
+     */
+    surcharges_minor?: number;
+    /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
     /**
      * Cash Outlay Now Minor
      */
@@ -1392,33 +1416,9 @@ export type BudgetTotals = {
      */
     deferred_value_minor: number;
     /**
-     * Discounts Minor
-     */
-    discounts_minor: number;
-    /**
-     * Effective Cost Minor
-     */
-    effective_cost_minor: number;
-    /**
-     * Forex Fees Minor
-     */
-    forex_fees_minor: number;
-    /**
-     * Gross Minor
-     */
-    gross_minor: number;
-    /**
-     * Rewards Value Minor
-     */
-    rewards_value_minor: number;
-    /**
      * Savings Pct Bp
      */
     savings_pct_bp: number;
-    /**
-     * Surcharges Minor
-     */
-    surcharges_minor?: number;
 };
 
 /**
@@ -1432,14 +1432,6 @@ export type CandidateTimingAssessment = {
      */
     booking_date: string;
     /**
-     * Earliest Usable Date
-     */
-    earliest_usable_date: string;
-    /**
-     * Expected Lead Time Days
-     */
-    expected_lead_time_days: number;
-    /**
      * First Bookable Spend Date
      */
     first_bookable_spend_date: string;
@@ -1448,6 +1440,18 @@ export type CandidateTimingAssessment = {
      */
     latest_spend_date: string | null;
     /**
+     * Expected Lead Time Days
+     */
+    expected_lead_time_days: number;
+    /**
+     * Earliest Usable Date
+     */
+    earliest_usable_date: string;
+    /**
+     * Window Closes On
+     */
+    window_closes_on: string;
+    /**
      * Lead Time Sufficient
      */
     lead_time_sufficient: boolean;
@@ -1455,10 +1459,6 @@ export type CandidateTimingAssessment = {
      * Spend Within Window
      */
     spend_within_window: boolean;
-    /**
-     * Window Closes On
-     */
-    window_closes_on: string;
 };
 
 /**
@@ -1468,33 +1468,33 @@ export type CandidateTimingAssessment = {
  */
 export type CapPoolLedgerEntry = {
     /**
-     * Affected Line Ids
+     * Pool Key
      */
-    affected_line_ids?: Array<string>;
-    /**
-     * Binding
-     */
-    binding: boolean;
+    pool_key: string;
     /**
      * Card Id
      */
     card_id: string;
     /**
-     * Consumed Points
-     */
-    consumed_points: number;
-    /**
      * Initial Points
      */
     initial_points: number;
     /**
-     * Pool Key
+     * Consumed Points
      */
-    pool_key: string;
+    consumed_points: number;
     /**
      * Remaining Points
      */
     remaining_points: number;
+    /**
+     * Binding
+     */
+    binding: boolean;
+    /**
+     * Affected Line Ids
+     */
+    affected_line_ids?: Array<string>;
     /**
      * Summary
      */
@@ -1508,46 +1508,17 @@ export type CapPoolLedgerEntry = {
  */
 export type CapSplitHotelStayRequest = {
     /**
-     * Currency
-     */
-    currency?: string;
-    direct_card_earn?: EarnRate | null;
-    /**
-     * Direct Card Point Value Micro Major
-     */
-    direct_card_point_value_micro_major?: number;
-    /**
-     * Direct Perks Value Minor
-     */
-    direct_perks_value_minor?: number;
-    /**
-     * Fx Pegged To Home Micro
-     */
-    fx_pegged_to_home_micro?: number | null;
-    /**
-     * Hotel Chain Block Fx Currency Minor
-     */
-    hotel_chain_block_fx_currency_minor?: number;
-    /**
-     * Hotel Chain Points Per Eur Or Usd Block
-     */
-    hotel_chain_points_per_eur_or_usd_block?: number;
-    /**
-     * Hotel Point Value Micro Home
-     */
-    hotel_point_value_micro_home?: number;
-    /**
      * Kind
      */
     kind?: 'cap_split';
     /**
-     * Minor Per Major
-     */
-    minor_per_major?: number | null;
-    /**
      * Nightly Rates Minor
      */
     nightly_rates_minor: Array<number>;
+    /**
+     * Currency
+     */
+    currency?: string;
     portal_accelerated_earn: EarnRate;
     portal_base_earn: EarnRate;
     /**
@@ -1558,6 +1529,35 @@ export type CapSplitHotelStayRequest = {
      * Portal Card Point Value Micro Major
      */
     portal_card_point_value_micro_major: number;
+    direct_card_earn?: EarnRate | null;
+    /**
+     * Direct Card Point Value Micro Major
+     */
+    direct_card_point_value_micro_major?: number;
+    /**
+     * Hotel Chain Points Per Eur Or Usd Block
+     */
+    hotel_chain_points_per_eur_or_usd_block?: number;
+    /**
+     * Hotel Chain Block Fx Currency Minor
+     */
+    hotel_chain_block_fx_currency_minor?: number;
+    /**
+     * Fx Pegged To Home Micro
+     */
+    fx_pegged_to_home_micro?: number | null;
+    /**
+     * Hotel Point Value Micro Home
+     */
+    hotel_point_value_micro_home?: number;
+    /**
+     * Direct Perks Value Minor
+     */
+    direct_perks_value_minor?: number;
+    /**
+     * Minor Per Major
+     */
+    minor_per_major?: number | null;
 };
 
 /**
@@ -1571,21 +1571,21 @@ export type CardProductOut = {
      */
     card_id: string;
     /**
-     * Country
-     */
-    country: 'IN' | 'AE' | 'US';
-    /**
      * Display Name
      */
     display_name: string;
     /**
-     * Is Eligible
-     */
-    is_eligible: boolean;
-    /**
      * Issuer
      */
     issuer: string;
+    /**
+     * Country
+     */
+    country: 'IN' | 'AE' | 'US';
+    /**
+     * Is Eligible
+     */
+    is_eligible: boolean;
 };
 
 /**
@@ -1624,13 +1624,13 @@ export type ChecklistIn = {
  */
 export type ChecklistOut = {
     /**
-     * Done
-     */
-    done: Array<number>;
-    /**
      * Revision
      */
     revision: number;
+    /**
+     * Done
+     */
+    done: Array<number>;
 };
 
 /**
@@ -1642,17 +1642,17 @@ export type ChecklistOut = {
  */
 export type ChecklistTicks = {
     /**
-     * Done
+     * Trip Id
      */
-    done?: Array<number>;
+    trip_id: string;
     /**
      * Revision
      */
     revision: number;
     /**
-     * Trip Id
+     * Done
      */
-    trip_id: string;
+    done?: Array<number>;
     /**
      * Updated At
      */
@@ -1670,29 +1670,29 @@ export type ChildDiscountPolicy = {
      */
     discount_bp?: number;
     /**
-     * Effective From
+     * Min Age
      */
-    effective_from?: string | null;
-    /**
-     * Eligible Operating Carriers
-     */
-    eligible_operating_carriers?: Array<string>;
+    min_age?: number;
     /**
      * Max Age
      */
     max_age?: number;
     /**
-     * Min Age
+     * Requires Accompanying Adult
      */
-    min_age?: number;
+    requires_accompanying_adult?: boolean;
+    /**
+     * Eligible Operating Carriers
+     */
+    eligible_operating_carriers?: Array<string>;
+    /**
+     * Effective From
+     */
+    effective_from?: string | null;
     /**
      * Notes
      */
     notes?: string;
-    /**
-     * Requires Accompanying Adult
-     */
-    requires_accompanying_adult?: boolean;
 };
 
 /**
@@ -1700,13 +1700,27 @@ export type ChildDiscountPolicy = {
  */
 export type ClimateSummary = {
     /**
-     * Caveat
-     */
-    caveat?: string;
-    /**
      * Kind
      */
     kind?: 'climate_summary';
+    meta: WeatherEvidenceMeta;
+    place: WeatherPlace;
+    /**
+     * Window Start
+     */
+    window_start: string;
+    /**
+     * Window End
+     */
+    window_end: string;
+    /**
+     * Sample Days
+     */
+    sample_days: number;
+    /**
+     * Model
+     */
+    model: string;
     /**
      * Mean Temperature Max C
      */
@@ -1715,28 +1729,14 @@ export type ClimateSummary = {
      * Mean Temperature Min C
      */
     mean_temperature_min_c?: number | null;
-    meta: WeatherEvidenceMeta;
-    /**
-     * Model
-     */
-    model: string;
-    place: WeatherPlace;
-    /**
-     * Sample Days
-     */
-    sample_days: number;
     /**
      * Total Precipitation Mm
      */
     total_precipitation_mm?: number | null;
     /**
-     * Window End
+     * Caveat
      */
-    window_end: string;
-    /**
-     * Window Start
-     */
-    window_start: string;
+    caveat?: string;
 };
 
 /**
@@ -1744,108 +1744,108 @@ export type ClimateSummary = {
  */
 export type ConfirmOut = {
     /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    status: PlanningSessionStatus;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    current_question: QuestionOut | null;
+    /**
+     * Suggested Question Ids
+     */
+    suggested_question_ids: Array<QuestionId>;
+    progress: ProgressOut;
+    /**
      * Answers
      */
     answers: {
         [key in QuestionId]?: InterviewAnswer;
     };
     /**
-     * Assistance Diagnostics
-     */
-    assistance_diagnostics?: Array<'unavailable' | 'invalid_response' | 'budget_exhausted' | 'interrupted'>;
-    /**
-     * Assistance Pending
-     */
-    assistance_pending?: boolean;
-    /**
-     * Assistance Status
-     */
-    assistance_status: string;
-    brief?: TripBrief | null;
-    /**
-     * Contradictions
-     */
-    contradictions?: Array<InterviewContradiction>;
-    /**
-     * Created At
-     */
-    created_at: string;
-    current_question: QuestionOut | null;
-    /**
      * Events
      */
     events: Array<ConversationEvent>;
     /**
-     * Expires At
+     * Assistance Status
      */
-    expires_at: string;
-    /**
-     * Id
-     */
-    id: string;
+    assistance_status: string;
     /**
      * Interview Llm Calls
      */
     interview_llm_calls?: number;
     /**
-     * Job Id
+     * Assistance Pending
      */
-    job_id: string;
+    assistance_pending?: boolean;
+    /**
+     * Assistance Diagnostics
+     */
+    assistance_diagnostics?: Array<'unavailable' | 'invalid_response' | 'budget_exhausted' | 'interrupted'>;
     pending_answer?: AnswerCandidate | null;
+    /**
+     * Contradictions
+     */
+    contradictions?: Array<InterviewContradiction>;
     /**
      * Pending Profile Updates
      */
     pending_profile_updates: Array<ProfileUpdateProposal>;
+    wallet: UserWallet;
+    brief?: TripBrief | null;
+    /**
+     * Planning Job Id
+     */
+    planning_job_id?: string | null;
     /**
      * Planning Error
      */
     planning_error?: string | null;
     /**
-     * Planning Job Id
+     * Saved Trip Id
      */
-    planning_job_id?: string | null;
-    progress: ProgressOut;
+    saved_trip_id?: string | null;
     /**
      * Question Catalog
      */
     question_catalog?: Array<QuestionOut>;
     /**
-     * Saved Trip Id
+     * Job Id
      */
-    saved_trip_id?: string | null;
-    status: PlanningSessionStatus;
-    /**
-     * Suggested Question Ids
-     */
-    suggested_question_ids: Array<QuestionId>;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-    /**
-     * User Id
-     */
-    user_id: string;
-    /**
-     * Version
-     */
-    version: number;
-    wallet: UserWallet;
+    job_id: string;
 };
 
 /**
  * ConfirmRequest
  */
 export type ConfirmRequest = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
     brief: TripBrief;
     /**
      * Client Event Id
      */
     client_event_id: string;
-    /**
-     * Expected Version
-     */
-    expected_version: number;
 };
 
 /**
@@ -1886,8 +1886,8 @@ export type ConfirmedProseRequest = {
  * ConstraintPreferences
  */
 export type ConstraintPreferences = {
-    accessibility?: PreferenceValueListStr | null;
     dietary?: PreferenceValueListStr | null;
+    accessibility?: PreferenceValueListStr | null;
 };
 
 /**
@@ -1895,13 +1895,13 @@ export type ConstraintPreferences = {
  */
 export type ControlOption = {
     /**
-     * Label
-     */
-    label: string;
-    /**
      * Value
      */
     value: string;
+    /**
+     * Label
+     */
+    label: string;
 };
 
 /**
@@ -1910,10 +1910,6 @@ export type ControlOption = {
  * A persisted, user-visible event; never a raw transcript or model trace.
  */
 export type ConversationEvent = {
-    /**
-     * Created At
-     */
-    created_at: string;
     /**
      * Id
      */
@@ -1927,6 +1923,10 @@ export type ConversationEvent = {
      * Text
      */
     text: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -1938,9 +1938,13 @@ export type ConversationEvent = {
  */
 export type CostedTrip = {
     /**
-     * Booking Date
+     * Id
      */
-    booking_date: string;
+    id?: string;
+    /**
+     * Origin
+     */
+    origin?: string;
     /**
      * Destination
      */
@@ -1950,21 +1954,17 @@ export type CostedTrip = {
      */
     home_currency?: string;
     /**
-     * Id
+     * Booking Date
      */
-    id?: string;
-    /**
-     * Lines
-     */
-    lines: Array<SpendLineItem>;
-    /**
-     * Origin
-     */
-    origin?: string;
+    booking_date: string;
     /**
      * Trip Start Date
      */
     trip_start_date: string;
+    /**
+     * Lines
+     */
+    lines: Array<SpendLineItem>;
 };
 
 /**
@@ -1986,31 +1986,31 @@ export type CredentialsIn = {
  */
 export type CurrentObservation = {
     /**
-     * Interval Seconds
-     */
-    interval_seconds: number;
-    /**
      * Kind
      */
     kind?: 'current_observation';
     meta: WeatherEvidenceMeta;
+    place: WeatherPlace;
     /**
      * Observed At
      */
     observed_at: string;
-    place: WeatherPlace;
     /**
-     * Precipitation Mm
+     * Interval Seconds
      */
-    precipitation_mm?: number | null;
+    interval_seconds: number;
+    /**
+     * Temperature C
+     */
+    temperature_c?: number | null;
     /**
      * Relative Humidity Pct
      */
     relative_humidity_pct?: number | null;
     /**
-     * Temperature C
+     * Precipitation Mm
      */
-    temperature_c?: number | null;
+    precipitation_mm?: number | null;
     /**
      * Weather Code
      */
@@ -2026,29 +2026,29 @@ export type CurrentObservation = {
  */
 export type DailyRhythmPayload = {
     /**
+     * Pace
+     */
+    pace: 'relaxed' | 'moderate' | 'packed' | 'no_preference';
+    /**
      * Day Start
      */
     day_start: 'early' | 'normal' | 'late' | 'no_preference';
-    /**
-     * Day Trip Appetite
-     */
-    day_trip_appetite: 'none' | 'one' | 'multiple' | 'no_preference';
-    /**
-     * Downtime Minutes
-     */
-    downtime_minutes?: number | null;
     /**
      * Evening Style
      */
     evening_style: 'quiet' | 'flexible' | 'late' | 'no_preference';
     /**
-     * Pace
+     * Downtime Minutes
      */
-    pace: 'relaxed' | 'moderate' | 'packed' | 'no_preference';
+    downtime_minutes?: number | null;
     /**
      * Transit Tolerance Minutes
      */
     transit_tolerance_minutes?: number | null;
+    /**
+     * Day Trip Appetite
+     */
+    day_trip_appetite: 'none' | 'one' | 'multiple' | 'no_preference';
 };
 
 /**
@@ -2060,13 +2060,9 @@ export type DailyWeather = {
      */
     day: string;
     /**
-     * Precipitation Probability Max Pct
+     * Weather Code
      */
-    precipitation_probability_max_pct?: number | null;
-    /**
-     * Precipitation Sum Mm
-     */
-    precipitation_sum_mm?: number | null;
+    weather_code?: number | null;
     /**
      * Temperature Max C
      */
@@ -2076,9 +2072,13 @@ export type DailyWeather = {
      */
     temperature_min_c?: number | null;
     /**
-     * Weather Code
+     * Precipitation Sum Mm
      */
-    weather_code?: number | null;
+    precipitation_sum_mm?: number | null;
+    /**
+     * Precipitation Probability Max Pct
+     */
+    precipitation_probability_max_pct?: number | null;
     /**
      * Wind Speed Max Kmh
      */
@@ -2092,9 +2092,25 @@ export type DailyWeather = {
  */
 export type DealFinderResult = {
     /**
+     * Origin Input
+     */
+    origin_input: string;
+    /**
+     * Destination Input
+     */
+    destination_input: string;
+    /**
      * Cabin
      */
     cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Travel Date
+     */
+    travel_date: string;
+    /**
+     * Home Currency
+     */
+    home_currency: string;
     /**
      * Candidate Pairs Evaluated
      */
@@ -2104,25 +2120,9 @@ export type DealFinderResult = {
      */
     deals: Array<RankedPointDeal>;
     /**
-     * Destination Input
-     */
-    destination_input: string;
-    /**
-     * Home Currency
-     */
-    home_currency: string;
-    /**
      * Notes
      */
     notes?: Array<string>;
-    /**
-     * Origin Input
-     */
-    origin_input: string;
-    /**
-     * Travel Date
-     */
-    travel_date: string;
 };
 
 /**
@@ -2132,51 +2132,47 @@ export type DealFinderResult = {
  */
 export type DecisionAuditCertificate = {
     /**
-     * Any Needs Verification
+     * Certificate Version
      */
-    any_needs_verification: boolean;
+    certificate_version?: 'xaior-v1';
     /**
      * Catalog Snapshot Hash
      */
     catalog_snapshot_hash: string;
     /**
-     * Certificate Version
+     * Trip Snapshot Hash
      */
-    certificate_version?: 'xaior-v1';
-    /**
-     * Earliest Last Verified
-     */
-    earliest_last_verified?: string | null;
-    /**
-     * Min Confidence
-     */
-    min_confidence: number;
+    trip_snapshot_hash: string;
     /**
      * Result Hash
      */
     result_hash: string;
     /**
-     * Revolver Apr Excluded
-     */
-    revolver_apr_excluded?: true;
-    robustness: RobustnessDisclosure;
-    /**
      * Rule Provenance
      */
     rule_provenance?: Array<RuleProvenanceEntry>;
+    /**
+     * Any Needs Verification
+     */
+    any_needs_verification: boolean;
+    /**
+     * Min Confidence
+     */
+    min_confidence: number;
+    /**
+     * Earliest Last Verified
+     */
+    earliest_last_verified?: string | null;
     solver: SolverMetadata;
+    robustness: RobustnessDisclosure;
     /**
      * Transactor Apr Warning
      */
     transactor_apr_warning?: string;
     /**
-     * Trip Snapshot Hash
+     * Revolver Apr Excluded
      */
-    trip_snapshot_hash: string;
-    /**
-     * Zero Affiliate Attestation
-     */
-    zero_affiliate_attestation?: string;
+    revolver_apr_excluded?: true;
     /**
      * Zero Affiliate Weight
      */
@@ -2185,6 +2181,10 @@ export type DecisionAuditCertificate = {
      * Zero Paid Promotion
      */
     zero_paid_promotion?: true;
+    /**
+     * Zero Affiliate Attestation
+     */
+    zero_affiliate_attestation?: string;
 };
 
 /**
@@ -2220,21 +2220,21 @@ export type DeleteAccountIn = {
  */
 export type DraftItineraryInput = {
     /**
-     * Days
-     */
-    days: Array<ItineraryDayInput>;
-    /**
      * Hotel Area Id
      */
     hotel_area_id: string;
     /**
-     * Itinerary Quality
+     * Days
      */
-    itinerary_quality?: 'llm' | 'fallback';
+    days: Array<ItineraryDayInput>;
     /**
      * Notes
      */
     notes?: Array<string>;
+    /**
+     * Itinerary Quality
+     */
+    itinerary_quality?: 'llm' | 'fallback';
     /**
      * Unverified Suggestions
      */
@@ -2246,21 +2246,21 @@ export type DraftItineraryInput = {
  */
 export type DraftItineraryOutput = {
     /**
-     * Days
-     */
-    days: Array<ItineraryDayOutput>;
-    /**
      * Hotel Area Id
      */
     hotel_area_id: string;
     /**
-     * Itinerary Quality
+     * Days
      */
-    itinerary_quality?: 'llm' | 'fallback';
+    days: Array<ItineraryDayOutput>;
     /**
      * Notes
      */
     notes?: Array<string>;
+    /**
+     * Itinerary Quality
+     */
+    itinerary_quality?: 'llm' | 'fallback';
     /**
      * Unverified Suggestions
      */
@@ -2274,51 +2274,23 @@ export type DraftItineraryOutput = {
  */
 export type EarnRate = {
     /**
-     * Currency
+     * Points
      */
-    currency: string;
+    points: number;
     /**
      * Per Amount Minor
      */
     per_amount_minor: number;
     /**
-     * Points
+     * Currency
      */
-    points: number;
+    currency: string;
 };
 
 /**
  * EvidenceMeta
  */
 export type EvidenceMeta = {
-    /**
-     * Attribution
-     */
-    attribution?: string | null;
-    /**
-     * Cache Age Seconds
-     */
-    cache_age_seconds?: number | null;
-    /**
-     * Completeness
-     */
-    completeness: 'complete' | 'taxes_uncertain' | 'fees_uncertain' | 'partial';
-    /**
-     * Deep Link Url
-     */
-    deep_link_url?: string | null;
-    /**
-     * Expires At
-     */
-    expires_at?: string | null;
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
-    /**
-     * Notes
-     */
-    notes?: Array<string>;
     /**
      * Provider Id
      */
@@ -2328,21 +2300,49 @@ export type EvidenceMeta = {
      */
     provider_quote_id?: string | null;
     /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Deep Link Url
+     */
+    deep_link_url?: string | null;
+    /**
      * Retrieved At
      */
     retrieved_at: string;
     /**
-     * Source Url
+     * Expires At
      */
-    source_url?: string | null;
+    expires_at?: string | null;
     /**
      * Status
      */
     status: 'live' | 'cached' | 'estimated' | 'stale' | 'verify_required';
     /**
+     * Cache Age Seconds
+     */
+    cache_age_seconds?: number | null;
+    /**
      * Terms Version
      */
     terms_version: string;
+    /**
+     * Attribution
+     */
+    attribution?: string | null;
+    /**
+     * Completeness
+     */
+    completeness: 'complete' | 'taxes_uncertain' | 'fees_uncertain' | 'partial';
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
+     * Notes
+     */
+    notes?: Array<string>;
 };
 
 /**
@@ -2352,13 +2352,13 @@ export type EvidenceMeta = {
  */
 export type ExcludedRuleEntry = {
     /**
+     * Rule Id
+     */
+    rule_id: string;
+    /**
      * Card Id
      */
     card_id: string;
-    /**
-     * Detail
-     */
-    detail: string;
     /**
      * Line Id
      */
@@ -2368,9 +2368,9 @@ export type ExcludedRuleEntry = {
      */
     reason: 'excluded_category' | 'excluded_mcc' | 'mcc_unverified' | 'currency_mismatch' | 'channel_mismatch' | 'brand_mismatch' | 'expired';
     /**
-     * Rule Id
+     * Detail
      */
-    rule_id: string;
+    detail: string;
     /**
      * Summary
      */
@@ -2381,9 +2381,9 @@ export type ExcludedRuleEntry = {
  * ExperiencePreferences
  */
 export type ExperiencePreferences = {
+    interests?: PreferenceValueListStr | null;
     food_interests?: PreferenceValueListStr | null;
     iconic_local_balance?: PreferenceValueLiteralIconicBalancedLocal | null;
-    interests?: PreferenceValueListStr | null;
     nightlife?: PreferenceValueBool | null;
     shopping?: PreferenceValueBool | null;
 };
@@ -2393,6 +2393,10 @@ export type ExperiencePreferences = {
  */
 export type ExperiencesFoodPayload = {
     /**
+     * Interests
+     */
+    interests?: Array<string>;
+    /**
      * Food Interests
      */
     food_interests?: Array<string>;
@@ -2400,10 +2404,6 @@ export type ExperiencesFoodPayload = {
      * Iconic Local Balance
      */
     iconic_local_balance: 'iconic' | 'balanced' | 'local' | 'no_preference';
-    /**
-     * Interests
-     */
-    interests?: Array<string>;
     /**
      * Nightlife
      */
@@ -2421,6 +2421,10 @@ export type ExperiencesFoodPayload = {
  */
 export type ExpiryDiscount = {
     /**
+     * Source Currency
+     */
+    source_currency: string;
+    /**
      * Hazard Bp
      */
     hazard_bp: number;
@@ -2428,10 +2432,6 @@ export type ExpiryDiscount = {
      * Horizon Steps
      */
     horizon_steps: number;
-    /**
-     * Source Currency
-     */
-    source_currency: string;
 };
 
 /**
@@ -2440,10 +2440,14 @@ export type ExpiryDiscount = {
  * Request payload for OPT-4 deterministic explanation and XAIOR audit certificate.
  */
 export type ExplainAuditRequest = {
+    trip: CostedTrip;
+    wallet: UserWallet;
+    prefs?: OptimizationPrefs | null;
+    transfer_advice?: TransferAdvice | null;
     /**
-     * Gamma
+     * Milestones
      */
-    gamma?: number;
+    milestones?: Array<SpendMilestoneSpec>;
     /**
      * Group Caps
      */
@@ -2455,13 +2459,9 @@ export type ExplainAuditRequest = {
         [key: string]: number;
     } | null;
     /**
-     * Milestones
+     * Gamma
      */
-    milestones?: Array<SpendMilestoneSpec>;
-    prefs?: OptimizationPrefs | null;
-    transfer_advice?: TransferAdvice | null;
-    trip: CostedTrip;
-    wallet: UserWallet;
+    gamma?: number;
 };
 
 /**
@@ -2470,78 +2470,78 @@ export type ExplainAuditRequest = {
  * Optimizer result paired with always-on counterfactuals and XAIOR certificate.
  */
 export type ExplainAuditResponse = {
-    audit_certificate: DecisionAuditCertificate;
-    explanation: AlwaysOnExplanation;
     optimizer_result: OptimizerResult;
+    explanation: AlwaysOnExplanation;
+    audit_certificate: DecisionAuditCertificate;
 };
 
 /**
  * FinalReport
  */
 export type FinalReport = {
+    trip_spec: TripSpec;
+    itinerary: DraftItineraryOutput;
+    hotel_area: SelectedHotelArea;
+    flights_pick?: SampleFlight | null;
+    hotel_pick?: SampleHotel | null;
+    costed_trip: CostedTrip;
+    optimizer_result: OptimizerResult;
+    budget_totals: BudgetTotals;
+    /**
+     * Payment Strategy
+     */
+    payment_strategy: Array<PaymentStrategyRow>;
+    transfer_advice?: TransferAdvice | null;
+    /**
+     * Booking Checklist
+     */
+    booking_checklist?: Array<string>;
     /**
      * Assumptions
      */
     assumptions?: Array<string>;
     /**
-     * Booking Checklist
+     * Provenance Warnings
      */
-    booking_checklist?: Array<string>;
-    budget_totals: BudgetTotals;
-    /**
-     * Caveats
-     */
-    caveats?: Array<string>;
+    provenance_warnings?: Array<string>;
     /**
      * Confidence
      */
     confidence: number;
-    costed_trip: CostedTrip;
-    flight_selection?: FlightSelectionRecord | null;
-    flights_pick?: SampleFlight | null;
-    /**
-     * Footer
-     */
-    footer?: string;
-    freshness?: SectionFreshness;
-    hotel_area: SelectedHotelArea;
-    hotel_pick?: SampleHotel | null;
-    hotel_selection?: HotelSelectionRecord | null;
-    itinerary: DraftItineraryOutput;
-    /**
-     * Itinerary Overview
-     */
-    itinerary_overview?: string;
-    optimizer_result: OptimizerResult;
     /**
      * Over Budget
      */
     over_budget?: boolean;
     /**
-     * Payment Overview
+     * Caveats
      */
-    payment_overview?: string;
-    /**
-     * Payment Strategy
-     */
-    payment_strategy: Array<PaymentStrategyRow>;
-    /**
-     * Provenance Warnings
-     */
-    provenance_warnings?: Array<string>;
-    region_capability?: RegionCapability | null;
-    status?: PipelineStatus;
+    caveats?: Array<string>;
     /**
      * Summary
      */
     summary?: string;
     /**
+     * Itinerary Overview
+     */
+    itinerary_overview?: string;
+    /**
+     * Payment Overview
+     */
+    payment_overview?: string;
+    /**
+     * Footer
+     */
+    footer?: string;
+    /**
      * Trace Id
      */
     trace_id: string;
-    transfer_advice?: TransferAdvice | null;
+    status?: PipelineStatus;
+    region_capability?: RegionCapability | null;
+    freshness?: SectionFreshness;
     travel_inventory?: TravelInventorySummary | null;
-    trip_spec: TripSpec;
+    hotel_selection?: HotelSelectionRecord | null;
+    flight_selection?: FlightSelectionRecord | null;
     weather_context?: WeatherContextOutcome;
 };
 
@@ -2549,11 +2549,11 @@ export type FinalReport = {
  * FlightPreferences
  */
 export type FlightPreferences = {
-    airport_flexible?: PreferenceValueBool | null;
     cabin?: PreferenceValueLiteralEconomyPremiumEconomyBusinessFirst | null;
-    checked_baggage?: PreferenceValueBool | null;
     max_stops?: PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe3 | null;
     schedule?: PreferenceValueLiteralMorningAfternoonEveningOvernightNoPreference | null;
+    checked_baggage?: PreferenceValueBool | null;
+    airport_flexible?: PreferenceValueBool | null;
     seat?: PreferenceValueLiteralAisleWindowMiddleNoPreference | null;
 };
 
@@ -2562,17 +2562,9 @@ export type FlightPreferences = {
  */
 export type FlightPreferencesPayload = {
     /**
-     * Airport Flexible
-     */
-    airport_flexible?: boolean | null;
-    /**
      * Cabin
      */
     cabin: 'economy' | 'premium_economy' | 'business' | 'first' | 'no_preference';
-    /**
-     * Checked Baggage
-     */
-    checked_baggage?: boolean | null;
     /**
      * Max Stops
      */
@@ -2581,6 +2573,14 @@ export type FlightPreferencesPayload = {
      * Schedule
      */
     schedule: 'morning' | 'afternoon' | 'evening' | 'overnight' | 'no_preference';
+    /**
+     * Checked Baggage
+     */
+    checked_baggage?: boolean | null;
+    /**
+     * Airport Flexible
+     */
+    airport_flexible?: boolean | null;
     /**
      * Seat
      */
@@ -2592,74 +2592,74 @@ export type FlightPreferencesPayload = {
  */
 export type FlightPriceObservation = {
     /**
-     * Cabin
-     */
-    cabin?: 'economy' | 'premium' | 'business' | 'first' | null;
-    /**
-     * Carrier Name
-     */
-    carrier_name?: string | null;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Depart Date
-     */
-    depart_date: string;
-    /**
-     * Destination
-     */
-    destination: string;
-    evidence: EvidenceMeta;
-    /**
      * Id
      */
     id: string;
-    /**
-     * Is Bookable
-     */
-    is_bookable?: false;
-    /**
-     * Itinerary Detail
-     */
-    itinerary_detail: 'route_only' | 'partial';
-    /**
-     * Observed At
-     */
-    observed_at: string;
-    /**
-     * Observed Total Minor
-     */
-    observed_total_minor: number;
     /**
      * Origin
      */
     origin: string;
     /**
-     * Outbound Arrival Local
+     * Destination
      */
-    outbound_arrival_local?: string | null;
+    destination: string;
     /**
-     * Outbound Departure Local
+     * Depart Date
      */
-    outbound_departure_local?: string | null;
-    /**
-     * Price Scope
-     */
-    price_scope?: 'one_way_total' | 'round_trip_total' | 'unknown';
+    depart_date: string;
     /**
      * Return Date
      */
     return_date?: string | null;
     /**
-     * Return Itinerary Confirmed
+     * Cabin
      */
-    return_itinerary_confirmed?: boolean;
+    cabin?: 'economy' | 'premium' | 'business' | 'first' | null;
     /**
      * Stops
      */
     stops?: number | null;
+    /**
+     * Observed Total Minor
+     */
+    observed_total_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Observed At
+     */
+    observed_at: string;
+    /**
+     * Itinerary Detail
+     */
+    itinerary_detail: 'route_only' | 'partial';
+    /**
+     * Carrier Name
+     */
+    carrier_name?: string | null;
+    /**
+     * Outbound Departure Local
+     */
+    outbound_departure_local?: string | null;
+    /**
+     * Outbound Arrival Local
+     */
+    outbound_arrival_local?: string | null;
+    /**
+     * Price Scope
+     */
+    price_scope?: 'one_way_total' | 'round_trip_total' | 'unknown';
+    /**
+     * Return Itinerary Confirmed
+     */
+    return_itinerary_confirmed?: boolean;
+    /**
+     * Is Bookable
+     */
+    is_bookable?: false;
+    evidence: EvidenceMeta;
 };
 
 /**
@@ -2667,29 +2667,21 @@ export type FlightPriceObservation = {
  */
 export type FlightSegment = {
     /**
-     * Arrival At
+     * Origin
      */
-    arrival_at: string;
-    /**
-     * Cabin
-     */
-    cabin: string;
-    /**
-     * Departure At
-     */
-    departure_at: string;
+    origin: string;
     /**
      * Destination
      */
     destination: string;
     /**
-     * Duration Min
+     * Departure At
      */
-    duration_min: number;
+    departure_at: string;
     /**
-     * Flight Number
+     * Arrival At
      */
-    flight_number: string;
+    arrival_at: string;
     /**
      * Marketing Airline
      */
@@ -2699,9 +2691,17 @@ export type FlightSegment = {
      */
     operating_airline?: string | null;
     /**
-     * Origin
+     * Flight Number
      */
-    origin: string;
+    flight_number: string;
+    /**
+     * Cabin
+     */
+    cabin: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
 };
 
 /**
@@ -2714,52 +2714,44 @@ export type FlightSegment = {
  */
 export type FlightSelectionAction = {
     /**
-     * Amount Minor
-     */
-    amount_minor?: number | null;
-    /**
-     * Amount Scope
-     */
-    amount_scope?: 'party_total' | 'per_traveler' | null;
-    /**
-     * Assumptions
-     */
-    assumptions?: Array<string>;
-    /**
-     * Covers
-     */
-    covers?: string | null;
-    /**
-     * Currency
-     */
-    currency?: string | null;
-    /**
      * Kind
      */
     kind?: 'flight_selection';
-    payment_channel?: Channel | null;
+    /**
+     * Source
+     */
+    source: 'inventory_quote' | 'user_provided_total';
     /**
      * Quote Id
      */
     quote_id?: string | null;
     /**
-     * Source
+     * Amount Minor
      */
-    source: 'inventory_quote' | 'user_provided_total';
+    amount_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Covers
+     */
+    covers?: string | null;
+    /**
+     * Amount Scope
+     */
+    amount_scope?: 'party_total' | 'per_traveler' | null;
+    payment_channel?: Channel | null;
+    /**
+     * Assumptions
+     */
+    assumptions?: Array<string>;
 };
 
 /**
  * FlightSelectionComputedOut
  */
 export type FlightSelectionComputedOut = {
-    /**
-     * Assumptions
-     */
-    assumptions: Array<string>;
-    /**
-     * Effective Cost Minor
-     */
-    effective_cost_minor: number;
     /**
      * Flight Amount Minor
      */
@@ -2769,25 +2761,33 @@ export type FlightSelectionComputedOut = {
      */
     flight_currency: string;
     /**
-     * Forex Fees Minor
+     * Trip Cost Minor
      */
-    forex_fees_minor: number;
-    /**
-     * Limitations
-     */
-    limitations: Array<string>;
-    /**
-     * Payment Strategy
-     */
-    payment_strategy: Array<PaymentStrategyRow>;
+    trip_cost_minor: number;
     /**
      * Rewards Value Minor
      */
     rewards_value_minor: number;
     /**
-     * Trip Cost Minor
+     * Forex Fees Minor
      */
-    trip_cost_minor: number;
+    forex_fees_minor: number;
+    /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
+    /**
+     * Payment Strategy
+     */
+    payment_strategy: Array<PaymentStrategyRow>;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
 };
 
 /**
@@ -2795,24 +2795,24 @@ export type FlightSelectionComputedOut = {
  */
 export type FlightSelectionOptionsOut = {
     /**
-     * Alternatives
-     */
-    alternatives: Array<InventoryQuoteSummary>;
-    /**
-     * Limitations
-     */
-    limitations: Array<string>;
-    /**
-     * Observations
-     */
-    observations: Array<FlightPriceObservation>;
-    /**
      * Request
      */
     request: {
         [key: string]: unknown;
     };
     selected: InventoryQuoteSummary | null;
+    /**
+     * Alternatives
+     */
+    alternatives: Array<InventoryQuoteSummary>;
+    /**
+     * Observations
+     */
+    observations: Array<FlightPriceObservation>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
 };
 
 /**
@@ -2838,8 +2838,8 @@ export type FlightSelectionPreviewIn = {
  * FlightSelectionPreviewOut
  */
 export type FlightSelectionPreviewOut = {
-    after: FlightSelectionComputedOut;
     before: FlightSelectionComputedOut;
+    after: FlightSelectionComputedOut;
     selection: FlightSelectionAction;
 };
 
@@ -2850,38 +2850,42 @@ export type FlightSelectionPreviewOut = {
  */
 export type FlightSelectionRecord = {
     /**
-     * Amount Minor
+     * Source
      */
-    amount_minor: number;
+    source: 'inventory_quote' | 'user_provided_total';
     /**
-     * Amount Scope
+     * Quote Id
      */
-    amount_scope: 'party_total' | 'per_traveler';
-    /**
-     * Assumptions
-     */
-    assumptions?: Array<string>;
-    /**
-     * Covers
-     */
-    covers: string;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Limitations
-     */
-    limitations?: Array<string>;
-    payment_channel?: Channel | null;
+    quote_id?: string | null;
     /**
      * Provider Id
      */
     provider_id?: string | null;
     /**
-     * Quote Id
+     * Amount Minor
      */
-    quote_id?: string | null;
+    amount_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Covers
+     */
+    covers: string;
+    /**
+     * Amount Scope
+     */
+    amount_scope: 'party_total' | 'per_traveler';
+    payment_channel?: Channel | null;
+    /**
+     * Assumptions
+     */
+    assumptions?: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
     /**
      * Recorded At
      */
@@ -2895,10 +2899,6 @@ export type FlightSelectionRecord = {
      */
     session_id: string;
     /**
-     * Source
-     */
-    source: 'inventory_quote' | 'user_provided_total';
-    /**
      * Trip Id
      */
     trip_id?: string | null;
@@ -2911,9 +2911,9 @@ export type FlightSelectionRecord = {
  */
 export type FreeNightCertOption = {
     /**
-     * Cert Acquisition Cost Minor
+     * Program Id
      */
-    cert_acquisition_cost_minor?: number;
+    program_id: string;
     /**
      * Cert Count
      */
@@ -2927,9 +2927,9 @@ export type FreeNightCertOption = {
      */
     max_topup_points_per_cert?: number;
     /**
-     * Program Id
+     * Cert Acquisition Cost Minor
      */
-    program_id: string;
+    cert_acquisition_cost_minor?: number;
     provenance?: Provenance | null;
 };
 
@@ -2962,41 +2962,41 @@ export type GatewayDiagnostic = {
  */
 export type GroupedTransferCapEntry = {
     /**
-     * Binding
-     */
-    binding: boolean;
-    /**
      * Group Id
      */
     group_id: string;
-    /**
-     * Max Source Units
-     */
-    max_source_units: number;
-    /**
-     * Over Limit Units
-     */
-    over_limit_units: number;
-    /**
-     * Remaining Units
-     */
-    remaining_units: number;
     /**
      * Source Currency
      */
     source_currency: string;
     /**
-     * Summary
+     * Max Source Units
      */
-    summary: string;
+    max_source_units: number;
+    /**
+     * Used Prior Units
+     */
+    used_prior_units: number;
     /**
      * Used Plan Units
      */
     used_plan_units: number;
     /**
-     * Used Prior Units
+     * Remaining Units
      */
-    used_prior_units: number;
+    remaining_units: number;
+    /**
+     * Over Limit Units
+     */
+    over_limit_units: number;
+    /**
+     * Binding
+     */
+    binding: boolean;
+    /**
+     * Summary
+     */
+    summary: string;
 };
 
 /**
@@ -3014,6 +3014,10 @@ export type HttpValidationError = {
  */
 export type HardConstraintsControl = {
     /**
+     * Type
+     */
+    type: 'hard_constraints';
+    /**
      * Allow Skip
      */
     allow_skip: false;
@@ -3025,10 +3029,6 @@ export type HardConstraintsControl = {
      * Options
      */
     options?: Array<ControlOption>;
-    /**
-     * Type
-     */
-    type: 'hard_constraints';
 };
 
 /**
@@ -3036,21 +3036,21 @@ export type HardConstraintsControl = {
  */
 export type HardConstraintsPayload = {
     /**
-     * Accessibility
+     * Has Constraints
      */
-    accessibility?: Array<string>;
+    has_constraints: boolean;
     /**
      * Dietary
      */
     dietary?: Array<string>;
     /**
+     * Accessibility
+     */
+    accessibility?: Array<string>;
+    /**
      * Exclusions
      */
     exclusions?: Array<string>;
-    /**
-     * Has Constraints
-     */
-    has_constraints: boolean;
     /**
      * Immovable Events
      */
@@ -3064,13 +3064,13 @@ export type HardConstraintsPayload = {
  */
 export type HeadlineCostOut = {
     /**
-     * Currency
-     */
-    currency: string;
-    /**
      * Effective Cost Minor
      */
     effective_cost_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
 };
 
 /**
@@ -3080,21 +3080,21 @@ export type HeadlineCostOut = {
  */
 export type HeldCardPointsConfig = {
     /**
-     * Card Hurdle Micro
-     */
-    card_hurdle_micro: number;
-    /**
      * Card Id
      */
     card_id: string;
     /**
-     * Label
-     */
-    label?: string | null;
-    /**
      * Points Balance
      */
     points_balance: number;
+    /**
+     * Card Hurdle Micro
+     */
+    card_hurdle_micro: number;
+    /**
+     * Label
+     */
+    label?: string | null;
 };
 
 /**
@@ -3108,37 +3108,37 @@ export type HeldCardsStrategySummary = {
      */
     card_ids: Array<string>;
     /**
-     * Currency
+     * Gross Minor
      */
-    currency: string;
+    gross_minor: number;
     /**
      * Discounts Minor
      */
     discounts_minor: number;
     /**
-     * Effective Cost Minor
+     * Rewards Value Minor
      */
-    effective_cost_minor: number;
+    rewards_value_minor: number;
     /**
      * Forex Fees Minor
      */
     forex_fees_minor: number;
     /**
-     * Gross Minor
-     */
-    gross_minor: number;
-    /**
-     * Rewards Value Minor
-     */
-    rewards_value_minor: number;
-    /**
      * Surcharges Minor
      */
     surcharges_minor?: number;
     /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
+    /**
      * Total Benefit Minor
      */
     total_benefit_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
 };
 
 /**
@@ -3146,19 +3146,19 @@ export type HeldCardsStrategySummary = {
  */
 export type HistoricalObservation = {
     /**
-     * Days
-     */
-    days: Array<DailyWeather>;
-    /**
      * Kind
      */
     kind?: 'historical_observation';
     meta: WeatherEvidenceMeta;
+    place: WeatherPlace;
     /**
      * Model
      */
     model: string;
-    place: WeatherPlace;
+    /**
+     * Days
+     */
+    days: Array<DailyWeather>;
 };
 
 /**
@@ -3168,53 +3168,53 @@ export type HistoricalObservation = {
  */
 export type HotelArbitrageOption = {
     /**
-     * Cash Outlay Minor
+     * Option Kind
      */
-    cash_outlay_minor: number;
-    /**
-     * Credits And Perks Minor
-     */
-    credits_and_perks_minor: number;
-    /**
-     * Fnc Broke Nth Night Free
-     */
-    fnc_broke_nth_night_free?: boolean;
-    /**
-     * Free Nights Waived
-     */
-    free_nights_waived: number;
+    option_kind: 'cash' | 'points' | 'points_plus_fnc' | 'luxury_program';
     /**
      * Label
      */
     label: string;
     /**
-     * Net Effective Cost Minor
+     * Cash Outlay Minor
      */
-    net_effective_cost_minor: number;
-    /**
-     * Option Kind
-     */
-    option_kind: 'cash' | 'points' | 'points_plus_fnc' | 'luxury_program';
-    /**
-     * Points Opportunity Cost Minor
-     */
-    points_opportunity_cost_minor: number;
+    cash_outlay_minor: number;
     /**
      * Points Spent
      */
     points_spent: number;
     /**
+     * Points Opportunity Cost Minor
+     */
+    points_opportunity_cost_minor: number;
+    /**
      * Resort Fees Paid Minor
      */
     resort_fees_paid_minor: number;
+    /**
+     * Credits And Perks Minor
+     */
+    credits_and_perks_minor: number;
+    /**
+     * Rewards Earned Value Minor
+     */
+    rewards_earned_value_minor: number;
+    /**
+     * Net Effective Cost Minor
+     */
+    net_effective_cost_minor: number;
+    /**
+     * Free Nights Waived
+     */
+    free_nights_waived: number;
     /**
      * Resort Fees Waived
      */
     resort_fees_waived: boolean;
     /**
-     * Rewards Earned Value Minor
+     * Fnc Broke Nth Night Free
      */
-    rewards_earned_value_minor: number;
+    fnc_broke_nth_night_free?: boolean;
     /**
      * Warnings
      */
@@ -3227,16 +3227,16 @@ export type HotelArbitrageOption = {
  * Unified typed response envelope for luxury-stay and cap-split hotel arbitrage.
  */
 export type HotelArbitrageResponse = {
-    cap_split?: HotelSplitStayEvaluation | null;
-    /**
-     * Card Bank Active
-     */
-    card_bank_active: boolean;
     /**
      * Kind
      */
     kind: 'luxury_stay' | 'cap_split';
+    /**
+     * Card Bank Active
+     */
+    card_bank_active: boolean;
     luxury_stay?: LuxuryHotelStayEvaluation | null;
+    cap_split?: HotelSplitStayEvaluation | null;
 };
 
 /**
@@ -3246,22 +3246,22 @@ export type HotelArbitrageResponse = {
  */
 export type HotelAwardStayRule = {
     /**
+     * Program Id
+     */
+    program_id: string;
+    /**
      * Free Night Every N
      */
     free_night_every_n?: number | null;
     /**
-     * Free Night Selection
-     */
-    free_night_selection?: 'lowest_in_block' | 'fourth_night_exact' | 'last_in_block';
-    /**
-     * Program Id
-     */
-    program_id: string;
-    provenance: Provenance;
-    /**
      * Requires Status Or Card
      */
     requires_status_or_card?: string | null;
+    /**
+     * Free Night Selection
+     */
+    free_night_selection?: 'lowest_in_block' | 'fourth_night_exact' | 'last_in_block';
+    provenance: Provenance;
 };
 
 /**
@@ -3271,30 +3271,6 @@ export type HotelAwardStayRule = {
  */
 export type HotelLoyaltyNote = {
     /**
-     * Confidence
-     */
-    confidence: number;
-    /**
-     * Direct Points
-     */
-    direct_points?: number | null;
-    /**
-     * Last Verified
-     */
-    last_verified: string;
-    /**
-     * Matched Brand
-     */
-    matched_brand: string;
-    /**
-     * Message
-     */
-    message: string;
-    /**
-     * Needs Verification
-     */
-    needs_verification?: true;
-    /**
      * Program Id
      */
     program_id: string;
@@ -3303,9 +3279,33 @@ export type HotelLoyaltyNote = {
      */
     program_name: string;
     /**
+     * Matched Brand
+     */
+    matched_brand: string;
+    /**
+     * Direct Points
+     */
+    direct_points?: number | null;
+    /**
+     * Message
+     */
+    message: string;
+    /**
      * Source Url
      */
     source_url?: string | null;
+    /**
+     * Last Verified
+     */
+    last_verified: string;
+    /**
+     * Confidence
+     */
+    confidence: number;
+    /**
+     * Needs Verification
+     */
+    needs_verification?: true;
 };
 
 /**
@@ -3315,52 +3315,40 @@ export type HotelLoyaltyNote = {
  */
 export type HotelSelectionAction = {
     /**
-     * Amount Minor
-     */
-    amount_minor?: number | null;
-    /**
-     * Assumptions
-     */
-    assumptions?: Array<string>;
-    /**
-     * Covers
-     */
-    covers?: string | null;
-    /**
-     * Currency
-     */
-    currency?: string | null;
-    /**
      * Kind
      */
     kind?: 'hotel_selection';
-    payment_channel?: Channel | null;
+    /**
+     * Source
+     */
+    source: 'inventory_quote' | 'user_provided_total';
     /**
      * Quote Id
      */
     quote_id?: string | null;
     /**
-     * Source
+     * Amount Minor
      */
-    source: 'inventory_quote' | 'user_provided_total';
+    amount_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Covers
+     */
+    covers?: string | null;
+    payment_channel?: Channel | null;
+    /**
+     * Assumptions
+     */
+    assumptions?: Array<string>;
 };
 
 /**
  * HotelSelectionComputedOut
  */
 export type HotelSelectionComputedOut = {
-    /**
-     * Assumptions
-     */
-    assumptions: Array<string>;
-    /**
-     * Effective Cost Minor
-     */
-    effective_cost_minor: number;
-    /**
-     * Forex Fees Minor
-     */
-    forex_fees_minor: number;
     /**
      * Hotel Amount Minor
      */
@@ -3370,27 +3358,46 @@ export type HotelSelectionComputedOut = {
      */
     hotel_currency: string;
     /**
-     * Limitations
+     * Trip Cost Minor
      */
-    limitations: Array<string>;
-    /**
-     * Payment Strategy
-     */
-    payment_strategy: Array<PaymentStrategyRow>;
+    trip_cost_minor: number;
     /**
      * Rewards Value Minor
      */
     rewards_value_minor: number;
     /**
-     * Trip Cost Minor
+     * Forex Fees Minor
      */
-    trip_cost_minor: number;
+    forex_fees_minor: number;
+    /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
+    /**
+     * Payment Strategy
+     */
+    payment_strategy: Array<PaymentStrategyRow>;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
 };
 
 /**
  * HotelSelectionOptionsOut
  */
 export type HotelSelectionOptionsOut = {
+    /**
+     * Request
+     */
+    request: {
+        [key: string]: unknown;
+    };
+    selected: InventoryQuoteSummary | null;
     /**
      * Alternatives
      */
@@ -3399,13 +3406,6 @@ export type HotelSelectionOptionsOut = {
      * Limitations
      */
     limitations: Array<string>;
-    /**
-     * Request
-     */
-    request: {
-        [key: string]: unknown;
-    };
-    selected: InventoryQuoteSummary | null;
 };
 
 /**
@@ -3431,8 +3431,8 @@ export type HotelSelectionPreviewIn = {
  * HotelSelectionPreviewOut
  */
 export type HotelSelectionPreviewOut = {
-    after: HotelSelectionComputedOut;
     before: HotelSelectionComputedOut;
+    after: HotelSelectionComputedOut;
     selection: HotelSelectionAction;
 };
 
@@ -3443,34 +3443,38 @@ export type HotelSelectionPreviewOut = {
  */
 export type HotelSelectionRecord = {
     /**
-     * Amount Minor
+     * Source
      */
-    amount_minor: number;
+    source: 'inventory_quote' | 'user_provided_total';
     /**
-     * Assumptions
+     * Quote Id
      */
-    assumptions?: Array<string>;
-    /**
-     * Covers
-     */
-    covers: string;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Limitations
-     */
-    limitations?: Array<string>;
-    payment_channel?: Channel | null;
+    quote_id?: string | null;
     /**
      * Provider Id
      */
     provider_id?: string | null;
     /**
-     * Quote Id
+     * Amount Minor
      */
-    quote_id?: string | null;
+    amount_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Covers
+     */
+    covers: string;
+    payment_channel?: Channel | null;
+    /**
+     * Assumptions
+     */
+    assumptions?: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
     /**
      * Recorded At
      */
@@ -3484,10 +3488,6 @@ export type HotelSelectionRecord = {
      */
     session_id: string;
     /**
-     * Source
-     */
-    source: 'inventory_quote' | 'user_provided_total';
-    /**
      * Trip Id
      */
     trip_id?: string | null;
@@ -3499,29 +3499,29 @@ export type HotelSelectionRecord = {
  * Compare single-checkout portal vs direct vs optimal split-stay checkout (Scenario 7).
  */
 export type HotelSplitStayEvaluation = {
-    all_direct_checkout: SplitStayCandidate;
-    best_split_checkout: SplitStayCandidate;
     /**
      * Currency
      */
     currency: string;
     /**
-     * Explanation
-     */
-    explanation: string;
-    /**
      * Gross Cash Minor
      */
     gross_cash_minor: number;
-    /**
-     * Recommendation
-     */
-    recommendation: 'SPLIT_STAY' | 'ALL_PORTAL' | 'ALL_DIRECT';
     single_portal_checkout: SplitStayCandidate;
+    all_direct_checkout: SplitStayCandidate;
+    best_split_checkout: SplitStayCandidate;
     /**
      * Split Beats Single Portal Minor
      */
     split_beats_single_portal_minor: number;
+    /**
+     * Recommendation
+     */
+    recommendation: 'SPLIT_STAY' | 'ALL_PORTAL' | 'ALL_DIRECT';
+    /**
+     * Explanation
+     */
+    explanation: string;
 };
 
 /**
@@ -3531,25 +3531,9 @@ export type HotelSplitStayEvaluation = {
  */
 export type InfeasibilityCoreResult = {
     /**
-     * Conflict Core
-     */
-    conflict_core?: Array<InfeasibleConstraint>;
-    /**
      * Is Feasible
      */
     is_feasible: boolean;
-    /**
-     * Num Workers
-     */
-    num_workers?: number;
-    /**
-     * Quickxplain Probes
-     */
-    quickxplain_probes?: number;
-    /**
-     * Relaxations
-     */
-    relaxations?: Array<MinimalRelaxation>;
     /**
      * Solver Backend
      */
@@ -3558,6 +3542,22 @@ export type InfeasibilityCoreResult = {
      * Solver Seed
      */
     solver_seed?: number;
+    /**
+     * Num Workers
+     */
+    num_workers?: number;
+    /**
+     * Conflict Core
+     */
+    conflict_core?: Array<InfeasibleConstraint>;
+    /**
+     * Relaxations
+     */
+    relaxations?: Array<MinimalRelaxation>;
+    /**
+     * Quickxplain Probes
+     */
+    quickxplain_probes?: number;
     /**
      * Summary
      */
@@ -3575,13 +3575,13 @@ export type InfeasibleConstraint = {
      */
     constraint_id: string;
     /**
-     * Description
-     */
-    description: string;
-    /**
      * Kind
      */
     kind: 'award_goal' | 'source_balance' | 'group_cap' | 'deadline' | 'max_transfers' | 'edge_min' | 'milestone_threshold' | 'card_cap' | 'budget_cap' | 'custom';
+    /**
+     * Description
+     */
+    description: string;
     /**
      * Lhs Label
      */
@@ -3609,50 +3609,47 @@ export type InfeasiblePlan = {
      */
     best_path: Array<string>;
     /**
-     * Note
+     * Shortfall Points
      */
-    note: string;
+    shortfall_points: number;
     /**
      * Shortfall Currency
      */
     shortfall_currency: string;
     /**
-     * Shortfall Points
+     * Note
      */
-    shortfall_points: number;
+    note: string;
 };
 
 /**
  * InterpretRequest
  */
 export type InterpretRequest = {
-    /**
-     * Client Event Id
-     */
-    client_event_id: string;
+    question_id: QuestionId;
     /**
      * Expected Version
      */
     expected_version: number;
-    question_id: QuestionId;
     /**
      * Text
      */
     text: string;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
 };
 
 /**
  * InterviewAnswer
  */
 export type InterviewAnswer = {
+    question_id: QuestionId;
     /**
-     * Answered At
+     * Payload
      */
-    answered_at: string;
-    /**
-     * Client Event Id
-     */
-    client_event_id: string;
+    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
     /**
      * Delegated
      */
@@ -3662,10 +3659,13 @@ export type InterviewAnswer = {
      */
     memory_scope?: 'trip_only' | 'propose_profile_update';
     /**
-     * Payload
+     * Client Event Id
      */
-    payload?: TripEssentialsPayload | PurposePartyPayload | BudgetObjectivePayload | FlightPreferencesPayload | StayPreferencesPayload | DailyRhythmPayload | ExperiencesFoodPayload | HardConstraintsPayload | AdaptiveDetailPayload | null;
-    question_id: QuestionId;
+    client_event_id: string;
+    /**
+     * Answered At
+     */
+    answered_at: string;
 };
 
 /**
@@ -3687,51 +3687,13 @@ export type InterviewContradiction = {
  */
 export type InventoryQuoteSummary = {
     /**
-     * Alternative
-     */
-    alternative?: boolean;
-    /**
-     * Attribution
-     */
-    attribution?: string | null;
-    /**
-     * Completeness
-     */
-    completeness: string;
-    /**
-     * Converted Amount Minor
-     */
-    converted_amount_minor?: number | null;
-    /**
-     * Deep Link Url
-     */
-    deep_link_url?: string | null;
-    /**
      * Domain
      */
     domain: 'flight' | 'hotel';
     /**
-     * Expires At
+     * Quote Id
      */
-    expires_at?: string | null;
-    /**
-     * Flight Segments
-     */
-    flight_segments?: Array<FlightSegment>;
-    hotel_loyalty?: HotelLoyaltyNote | null;
-    /**
-     * Limitations
-     */
-    limitations?: Array<string>;
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
-    price_scope: QuotePriceScope;
-    /**
-     * Property Name
-     */
-    property_name?: string | null;
+    quote_id: string;
     /**
      * Provider Id
      */
@@ -3741,21 +3703,49 @@ export type InventoryQuoteSummary = {
      */
     provider_quote_id?: string | null;
     /**
-     * Quote Id
+     * Property Name
      */
-    quote_id: string;
-    /**
-     * Retrieved At
-     */
-    retrieved_at: string;
+    property_name?: string | null;
     /**
      * Room Name
      */
     room_name?: string | null;
     /**
-     * Selected
+     * Flight Segments
      */
-    selected?: boolean;
+    flight_segments?: Array<FlightSegment>;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Deep Link Url
+     */
+    deep_link_url?: string | null;
+    /**
+     * Attribution
+     */
+    attribution?: string | null;
+    /**
+     * Retrieved At
+     */
+    retrieved_at: string;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Completeness
+     */
+    completeness: string;
     /**
      * Source Amount Minor
      */
@@ -3765,13 +3755,23 @@ export type InventoryQuoteSummary = {
      */
     source_currency: string;
     /**
-     * Source Url
+     * Converted Amount Minor
      */
-    source_url?: string | null;
+    converted_amount_minor?: number | null;
+    price_scope: QuotePriceScope;
     /**
-     * Status
+     * Selected
      */
-    status: string;
+    selected?: boolean;
+    /**
+     * Alternative
+     */
+    alternative?: boolean;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
+    hotel_loyalty?: HotelLoyaltyNote | null;
 };
 
 /**
@@ -3787,13 +3787,13 @@ export type ItineraryDayInput = {
      */
     items?: Array<ItineraryItemInput>;
     /**
-     * Rejections
-     */
-    rejections?: Array<Rejection>;
-    /**
      * Unmet Needs
      */
     unmet_needs?: Array<string>;
+    /**
+     * Rejections
+     */
+    rejections?: Array<Rejection>;
 };
 
 /**
@@ -3809,13 +3809,13 @@ export type ItineraryDayOutput = {
      */
     items?: Array<ItineraryItemOutput>;
     /**
-     * Rejections
-     */
-    rejections?: Array<Rejection>;
-    /**
      * Unmet Needs
      */
     unmet_needs?: Array<string>;
+    /**
+     * Rejections
+     */
+    rejections?: Array<Rejection>;
 };
 
 /**
@@ -3823,31 +3823,6 @@ export type ItineraryDayOutput = {
  */
 export type ItineraryItemInput = {
     /**
-     * Category
-     */
-    category?: string | null;
-    /**
-     * End Time
-     */
-    end_time?: string | null;
-    evidence?: PoiEvidence | null;
-    /**
-     * Lat
-     */
-    lat?: number | null;
-    /**
-     * Lon
-     */
-    lon?: number | null;
-    /**
-     * Meal Slots
-     */
-    meal_slots?: Array<string>;
-    /**
-     * Name
-     */
-    name?: string | null;
-    /**
      * Poi Id
      */
     poi_id: string;
@@ -3856,10 +3831,35 @@ export type ItineraryItemInput = {
      */
     start_hint?: string | null;
     /**
+     * Meal Slots
+     */
+    meal_slots?: Array<string>;
+    /**
      * Start Time
      */
     start_time?: string | null;
+    /**
+     * End Time
+     */
+    end_time?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Category
+     */
+    category?: string | null;
+    /**
+     * Lat
+     */
+    lat?: number | null;
+    /**
+     * Lon
+     */
+    lon?: number | null;
     travel_from_previous?: TransitSegment | null;
+    evidence?: PoiEvidence | null;
 };
 
 /**
@@ -3867,18 +3867,13 @@ export type ItineraryItemInput = {
  */
 export type ItineraryItemOutput = {
     /**
-     * Category
+     * Poi Id
      */
-    category?: string | null;
-    evidence?: PoiEvidence | null;
+    poi_id: string;
     /**
-     * Lat
+     * Start Hint
      */
-    lat?: number | null;
-    /**
-     * Lon
-     */
-    lon?: number | null;
+    start_hint?: string | null;
     /**
      * Meal Slots
      */
@@ -3888,14 +3883,19 @@ export type ItineraryItemOutput = {
      */
     name?: string | null;
     /**
-     * Poi Id
+     * Category
      */
-    poi_id: string;
+    category?: string | null;
     /**
-     * Start Hint
+     * Lat
      */
-    start_hint?: string | null;
+    lat?: number | null;
+    /**
+     * Lon
+     */
+    lon?: number | null;
     travel_from_previous?: TransitSegment | null;
+    evidence?: PoiEvidence | null;
 };
 
 /**
@@ -3965,25 +3965,12 @@ export type Limitation = {
  * LineAssignment
  */
 export type LineAssignment = {
-    assumed_redemption: RedemptionPath;
-    /**
-     * Benefit Minor
-     */
-    benefit_minor: number;
+    line: SpendLineItem;
     /**
      * Card Id
      */
     card_id: string;
     channel: Channel;
-    /**
-     * Explanation
-     */
-    explanation?: Array<string>;
-    /**
-     * Forex Fee Minor
-     */
-    forex_fee_minor: number;
-    line: SpendLineItem;
     /**
      * Offers Applied
      */
@@ -3996,15 +3983,28 @@ export type LineAssignment = {
      * Points Value Minor
      */
     points_value_minor: number;
+    assumed_redemption: RedemptionPath;
+    /**
+     * Forex Fee Minor
+     */
+    forex_fee_minor: number;
+    /**
+     * Surcharge Minor
+     */
+    surcharge_minor?: number;
+    /**
+     * Benefit Minor
+     */
+    benefit_minor: number;
+    /**
+     * Explanation
+     */
+    explanation?: Array<string>;
     /**
      * Provenance Flags
      */
     provenance_flags?: Array<string>;
     runner_up?: RunnerUp | null;
-    /**
-     * Surcharge Minor
-     */
-    surcharge_minor?: number;
 };
 
 /**
@@ -4014,29 +4014,29 @@ export type LineAssignment = {
  */
 export type LuxuryHotelStayEvaluation = {
     /**
-     * Best Label
+     * Currency
      */
-    best_label: string;
+    currency: string;
     /**
      * Best Option Kind
      */
     best_option_kind: 'cash' | 'points' | 'points_plus_fnc' | 'luxury_program';
     /**
-     * Currency
+     * Best Label
      */
-    currency: string;
+    best_label: string;
     /**
      * Options
      */
     options: Array<HotelArbitrageOption>;
     /**
-     * Provenance Warnings
-     */
-    provenance_warnings?: Array<string>;
-    /**
      * Warnings
      */
     warnings?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -4045,44 +4045,14 @@ export type LuxuryHotelStayEvaluation = {
  * Scenario 6: Compare cash, 100% points, FNC mix, and luxury programs (FHR/Edit).
  */
 export type LuxuryHotelStayRequest = {
-    award_stay_rule?: HotelAwardStayRule | null;
-    /**
-     * Cash Card Points Value Minor
-     */
-    cash_card_points_value_minor?: number;
-    /**
-     * Cash Loyalty Earned Value Minor
-     */
-    cash_loyalty_earned_value_minor?: number;
-    /**
-     * Cash Taxes Bp
-     */
-    cash_taxes_bp?: number;
-    /**
-     * Currency
-     */
-    currency?: string;
-    /**
-     * Direct Elite Perks Value Minor
-     */
-    direct_elite_perks_value_minor?: number;
-    fnc_option?: FreeNightCertOption | null;
-    /**
-     * Hotel Point Value Micro Major
-     */
-    hotel_point_value_micro_major: number;
     /**
      * Kind
      */
     kind?: 'luxury_stay';
     /**
-     * Luxury Program Options
+     * Program Id
      */
-    luxury_program_options?: Array<LuxuryProgramBookingOption>;
-    /**
-     * Minor Per Major
-     */
-    minor_per_major?: number | null;
+    program_id: string;
     /**
      * Nightly Cash Rates Minor
      */
@@ -4092,17 +4062,47 @@ export type LuxuryHotelStayRequest = {
      */
     nightly_points: Array<number>;
     /**
-     * Program Id
-     */
-    program_id: string;
-    /**
      * Resort Fee Per Night Minor
      */
     resort_fee_per_night_minor?: number;
     /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Hotel Point Value Micro Major
+     */
+    hotel_point_value_micro_major: number;
+    award_stay_rule?: HotelAwardStayRule | null;
+    /**
      * User Has Award Eligibility
      */
     user_has_award_eligibility?: boolean;
+    /**
+     * Cash Taxes Bp
+     */
+    cash_taxes_bp?: number;
+    /**
+     * Cash Loyalty Earned Value Minor
+     */
+    cash_loyalty_earned_value_minor?: number;
+    /**
+     * Cash Card Points Value Minor
+     */
+    cash_card_points_value_minor?: number;
+    /**
+     * Direct Elite Perks Value Minor
+     */
+    direct_elite_perks_value_minor?: number;
+    fnc_option?: FreeNightCertOption | null;
+    /**
+     * Luxury Program Options
+     */
+    luxury_program_options?: Array<LuxuryProgramBookingOption>;
+    /**
+     * Minor Per Major
+     */
+    minor_per_major?: number | null;
 };
 
 /**
@@ -4112,13 +4112,29 @@ export type LuxuryHotelStayRequest = {
  */
 export type LuxuryProgramBookingOption = {
     /**
-     * Annual Card Statement Credit Minor
+     * Program Name
      */
-    annual_card_statement_credit_minor?: number;
+    program_name: string;
+    /**
+     * Gross Cash Minor
+     */
+    gross_cash_minor: number;
+    /**
+     * Resort Fee Total Minor
+     */
+    resort_fee_total_minor?: number;
+    /**
+     * Property Credit Minor
+     */
+    property_credit_minor?: number;
     /**
      * Breakfast Value Total Minor
      */
     breakfast_value_total_minor?: number;
+    /**
+     * Annual Card Statement Credit Minor
+     */
+    annual_card_statement_credit_minor?: number;
     /**
      * Card Portal Points Value Minor
      */
@@ -4131,23 +4147,7 @@ export type LuxuryProgramBookingOption = {
      * Earns Chain Loyalty
      */
     earns_chain_loyalty?: boolean;
-    /**
-     * Gross Cash Minor
-     */
-    gross_cash_minor: number;
-    /**
-     * Program Name
-     */
-    program_name: string;
-    /**
-     * Property Credit Minor
-     */
-    property_credit_minor?: number;
     provenance?: Provenance | null;
-    /**
-     * Resort Fee Total Minor
-     */
-    resort_fee_total_minor?: number;
 };
 
 /**
@@ -4157,21 +4157,33 @@ export type LuxuryProgramBookingOption = {
  */
 export type MatchedAwardMechanism = {
     /**
-     * Caveats
+     * Program Id
      */
-    caveats?: Array<string>;
+    program_id: string;
     /**
-     * Currency
+     * Program Name
      */
-    currency: string;
+    program_name: string;
+    /**
+     * Pricing Model
+     */
+    pricing_model: 'distance_band' | 'zone_fixed' | 'dynamic_saver_floor';
+    /**
+     * Required Miles
+     */
+    required_miles: number;
+    /**
+     * Estimated Taxes Yq Minor
+     */
+    estimated_taxes_yq_minor: number;
     /**
      * Estimated Cash Total Minor
      */
     estimated_cash_total_minor: number;
     /**
-     * Estimated Taxes Yq Minor
+     * Currency
      */
-    estimated_taxes_yq_minor: number;
+    currency: string;
     /**
      * Funding Path
      */
@@ -4181,29 +4193,17 @@ export type MatchedAwardMechanism = {
      */
     match_score: number;
     /**
-     * Pricing Model
+     * Summary
      */
-    pricing_model: 'distance_band' | 'zone_fixed' | 'dynamic_saver_floor';
+    summary: string;
     /**
-     * Program Id
+     * Caveats
      */
-    program_id: string;
-    /**
-     * Program Name
-     */
-    program_name: string;
+    caveats?: Array<string>;
     /**
      * Provenance Warnings
      */
     provenance_warnings?: Array<string>;
-    /**
-     * Required Miles
-     */
-    required_miles: number;
-    /**
-     * Summary
-     */
-    summary: string;
 };
 
 /**
@@ -4213,15 +4213,11 @@ export type MatchedAwardMechanism = {
  */
 export type MilestoneInfeasibilityRequest = {
     /**
-     * Card Spend Caps Minor
-     */
-    card_spend_caps_minor?: {
-        [key: string]: number;
-    } | null;
-    /**
      * Kind
      */
     kind?: 'milestone';
+    trip: CostedTrip;
+    wallet: UserWallet;
     /**
      * Milestones
      */
@@ -4230,8 +4226,12 @@ export type MilestoneInfeasibilityRequest = {
      * Total Budget Cap Minor
      */
     total_budget_cap_minor?: number | null;
-    trip: CostedTrip;
-    wallet: UserWallet;
+    /**
+     * Card Spend Caps Minor
+     */
+    card_spend_caps_minor?: {
+        [key: string]: number;
+    } | null;
 };
 
 /**
@@ -4241,49 +4241,49 @@ export type MilestoneInfeasibilityRequest = {
  */
 export type MilestoneSpendDelta = {
     /**
-     * Card Id
-     */
-    card_id: string;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
      * Milestone Id
      */
     milestone_id: string;
     /**
-     * Prior Spend Minor
+     * Card Id
      */
-    prior_spend_minor: number;
+    card_id: string;
     /**
      * Reward Kind
      */
     reward_kind: 'bonus_points' | 'fee_waiver';
     /**
-     * Spend Delta Minor
-     */
-    spend_delta_minor: number;
-    /**
-     * Summary
-     */
-    summary: string;
-    /**
      * Threshold Minor
      */
     threshold_minor: number;
     /**
-     * Total Eligible Spend Minor
+     * Prior Spend Minor
      */
-    total_eligible_spend_minor: number;
+    prior_spend_minor: number;
     /**
      * Trip Eligible Spend Minor
      */
     trip_eligible_spend_minor: number;
     /**
+     * Total Eligible Spend Minor
+     */
+    total_eligible_spend_minor: number;
+    /**
+     * Spend Delta Minor
+     */
+    spend_delta_minor: number;
+    /**
      * Unlocked
      */
     unlocked: boolean;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Summary
+     */
+    summary: string;
 };
 
 /**
@@ -4301,6 +4301,10 @@ export type MinimalRelaxation = {
      */
     current_rhs: number;
     /**
+     * Relaxed Rhs
+     */
+    relaxed_rhs: number;
+    /**
      * Delta
      */
     delta: number;
@@ -4309,27 +4313,19 @@ export type MinimalRelaxation = {
      */
     direction: 'increase' | 'decrease';
     /**
-     * Relaxed Rhs
+     * Unit
      */
-    relaxed_rhs: number;
+    unit: string;
     /**
      * Summary
      */
     summary: string;
-    /**
-     * Unit
-     */
-    unit: string;
 };
 
 /**
  * MoveItem
  */
 export type MoveItem = {
-    /**
-     * From Day Index
-     */
-    from_day_index: number;
     /**
      * Op
      */
@@ -4339,13 +4335,17 @@ export type MoveItem = {
      */
     poi_id: string;
     /**
-     * Position
+     * From Day Index
      */
-    position: number;
+    from_day_index: number;
     /**
      * To Day Index
      */
     to_day_index: number;
+    /**
+     * Position
+     */
+    position: number;
 };
 
 /**
@@ -4353,15 +4353,15 @@ export type MoveItem = {
  */
 export type NearTermForecast = {
     /**
-     * Days
-     */
-    days: Array<DailyWeather>;
-    /**
      * Kind
      */
     kind?: 'near_term_forecast';
     meta: WeatherEvidenceMeta;
     place: WeatherPlace;
+    /**
+     * Days
+     */
+    days: Array<DailyWeather>;
 };
 
 /**
@@ -4371,6 +4371,18 @@ export type NearTermForecast = {
  */
 export type OfferOut = {
     /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Bonus Points
+     */
+    bonus_points: number | null;
+    /**
      * Bonus Currency Id
      */
     bonus_currency_id: string | null;
@@ -4379,38 +4391,26 @@ export type OfferOut = {
      */
     bonus_flat_minor: number | null;
     /**
-     * Bonus Points
-     */
-    bonus_points: number | null;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Eligibility Exclusions
-     */
-    eligibility_exclusions: Array<string>;
-    /**
-     * Id
-     */
-    id: string;
-    /**
      * Min Spend Minor
      */
     min_spend_minor: number;
-    provenance: OfferProvenanceOut;
     /**
      * Spend Window Days
      */
     spend_window_days: number;
     /**
-     * Title
+     * Currency
      */
-    title: string;
+    currency: string;
     /**
      * Valid To
      */
     valid_to: string;
+    /**
+     * Eligibility Exclusions
+     */
+    eligibility_exclusions: Array<string>;
+    provenance: OfferProvenanceOut;
 };
 
 /**
@@ -4420,37 +4420,37 @@ export type OfferOut = {
  */
 export type OfferProvenanceOut = {
     /**
-     * Confidence
+     * Source Url
      */
-    confidence: number;
-    /**
-     * Last Verified
-     */
-    last_verified: string;
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
-    /**
-     * Notes
-     */
-    notes: string | null;
+    source_url: string | null;
     /**
      * Source Type
      */
     source_type: string;
     /**
-     * Source Url
+     * Last Verified
      */
-    source_url: string | null;
-    /**
-     * Verification Status
-     */
-    verification_status: 'verified' | 'needs_verification' | 'synthetic_fixture';
+    last_verified: string;
     /**
      * Verified By
      */
     verified_by: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
+     * Confidence
+     */
+    confidence: number;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Verification Status
+     */
+    verification_status: 'verified' | 'needs_verification' | 'synthetic_fixture';
 };
 
 /**
@@ -4478,30 +4478,30 @@ export type OptimizationPrefs = {
  */
 export type OptimizeV2Assignment = {
     /**
-     * Bundle Id
+     * Line Id
      */
-    bundle_id?: string | null;
+    line_id: string;
     /**
      * Card Id
      */
     card_id: string;
     channel: Channel;
     /**
-     * Floor Benefit Minor
+     * Spend Minor
      */
-    floor_benefit_minor: number;
-    /**
-     * Line Id
-     */
-    line_id: string;
+    spend_minor: number;
     /**
      * Nominal Benefit Minor
      */
     nominal_benefit_minor: number;
     /**
-     * Spend Minor
+     * Floor Benefit Minor
      */
-    spend_minor: number;
+    floor_benefit_minor: number;
+    /**
+     * Bundle Id
+     */
+    bundle_id?: string | null;
 };
 
 /**
@@ -4510,29 +4510,29 @@ export type OptimizeV2Assignment = {
  * Request payload for OPT-3 milestones and Bertsimas-Sim Gamma-robust optimization.
  */
 export type OptimizeV2Request = {
-    /**
-     * Floor Provenance
-     */
-    floor_provenance?: {
-        [key: string]: Provenance;
-    } | null;
-    /**
-     * Gamma
-     */
-    gamma?: number;
+    trip: CostedTrip;
+    wallet: UserWallet;
+    prefs?: OptimizationPrefs | null;
     /**
      * Milestones
      */
     milestones?: Array<SpendMilestone>;
-    prefs?: OptimizationPrefs | null;
-    trip: CostedTrip;
+    /**
+     * Gamma
+     */
+    gamma?: number;
     /**
      * Valuation Floors Micro
      */
     valuation_floors_micro?: {
         [key: string]: number;
     } | null;
-    wallet: UserWallet;
+    /**
+     * Floor Provenance
+     */
+    floor_provenance?: {
+        [key: string]: Provenance;
+    } | null;
 };
 
 /**
@@ -4542,6 +4542,30 @@ export type OptimizeV2Request = {
  */
 export type OptimizeV2Response = {
     /**
+     * Mode
+     */
+    mode: 'kernel_frozen' | 'opt3_milp';
+    /**
+     * Status
+     */
+    status: 'optimal' | 'heuristic_order' | 'frozen_deterministic';
+    /**
+     * Objective Scaled
+     */
+    objective_scaled: number;
+    /**
+     * Gamma
+     */
+    gamma: number;
+    /**
+     * Execution Order
+     */
+    execution_order: Array<string>;
+    /**
+     * Assignments
+     */
+    assignments: Array<OptimizeV2Assignment>;
+    /**
      * Achieved Milestone Indices
      */
     achieved_milestone_indices: Array<number>;
@@ -4549,31 +4573,7 @@ export type OptimizeV2Response = {
      * Achieved Milestones
      */
     achieved_milestones: Array<SpendMilestone>;
-    /**
-     * Assignments
-     */
-    assignments: Array<OptimizeV2Assignment>;
-    /**
-     * Execution Order
-     */
-    execution_order: Array<string>;
-    /**
-     * Gamma
-     */
-    gamma: number;
-    /**
-     * Mode
-     */
-    mode: 'kernel_frozen' | 'opt3_milp';
-    /**
-     * Objective Scaled
-     */
-    objective_scaled: number;
     optimizer_result?: OptimizerResult | null;
-    /**
-     * Status
-     */
-    status: 'optimal' | 'heuristic_order' | 'frozen_deterministic';
 };
 
 /**
@@ -4585,9 +4585,41 @@ export type OptimizerResult = {
      */
     assignments: Array<LineAssignment>;
     /**
-     * Assumptions
+     * Gross Minor
      */
-    assumptions?: Array<string>;
+    gross_minor: number;
+    /**
+     * Discounts Minor
+     */
+    discounts_minor: number;
+    /**
+     * Rewards Value Minor
+     */
+    rewards_value_minor: number;
+    /**
+     * Forex Fees Minor
+     */
+    forex_fees_minor: number;
+    /**
+     * Surcharges Minor
+     */
+    surcharges_minor?: number;
+    /**
+     * Effective Cost Minor
+     */
+    effective_cost_minor: number;
+    /**
+     * Cash Outlay Now Minor
+     */
+    cash_outlay_now_minor: number;
+    /**
+     * Deferred Value Minor
+     */
+    deferred_value_minor: number;
+    /**
+     * Savings Pct Bp
+     */
+    savings_pct_bp: number;
     /**
      * Cap Pools Final
      */
@@ -4595,45 +4627,13 @@ export type OptimizerResult = {
         [key: string]: number;
     };
     /**
-     * Cash Outlay Now Minor
+     * Assumptions
      */
-    cash_outlay_now_minor: number;
+    assumptions?: Array<string>;
     /**
      * Confidence
      */
     confidence: number;
-    /**
-     * Deferred Value Minor
-     */
-    deferred_value_minor: number;
-    /**
-     * Discounts Minor
-     */
-    discounts_minor: number;
-    /**
-     * Effective Cost Minor
-     */
-    effective_cost_minor: number;
-    /**
-     * Forex Fees Minor
-     */
-    forex_fees_minor: number;
-    /**
-     * Gross Minor
-     */
-    gross_minor: number;
-    /**
-     * Rewards Value Minor
-     */
-    rewards_value_minor: number;
-    /**
-     * Savings Pct Bp
-     */
-    savings_pct_bp: number;
-    /**
-     * Surcharges Minor
-     */
-    surcharges_minor?: number;
 };
 
 /**
@@ -4641,9 +4641,13 @@ export type OptimizerResult = {
  */
 export type PoiEvidence = {
     /**
-     * Attribution
+     * Poi Id
      */
-    attribution?: string | null;
+    poi_id: string;
+    /**
+     * Status
+     */
+    status: 'live' | 'cached' | 'estimated' | 'stale' | 'verify_required';
     /**
      * Last Verified
      */
@@ -4653,17 +4657,13 @@ export type PoiEvidence = {
      */
     licence_id?: string | null;
     /**
+     * Attribution
+     */
+    attribution?: string | null;
+    /**
      * Needs Verification
      */
     needs_verification: boolean;
-    /**
-     * Poi Id
-     */
-    poi_id: string;
-    /**
-     * Status
-     */
-    status: 'live' | 'cached' | 'estimated' | 'stale' | 'verify_required';
 };
 
 /**
@@ -4673,45 +4673,45 @@ export type PoiEvidence = {
  */
 export type PartnerTransferEvaluation = {
     /**
-     * Card Hurdle Micro
-     */
-    card_hurdle_micro: number;
-    /**
      * Card Id
      */
     card_id: string;
     /**
-     * Classification
+     * Target Program Id
      */
-    classification: 'VALUE_GAIN' | 'NEAR_PARITY' | 'VALUE_DESTROYING';
-    /**
-     * Edge Ids
-     */
-    edge_ids: Array<string>;
-    /**
-     * Effective Value Micro Per Source Pt
-     */
-    effective_value_micro_per_source_pt: number;
-    /**
-     * Hard Expiry Warning
-     */
-    hard_expiry_warning?: string | null;
-    /**
-     * Hurdle Ratio Bp
-     */
-    hurdle_ratio_bp: number;
-    /**
-     * Is Two Hop Bridge
-     */
-    is_two_hop_bridge: boolean;
+    target_program_id: string;
     /**
      * Path Program Ids
      */
     path_program_ids: Array<string>;
     /**
-     * Target Program Id
+     * Edge Ids
      */
-    target_program_id: string;
+    edge_ids: Array<string>;
+    /**
+     * Is Two Hop Bridge
+     */
+    is_two_hop_bridge: boolean;
+    /**
+     * Effective Value Micro Per Source Pt
+     */
+    effective_value_micro_per_source_pt: number;
+    /**
+     * Card Hurdle Micro
+     */
+    card_hurdle_micro: number;
+    /**
+     * Hurdle Ratio Bp
+     */
+    hurdle_ratio_bp: number;
+    /**
+     * Classification
+     */
+    classification: 'VALUE_GAIN' | 'NEAR_PARITY' | 'VALUE_DESTROYING';
+    /**
+     * Hard Expiry Warning
+     */
+    hard_expiry_warning?: string | null;
 };
 
 /**
@@ -4720,6 +4720,14 @@ export type PartnerTransferEvaluation = {
  * Deterministic partner point baseline valuation (fixed or FX-pegged in home micro-major).
  */
 export type PartnerValuationSpec = {
+    /**
+     * Program Id
+     */
+    program_id: string;
+    /**
+     * Point Value Micro Home
+     */
+    point_value_micro_home?: number | null;
     /**
      * Pegged Fx Currency
      */
@@ -4732,14 +4740,6 @@ export type PartnerValuationSpec = {
      * Pegged Points Block
      */
     pegged_points_block?: number | null;
-    /**
-     * Point Value Micro Home
-     */
-    point_value_micro_home?: number | null;
-    /**
-     * Program Id
-     */
-    program_id: string;
     provenance?: Provenance | null;
 };
 
@@ -4762,9 +4762,13 @@ export type PasswordErrorBody = {
  */
 export type PaymentStrategyRow = {
     /**
-     * Action Sentence
+     * Line Id
      */
-    action_sentence: string;
+    line_id: string;
+    /**
+     * Label
+     */
+    label: string;
     /**
      * Card Id
      */
@@ -4774,17 +4778,13 @@ export type PaymentStrategyRow = {
      */
     channel: string;
     /**
-     * Label
-     */
-    label: string;
-    /**
-     * Line Id
-     */
-    line_id: string;
-    /**
      * Offers
      */
     offers?: Array<string>;
+    /**
+     * Action Sentence
+     */
+    action_sentence: string;
     /**
      * Why
      */
@@ -4826,21 +4826,13 @@ export type PipelineStatus = 'needs_clarification' | 'ok' | 'error';
  */
 export type PlaceOption = {
     /**
-     * Airports
-     */
-    airports: Array<string>;
-    /**
-     * Available
-     */
-    available: boolean;
-    /**
-     * Can Start
-     */
-    can_start: boolean;
-    /**
      * Code
      */
     code: string;
+    /**
+     * Name
+     */
+    name: string;
     /**
      * Country Code
      */
@@ -4850,17 +4842,25 @@ export type PlaceOption = {
      */
     country_name: string | null;
     /**
-     * Name
+     * State Name
      */
-    name: string;
+    state_name: string | null;
+    /**
+     * Airports
+     */
+    airports: Array<string>;
+    /**
+     * Available
+     */
+    available: boolean;
     /**
      * Prices Available
      */
     prices_available: boolean;
     /**
-     * State Name
+     * Can Start
      */
-    state_name: string | null;
+    can_start: boolean;
 };
 
 /**
@@ -4868,21 +4868,21 @@ export type PlaceOption = {
  */
 export type PlaceProviderDiagnostic = {
     /**
+     * Provider Id
+     */
+    provider_id: string;
+    /**
      * Code
      */
     code: string;
-    /**
-     * Fallback Used
-     */
-    fallback_used?: boolean;
     /**
      * Message
      */
     message: string;
     /**
-     * Provider Id
+     * Fallback Used
      */
-    provider_id: string;
+    fallback_used?: boolean;
     /**
      * Stop Reason
      */
@@ -4894,21 +4894,21 @@ export type PlaceProviderDiagnostic = {
  */
 export type PlaceSearchRequest = {
     /**
-     * Category
-     */
-    category?: string | null;
-    /**
      * Destination
      */
     destination: string;
     /**
-     * Limit
-     */
-    limit?: number;
-    /**
      * Query
      */
     query?: string;
+    /**
+     * Category
+     */
+    category?: string | null;
+    /**
+     * Limit
+     */
+    limit?: number;
 };
 
 /**
@@ -4916,13 +4916,13 @@ export type PlaceSearchRequest = {
  */
 export type PlaceSearchResponse = {
     /**
-     * Diagnostics
-     */
-    diagnostics?: Array<PlaceProviderDiagnostic>;
-    /**
      * Results
      */
     results: Array<PlaceSearchResult>;
+    /**
+     * Diagnostics
+     */
+    diagnostics?: Array<PlaceProviderDiagnostic>;
 };
 
 /**
@@ -4930,18 +4930,21 @@ export type PlaceSearchResponse = {
  */
 export type PlaceSearchResult = {
     /**
-     * Area
+     * Poi Id
      */
-    area: string;
+    poi_id: string;
+    /**
+     * Name
+     */
+    name: string;
     /**
      * Category
      */
     category: string;
     /**
-     * Currency
+     * Area
      */
-    currency?: string;
-    evidence: PoiEvidence;
+    area: string;
     /**
      * Lat
      */
@@ -4951,17 +4954,14 @@ export type PlaceSearchResult = {
      */
     lon?: number | null;
     /**
-     * Name
-     */
-    name: string;
-    /**
-     * Poi Id
-     */
-    poi_id: string;
-    /**
      * Price Minor
      */
     price_minor?: number;
+    /**
+     * Currency
+     */
+    currency?: string;
+    evidence: PoiEvidence;
 };
 
 /**
@@ -4978,12 +4978,14 @@ export type PlacesOut = {
  * PlanJobStatus
  */
 export type PlanJobStatus = {
-    error?: JobError | null;
     /**
      * Job Id
      */
     job_id: string;
-    report?: FinalReport | null;
+    /**
+     * Status
+     */
+    status: 'queued' | 'running' | 'needs_clarification' | 'complete' | 'failed';
     /**
      * Stage
      */
@@ -4997,13 +4999,11 @@ export type PlanJobStatus = {
      */
     stages_total?: number;
     /**
-     * Status
-     */
-    status: 'queued' | 'running' | 'needs_clarification' | 'complete' | 'failed';
-    /**
      * Unresolved
      */
     unresolved?: Array<string> | null;
+    report?: FinalReport | null;
+    error?: JobError | null;
 };
 
 /**
@@ -5011,13 +5011,25 @@ export type PlanJobStatus = {
  */
 export type PlanOptionsOut = {
     /**
-     * Cards
+     * Origins
      */
-    cards: Array<CardProductOut>;
+    origins: Array<PlaceOption>;
     /**
      * Destinations
      */
     destinations: Array<PlaceOption>;
+    /**
+     * Cards
+     */
+    cards: Array<CardProductOut>;
+    /**
+     * Points Programs
+     */
+    points_programs: Array<PointsProgramOption>;
+    /**
+     * Min Nights
+     */
+    min_nights: number;
     /**
      * Max Nights
      */
@@ -5026,18 +5038,6 @@ export type PlanOptionsOut = {
      * Max Travelers
      */
     max_travelers: number;
-    /**
-     * Min Nights
-     */
-    min_nights: number;
-    /**
-     * Origins
-     */
-    origins: Array<PlaceOption>;
-    /**
-     * Points Programs
-     */
-    points_programs: Array<PointsProgramOption>;
     /**
      * Tripadvisor Available
      */
@@ -5059,13 +5059,49 @@ export type PlanOptionsOut = {
  */
 export type PlanningJobRecord = {
     /**
-     * Calls May Have Started
+     * Job Id
      */
-    calls_may_have_started?: boolean;
+    job_id: string;
     /**
-     * Created At
+     * User Id
      */
-    created_at: string;
+    user_id: string;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Kind
+     */
+    kind: 'confirmed' | 'rerun';
+    /**
+     * Trip Id
+     */
+    trip_id?: string | null;
+    /**
+     * Status
+     */
+    status?: 'queued' | 'running' | 'needs_clarification' | 'complete' | 'failed' | 'interrupted';
+    /**
+     * Stage
+     */
+    stage?: string | null;
+    /**
+     * Stage Index
+     */
+    stage_index?: number | null;
+    /**
+     * Unresolved
+     */
+    unresolved?: Array<string> | null;
+    /**
+     * Report Json
+     */
+    report_json?: string | null;
+    /**
+     * Inventory Snapshot Json
+     */
+    inventory_snapshot_json?: string | null;
     /**
      * Error Code
      */
@@ -5079,41 +5115,9 @@ export type PlanningJobRecord = {
      */
     error_trace_id?: string | null;
     /**
-     * Finished At
-     */
-    finished_at?: string | null;
-    /**
-     * Inventory Snapshot Json
-     */
-    inventory_snapshot_json?: string | null;
-    /**
-     * Job Id
-     */
-    job_id: string;
-    /**
-     * Kind
-     */
-    kind: 'confirmed' | 'rerun';
-    /**
-     * Report Json
-     */
-    report_json?: string | null;
-    /**
      * Revision
      */
     revision?: number | null;
-    /**
-     * Session Id
-     */
-    session_id: string;
-    /**
-     * Stage
-     */
-    stage?: string | null;
-    /**
-     * Stage Index
-     */
-    stage_index?: number | null;
     /**
      * Start Event Id
      */
@@ -5123,25 +5127,21 @@ export type PlanningJobRecord = {
      */
     start_fingerprint?: string | null;
     /**
-     * Status
+     * Calls May Have Started
      */
-    status?: 'queued' | 'running' | 'needs_clarification' | 'complete' | 'failed' | 'interrupted';
+    calls_may_have_started?: boolean;
     /**
-     * Trip Id
+     * Created At
      */
-    trip_id?: string | null;
-    /**
-     * Unresolved
-     */
-    unresolved?: Array<string> | null;
+    created_at: string;
     /**
      * Updated At
      */
     updated_at: string;
     /**
-     * User Id
+     * Finished At
      */
-    user_id: string;
+    finished_at?: string | null;
 };
 
 /**
@@ -5158,37 +5158,37 @@ export type PlanningJobRecord = {
  */
 export type PlanningSessionSnapshot = {
     /**
-     * Expires At
-     */
-    expires_at: string;
-    /**
      * Id
      */
     id: string;
-    /**
-     * Payload Json
-     */
-    payload_json: string;
-    /**
-     * Saved Trip Id
-     */
-    saved_trip_id?: string | null;
-    /**
-     * Status
-     */
-    status: 'interviewing' | 'awaiting_assistant' | 'reviewing' | 'confirmed' | 'planning' | 'complete' | 'failed' | 'abandoned';
-    /**
-     * Updated At
-     */
-    updated_at: string;
     /**
      * User Id
      */
     user_id: string;
     /**
+     * Status
+     */
+    status: 'interviewing' | 'awaiting_assistant' | 'reviewing' | 'confirmed' | 'planning' | 'complete' | 'failed' | 'abandoned';
+    /**
      * Version
      */
     version: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json: string;
 };
 
 /**
@@ -5201,6 +5201,10 @@ export type PlanningSessionStatus = 'interviewing' | 'awaiting_assistant' | 'rev
  */
 export type PointsProgramOption = {
     /**
+     * Program Id
+     */
+    program_id: string;
+    /**
      * Display Name
      */
     display_name: string;
@@ -5208,10 +5212,6 @@ export type PointsProgramOption = {
      * Needs Verification
      */
     needs_verification: boolean;
-    /**
-     * Program Id
-     */
-    program_id: string;
 };
 
 /**
@@ -5220,6 +5220,14 @@ export type PointsProgramOption = {
  * Request payload for OPT-2 pooled multi-currency transfer optimization.
  */
 export type PooledTransferRequest = {
+    target: AwardTarget;
+    wallet?: UserWallet | null;
+    /**
+     * Points Balances
+     */
+    points_balances?: {
+        [key: string]: number;
+    } | null;
     /**
      * Baseline Valuations
      */
@@ -5234,15 +5242,7 @@ export type PooledTransferRequest = {
      * On Date
      */
     on_date?: string | null;
-    /**
-     * Points Balances
-     */
-    points_balances?: {
-        [key: string]: number;
-    } | null;
     pooling_config?: PoolingConfig | null;
-    target: AwardTarget;
-    wallet?: UserWallet | null;
 };
 
 /**
@@ -5255,6 +5255,14 @@ export type PoolingConfig = {
      * Deadline Hours
      */
     deadline_hours?: number | null;
+    /**
+     * Max Transfers
+     */
+    max_transfers?: number;
+    /**
+     * Grouped Caps
+     */
+    grouped_caps?: Array<TransferGroupCap>;
     /**
      * Edge Fixed Fees Minor
      */
@@ -5274,17 +5282,9 @@ export type PoolingConfig = {
         [key: string]: ExpiryDiscount;
     };
     /**
-     * Grouped Caps
-     */
-    grouped_caps?: Array<TransferGroupCap>;
-    /**
      * Max Time Seconds
      */
     max_time_seconds?: number;
-    /**
-     * Max Transfers
-     */
-    max_transfers?: number;
 };
 
 /**
@@ -5313,25 +5313,21 @@ export type PostPlanError = {
  */
 export type PostPlanOperation = {
     /**
-     * Action Kind
+     * Operation Id
      */
-    action_kind?: string | null;
+    operation_id: string;
     /**
-     * Base Result Id
+     * User Id
      */
-    base_result_id?: string | null;
+    user_id: string;
     /**
-     * Created At
+     * Session Id
      */
-    created_at: string;
+    session_id: string;
     /**
-     * Decision
+     * Kind
      */
-    decision?: 'pending' | 'approved' | 'rejected' | null;
-    /**
-     * Error Code
-     */
-    error_code?: string | null;
+    kind: 'initialize' | 'propose' | 'approve' | 'reject' | 'save';
     /**
      * Event Id
      */
@@ -5341,69 +5337,73 @@ export type PostPlanOperation = {
      */
     event_source?: 'client' | 'system';
     /**
-     * Expected Session Version
-     */
-    expected_session_version: number;
-    /**
-     * Expected Workspace Version
-     */
-    expected_workspace_version: number;
-    /**
      * Fingerprint
      */
     fingerprint: string;
-    /**
-     * Interpreter Calls
-     */
-    interpreter_calls?: number;
-    /**
-     * Kind
-     */
-    kind: 'initialize' | 'propose' | 'approve' | 'reject' | 'save';
-    /**
-     * Operation Id
-     */
-    operation_id: string;
-    /**
-     * Payload Json
-     */
-    payload_json?: string;
-    /**
-     * Planner Calls
-     */
-    planner_calls?: number;
-    /**
-     * Proposal Id
-     */
-    proposal_id?: string | null;
-    /**
-     * Provider Calls
-     */
-    provider_calls?: number;
-    /**
-     * Reserved Workspace Version
-     */
-    reserved_workspace_version?: number | null;
-    /**
-     * Result Id
-     */
-    result_id?: string | null;
-    /**
-     * Session Id
-     */
-    session_id: string;
     /**
      * Status
      */
     status?: 'reserved' | 'complete' | 'failed' | 'interrupted';
     /**
+     * Expected Workspace Version
+     */
+    expected_workspace_version: number;
+    /**
+     * Expected Session Version
+     */
+    expected_session_version: number;
+    /**
+     * Reserved Workspace Version
+     */
+    reserved_workspace_version?: number | null;
+    /**
+     * Base Result Id
+     */
+    base_result_id?: string | null;
+    /**
+     * Proposal Id
+     */
+    proposal_id?: string | null;
+    /**
+     * Result Id
+     */
+    result_id?: string | null;
+    /**
+     * Action Kind
+     */
+    action_kind?: string | null;
+    /**
+     * Decision
+     */
+    decision?: 'pending' | 'approved' | 'rejected' | null;
+    /**
+     * Interpreter Calls
+     */
+    interpreter_calls?: number;
+    /**
+     * Planner Calls
+     */
+    planner_calls?: number;
+    /**
+     * Provider Calls
+     */
+    provider_calls?: number;
+    /**
+     * Error Code
+     */
+    error_code?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
      * Updated At
      */
     updated_at: string;
-    /**
-     * User Id
-     */
-    user_id: string;
 };
 
 /**
@@ -5413,55 +5413,39 @@ export type PostPlanOperation = {
  */
 export type PostPlanResult = {
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Report Json
-     */
-    report_json: string;
-    /**
-     * Report Sha256
-     */
-    report_sha256: string;
-    /**
      * Result Id
      */
     result_id: string;
     /**
-     * Schema Version
+     * User Id
      */
-    schema_version?: string;
+    user_id: string;
     /**
      * Session Id
      */
     session_id: string;
     /**
-     * User Id
+     * Created At
      */
-    user_id: string;
+    created_at: string;
+    /**
+     * Report Sha256
+     */
+    report_sha256: string;
+    /**
+     * Report Json
+     */
+    report_json: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: string;
 };
 
 /**
  * PostPlanWorkspaceOut
  */
 export type PostPlanWorkspaceOut = {
-    /**
-     * Current Result Id
-     */
-    current_result_id: string;
-    /**
-     * Operations
-     */
-    operations: Array<{
-        [key: string]: unknown;
-    }>;
-    /**
-     * Report
-     */
-    report: {
-        [key: string]: unknown;
-    };
     /**
      * Session Id
      */
@@ -5471,11 +5455,27 @@ export type PostPlanWorkspaceOut = {
      */
     version: number;
     /**
+     * Current Result Id
+     */
+    current_result_id: string;
+    /**
      * Workspace
      */
     workspace: {
         [key: string]: unknown;
     };
+    /**
+     * Report
+     */
+    report: {
+        [key: string]: unknown;
+    };
+    /**
+     * Operations
+     */
+    operations: Array<{
+        [key: string]: unknown;
+    }>;
 };
 
 /**
@@ -5489,33 +5489,9 @@ export type PostPlanWorkspaceOut = {
  */
 export type PostPlanWorkspaceSnapshot = {
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Current Result Id
-     */
-    current_result_id: string;
-    /**
-     * Expires At
-     */
-    expires_at: string;
-    /**
-     * Payload Json
-     */
-    payload_json: string;
-    /**
-     * Saved Trip Id
-     */
-    saved_trip_id?: string | null;
-    /**
      * Session Id
      */
     session_id: string;
-    /**
-     * Updated At
-     */
-    updated_at: string;
     /**
      * User Id
      */
@@ -5524,6 +5500,30 @@ export type PostPlanWorkspaceSnapshot = {
      * Version
      */
     version: number;
+    /**
+     * Current Result Id
+     */
+    current_result_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
+    /**
+     * Payload Json
+     */
+    payload_json: string;
 };
 
 /**
@@ -5539,12 +5539,12 @@ export type PreferenceOut = {
  * Partial group replacement. Unspecified groups are preserved.
  */
 export type PreferencePatch = {
-    constraints?: ConstraintPreferences | null;
-    experiences?: ExperiencePreferences | null;
     flight?: FlightPreferences | null;
-    optimization?: OptimizationPreferences | null;
-    rhythm?: RhythmPreferences | null;
     stay?: StayPreferences | null;
+    rhythm?: RhythmPreferences | null;
+    experiences?: ExperiencePreferences | null;
+    constraints?: ConstraintPreferences | null;
+    optimization?: OptimizationPreferences | null;
 };
 
 /**
@@ -5552,6 +5552,10 @@ export type PreferencePatch = {
  */
 export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe240 = {
     /**
+     * Value
+     */
+    value: number;
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5559,10 +5563,6 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: number;
 };
 
 /**
@@ -5570,6 +5570,10 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
  */
 export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe360 = {
     /**
+     * Value
+     */
+    value: number;
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5577,10 +5581,6 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: number;
 };
 
 /**
@@ -5588,6 +5588,10 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
  */
 export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe3 = {
     /**
+     * Value
+     */
+    value: number;
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5595,10 +5599,6 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: number;
 };
 
 /**
@@ -5606,6 +5606,10 @@ export type PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMe
  */
 export type PreferenceValueLiteralAisleWindowMiddleNoPreference = {
     /**
+     * Value
+     */
+    value: 'aisle' | 'window' | 'middle' | 'no_preference';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5613,10 +5617,6 @@ export type PreferenceValueLiteralAisleWindowMiddleNoPreference = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'aisle' | 'window' | 'middle' | 'no_preference';
 };
 
 /**
@@ -5624,6 +5624,10 @@ export type PreferenceValueLiteralAisleWindowMiddleNoPreference = {
  */
 export type PreferenceValueLiteralEarlyNormalLate = {
     /**
+     * Value
+     */
+    value: 'early' | 'normal' | 'late';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5631,10 +5635,6 @@ export type PreferenceValueLiteralEarlyNormalLate = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'early' | 'normal' | 'late';
 };
 
 /**
@@ -5642,6 +5642,10 @@ export type PreferenceValueLiteralEarlyNormalLate = {
  */
 export type PreferenceValueLiteralEconomyPremiumEconomyBusinessFirst = {
     /**
+     * Value
+     */
+    value: 'economy' | 'premium_economy' | 'business' | 'first';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5649,10 +5653,6 @@ export type PreferenceValueLiteralEconomyPremiumEconomyBusinessFirst = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'economy' | 'premium_economy' | 'business' | 'first';
 };
 
 /**
@@ -5660,6 +5660,10 @@ export type PreferenceValueLiteralEconomyPremiumEconomyBusinessFirst = {
  */
 export type PreferenceValueLiteralIconicBalancedLocal = {
     /**
+     * Value
+     */
+    value: 'iconic' | 'balanced' | 'local';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5667,10 +5671,6 @@ export type PreferenceValueLiteralIconicBalancedLocal = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'iconic' | 'balanced' | 'local';
 };
 
 /**
@@ -5678,6 +5678,10 @@ export type PreferenceValueLiteralIconicBalancedLocal = {
  */
 export type PreferenceValueLiteralLocationPriceBalanced = {
     /**
+     * Value
+     */
+    value: 'location' | 'price' | 'balanced';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5685,10 +5689,6 @@ export type PreferenceValueLiteralLocationPriceBalanced = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'location' | 'price' | 'balanced';
 };
 
 /**
@@ -5696,6 +5696,10 @@ export type PreferenceValueLiteralLocationPriceBalanced = {
  */
 export type PreferenceValueLiteralLowestCashHighestValueConvenienceBalanced = {
     /**
+     * Value
+     */
+    value: 'lowest_cash' | 'highest_value' | 'convenience' | 'balanced';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5703,10 +5707,6 @@ export type PreferenceValueLiteralLowestCashHighestValueConvenienceBalanced = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'lowest_cash' | 'highest_value' | 'convenience' | 'balanced';
 };
 
 /**
@@ -5714,6 +5714,10 @@ export type PreferenceValueLiteralLowestCashHighestValueConvenienceBalanced = {
  */
 export type PreferenceValueLiteralMorningAfternoonEveningOvernightNoPreference = {
     /**
+     * Value
+     */
+    value: 'morning' | 'afternoon' | 'evening' | 'overnight' | 'no_preference';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5721,10 +5725,6 @@ export type PreferenceValueLiteralMorningAfternoonEveningOvernightNoPreference =
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'morning' | 'afternoon' | 'evening' | 'overnight' | 'no_preference';
 };
 
 /**
@@ -5732,6 +5732,10 @@ export type PreferenceValueLiteralMorningAfternoonEveningOvernightNoPreference =
  */
 export type PreferenceValueLiteralNoneOneMultiple = {
     /**
+     * Value
+     */
+    value: 'none' | 'one' | 'multiple';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5739,10 +5743,6 @@ export type PreferenceValueLiteralNoneOneMultiple = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'none' | 'one' | 'multiple';
 };
 
 /**
@@ -5750,6 +5750,10 @@ export type PreferenceValueLiteralNoneOneMultiple = {
  */
 export type PreferenceValueLiteralQuietFlexibleLate = {
     /**
+     * Value
+     */
+    value: 'quiet' | 'flexible' | 'late';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5757,10 +5761,6 @@ export type PreferenceValueLiteralQuietFlexibleLate = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'quiet' | 'flexible' | 'late';
 };
 
 /**
@@ -5768,6 +5768,10 @@ export type PreferenceValueLiteralQuietFlexibleLate = {
  */
 export type PreferenceValueLiteralRelaxedModeratePacked = {
     /**
+     * Value
+     */
+    value: 'relaxed' | 'moderate' | 'packed';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5775,10 +5779,6 @@ export type PreferenceValueLiteralRelaxedModeratePacked = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'relaxed' | 'moderate' | 'packed';
 };
 
 /**
@@ -5786,6 +5786,10 @@ export type PreferenceValueLiteralRelaxedModeratePacked = {
  */
 export type PreferenceValueLiteralSavePointsUsePointsBestValue = {
     /**
+     * Value
+     */
+    value: 'save_points' | 'use_points' | 'best_value';
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5793,10 +5797,6 @@ export type PreferenceValueLiteralSavePointsUsePointsBestValue = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: 'save_points' | 'use_points' | 'best_value';
 };
 
 /**
@@ -5804,6 +5804,10 @@ export type PreferenceValueLiteralSavePointsUsePointsBestValue = {
  */
 export type PreferenceValueBool = {
     /**
+     * Value
+     */
+    value: boolean;
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5811,10 +5815,6 @@ export type PreferenceValueBool = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: boolean;
 };
 
 /**
@@ -5822,6 +5822,10 @@ export type PreferenceValueBool = {
  */
 export type PreferenceValueListStr = {
     /**
+     * Value
+     */
+    value: Array<string>;
+    /**
      * Source
      */
     source: 'user_profile_edit' | 'user_confirmed_from_trip';
@@ -5829,17 +5833,12 @@ export type PreferenceValueListStr = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * Value
-     */
-    value: Array<string>;
 };
 
 /**
  * ProfileUpdateProposal
  */
 export type ProfileUpdateProposal = {
-    candidate_profile: TravelPreferenceProfile;
     /**
      * Proposal Id
      */
@@ -5848,6 +5847,7 @@ export type ProfileUpdateProposal = {
      * Section
      */
     section: 'flight' | 'stay' | 'rhythm' | 'experiences' | 'constraints' | 'optimization';
+    candidate_profile: TravelPreferenceProfile;
     source_question_id: QuestionId;
 };
 
@@ -5860,13 +5860,13 @@ export type ProgressOut = {
      */
     completed: number;
     /**
-     * Maximum Total
-     */
-    maximum_total: number;
-    /**
      * Minimum Total
      */
     minimum_total: number;
+    /**
+     * Maximum Total
+     */
+    maximum_total: number;
     status: PlanningSessionStatus;
 };
 
@@ -5877,39 +5877,43 @@ export type ProgressOut = {
  */
 export type Provenance = {
     /**
-     * Confidence
+     * Source Url
      */
-    confidence: number;
-    /**
-     * Last Verified
-     */
-    last_verified: string;
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
-    /**
-     * Notes
-     */
-    notes?: string | null;
+    source_url?: string | null;
     /**
      * Source Type
      */
     source_type: 'official_page' | 'tnc_pdf' | 'manual_curation' | 'crawl_draft';
     /**
-     * Source Url
+     * Last Verified
      */
-    source_url?: string | null;
+    last_verified: string;
     /**
      * Verified By
      */
     verified_by: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
+     * Confidence
+     */
+    confidence: number;
+    /**
+     * Notes
+     */
+    notes?: string | null;
 };
 
 /**
  * PurposePartyPayload
  */
 export type PurposePartyPayload = {
+    /**
+     * Purpose
+     */
+    purpose: 'leisure' | 'work' | 'celebration' | 'family' | 'mixed';
     /**
      * Adults
      */
@@ -5922,10 +5926,6 @@ export type PurposePartyPayload = {
      * Companion Notes
      */
     companion_notes?: string | null;
-    /**
-     * Purpose
-     */
-    purpose: 'leisure' | 'work' | 'celebration' | 'family' | 'mixed';
 };
 
 /**
@@ -5937,14 +5937,27 @@ export type QuestionId = 'trip_essentials' | 'purpose_and_party' | 'budget_and_o
  * QuestionOut
  */
 export type QuestionOut = {
+    id: QuestionId;
     /**
-     * Allow Delegate
+     * Prompt
      */
-    allow_delegate: boolean;
+    prompt: string;
+    /**
+     * Phase
+     */
+    phase: string;
     /**
      * Answer Kind
      */
     answer_kind: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Allow Delegate
+     */
+    allow_delegate: boolean;
     /**
      * Control
      */
@@ -5957,19 +5970,6 @@ export type QuestionOut = {
     } & HardConstraintsControl) | ({
         type: 'text';
     } & AdaptiveTextControl);
-    id: QuestionId;
-    /**
-     * Phase
-     */
-    phase: string;
-    /**
-     * Prompt
-     */
-    prompt: string;
-    /**
-     * Required
-     */
-    required: boolean;
 };
 
 /**
@@ -5981,10 +5981,6 @@ export type QuotePriceScope = {
      */
     basis: 'sample_per_traveler_trip' | 'sample_nightly_stay' | 'party_total' | 'unknown';
     /**
-     * Rooms
-     */
-    rooms?: number | null;
-    /**
      * Scope Verified
      */
     scope_verified?: boolean;
@@ -5992,6 +5988,10 @@ export type QuotePriceScope = {
      * Travelers
      */
     travelers?: number | null;
+    /**
+     * Rooms
+     */
+    rooms?: number | null;
 };
 
 /**
@@ -6001,45 +6001,13 @@ export type QuotePriceScope = {
  */
 export type RankedPointDeal = {
     /**
-     * Active Bonus Bp
+     * Rank
      */
-    active_bonus_bp: number;
+    rank: number;
     /**
-     * Availability Checked
+     * Origin
      */
-    availability_checked?: boolean;
-    /**
-     * Buy Points Cash Minor
-     */
-    buy_points_cash_minor: number;
-    /**
-     * Cabin
-     */
-    cabin: 'economy' | 'premium' | 'business' | 'first';
-    /**
-     * Cash Benchmark Minor
-     */
-    cash_benchmark_minor?: number | null;
-    /**
-     * Child Discount Applied
-     */
-    child_discount_applied?: boolean;
-    /**
-     * Child Discount Note
-     */
-    child_discount_note?: string | null;
-    /**
-     * Child Travelers 2 To 11
-     */
-    child_travelers_2_to_11?: number;
-    /**
-     * Clarifications Needed
-     */
-    clarifications_needed?: Array<string>;
-    /**
-     * Currency
-     */
-    currency: string;
+    origin: string;
     /**
      * Destination
      */
@@ -6049,13 +6017,25 @@ export type RankedPointDeal = {
      */
     distance_miles: number;
     /**
-     * Effective Yield Micro Per Pt
+     * Program Id
      */
-    effective_yield_micro_per_pt?: number | null;
+    program_id: string;
     /**
-     * Eligibility Status
+     * Program Name
      */
-    eligibility_status?: 'eligible' | 'ineligible' | 'eligibility_unknown' | 'no_supported_transfer_edge';
+    program_name: string;
+    /**
+     * Operating Carriers
+     */
+    operating_carriers: Array<string>;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Miles Required
+     */
+    miles_required: number;
     /**
      * Funding Mode
      */
@@ -6065,80 +6045,100 @@ export type RankedPointDeal = {
      */
     funding_path: Array<string>;
     /**
-     * Gotchas
-     */
-    gotchas: Array<string>;
-    /**
-     * Miles Per Adult
-     */
-    miles_per_adult?: number;
-    /**
-     * Miles Required
-     */
-    miles_required: number;
-    /**
-     * Net Savings Vs Cash Minor
-     */
-    net_savings_vs_cash_minor?: number | null;
-    /**
-     * Operating Carriers
-     */
-    operating_carriers: Array<string>;
-    /**
-     * Origin
-     */
-    origin: string;
-    /**
-     * Points Opportunity Cost Minor
-     */
-    points_opportunity_cost_minor: number;
-    /**
-     * Program Id
-     */
-    program_id: string;
-    /**
-     * Program Name
-     */
-    program_name: string;
-    /**
-     * Provenance Warnings
-     */
-    provenance_warnings: Array<string>;
-    /**
-     * Rank
-     */
-    rank: number;
-    reality_profile?: AwardRealityProfile | null;
-    /**
      * Source Points Used
      */
     source_points_used: {
         [key: string]: number;
     };
     /**
-     * Steps
+     * Total Source Points Used
      */
-    steps: Array<string>;
+    total_source_points_used: number;
+    /**
+     * Active Bonus Bp
+     */
+    active_bonus_bp: number;
+    /**
+     * Points Opportunity Cost Minor
+     */
+    points_opportunity_cost_minor: number;
+    /**
+     * Buy Points Cash Minor
+     */
+    buy_points_cash_minor: number;
     /**
      * Taxes Yq Minor
      */
     taxes_yq_minor: number;
     /**
-     * Total Source Points Used
+     * True Effective Cost Minor
      */
-    total_source_points_used: number;
+    true_effective_cost_minor: number;
+    /**
+     * Cash Benchmark Minor
+     */
+    cash_benchmark_minor?: number | null;
+    /**
+     * Net Savings Vs Cash Minor
+     */
+    net_savings_vs_cash_minor?: number | null;
+    /**
+     * Effective Yield Micro Per Pt
+     */
+    effective_yield_micro_per_pt?: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Verification Url
+     */
+    verification_url: string;
+    /**
+     * Steps
+     */
+    steps: Array<string>;
+    /**
+     * Gotchas
+     */
+    gotchas: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings: Array<string>;
     /**
      * Travelers
      */
     travelers?: number;
     /**
-     * True Effective Cost Minor
+     * Child Travelers 2 To 11
      */
-    true_effective_cost_minor: number;
+    child_travelers_2_to_11?: number;
     /**
-     * Verification Url
+     * Miles Per Adult
      */
-    verification_url: string;
+    miles_per_adult?: number;
+    reality_profile?: AwardRealityProfile | null;
+    /**
+     * Eligibility Status
+     */
+    eligibility_status?: 'eligible' | 'ineligible' | 'eligibility_unknown' | 'no_supported_transfer_edge';
+    /**
+     * Availability Checked
+     */
+    availability_checked?: boolean;
+    /**
+     * Clarifications Needed
+     */
+    clarifications_needed?: Array<string>;
+    /**
+     * Child Discount Applied
+     */
+    child_discount_applied?: boolean;
+    /**
+     * Child Discount Note
+     */
+    child_discount_note?: string | null;
 };
 
 /**
@@ -6147,10 +6147,6 @@ export type RankedPointDeal = {
 export type Recommendation = {
     kind: RecommendationKind;
     /**
-     * Max Taxes Minor
-     */
-    max_taxes_minor?: number | null;
-    /**
      * Plan Id
      */
     plan_id?: string | null;
@@ -6158,6 +6154,10 @@ export type Recommendation = {
      * Reason
      */
     reason: string;
+    /**
+     * Max Taxes Minor
+     */
+    max_taxes_minor?: number | null;
 };
 
 /**
@@ -6169,6 +6169,12 @@ export type RecommendationKind = 'REDEEM' | 'PAY_CASH' | 'CHECK_TAXES' | 'NO_DAT
  * RecomputeRequest
  */
 export type RecomputeRequest = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    trip_spec: TripSpec;
+    itinerary: DraftItineraryInput;
     /**
      * Edit
      */
@@ -6183,13 +6189,7 @@ export type RecomputeRequest = {
     } & AddItem) | ({
         op: 'replace_item';
     } & ReplaceItem);
-    itinerary: DraftItineraryInput;
-    /**
-     * Job Id
-     */
-    job_id?: string | null;
     previous_freshness?: SectionFreshness | null;
-    trip_spec: TripSpec;
 };
 
 /**
@@ -6201,14 +6201,14 @@ export type RedemptionPath = 'cashback' | 'portal_flights' | 'portal_hotels' | '
  * RefreshProseRequest
  */
 export type RefreshProseRequest = {
-    itinerary: DraftItineraryInput;
     /**
      * Job Id
      */
     job_id?: string | null;
+    trip_spec: TripSpec;
+    itinerary: DraftItineraryInput;
     kernel_result: KernelResult;
     previous_freshness?: SectionFreshness | null;
-    trip_spec: TripSpec;
 };
 
 /**
@@ -6216,25 +6216,25 @@ export type RefreshProseRequest = {
  */
 export type RegionCapability = {
     /**
-     * Budget Supported
+     * Region
      */
-    budget_supported?: boolean;
+    region: string;
     /**
      * Catalog Status
      */
     catalog_status: 'active' | 'absent' | 'provisioning' | 'stale';
     /**
-     * Known Gaps
-     */
-    known_gaps?: Array<string>;
-    /**
      * Place Count
      */
     place_count?: number;
     /**
-     * Region
+     * Budget Supported
      */
-    region: string;
+    budget_supported?: boolean;
+    /**
+     * Known Gaps
+     */
+    known_gaps?: Array<string>;
 };
 
 /**
@@ -6262,23 +6262,19 @@ export type Rejection = {
      */
     code: string;
     /**
-     * Detail
-     */
-    detail: string;
-    /**
      * Place Id
      */
     place_id: string;
+    /**
+     * Detail
+     */
+    detail: string;
 };
 
 /**
  * RemoveItem
  */
 export type RemoveItem = {
-    /**
-     * Day Index
-     */
-    day_index: number;
     /**
      * Op
      */
@@ -6287,6 +6283,10 @@ export type RemoveItem = {
      * Poi Id
      */
     poi_id: string;
+    /**
+     * Day Index
+     */
+    day_index: number;
 };
 
 /**
@@ -6296,9 +6296,33 @@ export type RemoveItem = {
  */
 export type RentalDiscovery = {
     /**
+     * Provider Id
+     */
+    provider_id?: 'openbnb';
+    /**
+     * Listing Id
+     */
+    listing_id?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
      * Advertised Nightly Minor
      */
     advertised_nightly_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
     /**
      * Check In
      */
@@ -6307,43 +6331,19 @@ export type RentalDiscovery = {
      * Check Out
      */
     check_out: string;
-    /**
-     * Currency
-     */
-    currency?: string | null;
-    /**
-     * Limitations
-     */
-    limitations?: Array<string>;
-    /**
-     * Listing Id
-     */
-    listing_id?: string | null;
-    /**
-     * Origin
-     */
-    origin: 'synthetic_fixture' | 'openbnb_stdio_live' | 'openbnb_hosted_live';
-    /**
-     * Provider Id
-     */
-    provider_id?: 'openbnb';
-    /**
-     * Reason
-     */
-    reason: string;
+    travelers: TravelerMix;
     /**
      * Retrieved At
      */
     retrieved_at: string;
     /**
-     * Source Url
+     * Origin
      */
-    source_url?: string | null;
+    origin: 'synthetic_fixture' | 'openbnb_stdio_live' | 'openbnb_hosted_live';
     /**
-     * Title
+     * Limitations
      */
-    title?: string | null;
-    travelers: TravelerMix;
+    limitations?: Array<string>;
 };
 
 /**
@@ -6351,13 +6351,13 @@ export type RentalDiscovery = {
  */
 export type ReorderDay = {
     /**
-     * Day Index
-     */
-    day_index: number;
-    /**
      * Op
      */
     op?: 'reorder_day';
+    /**
+     * Day Index
+     */
+    day_index: number;
     /**
      * Poi Ids
      */
@@ -6369,21 +6369,21 @@ export type ReorderDay = {
  */
 export type ReplaceItem = {
     /**
-     * Day Index
+     * Op
      */
-    day_index: number;
-    /**
-     * New Poi Id
-     */
-    new_poi_id: string;
+    op?: 'replace_item';
     /**
      * Old Poi Id
      */
     old_poi_id: string;
     /**
-     * Op
+     * New Poi Id
      */
-    op?: 'replace_item';
+    new_poi_id: string;
+    /**
+     * Day Index
+     */
+    day_index: number;
 };
 
 /**
@@ -6436,23 +6436,23 @@ export type RerunStartedOut = {
  * RerunStatusOut
  */
 export type RerunStatusOut = {
-    error?: RerunErrorOut | null;
     /**
      * Job Id
      */
     job_id: string;
     /**
-     * Revision
+     * Status
      */
-    revision?: number | null;
+    status: 'queued' | 'running' | 'complete' | 'failed' | 'needs_clarification';
     /**
      * Stage
      */
     stage?: string | null;
     /**
-     * Status
+     * Revision
      */
-    status: 'queued' | 'running' | 'complete' | 'failed' | 'needs_clarification';
+    revision?: number | null;
+    error?: RerunErrorOut | null;
 };
 
 /**
@@ -6462,6 +6462,40 @@ export type RerunStatusOut = {
  */
 export type ReverseEngineerRequest = {
     /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Operating Carrier Iata
+     */
+    operating_carrier_iata: string;
+    /**
+     * Cabin
+     */
+    cabin?: 'economy' | 'premium' | 'business' | 'first';
+    /**
+     * Claimed Miles
+     */
+    claimed_miles?: number | null;
+    /**
+     * Claimed Cash Total Minor
+     */
+    claimed_cash_total_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Fx Rates
+     */
+    fx_rates?: {
+        [key: string]: number;
+    };
+    /**
      * Booking Date
      */
     booking_date?: string | null;
@@ -6470,49 +6504,15 @@ export type ReverseEngineerRequest = {
      */
     booking_program_id?: string | null;
     /**
-     * Cabin
-     */
-    cabin?: 'economy' | 'premium' | 'business' | 'first';
-    /**
-     * Claimed Cash Total Minor
-     */
-    claimed_cash_total_minor?: number | null;
-    /**
-     * Claimed Miles
-     */
-    claimed_miles?: number | null;
-    /**
-     * Currency
-     */
-    currency?: string;
-    /**
-     * Destination
-     */
-    destination: string;
-    /**
-     * Fx Rates
-     */
-    fx_rates?: {
-        [key: string]: number;
-    };
-    /**
-     * Operating Carrier Iata
-     */
-    operating_carrier_iata: string;
-    /**
-     * Origin
-     */
-    origin: string;
-    /**
-     * Passenger Ages
-     */
-    passenger_ages?: Array<number> | null;
-    /**
      * Program Statuses
      */
     program_statuses?: {
         [key: string]: string;
     };
+    /**
+     * Passenger Ages
+     */
+    passenger_ages?: Array<number> | null;
 };
 
 /**
@@ -6535,32 +6535,32 @@ export type ReverseEngineerResponse = {
  */
 export type RevisionOut = {
     /**
+     * Revision
+     */
+    revision: number;
+    /**
      * Computed At
      */
     computed_at: string;
-    cost?: HeadlineCostOut | null;
+    /**
+     * Trace Id
+     */
+    trace_id: string;
+    /**
+     * Schema Version
+     */
+    schema_version: string;
     /**
      * Is Current Schema
      */
     is_current_schema: boolean;
+    cost?: HeadlineCostOut | null;
     /**
      * Report
      */
     report: {
         [key: string]: unknown;
     };
-    /**
-     * Revision
-     */
-    revision: number;
-    /**
-     * Schema Version
-     */
-    schema_version: string;
-    /**
-     * Trace Id
-     */
-    trace_id: string;
 };
 
 /**
@@ -6568,38 +6568,38 @@ export type RevisionOut = {
  */
 export type RevisionSummaryOut = {
     /**
-     * Computed At
-     */
-    computed_at: string;
-    cost?: HeadlineCostOut | null;
-    /**
-     * Is Current Schema
-     */
-    is_current_schema: boolean;
-    /**
      * Revision
      */
     revision: number;
+    /**
+     * Computed At
+     */
+    computed_at: string;
+    /**
+     * Trace Id
+     */
+    trace_id: string;
     /**
      * Schema Version
      */
     schema_version: string;
     /**
-     * Trace Id
+     * Is Current Schema
      */
-    trace_id: string;
+    is_current_schema: boolean;
+    cost?: HeadlineCostOut | null;
 };
 
 /**
  * RhythmPreferences
  */
 export type RhythmPreferences = {
-    day_start?: PreferenceValueLiteralEarlyNormalLate | null;
-    day_trip_appetite?: PreferenceValueLiteralNoneOneMultiple | null;
-    downtime_minutes?: PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe360 | null;
-    evening_style?: PreferenceValueLiteralQuietFlexibleLate | null;
     pace?: PreferenceValueLiteralRelaxedModeratePacked | null;
+    day_start?: PreferenceValueLiteralEarlyNormalLate | null;
+    evening_style?: PreferenceValueLiteralQuietFlexibleLate | null;
+    downtime_minutes?: PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe360 | null;
     transit_tolerance_minutes?: PreferenceValueAnnotatedIntFieldInfoAnnotationNoneTypeRequiredTrueMetadataGeGe0LeLe240 | null;
+    day_trip_appetite?: PreferenceValueLiteralNoneOneMultiple | null;
 };
 
 /**
@@ -6613,16 +6613,16 @@ export type RobustnessDisclosure = {
      */
     gamma?: number;
     /**
-     * Nominal Assumed Paths
-     */
-    nominal_assumed_paths?: {
-        [key: string]: string;
-    };
-    /**
      * Recourse Floors
      */
     recourse_floors?: {
         [key: string]: number;
+    };
+    /**
+     * Nominal Assumed Paths
+     */
+    nominal_assumed_paths?: {
+        [key: string]: string;
     };
 };
 
@@ -6633,37 +6633,37 @@ export type RobustnessDisclosure = {
  */
 export type RuleProvenanceEntry = {
     /**
-     * Confidence
+     * Kind
      */
-    confidence: number;
+    kind: 'card' | 'reward_rule' | 'offer' | 'point_valuation' | 'transfer_edge' | 'transfer_bonus' | 'award_chart' | 'spend_milestone' | 'fx_rate';
     /**
      * Entity Id
      */
     entity_id: string;
     /**
-     * Kind
+     * Source Url
      */
-    kind: 'card' | 'reward_rule' | 'offer' | 'point_valuation' | 'transfer_edge' | 'transfer_bonus' | 'award_chart' | 'spend_milestone' | 'fx_rate';
-    /**
-     * Last Verified
-     */
-    last_verified: string;
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
+    source_url?: string | null;
     /**
      * Source Type
      */
     source_type: string;
     /**
-     * Source Url
+     * Last Verified
      */
-    source_url?: string | null;
+    last_verified: string;
     /**
      * Verified By
      */
     verified_by: string;
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
+     * Confidence
+     */
+    confidence: number;
     /**
      * Version Fingerprint
      */
@@ -6677,14 +6677,14 @@ export type RuleProvenanceEntry = {
  */
 export type RunnerUp = {
     /**
-     * Benefit Minor
-     */
-    benefit_minor: number;
-    /**
      * Card Id
      */
     card_id: string;
     channel: Channel;
+    /**
+     * Benefit Minor
+     */
+    benefit_minor: number;
     /**
      * Delta Minor
      */
@@ -6700,46 +6700,46 @@ export type RunnerUp = {
  */
 export type SampleFlight = {
     /**
-     * Airline
-     */
-    airline: string;
-    /**
-     * Cabin
-     */
-    cabin: 'economy' | 'premium' | 'business';
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Destination
-     */
-    destination: string;
-    /**
      * Id
      */
     id: string;
-    /**
-     * Notes
-     */
-    notes?: string | null;
     /**
      * Origin
      */
     origin: string;
     /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * Airline
+     */
+    airline: string;
+    /**
+     * Stops
+     */
+    stops: number;
+    /**
      * Price Minor
      */
     price_minor: number;
-    provenance: Provenance;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Cabin
+     */
+    cabin: 'economy' | 'premium' | 'business';
     /**
      * Purchasable Channels
      */
     purchasable_channels: Array<Channel>;
     /**
-     * Stops
+     * Notes
      */
-    stops: number;
+    notes?: string | null;
+    provenance: Provenance;
 };
 
 /**
@@ -6747,42 +6747,42 @@ export type SampleFlight = {
  */
 export type SampleHotel = {
     /**
-     * Area
+     * Id
      */
-    area: string;
+    id: string;
     /**
      * City
      */
     city: string;
     /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Id
-     */
-    id: string;
-    /**
      * Name
      */
     name: string;
     /**
-     * Price Per Night Minor
+     * Area
      */
-    price_per_night_minor: number;
-    provenance: Provenance;
-    /**
-     * Purchasable Channels
-     */
-    purchasable_channels: Array<Channel>;
+    area: string;
     /**
      * Stars
      */
     stars: number;
     /**
+     * Price Per Night Minor
+     */
+    price_per_night_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
      * Style
      */
     style: 'budget' | 'balanced' | 'luxury';
+    /**
+     * Purchasable Channels
+     */
+    purchasable_channels: Array<Channel>;
+    provenance: Provenance;
 };
 
 /**
@@ -6790,25 +6790,25 @@ export type SampleHotel = {
  */
 export type SaveTripIn = {
     /**
-     * Client Event Id
-     */
-    client_event_id: string;
-    /**
-     * Expected Workspace Version
-     */
-    expected_workspace_version?: number | null;
-    /**
      * Session Id
      */
     session_id: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
     /**
      * Source Result Id
      */
     source_result_id?: string | null;
     /**
-     * Title
+     * Expected Workspace Version
      */
-    title?: string | null;
+    expected_workspace_version?: number | null;
 };
 
 /**
@@ -6822,57 +6822,57 @@ export type SaveTripIn = {
  */
 export type SavedTrip = {
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Destination City
-     */
-    destination_city: string;
-    /**
-     * End Date
-     */
-    end_date: string;
-    /**
      * Id
      */
     id: string;
     /**
-     * Origin City
+     * User Id
      */
-    origin_city: string;
-    /**
-     * Raw Request
-     */
-    raw_request: string;
-    /**
-     * Schema Version
-     */
-    schema_version?: string;
-    /**
-     * Start Date
-     */
-    start_date: string;
+    user_id: string;
     /**
      * Title
      */
     title: string;
     /**
+     * Origin City
+     */
+    origin_city: string;
+    /**
+     * Destination City
+     */
+    destination_city: string;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Raw Request
+     */
+    raw_request: string;
+    /**
      * Trip Spec Json
      */
     trip_spec_json: string;
     /**
-     * User Id
+     * Schema Version
      */
-    user_id: string;
+    schema_version?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
  * SavedTripCreatedOut
  */
 export type SavedTripCreatedOut = {
-    revision: RevisionOut;
     trip: TripSummaryOut;
+    revision: RevisionOut;
 };
 
 /**
@@ -6891,9 +6891,17 @@ export type SavedTripErrorResponse = {
  */
 export type SeatPointRoute = {
     /**
-     * Already There
+     * Source Id
      */
-    already_there?: number;
+    source_id: string;
+    /**
+     * Source Name
+     */
+    source_name: string;
+    /**
+     * Points Needed
+     */
+    points_needed: number;
     /**
      * Balance
      */
@@ -6903,29 +6911,21 @@ export type SeatPointRoute = {
      */
     enough?: boolean | null;
     /**
-     * Points Needed
+     * Already There
      */
-    points_needed: number;
+    already_there?: number;
     /**
-     * Provenance
+     * Via Name
      */
-    provenance?: Array<Provenance>;
+    via_name?: string | null;
     /**
      * Rate Last Day
      */
     rate_last_day?: string | null;
     /**
-     * Source Id
+     * Provenance
      */
-    source_id: string;
-    /**
-     * Source Name
-     */
-    source_name: string;
-    /**
-     * Via Name
-     */
-    via_name?: string | null;
+    provenance?: Array<Provenance>;
 };
 
 /**
@@ -6933,14 +6933,14 @@ export type SeatPointRoute = {
  */
 export type SectionFreshness = {
     budget?: SectionState;
+    payment_strategy?: SectionState;
+    itinerary?: SectionState;
+    prose?: SectionState;
     critic_verdict?: SectionState;
     /**
      * Edit Count
      */
     edit_count?: number;
-    itinerary?: SectionState;
-    payment_strategy?: SectionState;
-    prose?: SectionState;
 };
 
 /**
@@ -6953,6 +6953,10 @@ export type SectionState = 'fresh' | 'stale' | 'recomputed';
  */
 export type SelectControl = {
     /**
+     * Type
+     */
+    type: 'purpose_party' | 'budget_objective' | 'flight' | 'stay' | 'rhythm' | 'experiences_food';
+    /**
      * Allow Skip
      */
     allow_skip: boolean;
@@ -6960,10 +6964,6 @@ export type SelectControl = {
      * Options
      */
     options: Array<ControlOption>;
-    /**
-     * Type
-     */
-    type: 'purpose_party' | 'budget_objective' | 'flight' | 'stay' | 'rhythm' | 'experiences_food';
 };
 
 /**
@@ -6989,89 +6989,89 @@ export type SelectedHotelArea = {
  */
 export type SessionOut = {
     /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    status: PlanningSessionStatus;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    current_question: QuestionOut | null;
+    /**
+     * Suggested Question Ids
+     */
+    suggested_question_ids: Array<QuestionId>;
+    progress: ProgressOut;
+    /**
      * Answers
      */
     answers: {
         [key in QuestionId]?: InterviewAnswer;
     };
     /**
-     * Assistance Diagnostics
+     * Events
      */
-    assistance_diagnostics?: Array<'unavailable' | 'invalid_response' | 'budget_exhausted' | 'interrupted'>;
+    events: Array<ConversationEvent>;
+    /**
+     * Assistance Status
+     */
+    assistance_status: string;
+    /**
+     * Interview Llm Calls
+     */
+    interview_llm_calls?: number;
     /**
      * Assistance Pending
      */
     assistance_pending?: boolean;
     /**
-     * Assistance Status
+     * Assistance Diagnostics
      */
-    assistance_status: string;
-    brief?: TripBrief | null;
+    assistance_diagnostics?: Array<'unavailable' | 'invalid_response' | 'budget_exhausted' | 'interrupted'>;
+    pending_answer?: AnswerCandidate | null;
     /**
      * Contradictions
      */
     contradictions?: Array<InterviewContradiction>;
     /**
-     * Created At
-     */
-    created_at: string;
-    current_question: QuestionOut | null;
-    /**
-     * Events
-     */
-    events: Array<ConversationEvent>;
-    /**
-     * Expires At
-     */
-    expires_at: string;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Interview Llm Calls
-     */
-    interview_llm_calls?: number;
-    pending_answer?: AnswerCandidate | null;
-    /**
      * Pending Profile Updates
      */
     pending_profile_updates: Array<ProfileUpdateProposal>;
+    wallet: UserWallet;
+    brief?: TripBrief | null;
+    /**
+     * Planning Job Id
+     */
+    planning_job_id?: string | null;
     /**
      * Planning Error
      */
     planning_error?: string | null;
     /**
-     * Planning Job Id
+     * Saved Trip Id
      */
-    planning_job_id?: string | null;
-    progress: ProgressOut;
+    saved_trip_id?: string | null;
     /**
      * Question Catalog
      */
     question_catalog?: Array<QuestionOut>;
-    /**
-     * Saved Trip Id
-     */
-    saved_trip_id?: string | null;
-    status: PlanningSessionStatus;
-    /**
-     * Suggested Question Ids
-     */
-    suggested_question_ids: Array<QuestionId>;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-    /**
-     * User Id
-     */
-    user_id: string;
-    /**
-     * Version
-     */
-    version: number;
-    wallet: UserWallet;
 };
 
 /**
@@ -7081,38 +7081,38 @@ export type SessionOut = {
  */
 export type SessionSummaryOut = {
     /**
-     * Answered
-     */
-    answered: number;
-    /**
-     * Destination
-     */
-    destination?: string | null;
-    /**
-     * End Date
-     */
-    end_date?: string | null;
-    /**
      * Id
      */
     id: string;
-    /**
-     * Origin
-     */
-    origin?: string | null;
-    /**
-     * Saved Trip Id
-     */
-    saved_trip_id?: string | null;
-    /**
-     * Start Date
-     */
-    start_date?: string | null;
     status: PlanningSessionStatus;
     /**
      * Updated At
      */
     updated_at: string;
+    /**
+     * Origin
+     */
+    origin?: string | null;
+    /**
+     * Destination
+     */
+    destination?: string | null;
+    /**
+     * Start Date
+     */
+    start_date?: string | null;
+    /**
+     * End Date
+     */
+    end_date?: string | null;
+    /**
+     * Answered
+     */
+    answered: number;
+    /**
+     * Saved Trip Id
+     */
+    saved_trip_id?: string | null;
 };
 
 /**
@@ -7126,13 +7126,13 @@ export type SignIn = {
      */
     created_at: string;
     /**
-     * Expires At
-     */
-    expires_at: string;
-    /**
      * Last Seen At
      */
     last_seen_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
     /**
      * Revoked At
      */
@@ -7164,15 +7164,15 @@ export type SignInRequiredResponse = {
  * SkipRequest
  */
 export type SkipRequest = {
-    /**
-     * Client Event Id
-     */
-    client_event_id: string;
+    question_id: QuestionId;
     /**
      * Expected Version
      */
     expected_version: number;
-    question_id: QuestionId;
+    /**
+     * Client Event Id
+     */
+    client_event_id: string;
 };
 
 /**
@@ -7186,9 +7186,9 @@ export type SolverMetadata = {
      */
     backend: string;
     /**
-     * Max Time In Seconds
+     * Seed
      */
-    max_time_in_seconds?: number | null;
+    seed: number;
     /**
      * Num Workers
      */
@@ -7198,9 +7198,9 @@ export type SolverMetadata = {
      */
     optimality_status: 'optimal' | 'feasible' | 'heuristic_bounded' | 'infeasible' | 'unknown';
     /**
-     * Seed
+     * Max Time In Seconds
      */
-    seed: number;
+    max_time_in_seconds?: number | null;
 };
 
 /**
@@ -7215,25 +7215,6 @@ export type SpendCategory = 'flights' | 'hotels' | 'dining' | 'grocery' | 'trans
  */
 export type SpendLineItem = {
     /**
-     * Amount Minor
-     */
-    amount_minor: number;
-    /**
-     * Available Channels
-     */
-    available_channels: Array<Channel>;
-    category: SpendCategory;
-    /**
-     * Channel Surcharge Minor
-     */
-    channel_surcharge_minor?: {
-        [key in Channel]?: number;
-    };
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
      * Id
      */
     id: string;
@@ -7241,6 +7222,19 @@ export type SpendLineItem = {
      * Label
      */
     label: string;
+    category: SpendCategory;
+    /**
+     * Amount Minor
+     */
+    amount_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Available Channels
+     */
+    available_channels: Array<Channel>;
     /**
      * Merchant Hint
      */
@@ -7249,6 +7243,12 @@ export type SpendLineItem = {
      * Splittable
      */
     splittable?: boolean;
+    /**
+     * Channel Surcharge Minor
+     */
+    channel_surcharge_minor?: {
+        [key in Channel]?: number;
+    };
 };
 
 /**
@@ -7256,21 +7256,25 @@ export type SpendLineItem = {
  */
 export type SpendMilestone = {
     /**
-     * Bonus Points
-     */
-    bonus_points?: number | null;
-    /**
      * Card Id
      */
     card_id: string;
     /**
-     * Eligible Categories
+     * Threshold Minor
      */
-    eligible_categories: Array<SpendCategory>;
+    threshold_minor: number;
+    /**
+     * Bonus Points
+     */
+    bonus_points?: number | null;
     /**
      * Fee Waiver Minor
      */
     fee_waiver_minor?: number | null;
+    /**
+     * Eligible Categories
+     */
+    eligible_categories: Array<SpendCategory>;
     /**
      * Period Type
      */
@@ -7280,10 +7284,6 @@ export type SpendMilestone = {
      */
     prior_spend_minor?: number;
     provenance: Provenance;
-    /**
-     * Threshold Minor
-     */
-    threshold_minor: number;
 };
 
 /**
@@ -7293,58 +7293,58 @@ export type SpendMilestone = {
  */
 export type SpendMilestoneSpec = {
     /**
-     * Bonus Points
+     * Id
      */
-    bonus_points?: number;
+    id: string;
     /**
      * Card Id
      */
     card_id: string;
     /**
-     * Currency
-     */
-    currency?: string;
-    /**
      * Description
      */
     description: string;
     /**
-     * Eligible Categories
+     * Threshold Minor
      */
-    eligible_categories?: Array<SpendCategory> | null;
-    /**
-     * Eligible Channels
-     */
-    eligible_channels?: Array<Channel> | null;
-    /**
-     * Excluded Categories
-     */
-    excluded_categories?: Array<SpendCategory>;
-    /**
-     * Fee Waiver Minor
-     */
-    fee_waiver_minor?: number;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Period Type
-     */
-    period_type?: 'annual' | 'quarterly' | 'monthly' | 'trip_window';
+    threshold_minor: number;
     /**
      * Prior Spend Minor
      */
     prior_spend_minor?: number;
-    provenance?: Provenance | null;
     /**
      * Reward Kind
      */
     reward_kind?: 'bonus_points' | 'fee_waiver';
     /**
-     * Threshold Minor
+     * Bonus Points
      */
-    threshold_minor: number;
+    bonus_points?: number;
+    /**
+     * Fee Waiver Minor
+     */
+    fee_waiver_minor?: number;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Eligible Categories
+     */
+    eligible_categories?: Array<SpendCategory> | null;
+    /**
+     * Excluded Categories
+     */
+    excluded_categories?: Array<SpendCategory>;
+    /**
+     * Eligible Channels
+     */
+    eligible_channels?: Array<Channel> | null;
+    /**
+     * Period Type
+     */
+    period_type?: 'annual' | 'quarterly' | 'monthly' | 'trip_window';
+    provenance?: Provenance | null;
 };
 
 /**
@@ -7354,13 +7354,25 @@ export type SpendMilestoneSpec = {
  */
 export type SplitStayCandidate = {
     /**
+     * Portal Nights
+     */
+    portal_nights: number;
+    /**
      * Direct Nights
      */
     direct_nights: number;
     /**
-     * Direct Perks Value Minor
+     * Portal Points Earned
      */
-    direct_perks_value_minor: number;
+    portal_points_earned: number;
+    /**
+     * Portal Cap Wasted
+     */
+    portal_cap_wasted: boolean;
+    /**
+     * Secondary Card Points Earned
+     */
+    secondary_card_points_earned: number;
     /**
      * Hotel Loyalty Points Earned
      */
@@ -7370,50 +7382,34 @@ export type SplitStayCandidate = {
      */
     hotel_loyalty_value_minor: number;
     /**
-     * Net Effective Cost Minor
+     * Direct Perks Value Minor
      */
-    net_effective_cost_minor: number;
-    /**
-     * Portal Cap Wasted
-     */
-    portal_cap_wasted: boolean;
-    /**
-     * Portal Nights
-     */
-    portal_nights: number;
-    /**
-     * Portal Points Earned
-     */
-    portal_points_earned: number;
-    /**
-     * Secondary Card Points Earned
-     */
-    secondary_card_points_earned: number;
+    direct_perks_value_minor: number;
     /**
      * Total Rewards And Perks Minor
      */
     total_rewards_and_perks_minor: number;
+    /**
+     * Net Effective Cost Minor
+     */
+    net_effective_cost_minor: number;
 };
 
 /**
  * StayPreferences
  */
 export type StayPreferences = {
-    location_price_tradeoff?: PreferenceValueLiteralLocationPriceBalanced | null;
-    location_priorities?: PreferenceValueListStr | null;
     lodging_styles?: PreferenceValueListStr | null;
-    loyalty_programs?: PreferenceValueListStr | null;
+    location_priorities?: PreferenceValueListStr | null;
     room_needs?: PreferenceValueListStr | null;
+    location_price_tradeoff?: PreferenceValueLiteralLocationPriceBalanced | null;
+    loyalty_programs?: PreferenceValueListStr | null;
 };
 
 /**
  * StayPreferencesPayload
  */
 export type StayPreferencesPayload = {
-    /**
-     * Location Price Tradeoff
-     */
-    location_price_tradeoff: 'location' | 'price' | 'balanced' | 'no_preference';
     /**
      * Lodging Styles
      */
@@ -7430,6 +7426,10 @@ export type StayPreferencesPayload = {
      * Room Needs
      */
     room_needs?: Array<string>;
+    /**
+     * Location Price Tradeoff
+     */
+    location_price_tradeoff: 'location' | 'price' | 'balanced' | 'no_preference';
 };
 
 /**
@@ -7437,13 +7437,13 @@ export type StayPreferencesPayload = {
  */
 export type TransferAdvice = {
     /**
-     * Infeasible
-     */
-    infeasible: Array<InfeasiblePlan>;
-    /**
      * Plans
      */
     plans: Array<TransferPlan>;
+    /**
+     * Infeasible
+     */
+    infeasible: Array<InfeasiblePlan>;
     recommendation: Recommendation;
 };
 
@@ -7452,22 +7452,17 @@ export type TransferAdvice = {
  */
 export type TransferEdge = {
     /**
-     * From Id
-     */
-    from_id: string;
-    /**
      * Id
      */
     id: string;
     /**
-     * Increment
+     * From Id
      */
-    increment: number;
+    from_id: string;
     /**
-     * Min Transfer
+     * To Id
      */
-    min_transfer: number;
-    provenance: Provenance;
+    to_id: string;
     /**
      * Ratio From
      */
@@ -7477,17 +7472,22 @@ export type TransferEdge = {
      */
     ratio_to: number;
     /**
-     * To Id
+     * Min Transfer
      */
-    to_id: string;
+    min_transfer: number;
     /**
-     * Transfer Time Hours Max
+     * Increment
      */
-    transfer_time_hours_max: number;
+    increment: number;
     /**
      * Transfer Time Hours Typical
      */
     transfer_time_hours_typical: number;
+    /**
+     * Transfer Time Hours Max
+     */
+    transfer_time_hours_max: number;
+    provenance: Provenance;
 };
 
 /**
@@ -7497,13 +7497,13 @@ export type TransferEdge = {
  */
 export type TransferGroupCap = {
     /**
-     * Edge Ids
-     */
-    edge_ids: Array<string>;
-    /**
      * Group Id
      */
     group_id: string;
+    /**
+     * Edge Ids
+     */
+    edge_ids: Array<string>;
     /**
      * Max Source Points
      */
@@ -7517,33 +7517,33 @@ export type TransferGroupCap = {
  */
 export type TransferGroupCapSpec = {
     /**
-     * Description
-     */
-    description?: string;
-    /**
-     * Edge Ids
-     */
-    edge_ids: Array<string>;
-    /**
      * Group Id
      */
     group_id: string;
     /**
-     * Max Source Units
+     * Description
      */
-    max_source_units: number;
-    /**
-     * Period
-     */
-    period?: 'annual' | 'monthly' | 'cycle';
+    description?: string;
     /**
      * Source Currency
      */
     source_currency: string;
     /**
+     * Edge Ids
+     */
+    edge_ids: Array<string>;
+    /**
+     * Max Source Units
+     */
+    max_source_units: number;
+    /**
      * Used Source Units Prior
      */
     used_source_units_prior?: number;
+    /**
+     * Period
+     */
+    period?: 'annual' | 'monthly' | 'cycle';
 };
 
 /**
@@ -7553,13 +7553,22 @@ export type TransferGroupCapSpec = {
  */
 export type TransferInfeasibilityRequest = {
     /**
-     * Group Caps
-     */
-    group_caps?: Array<TransferGroupCapSpec>;
-    /**
      * Kind
      */
     kind?: 'transfer';
+    /**
+     * Target Program Id
+     */
+    target_program_id: string;
+    /**
+     * Required Miles
+     */
+    required_miles: number;
+    wallet: UserWallet;
+    /**
+     * On Date
+     */
+    on_date?: string | null;
     /**
      * Max Transfer Hours
      */
@@ -7569,103 +7578,82 @@ export type TransferInfeasibilityRequest = {
      */
     max_transfers?: number | null;
     /**
-     * On Date
+     * Group Caps
      */
-    on_date?: string | null;
-    /**
-     * Required Miles
-     */
-    required_miles: number;
-    /**
-     * Target Program Id
-     */
-    target_program_id: string;
-    wallet: UserWallet;
+    group_caps?: Array<TransferGroupCapSpec>;
 };
 
 /**
  * TransferPlan
  */
 export type TransferPlan = {
-    award: AwardChartEntry;
-    /**
-     * Checklist Steps
-     */
-    checklist_steps?: Array<string>;
-    /**
-     * Dominated
-     */
-    dominated?: boolean;
-    /**
-     * Effective Redemption Cost Minor
-     */
-    effective_redemption_cost_minor: number;
-    /**
-     * Existing Miles Used
-     */
-    existing_miles_used: number;
-    /**
-     * Explanation
-     */
-    explanation?: Array<string>;
     /**
      * Id
      */
     id: string;
-    /**
-     * Leftover Miles
-     */
-    leftover_miles: number;
-    /**
-     * Points Consumed
-     */
-    points_consumed: number;
-    /**
-     * Provenance Flags
-     */
-    provenance_flags?: Array<string>;
-    /**
-     * Savings Vs Cash Minor
-     */
-    savings_vs_cash_minor: number;
-    /**
-     * Source Currency
-     */
-    source_currency: string;
-    /**
-     * Steps
-     */
-    steps: Array<TransferStep>;
-    /**
-     * Total Fees Minor
-     */
-    total_fees_minor: number;
+    award: AwardChartEntry;
     /**
      * Travelers
      */
     travelers: number;
     /**
+     * Steps
+     */
+    steps: Array<TransferStep>;
+    /**
+     * Points Consumed
+     */
+    points_consumed: number;
+    /**
+     * Source Currency
+     */
+    source_currency: string;
+    /**
+     * Existing Miles Used
+     */
+    existing_miles_used: number;
+    /**
+     * Leftover Miles
+     */
+    leftover_miles: number;
+    /**
+     * Total Fees Minor
+     */
+    total_fees_minor: number;
+    /**
      * Value Per Point Micro
      */
     value_per_point_micro: number;
+    /**
+     * Effective Redemption Cost Minor
+     */
+    effective_redemption_cost_minor: number;
+    /**
+     * Savings Vs Cash Minor
+     */
+    savings_vs_cash_minor: number;
+    /**
+     * Dominated
+     */
+    dominated?: boolean;
+    /**
+     * Checklist Steps
+     */
+    checklist_steps?: Array<string>;
+    /**
+     * Provenance Flags
+     */
+    provenance_flags?: Array<string>;
+    /**
+     * Explanation
+     */
+    explanation?: Array<string>;
 };
 
 /**
  * TransferStep
  */
 export type TransferStep = {
-    /**
-     * Amount Dest
-     */
-    amount_dest: number;
-    /**
-     * Amount Source
-     */
-    amount_source: number;
-    /**
-     * Bonus Applied
-     */
-    bonus_applied?: string | null;
     /**
      * From Id
      */
@@ -7675,13 +7663,25 @@ export type TransferStep = {
      */
     to_id: string;
     /**
-     * Transfer Time Hours Max
+     * Amount Source
      */
-    transfer_time_hours_max: number;
+    amount_source: number;
+    /**
+     * Amount Dest
+     */
+    amount_dest: number;
+    /**
+     * Bonus Applied
+     */
+    bonus_applied?: string | null;
     /**
      * Transfer Time Hours Typical
      */
     transfer_time_hours_typical: number;
+    /**
+     * Transfer Time Hours Max
+     */
+    transfer_time_hours_max: number;
 };
 
 /**
@@ -7693,23 +7693,33 @@ export type TransitSegment = {
      */
     duration_min: number;
     /**
-     * Source
-     */
-    source: string;
-    /**
      * Status
      */
     status: 'routed' | 'estimated';
+    /**
+     * Source
+     */
+    source: string;
 };
 
 /**
  * TravelInventorySummary
  */
 export type TravelInventorySummary = {
+    flight?: InventoryQuoteSummary | null;
+    hotel?: InventoryQuoteSummary | null;
     /**
      * Alternatives
      */
     alternatives?: Array<InventoryQuoteSummary>;
+    /**
+     * Flight Observations
+     */
+    flight_observations?: Array<FlightPriceObservation>;
+    /**
+     * Rental Discoveries
+     */
+    rental_discoveries?: Array<RentalDiscovery>;
     /**
      * Award Sightings
      */
@@ -7718,16 +7728,6 @@ export type TravelInventorySummary = {
      * Diagnostics
      */
     diagnostics?: Array<GatewayDiagnostic>;
-    flight?: InventoryQuoteSummary | null;
-    /**
-     * Flight Observations
-     */
-    flight_observations?: Array<FlightPriceObservation>;
-    hotel?: InventoryQuoteSummary | null;
-    /**
-     * Inventory Revision
-     */
-    inventory_revision?: number;
     /**
      * Limitations
      */
@@ -7737,9 +7737,9 @@ export type TravelInventorySummary = {
      */
     reference_only_awards?: boolean;
     /**
-     * Rental Discoveries
+     * Inventory Revision
      */
-    rental_discoveries?: Array<RentalDiscovery>;
+    inventory_revision?: number;
 };
 
 /**
@@ -7751,30 +7751,26 @@ export type TravelInventorySummary = {
  * told us," not a default choice the system silently assumed.
  */
 export type TravelPreferenceProfile = {
-    constraints?: ConstraintPreferences;
-    experiences?: ExperiencePreferences;
-    flight?: FlightPreferences;
-    optimization?: OptimizationPreferences;
-    rhythm?: RhythmPreferences;
-    stay?: StayPreferences;
-    /**
-     * Updated At
-     */
-    updated_at: string;
     /**
      * User Id
      */
     user_id: string;
+    flight?: FlightPreferences;
+    stay?: StayPreferences;
+    rhythm?: RhythmPreferences;
+    experiences?: ExperiencePreferences;
+    constraints?: ConstraintPreferences;
+    optimization?: OptimizationPreferences;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
  * TravelerHomeContext
  */
 export type TravelerHomeContext = {
-    /**
-     * Default Origin
-     */
-    default_origin?: string | null;
     /**
      * Home Country
      */
@@ -7783,6 +7779,10 @@ export type TravelerHomeContext = {
      * Home Currency
      */
     home_currency: string;
+    /**
+     * Default Origin
+     */
+    default_origin?: string | null;
 };
 
 /**
@@ -7807,12 +7807,25 @@ export type TravelerMix = {
  * TripBrief
  */
 export type TripBrief = {
+    home: TravelerHomeContext;
+    trip_essentials: TripEssentialsPayload;
+    purpose_and_party?: PurposePartyPayload | null;
+    budget_and_objective?: BudgetObjectivePayload | null;
+    flight_preferences?: FlightPreferencesPayload | null;
+    stay_preferences?: StayPreferencesPayload | null;
+    daily_rhythm?: DailyRhythmPayload | null;
+    experiences_and_food?: ExperiencesFoodPayload | null;
+    hard_constraints: HardConstraintsPayload;
     /**
      * Adaptive Details
      */
     adaptive_details?: {
         [key in QuestionId]?: AdaptiveDetailPayload;
     };
+    /**
+     * Delegated Questions
+     */
+    delegated_questions?: Array<QuestionId>;
     applied_profile_preferences?: TravelPreferenceProfile | null;
     /**
      * Applied Profile Sections
@@ -7822,19 +7835,6 @@ export type TripBrief = {
      * Assumptions
      */
     assumptions?: Array<string>;
-    budget_and_objective?: BudgetObjectivePayload | null;
-    daily_rhythm?: DailyRhythmPayload | null;
-    /**
-     * Delegated Questions
-     */
-    delegated_questions?: Array<QuestionId>;
-    experiences_and_food?: ExperiencesFoodPayload | null;
-    flight_preferences?: FlightPreferencesPayload | null;
-    hard_constraints: HardConstraintsPayload;
-    home: TravelerHomeContext;
-    purpose_and_party?: PurposePartyPayload | null;
-    stay_preferences?: StayPreferencesPayload | null;
-    trip_essentials: TripEssentialsPayload;
     wallet: UserWallet;
 };
 
@@ -7843,56 +7843,60 @@ export type TripBrief = {
  */
 export type TripDetailOut = {
     /**
-     * Created At
+     * Id
      */
-    created_at: string;
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Origin City
+     */
+    origin_city: string;
     /**
      * Destination City
      */
     destination_city: string;
     /**
+     * Start Date
+     */
+    start_date: string;
+    /**
      * End Date
      */
     end_date: string;
     /**
-     * Id
+     * Created At
      */
-    id: string;
+    created_at: string;
+    /**
+     * Revision Count
+     */
+    revision_count: number;
+    /**
+     * Latest Revision
+     */
+    latest_revision: number;
     /**
      * Latest Computed At
      */
     latest_computed_at: string;
     latest_cost?: HeadlineCostOut | null;
     /**
-     * Latest Revision
-     */
-    latest_revision: number;
-    /**
-     * Origin City
-     */
-    origin_city: string;
-    /**
-     * Revision Count
-     */
-    revision_count: number;
-    /**
      * Revisions
      */
     revisions: Array<RevisionSummaryOut>;
-    /**
-     * Start Date
-     */
-    start_date: string;
-    /**
-     * Title
-     */
-    title: string;
 };
 
 /**
  * TripEssentialsControl
  */
 export type TripEssentialsControl = {
+    /**
+     * Type
+     */
+    type: 'trip_essentials';
     /**
      * Allow Skip
      */
@@ -7902,17 +7906,13 @@ export type TripEssentialsControl = {
      */
     fields: Array<'origin' | 'destination' | 'start_date' | 'end_date' | 'travelers' | 'date_flexibility_days'>;
     /**
-     * Optional Fields
-     */
-    optional_fields?: Array<'date_flexibility_days'>;
-    /**
      * Options
      */
     options?: Array<ControlOption>;
     /**
-     * Type
+     * Optional Fields
      */
-    type: 'trip_essentials';
+    optional_fields?: Array<'date_flexibility_days'>;
 };
 
 /**
@@ -7920,25 +7920,25 @@ export type TripEssentialsControl = {
  */
 export type TripEssentialsPayload = {
     /**
-     * Date Flexibility Days
+     * Origin
      */
-    date_flexibility_days?: number;
+    origin: string;
     /**
      * Destination
      */
     destination: string;
     /**
+     * Start Date
+     */
+    start_date: string;
+    /**
      * End Date
      */
     end_date: string;
     /**
-     * Origin
+     * Date Flexibility Days
      */
-    origin: string;
-    /**
-     * Start Date
-     */
-    start_date: string;
+    date_flexibility_days?: number;
     /**
      * Travelers
      */
@@ -7963,13 +7963,13 @@ export type TripIntakeRequest = {
  */
 export type TripLineTiming = {
     /**
-     * Amount Minor
+     * Line Id
      */
-    amount_minor: number;
+    line_id: string;
     /**
-     * Assessment
+     * Label
      */
-    assessment: 'could_count_if_paid_by_close' | 'outside_window' | 'straddles_window_unknown' | 'window_unknown' | 'currency_mismatch' | 'ambiguous_card_entry';
+    label: string;
     /**
      * Category
      */
@@ -7979,6 +7979,18 @@ export type TripLineTiming = {
      */
     channel: string;
     /**
+     * Timing Basis
+     */
+    timing_basis: 'advance_booking' | 'on_trip';
+    /**
+     * Amount Minor
+     */
+    amount_minor: number;
+    /**
+     * Instant Discounts Minor
+     */
+    instant_discounts_minor: number;
+    /**
      * Counted Minor
      */
     counted_minor: number;
@@ -7987,21 +7999,9 @@ export type TripLineTiming = {
      */
     currency: string;
     /**
-     * Instant Discounts Minor
+     * Assessment
      */
-    instant_discounts_minor: number;
-    /**
-     * Label
-     */
-    label: string;
-    /**
-     * Line Id
-     */
-    line_id: string;
-    /**
-     * Timing Basis
-     */
-    timing_basis: 'advance_booking' | 'on_trip';
+    assessment: 'could_count_if_paid_by_close' | 'outside_window' | 'straddles_window_unknown' | 'window_unknown' | 'currency_mismatch' | 'ambiguous_card_entry';
 };
 
 /**
@@ -8015,37 +8015,37 @@ export type TripLineTiming = {
  */
 export type TripMutationEvent = {
     /**
+     * User Id
+     */
+    user_id: string;
+    /**
      * Client Event Id
      */
     client_event_id: string;
-    /**
-     * Created At
-     */
-    created_at?: string | null;
-    /**
-     * Fingerprint
-     */
-    fingerprint: string;
-    /**
-     * Operation
-     */
-    operation: 'save' | 'append_revision' | 'delete' | 'rerun_complete';
-    /**
-     * Result Payload
-     */
-    result_payload: string;
     /**
      * Source
      */
     source?: 'client' | 'system';
     /**
+     * Operation
+     */
+    operation: 'save' | 'append_revision' | 'delete' | 'rerun_complete';
+    /**
      * Trip Id
      */
     trip_id?: string | null;
     /**
-     * User Id
+     * Fingerprint
      */
-    user_id: string;
+    fingerprint: string;
+    /**
+     * Result Payload
+     */
+    result_payload: string;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
 };
 
 /**
@@ -8059,33 +8059,33 @@ export type TripMutationEvent = {
  */
 export type TripRevision = {
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
      * Id
      */
     id: string;
     /**
-     * Report Json
+     * Trip Id
      */
-    report_json: string;
+    trip_id: string;
     /**
      * Revision
      */
     revision: number;
     /**
-     * Schema Version
-     */
-    schema_version?: string;
-    /**
      * Trace Id
      */
     trace_id: string;
     /**
-     * Trip Id
+     * Report Json
      */
-    trip_id: string;
+    report_json: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -8093,59 +8093,59 @@ export type TripRevision = {
  */
 export type TripSpec = {
     /**
-     * Budget Currency
-     */
-    budget_currency?: string;
-    /**
-     * Budget Minor
-     */
-    budget_minor?: number | null;
-    /**
-     * Destination City
-     */
-    destination_city: string;
-    /**
-     * Dietary
-     */
-    dietary?: Array<string>;
-    /**
-     * End Date
-     */
-    end_date: string;
-    /**
      * Home Country
      */
     home_country: 'IN' | 'AE' | 'US';
-    /**
-     * Interests
-     */
-    interests?: Array<string>;
-    optimization?: OptimizationPrefs;
     /**
      * Origin City
      */
     origin_city: string;
     /**
-     * Pace
+     * Destination City
      */
-    pace?: 'relaxed' | 'moderate' | 'packed';
+    destination_city: string;
     /**
      * Start Date
      */
     start_date: string;
     /**
-     * Style
+     * End Date
      */
-    style: 'budget' | 'balanced' | 'luxury';
+    end_date: string;
     /**
      * Travelers
      */
     travelers: number;
     /**
+     * Budget Minor
+     */
+    budget_minor?: number | null;
+    /**
+     * Budget Currency
+     */
+    budget_currency?: string;
+    /**
+     * Style
+     */
+    style: 'budget' | 'balanced' | 'luxury';
+    /**
+     * Interests
+     */
+    interests?: Array<string>;
+    /**
+     * Pace
+     */
+    pace?: 'relaxed' | 'moderate' | 'packed';
+    /**
+     * Dietary
+     */
+    dietary?: Array<string>;
+    wallet: UserWallet;
+    optimization?: OptimizationPrefs;
+    /**
      * Unresolved
      */
     unresolved?: Array<string>;
-    wallet: UserWallet;
 };
 
 /**
@@ -8153,46 +8153,46 @@ export type TripSpec = {
  */
 export type TripSummaryOut = {
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Destination City
-     */
-    destination_city: string;
-    /**
-     * End Date
-     */
-    end_date: string;
-    /**
      * Id
      */
     id: string;
     /**
-     * Latest Computed At
+     * Title
      */
-    latest_computed_at: string;
-    latest_cost?: HeadlineCostOut | null;
-    /**
-     * Latest Revision
-     */
-    latest_revision: number;
+    title: string;
     /**
      * Origin City
      */
     origin_city: string;
     /**
-     * Revision Count
+     * Destination City
      */
-    revision_count: number;
+    destination_city: string;
     /**
      * Start Date
      */
     start_date: string;
     /**
-     * Title
+     * End Date
      */
-    title: string;
+    end_date: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Revision Count
+     */
+    revision_count: number;
+    /**
+     * Latest Revision
+     */
+    latest_revision: number;
+    /**
+     * Latest Computed At
+     */
+    latest_computed_at: string;
+    latest_cost?: HeadlineCostOut | null;
 };
 
 /**
@@ -8202,13 +8202,9 @@ export type TripSummaryOut = {
  */
 export type TripWindow = {
     /**
-     * Currency
+     * Trip Id
      */
-    currency: string;
-    /**
-     * Plan Booking Date
-     */
-    plan_booking_date: string;
+    trip_id: string;
     /**
      * Revision
      */
@@ -8218,17 +8214,21 @@ export type TripWindow = {
      */
     revision_computed_at: string;
     /**
+     * Trip Start Date
+     */
+    trip_start_date: string;
+    /**
      * Trip End Date
      */
     trip_end_date: string;
     /**
-     * Trip Id
+     * Plan Booking Date
      */
-    trip_id: string;
+    plan_booking_date: string;
     /**
-     * Trip Start Date
+     * Currency
      */
-    trip_start_date: string;
+    currency: string;
 };
 
 /**
@@ -8250,18 +8250,18 @@ export type TripadvisorRatingRequest = {
  */
 export type TripadvisorRatingResponse = {
     /**
-     * Read At
+     * Status
      */
-    read_at: string;
+    status: 'found' | 'not_found' | 'unavailable';
     /**
      * Reason
      */
     reason?: 'switched off' | 'limit reached' | 'busy' | 'not reachable' | null;
-    result?: TripadvisorRatingResult | null;
     /**
-     * Status
+     * Read At
      */
-    status: 'found' | 'not_found' | 'unavailable';
+    read_at: string;
+    result?: TripadvisorRatingResult | null;
 };
 
 /**
@@ -8289,17 +8289,17 @@ export type TripadvisorRatingResult = {
  */
 export type User = {
     /**
-     * Created At
+     * Id
      */
-    created_at: string;
+    id: string;
     /**
      * Email
      */
     email: string;
     /**
-     * Id
+     * Created At
      */
-    id: string;
+    created_at: string;
     /**
      * Status
      */
@@ -8312,53 +8312,8 @@ export type User = {
  * Everything the system stores about one user, for subject-access export.
  */
 export type UserExport = {
-    /**
-     * Checklist Ticks
-     */
-    checklist_ticks?: Array<ChecklistTicks>;
-    /**
-     * Exported At
-     */
-    exported_at: string;
-    /**
-     * Planning Jobs
-     */
-    planning_jobs?: Array<PlanningJobRecord>;
-    /**
-     * Planning Sessions
-     */
-    planning_sessions?: Array<PlanningSessionSnapshot>;
-    /**
-     * Post Plan Operations
-     */
-    post_plan_operations?: Array<PostPlanOperation>;
-    /**
-     * Post Plan Results
-     */
-    post_plan_results?: Array<PostPlanResult>;
-    /**
-     * Post Plan Workspaces
-     */
-    post_plan_workspaces?: Array<PostPlanWorkspaceSnapshot>;
-    profile?: UserProfile | null;
-    /**
-     * Revisions
-     */
-    revisions?: Array<TripRevision>;
-    /**
-     * Sign Ins
-     */
-    sign_ins?: Array<SignIn>;
-    travel_preferences?: TravelPreferenceProfile | null;
-    /**
-     * Trip Mutation Events
-     */
-    trip_mutation_events?: Array<TripMutationEvent>;
-    /**
-     * Trips
-     */
-    trips?: Array<SavedTrip>;
     user: User;
+    profile?: UserProfile | null;
     /**
      * Wallet Entries
      */
@@ -8367,6 +8322,51 @@ export type UserExport = {
      * Wallet Mutation Events
      */
     wallet_mutation_events?: Array<WalletMutationEvent>;
+    /**
+     * Trips
+     */
+    trips?: Array<SavedTrip>;
+    /**
+     * Revisions
+     */
+    revisions?: Array<TripRevision>;
+    /**
+     * Checklist Ticks
+     */
+    checklist_ticks?: Array<ChecklistTicks>;
+    /**
+     * Trip Mutation Events
+     */
+    trip_mutation_events?: Array<TripMutationEvent>;
+    /**
+     * Post Plan Workspaces
+     */
+    post_plan_workspaces?: Array<PostPlanWorkspaceSnapshot>;
+    /**
+     * Post Plan Results
+     */
+    post_plan_results?: Array<PostPlanResult>;
+    /**
+     * Post Plan Operations
+     */
+    post_plan_operations?: Array<PostPlanOperation>;
+    travel_preferences?: TravelPreferenceProfile | null;
+    /**
+     * Planning Sessions
+     */
+    planning_sessions?: Array<PlanningSessionSnapshot>;
+    /**
+     * Planning Jobs
+     */
+    planning_jobs?: Array<PlanningJobRecord>;
+    /**
+     * Sign Ins
+     */
+    sign_ins?: Array<SignIn>;
+    /**
+     * Exported At
+     */
+    exported_at: string;
 };
 
 /**
@@ -8374,13 +8374,13 @@ export type UserExport = {
  */
 export type UserOut = {
     /**
-     * Email
-     */
-    email: string;
-    /**
      * Id
      */
     id: string;
+    /**
+     * Email
+     */
+    email: string;
     /**
      * Status
      */
@@ -8393,6 +8393,10 @@ export type UserOut = {
  * Personal details attached to a user. One row per user.
  */
 export type UserProfile = {
+    /**
+     * User Id
+     */
+    user_id: string;
     /**
      * Display Name
      */
@@ -8413,10 +8417,6 @@ export type UserProfile = {
      * Updated At
      */
     updated_at: string;
-    /**
-     * User Id
-     */
-    user_id: string;
 };
 
 /**
@@ -8448,16 +8448,6 @@ export type UserWallet = {
  */
 export type ValidationError = {
     /**
-     * Context
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
-    /**
-     * Input
-     */
-    input?: unknown;
-    /**
      * Location
      */
     loc: Array<string | number>;
@@ -8469,6 +8459,16 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -8496,13 +8496,9 @@ export type ValidationIssue = {
  */
 export type ValuationBreakeven = {
     /**
-     * Breakeven Micro Major Per Point
+     * Line Id
      */
-    breakeven_micro_major_per_point: number | null;
-    /**
-     * Chosen Benefit Minor
-     */
-    chosen_benefit_minor: number;
+    line_id: string;
     /**
      * Chosen Card Id
      */
@@ -8517,38 +8513,14 @@ export type ValuationBreakeven = {
      */
     chosen_valuation_micro: number;
     /**
-     * Currency
+     * Chosen Benefit Minor
      */
-    currency: string;
-    /**
-     * Delta Vs Current Micro
-     */
-    delta_vs_current_micro: number | null;
-    /**
-     * Direction
-     */
-    direction: 'above' | 'below' | 'unreachable';
-    /**
-     * Line Id
-     */
-    line_id: string;
-    /**
-     * Reachable
-     */
-    reachable: boolean;
-    /**
-     * Runner Benefit Minor
-     */
-    runner_benefit_minor: number;
+    chosen_benefit_minor: number;
     /**
      * Runner Card Id
      */
     runner_card_id: string;
     runner_channel: Channel;
-    /**
-     * Runner Partner Label
-     */
-    runner_partner_label: string;
     /**
      * Runner Points
      */
@@ -8558,9 +8530,37 @@ export type ValuationBreakeven = {
      */
     runner_valuation_micro: number;
     /**
+     * Runner Benefit Minor
+     */
+    runner_benefit_minor: number;
+    /**
+     * Runner Partner Label
+     */
+    runner_partner_label: string;
+    /**
      * Shared Currency
      */
     shared_currency: boolean;
+    /**
+     * Reachable
+     */
+    reachable: boolean;
+    /**
+     * Direction
+     */
+    direction: 'above' | 'below' | 'unreachable';
+    /**
+     * Breakeven Micro Major Per Point
+     */
+    breakeven_micro_major_per_point: number | null;
+    /**
+     * Delta Vs Current Micro
+     */
+    delta_vs_current_micro: number | null;
+    /**
+     * Currency
+     */
+    currency: string;
     /**
      * Summary
      */
@@ -8584,13 +8584,13 @@ export type VersionRequest = {
  */
 export type WalletAuditRequest = {
     /**
-     * Announced Devaluation Active
+     * Held Cards
      */
-    announced_devaluation_active?: boolean;
+    held_cards: Array<HeldCardPointsConfig>;
     /**
-     * Audit Date
+     * Partner Valuations
      */
-    audit_date?: string | null;
+    partner_valuations?: Array<PartnerValuationSpec>;
     /**
      * Extra Transfer Edges
      */
@@ -8602,21 +8602,21 @@ export type WalletAuditRequest = {
         [key: string]: number;
     };
     /**
-     * Has Confirmed Redemption
-     */
-    has_confirmed_redemption?: boolean;
-    /**
-     * Held Cards
-     */
-    held_cards: Array<HeldCardPointsConfig>;
-    /**
      * Home Currency
      */
     home_currency?: string;
     /**
-     * Partner Valuations
+     * Has Confirmed Redemption
      */
-    partner_valuations?: Array<PartnerValuationSpec>;
+    has_confirmed_redemption?: boolean;
+    /**
+     * Announced Devaluation Active
+     */
+    announced_devaluation_active?: boolean;
+    /**
+     * Audit Date
+     */
+    audit_date?: string | null;
 };
 
 /**
@@ -8625,11 +8625,11 @@ export type WalletAuditRequest = {
  * Structured wallet audit output with card-bank activation metadata.
  */
 export type WalletAuditResponse = {
-    audit: WalletTransferAudit;
     /**
      * Card Bank Active
      */
     card_bank_active: boolean;
+    audit: WalletTransferAudit;
 };
 
 /**
@@ -8647,25 +8647,29 @@ export type WalletAuditResponse = {
  */
 export type WalletEntry = {
     /**
-     * Added At
+     * Id
      */
-    added_at: string;
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
     /**
      * Card Id
      */
     card_id: string;
     /**
-     * Id
+     * Nickname
      */
-    id: string;
+    nickname: string;
     /**
      * Last4
      */
     last4?: string | null;
     /**
-     * Nickname
+     * Statement Day
      */
-    nickname: string;
+    statement_day?: number | null;
     /**
      * Opened On
      */
@@ -8677,13 +8681,9 @@ export type WalletEntry = {
         [key: string]: number;
     };
     /**
-     * Statement Day
+     * Added At
      */
-    statement_day?: number | null;
-    /**
-     * User Id
-     */
-    user_id: string;
+    added_at: string;
     /**
      * Version
      */
@@ -8699,17 +8699,17 @@ export type WalletEntryCreateIn = {
      */
     card_id: string;
     /**
-     * Client Event Id
+     * Nickname
      */
-    client_event_id?: string | null;
+    nickname: string;
     /**
      * Last4
      */
     last4?: string | null;
     /**
-     * Nickname
+     * Statement Day
      */
-    nickname: string;
+    statement_day?: number | null;
     /**
      * Opened On
      */
@@ -8721,9 +8721,9 @@ export type WalletEntryCreateIn = {
         [key: string]: number;
     } | null;
     /**
-     * Statement Day
+     * Client Event Id
      */
-    statement_day?: number | null;
+    client_event_id?: string | null;
 };
 
 /**
@@ -8733,25 +8733,25 @@ export type WalletEntryCreateIn = {
  */
 export type WalletEntryOut = {
     /**
-     * Added At
+     * Id
      */
-    added_at: string;
+    id: string;
     /**
      * Card Id
      */
     card_id: string;
     /**
-     * Id
+     * Nickname
      */
-    id: string;
+    nickname: string;
     /**
      * Last4
      */
     last4: string | null;
     /**
-     * Nickname
+     * Statement Day
      */
-    nickname: string;
+    statement_day: number | null;
     /**
      * Opened On
      */
@@ -8763,9 +8763,9 @@ export type WalletEntryOut = {
         [key: string]: number;
     };
     /**
-     * Statement Day
+     * Added At
      */
-    statement_day: number | null;
+    added_at: string;
     /**
      * Version
      */
@@ -8779,21 +8779,21 @@ export type WalletEntryOut = {
  */
 export type WalletEntryPatchIn = {
     /**
-     * Client Event Id
-     */
-    client_event_id?: string | null;
-    /**
      * Expected Version
      */
     expected_version: number;
+    /**
+     * Nickname
+     */
+    nickname?: string | null;
     /**
      * Last4
      */
     last4?: string | null;
     /**
-     * Nickname
+     * Statement Day
      */
-    nickname?: string | null;
+    statement_day?: number | null;
     /**
      * Opened On
      */
@@ -8805,9 +8805,9 @@ export type WalletEntryPatchIn = {
         [key: string]: number;
     } | null;
     /**
-     * Statement Day
+     * Client Event Id
      */
-    statement_day?: number | null;
+    client_event_id?: string | null;
 };
 
 /**
@@ -8822,13 +8822,17 @@ export type WalletEntryPatchIn = {
  */
 export type WalletMutationEvent = {
     /**
+     * User Id
+     */
+    user_id: string;
+    /**
      * Client Event Id
      */
     client_event_id: string;
     /**
-     * Created At
+     * Operation
      */
-    created_at?: string | null;
+    operation: 'create' | 'update' | 'delete';
     /**
      * Entry Id
      */
@@ -8838,17 +8842,13 @@ export type WalletMutationEvent = {
      */
     fingerprint: string;
     /**
-     * Operation
-     */
-    operation: 'create' | 'update' | 'delete';
-    /**
      * Result Payload
      */
     result_payload: string;
     /**
-     * User Id
+     * Created At
      */
-    user_id: string;
+    created_at?: string | null;
 };
 
 /**
@@ -8858,29 +8858,29 @@ export type WalletMutationEvent = {
  */
 export type WalletTransferAudit = {
     /**
-     * Bridge Arbitrages
-     */
-    bridge_arbitrages: Array<BridgeArbitrageFinding>;
-    /**
      * Evaluations
      */
     evaluations: Array<PartnerTransferEvaluation>;
     /**
-     * Expiry Warnings
+     * Bridge Arbitrages
      */
-    expiry_warnings?: Array<string>;
+    bridge_arbitrages: Array<BridgeArbitrageFinding>;
     /**
      * Hold Flexible Points Recommended
      */
     hold_flexible_points_recommended: boolean;
     /**
-     * Provenance Warnings
-     */
-    provenance_warnings?: Array<string>;
-    /**
      * Speculative Transfer Warning
      */
     speculative_transfer_warning?: string | null;
+    /**
+     * Expiry Warnings
+     */
+    expiry_warnings?: Array<string>;
+    /**
+     * Provenance Warnings
+     */
+    provenance_warnings?: Array<string>;
 };
 
 /**
@@ -8892,6 +8892,27 @@ export type WalletTransferAudit = {
  */
 export type WeatherContextOutcome = {
     /**
+     * Status
+     */
+    status: 'available' | 'unavailable';
+    /**
+     * Evidence
+     */
+    evidence?: Array<CurrentObservation | NearTermForecast | HistoricalObservation | ClimateSummary>;
+    unavailable?: WeatherUnavailable | null;
+    /**
+     * Requested Start
+     */
+    requested_start?: string | null;
+    /**
+     * Requested End
+     */
+    requested_end?: string | null;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
+    /**
      * Attribution
      */
     attribution?: string;
@@ -8899,27 +8920,6 @@ export type WeatherContextOutcome = {
      * Attribution Url
      */
     attribution_url?: string;
-    /**
-     * Evidence
-     */
-    evidence?: Array<CurrentObservation | NearTermForecast | HistoricalObservation | ClimateSummary>;
-    /**
-     * Limitations
-     */
-    limitations?: Array<string>;
-    /**
-     * Requested End
-     */
-    requested_end?: string | null;
-    /**
-     * Requested Start
-     */
-    requested_start?: string | null;
-    /**
-     * Status
-     */
-    status: 'available' | 'unavailable';
-    unavailable?: WeatherUnavailable | null;
 };
 
 /**
@@ -8929,17 +8929,9 @@ export type WeatherContextOutcome = {
  */
 export type WeatherEvidenceMeta = {
     /**
-     * Attribution
+     * Provider Id
      */
-    attribution: string;
-    /**
-     * Attribution Url
-     */
-    attribution_url: string;
-    /**
-     * Confidence
-     */
-    confidence: 'high' | 'medium' | 'low';
+    provider_id: 'open_meteo';
     /**
      * Kind
      */
@@ -8949,45 +8941,21 @@ export type WeatherEvidenceMeta = {
      */
     label: string;
     /**
-     * Last Verified
-     */
-    last_verified: string;
-    /**
-     * License
-     */
-    license: 'CC-BY-4.0';
-    /**
-     * Needs Verification
-     */
-    needs_verification: boolean;
-    /**
-     * Notes
-     */
-    notes?: Array<string>;
-    /**
      * Origin
      */
     origin: 'live' | 'fixture_synthetic' | 'fixture_captured';
-    /**
-     * Provider Id
-     */
-    provider_id: 'open_meteo';
-    /**
-     * Retrieved At
-     */
-    retrieved_at: string;
     /**
      * Source Url
      */
     source_url: string;
     /**
-     * Terms Version
+     * Retrieved At
      */
-    terms_version: string;
+    retrieved_at: string;
     /**
-     * Upstream Server
+     * Last Verified
      */
-    upstream_server: string;
+    last_verified: string;
     /**
      * Valid From
      */
@@ -8997,9 +8965,41 @@ export type WeatherEvidenceMeta = {
      */
     valid_to: string;
     /**
+     * Attribution
+     */
+    attribution: string;
+    /**
+     * Attribution Url
+     */
+    attribution_url: string;
+    /**
+     * License
+     */
+    license: 'CC-BY-4.0';
+    /**
+     * Terms Version
+     */
+    terms_version: string;
+    /**
+     * Confidence
+     */
+    confidence: 'high' | 'medium' | 'low';
+    /**
+     * Needs Verification
+     */
+    needs_verification: boolean;
+    /**
      * Verified By
      */
     verified_by: string;
+    /**
+     * Upstream Server
+     */
+    upstream_server: string;
+    /**
+     * Notes
+     */
+    notes?: Array<string>;
 };
 
 /**
@@ -9009,10 +9009,6 @@ export type WeatherEvidenceMeta = {
  */
 export type WeatherPlace = {
     /**
-     * Elevation M
-     */
-    elevation_m: number;
-    /**
      * Latitude
      */
     latitude: number;
@@ -9020,6 +9016,10 @@ export type WeatherPlace = {
      * Longitude
      */
     longitude: number;
+    /**
+     * Elevation M
+     */
+    elevation_m: number;
     /**
      * Timezone
      */
@@ -9039,13 +9039,13 @@ export type WeatherUnavailable = {
      */
     code: 'provider_disabled' | 'provider_unavailable' | 'permission_denied' | 'rate_limited' | 'budget_exhausted' | 'timeout' | 'invalid_response' | 'invalid_request';
     /**
-     * Message
-     */
-    message?: string;
-    /**
      * Request Kind
      */
     request_kind: 'current_and_forecast' | 'historical' | 'climate';
+    /**
+     * Message
+     */
+    message?: string;
 };
 
 /**
@@ -9078,17 +9078,17 @@ export type WelcomeStatusErrorResponse = {
  */
 export type WelcomeStatusIn = {
     /**
-     * Prior Qualifying Spend Minor
+     * Trip Id
      */
-    prior_qualifying_spend_minor?: number | null;
+    trip_id: string;
     /**
      * Revision
      */
     revision: number;
     /**
-     * Trip Id
+     * Prior Qualifying Spend Minor
      */
-    trip_id: string;
+    prior_qualifying_spend_minor?: number | null;
 };
 
 /**
@@ -9098,15 +9098,6 @@ export type WelcomeStatusIn = {
  */
 export type WelcomeWindowReport = {
     /**
-     * As Of
-     */
-    as_of: string;
-    /**
-     * Assumptions
-     */
-    assumptions: Array<string>;
-    bonus: BonusOut | null;
-    /**
      * Card Id
      */
     card_id: string;
@@ -9115,63 +9106,55 @@ export type WelcomeWindowReport = {
      */
     card_name: string | null;
     /**
-     * Conditional Trip Spend Minor
+     * Wallet Entry Id
      */
-    conditional_trip_spend_minor: number;
+    wallet_entry_id: string;
     /**
-     * Currency
+     * As Of
      */
-    currency: string | null;
+    as_of: string;
     /**
-     * Days Remaining
+     * Status
      */
-    days_remaining: number | null;
-    /**
-     * Ineligible Offer Count
-     */
-    ineligible_offer_count: number;
+    status: 'active' | 'closing_soon' | 'met' | 'expired' | 'unknown';
     /**
      * Limitations
      */
     limitations: Array<Limitation>;
     /**
-     * Lines
+     * Opened On
      */
-    lines: Array<TripLineTiming>;
+    opened_on: string | null;
+    /**
+     * Window Closes On
+     */
+    window_closes_on: string | null;
+    /**
+     * Days Remaining
+     */
+    days_remaining: number | null;
+    offer: OfferOut | null;
+    /**
+     * Ineligible Offer Count
+     */
+    ineligible_offer_count: number;
     /**
      * Min Spend Minor
      */
     min_spend_minor: number | null;
-    offer: OfferOut | null;
     /**
-     * Omitted Zero Amount Lines
+     * Currency
      */
-    omitted_zero_amount_lines: number;
-    /**
-     * Opened On
-     */
-    opened_on: string | null;
+    currency: string | null;
     /**
      * Qualifying Spend To Date Minor
      */
     qualifying_spend_to_date_minor: number | null;
     /**
-     * Shortfall After Conditional Trip Minor
-     */
-    shortfall_after_conditional_trip_minor: number | null;
-    /**
      * Shortfall Minor
      */
     shortfall_minor: number | null;
-    /**
-     * Status
-     */
-    status: 'active' | 'closing_soon' | 'met' | 'expired' | 'unknown';
     trip: TripWindow;
-    /**
-     * Trip Alone Clears Minimum If Conditions Hold
-     */
-    trip_alone_clears_minimum_if_conditions_hold: boolean | null;
     /**
      * Trip Assigned Spend Minor
      */
@@ -9181,23 +9164,36 @@ export type WelcomeWindowReport = {
      */
     trip_counted_spend_minor: number;
     /**
-     * Wallet Entry Id
+     * Conditional Trip Spend Minor
      */
-    wallet_entry_id: string;
+    conditional_trip_spend_minor: number;
     /**
-     * Window Closes On
+     * Shortfall After Conditional Trip Minor
      */
-    window_closes_on: string | null;
+    shortfall_after_conditional_trip_minor: number | null;
+    /**
+     * Trip Alone Clears Minimum If Conditions Hold
+     */
+    trip_alone_clears_minimum_if_conditions_hold: boolean | null;
+    /**
+     * Omitted Zero Amount Lines
+     */
+    omitted_zero_amount_lines: number;
+    /**
+     * Lines
+     */
+    lines: Array<TripLineTiming>;
+    bonus: BonusOut | null;
+    /**
+     * Assumptions
+     */
+    assumptions: Array<string>;
 };
 
 /**
  * WorkspaceInitIn
  */
 export type WorkspaceInitIn = {
-    /**
-     * Revision
-     */
-    revision?: number | null;
     /**
      * Source
      */
@@ -9206,6 +9202,10 @@ export type WorkspaceInitIn = {
      * Trip Id
      */
     trip_id?: string | null;
+    /**
+     * Revision
+     */
+    revision?: number | null;
 };
 
 /**
@@ -9227,127 +9227,18 @@ export type WorkspaceRevisionIn = {
  */
 export type WorkspaceRevisionOut = {
     /**
-     * Result Id
+     * Trip Id
      */
-    result_id: string;
+    trip_id: string;
     /**
      * Revision
      */
     revision: number;
     /**
-     * Trip Id
+     * Result Id
      */
-    trip_id: string;
+    result_id: string;
 };
-
-export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostData = {
-    body: AcquisitionAssessmentIn;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-        /**
-         * Revision
-         */
-        revision: number;
-    };
-    query?: never;
-    url: '/account/acquisition/trips/{trip_id}/revisions/{revision}';
-};
-
-export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: AcquisitionErrorResponse;
-    /**
-     * Conflict
-     */
-    409: AcquisitionErrorResponse;
-    /**
-     * Unprocessable Content
-     */
-    422: RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: AcquisitionErrorResponse;
-};
-
-export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostError = PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors[keyof PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors];
-
-export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: AcquisitionAssessmentReport;
-};
-
-export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponse = PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses[keyof PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses];
-
-export type GetCardProductsAccountCardProductsGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/account/card-products';
-};
-
-export type GetCardProductsAccountCardProductsGetResponses = {
-    /**
-     * Response Get Card Products Account Card Products Get
-     *
-     * Successful Response
-     */
-    200: Array<CardProductOut>;
-};
-
-export type GetCardProductsAccountCardProductsGetResponse = GetCardProductsAccountCardProductsGetResponses[keyof GetCardProductsAccountCardProductsGetResponses];
-
-export type DeleteAccountAccountDeletePostData = {
-    body: DeleteAccountIn;
-    path?: never;
-    query?: never;
-    url: '/account/delete';
-};
-
-export type DeleteAccountAccountDeletePostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AccountForbiddenResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type DeleteAccountAccountDeletePostError = DeleteAccountAccountDeletePostErrors[keyof DeleteAccountAccountDeletePostErrors];
-
-export type DeleteAccountAccountDeletePostResponses = {
-    /**
-     * Successful Response
-     */
-    204: void;
-};
-
-export type DeleteAccountAccountDeletePostResponse = DeleteAccountAccountDeletePostResponses[keyof DeleteAccountAccountDeletePostResponses];
 
 export type ExportAccountAccountExportPostData = {
     body?: never;
@@ -9419,45 +9310,14 @@ export type ChangePasswordAccountPasswordPostResponses = {
 
 export type ChangePasswordAccountPasswordPostResponse = ChangePasswordAccountPasswordPostResponses[keyof ChangePasswordAccountPasswordPostResponses];
 
-export type ListTripsAccountTripsGetData = {
-    body?: never;
+export type DeleteAccountAccountDeletePostData = {
+    body: DeleteAccountIn;
     path?: never;
     query?: never;
-    url: '/account/trips';
+    url: '/account/delete';
 };
 
-export type ListTripsAccountTripsGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type ListTripsAccountTripsGetError = ListTripsAccountTripsGetErrors[keyof ListTripsAccountTripsGetErrors];
-
-export type ListTripsAccountTripsGetResponses = {
-    /**
-     * Response List Trips Account Trips Get
-     *
-     * Successful Response
-     */
-    200: Array<TripSummaryOut>;
-};
-
-export type ListTripsAccountTripsGetResponse = ListTripsAccountTripsGetResponses[keyof ListTripsAccountTripsGetResponses];
-
-export type SaveTripAccountTripsPostData = {
-    body: SaveTripIn;
-    path?: never;
-    query?: never;
-    url: '/account/trips';
-};
-
-export type SaveTripAccountTripsPostErrors = {
+export type DeleteAccountAccountDeletePostErrors = {
     /**
      * Unauthorized
      */
@@ -9465,1363 +9325,27 @@ export type SaveTripAccountTripsPostErrors = {
     /**
      * Forbidden
      */
-    403: AuthErrorResponse;
+    403: AccountForbiddenResponse;
     /**
-     * Not Found
+     * Validation Error
      */
-    404: SavedTripErrorResponse;
+    422: HttpValidationError;
     /**
-     * Conflict
+     * Too Many Requests
      */
-    409: SavedTripErrorResponse;
-    /**
-     * Gone
-     */
-    410: SavedTripErrorResponse;
-    /**
-     * Content Too Large
-     */
-    413: SavedTripErrorResponse;
-    /**
-     * Response 422 Save Trip Account Trips Post
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
+    429: LimitErrorResponse;
 };
 
-export type SaveTripAccountTripsPostError = SaveTripAccountTripsPostErrors[keyof SaveTripAccountTripsPostErrors];
+export type DeleteAccountAccountDeletePostError = DeleteAccountAccountDeletePostErrors[keyof DeleteAccountAccountDeletePostErrors];
 
-export type SaveTripAccountTripsPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: SavedTripCreatedOut;
-};
-
-export type SaveTripAccountTripsPostResponse = SaveTripAccountTripsPostResponses[keyof SaveTripAccountTripsPostResponses];
-
-export type DeleteTripAccountTripsTripIdDeleteData = {
-    body?: never;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-    };
-    query?: {
-        /**
-         * Client Event Id
-         */
-        client_event_id?: string | null;
-    };
-    url: '/account/trips/{trip_id}';
-};
-
-export type DeleteTripAccountTripsTripIdDeleteErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Conflict
-     */
-    409: SavedTripErrorResponse;
-    /**
-     * Response 422 Delete Trip Account Trips  Trip Id  Delete
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type DeleteTripAccountTripsTripIdDeleteError = DeleteTripAccountTripsTripIdDeleteErrors[keyof DeleteTripAccountTripsTripIdDeleteErrors];
-
-export type DeleteTripAccountTripsTripIdDeleteResponses = {
+export type DeleteAccountAccountDeletePostResponses = {
     /**
      * Successful Response
      */
     204: void;
 };
 
-export type DeleteTripAccountTripsTripIdDeleteResponse = DeleteTripAccountTripsTripIdDeleteResponses[keyof DeleteTripAccountTripsTripIdDeleteResponses];
-
-export type GetTripAccountTripsTripIdGetData = {
-    body?: never;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}';
-};
-
-export type GetTripAccountTripsTripIdGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Response 422 Get Trip Account Trips  Trip Id  Get
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type GetTripAccountTripsTripIdGetError = GetTripAccountTripsTripIdGetErrors[keyof GetTripAccountTripsTripIdGetErrors];
-
-export type GetTripAccountTripsTripIdGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: TripDetailOut;
-};
-
-export type GetTripAccountTripsTripIdGetResponse = GetTripAccountTripsTripIdGetResponses[keyof GetTripAccountTripsTripIdGetResponses];
-
-export type StartRerunAccountTripsTripIdRerunsPostData = {
-    body: RerunIn;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/reruns';
-};
-
-export type StartRerunAccountTripsTripIdRerunsPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Conflict
-     */
-    409: SavedTripErrorResponse;
-    /**
-     * Response 422 Start Rerun Account Trips  Trip Id  Reruns Post
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Too Many Requests
-     */
-    429: SavedTripErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type StartRerunAccountTripsTripIdRerunsPostError = StartRerunAccountTripsTripIdRerunsPostErrors[keyof StartRerunAccountTripsTripIdRerunsPostErrors];
-
-export type StartRerunAccountTripsTripIdRerunsPostResponses = {
-    /**
-     * Successful Response
-     */
-    202: RerunStartedOut;
-};
-
-export type StartRerunAccountTripsTripIdRerunsPostResponse = StartRerunAccountTripsTripIdRerunsPostResponses[keyof StartRerunAccountTripsTripIdRerunsPostResponses];
-
-export type RerunStatusAccountTripsTripIdRerunsJobIdGetData = {
-    body?: never;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-        /**
-         * Job Id
-         */
-        job_id: string;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/reruns/{job_id}';
-};
-
-export type RerunStatusAccountTripsTripIdRerunsJobIdGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Response 422 Rerun Status Account Trips  Trip Id  Reruns  Job Id  Get
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type RerunStatusAccountTripsTripIdRerunsJobIdGetError = RerunStatusAccountTripsTripIdRerunsJobIdGetErrors[keyof RerunStatusAccountTripsTripIdRerunsJobIdGetErrors];
-
-export type RerunStatusAccountTripsTripIdRerunsJobIdGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: RerunStatusOut;
-};
-
-export type RerunStatusAccountTripsTripIdRerunsJobIdGetResponse = RerunStatusAccountTripsTripIdRerunsJobIdGetResponses[keyof RerunStatusAccountTripsTripIdRerunsJobIdGetResponses];
-
-export type AppendRevisionAccountTripsTripIdRevisionsPostData = {
-    body: AppendRevisionIn;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/revisions';
-};
-
-export type AppendRevisionAccountTripsTripIdRevisionsPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Conflict
-     */
-    409: SavedTripErrorResponse;
-    /**
-     * Gone
-     */
-    410: SavedTripErrorResponse;
-    /**
-     * Content Too Large
-     */
-    413: SavedTripErrorResponse;
-    /**
-     * Response 422 Append Revision Account Trips  Trip Id  Revisions Post
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type AppendRevisionAccountTripsTripIdRevisionsPostError = AppendRevisionAccountTripsTripIdRevisionsPostErrors[keyof AppendRevisionAccountTripsTripIdRevisionsPostErrors];
-
-export type AppendRevisionAccountTripsTripIdRevisionsPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: RevisionOut;
-};
-
-export type AppendRevisionAccountTripsTripIdRevisionsPostResponse = AppendRevisionAccountTripsTripIdRevisionsPostResponses[keyof AppendRevisionAccountTripsTripIdRevisionsPostResponses];
-
-export type GetRevisionAccountTripsTripIdRevisionsRevisionGetData = {
-    body?: never;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-        /**
-         * Revision
-         */
-        revision: number;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/revisions/{revision}';
-};
-
-export type GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Response 422 Get Revision Account Trips  Trip Id  Revisions  Revision  Get
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type GetRevisionAccountTripsTripIdRevisionsRevisionGetError = GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors[keyof GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors];
-
-export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: RevisionOut;
-};
-
-export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponse = GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses[keyof GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses];
-
-export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetData = {
-    body?: never;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-        /**
-         * Revision
-         */
-        revision: number;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
-};
-
-export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Response 422 Get Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Get
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetError = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors];
-
-export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: ChecklistOut;
-};
-
-export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponse = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses];
-
-export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutData = {
-    body: ChecklistIn;
-    path: {
-        /**
-         * Trip Id
-         */
-        trip_id: string;
-        /**
-         * Revision
-         */
-        revision: number;
-    };
-    query?: never;
-    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
-};
-
-export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: SavedTripErrorResponse;
-    /**
-     * Response 422 Put Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Put
-     *
-     * Unprocessable Content
-     */
-    422: SavedTripErrorResponse | RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: SavedTripErrorResponse;
-};
-
-export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutError = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors];
-
-export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses = {
-    /**
-     * Successful Response
-     */
-    200: ChecklistOut;
-};
-
-export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponse = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses];
-
-export type GetWalletAccountWalletGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/account/wallet';
-};
-
-export type GetWalletAccountWalletGetResponses = {
-    /**
-     * Response Get Wallet Account Wallet Get
-     *
-     * Successful Response
-     */
-    200: Array<WalletEntryOut>;
-};
-
-export type GetWalletAccountWalletGetResponse = GetWalletAccountWalletGetResponses[keyof GetWalletAccountWalletGetResponses];
-
-export type CreateWalletEntryAccountWalletPostData = {
-    body: WalletEntryCreateIn;
-    path?: never;
-    query?: never;
-    url: '/account/wallet';
-};
-
-export type CreateWalletEntryAccountWalletPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CreateWalletEntryAccountWalletPostError = CreateWalletEntryAccountWalletPostErrors[keyof CreateWalletEntryAccountWalletPostErrors];
-
-export type CreateWalletEntryAccountWalletPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: WalletEntryOut;
-};
-
-export type CreateWalletEntryAccountWalletPostResponse = CreateWalletEntryAccountWalletPostResponses[keyof CreateWalletEntryAccountWalletPostResponses];
-
-export type GetWalletProjectionAccountWalletProjectionGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/account/wallet/projection';
-};
-
-export type GetWalletProjectionAccountWalletProjectionGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserWallet;
-};
-
-export type GetWalletProjectionAccountWalletProjectionGetResponse = GetWalletProjectionAccountWalletProjectionGetResponses[keyof GetWalletProjectionAccountWalletProjectionGetResponses];
-
-export type DeleteWalletEntryAccountWalletEntryIdDeleteData = {
-    body?: never;
-    path: {
-        /**
-         * Entry Id
-         */
-        entry_id: string;
-    };
-    query?: {
-        /**
-         * Client Event Id
-         */
-        client_event_id?: string | null;
-    };
-    url: '/account/wallet/{entry_id}';
-};
-
-export type DeleteWalletEntryAccountWalletEntryIdDeleteErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type DeleteWalletEntryAccountWalletEntryIdDeleteError = DeleteWalletEntryAccountWalletEntryIdDeleteErrors[keyof DeleteWalletEntryAccountWalletEntryIdDeleteErrors];
-
-export type DeleteWalletEntryAccountWalletEntryIdDeleteResponses = {
-    /**
-     * Successful Response
-     */
-    204: void;
-};
-
-export type DeleteWalletEntryAccountWalletEntryIdDeleteResponse = DeleteWalletEntryAccountWalletEntryIdDeleteResponses[keyof DeleteWalletEntryAccountWalletEntryIdDeleteResponses];
-
-export type PatchWalletEntryAccountWalletEntryIdPatchData = {
-    body: WalletEntryPatchIn;
-    path: {
-        /**
-         * Entry Id
-         */
-        entry_id: string;
-    };
-    query?: never;
-    url: '/account/wallet/{entry_id}';
-};
-
-export type PatchWalletEntryAccountWalletEntryIdPatchErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type PatchWalletEntryAccountWalletEntryIdPatchError = PatchWalletEntryAccountWalletEntryIdPatchErrors[keyof PatchWalletEntryAccountWalletEntryIdPatchErrors];
-
-export type PatchWalletEntryAccountWalletEntryIdPatchResponses = {
-    /**
-     * Successful Response
-     */
-    200: WalletEntryOut;
-};
-
-export type PatchWalletEntryAccountWalletEntryIdPatchResponse = PatchWalletEntryAccountWalletEntryIdPatchResponses[keyof PatchWalletEntryAccountWalletEntryIdPatchResponses];
-
-export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostData = {
-    body: WelcomeStatusIn;
-    path: {
-        /**
-         * Entry Id
-         */
-        entry_id: string;
-    };
-    query?: never;
-    url: '/account/wallet/{entry_id}/welcome-status';
-};
-
-export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: AuthErrorResponse;
-    /**
-     * Forbidden
-     */
-    403: AuthErrorResponse;
-    /**
-     * Not Found
-     */
-    404: WelcomeStatusErrorResponse;
-    /**
-     * Conflict
-     */
-    409: WelcomeStatusErrorResponse;
-    /**
-     * Unprocessable Content
-     */
-    422: RequestValidationErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: WelcomeStatusErrorResponse;
-};
-
-export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostError = PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors[keyof PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors];
-
-export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: WelcomeWindowReport;
-};
-
-export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponse = PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses[keyof PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses];
-
-export type PostAdvisorAskAdvisorAskPostData = {
-    body: AdvisorAskRequest;
-    path?: never;
-    query?: never;
-    url: '/advisor/ask';
-};
-
-export type PostAdvisorAskAdvisorAskPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostAdvisorAskAdvisorAskPostError = PostAdvisorAskAdvisorAskPostErrors[keyof PostAdvisorAskAdvisorAskPostErrors];
-
-export type PostAdvisorAskAdvisorAskPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: AdvisorAskResponse;
-};
-
-export type PostAdvisorAskAdvisorAskPostResponse = PostAdvisorAskAdvisorAskPostResponses[keyof PostAdvisorAskAdvisorAskPostResponses];
-
-export type PostAwardRoadmapAdvisorAwardRoadmapPostData = {
-    body: AwardRoadmapRequest;
-    path?: never;
-    query?: never;
-    url: '/advisor/award-roadmap';
-};
-
-export type PostAwardRoadmapAdvisorAwardRoadmapPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostAwardRoadmapAdvisorAwardRoadmapPostError = PostAwardRoadmapAdvisorAwardRoadmapPostErrors[keyof PostAwardRoadmapAdvisorAwardRoadmapPostErrors];
-
-export type PostAwardRoadmapAdvisorAwardRoadmapPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: AwardRoadmapResponse;
-};
-
-export type PostAwardRoadmapAdvisorAwardRoadmapPostResponse = PostAwardRoadmapAdvisorAwardRoadmapPostResponses[keyof PostAwardRoadmapAdvisorAwardRoadmapPostResponses];
-
-export type PostAdvisorDealsAdvisorDealsPostData = {
-    body: AdvisorDealsRequest;
-    path?: never;
-    query?: never;
-    url: '/advisor/deals';
-};
-
-export type PostAdvisorDealsAdvisorDealsPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostAdvisorDealsAdvisorDealsPostError = PostAdvisorDealsAdvisorDealsPostErrors[keyof PostAdvisorDealsAdvisorDealsPostErrors];
-
-export type PostAdvisorDealsAdvisorDealsPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: AdvisorDealsResponse;
-};
-
-export type PostAdvisorDealsAdvisorDealsPostResponse = PostAdvisorDealsAdvisorDealsPostResponses[keyof PostAdvisorDealsAdvisorDealsPostResponses];
-
-export type PostHotelArbitrageAdvisorHotelArbitragePostData = {
-    /**
-     * Payload
-     */
-    body: ({
-        kind: 'luxury_stay';
-    } & LuxuryHotelStayRequest) | ({
-        kind: 'cap_split';
-    } & CapSplitHotelStayRequest);
-    path?: never;
-    query?: never;
-    url: '/advisor/hotel-arbitrage';
-};
-
-export type PostHotelArbitrageAdvisorHotelArbitragePostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostHotelArbitrageAdvisorHotelArbitragePostError = PostHotelArbitrageAdvisorHotelArbitragePostErrors[keyof PostHotelArbitrageAdvisorHotelArbitragePostErrors];
-
-export type PostHotelArbitrageAdvisorHotelArbitragePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: HotelArbitrageResponse;
-};
-
-export type PostHotelArbitrageAdvisorHotelArbitragePostResponse = PostHotelArbitrageAdvisorHotelArbitragePostResponses[keyof PostHotelArbitrageAdvisorHotelArbitragePostResponses];
-
-export type PostReverseEngineerAdvisorReverseEngineerPostData = {
-    body: ReverseEngineerRequest;
-    path?: never;
-    query?: never;
-    url: '/advisor/reverse-engineer';
-};
-
-export type PostReverseEngineerAdvisorReverseEngineerPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostReverseEngineerAdvisorReverseEngineerPostError = PostReverseEngineerAdvisorReverseEngineerPostErrors[keyof PostReverseEngineerAdvisorReverseEngineerPostErrors];
-
-export type PostReverseEngineerAdvisorReverseEngineerPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: ReverseEngineerResponse;
-};
-
-export type PostReverseEngineerAdvisorReverseEngineerPostResponse = PostReverseEngineerAdvisorReverseEngineerPostResponses[keyof PostReverseEngineerAdvisorReverseEngineerPostResponses];
-
-export type PostWalletAuditAdvisorWalletAuditPostData = {
-    body: WalletAuditRequest;
-    path?: never;
-    query?: never;
-    url: '/advisor/wallet-audit';
-};
-
-export type PostWalletAuditAdvisorWalletAuditPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type PostWalletAuditAdvisorWalletAuditPostError = PostWalletAuditAdvisorWalletAuditPostErrors[keyof PostWalletAuditAdvisorWalletAuditPostErrors];
-
-export type PostWalletAuditAdvisorWalletAuditPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: WalletAuditResponse;
-};
-
-export type PostWalletAuditAdvisorWalletAuditPostResponse = PostWalletAuditAdvisorWalletAuditPostResponses[keyof PostWalletAuditAdvisorWalletAuditPostResponses];
-
-export type LoginAuthLoginPostData = {
-    body: CredentialsIn;
-    path?: never;
-    query?: never;
-    url: '/auth/login';
-};
-
-export type LoginAuthLoginPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type LoginAuthLoginPostError = LoginAuthLoginPostErrors[keyof LoginAuthLoginPostErrors];
-
-export type LoginAuthLoginPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserOut;
-};
-
-export type LoginAuthLoginPostResponse = LoginAuthLoginPostResponses[keyof LoginAuthLoginPostResponses];
-
-export type LogoutAuthLogoutPostData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/auth/logout';
-};
-
-export type LogoutAuthLogoutPostResponses = {
-    /**
-     * Successful Response
-     */
-    204: void;
-};
-
-export type LogoutAuthLogoutPostResponse = LogoutAuthLogoutPostResponses[keyof LogoutAuthLogoutPostResponses];
-
-export type MeAuthMeGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/auth/me';
-};
-
-export type MeAuthMeGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserOut;
-};
-
-export type MeAuthMeGetResponse = MeAuthMeGetResponses[keyof MeAuthMeGetResponses];
-
-export type RegisterAuthRegisterPostData = {
-    body: RegistrationIn;
-    path?: never;
-    query?: never;
-    url: '/auth/register';
-};
-
-export type RegisterAuthRegisterPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type RegisterAuthRegisterPostError = RegisterAuthRegisterPostErrors[keyof RegisterAuthRegisterPostErrors];
-
-export type RegisterAuthRegisterPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: UserOut;
-};
-
-export type RegisterAuthRegisterPostResponse = RegisterAuthRegisterPostResponses[keyof RegisterAuthRegisterPostResponses];
-
-export type HealthHealthGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/health';
-};
-
-export type HealthHealthGetResponses = {
-    /**
-     * Response Health Health Get
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: string;
-    };
-};
-
-export type HealthHealthGetResponse = HealthHealthGetResponses[keyof HealthHealthGetResponses];
-
-export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostData = {
-    /**
-     * Payload
-     */
-    body: ({
-        kind: 'transfer';
-    } & TransferInfeasibilityRequest) | ({
-        kind: 'milestone';
-    } & MilestoneInfeasibilityRequest);
-    path?: never;
-    query?: never;
-    url: '/opt/diagnose-infeasibility';
-};
-
-export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostError = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors];
-
-export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: InfeasibilityCoreResult;
-};
-
-export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponse = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses];
-
-export type PostExplainAuditOptExplainAuditPostData = {
-    body: ExplainAuditRequest;
-    path?: never;
-    query?: never;
-    url: '/opt/explain-audit';
-};
-
-export type PostExplainAuditOptExplainAuditPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type PostExplainAuditOptExplainAuditPostError = PostExplainAuditOptExplainAuditPostErrors[keyof PostExplainAuditOptExplainAuditPostErrors];
-
-export type PostExplainAuditOptExplainAuditPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: ExplainAuditResponse;
-};
-
-export type PostExplainAuditOptExplainAuditPostResponse = PostExplainAuditOptExplainAuditPostResponses[keyof PostExplainAuditOptExplainAuditPostResponses];
-
-export type PostOptimizeV2OptOptimizeV2PostData = {
-    body: OptimizeV2Request;
-    path?: never;
-    query?: never;
-    url: '/opt/optimize-v2';
-};
-
-export type PostOptimizeV2OptOptimizeV2PostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type PostOptimizeV2OptOptimizeV2PostError = PostOptimizeV2OptOptimizeV2PostErrors[keyof PostOptimizeV2OptOptimizeV2PostErrors];
-
-export type PostOptimizeV2OptOptimizeV2PostResponses = {
-    /**
-     * Successful Response
-     */
-    200: OptimizeV2Response;
-};
-
-export type PostOptimizeV2OptOptimizeV2PostResponse = PostOptimizeV2OptOptimizeV2PostResponses[keyof PostOptimizeV2OptOptimizeV2PostResponses];
-
-export type PostPooledTransfersOptTransfersPooledPostData = {
-    body: PooledTransferRequest;
-    path?: never;
-    query?: never;
-    url: '/opt/transfers/pooled';
-};
-
-export type PostPooledTransfersOptTransfersPooledPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type PostPooledTransfersOptTransfersPooledPostError = PostPooledTransfersOptTransfersPooledPostErrors[keyof PostPooledTransfersOptTransfersPooledPostErrors];
-
-export type PostPooledTransfersOptTransfersPooledPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: TransferAdvice;
-};
-
-export type PostPooledTransfersOptTransfersPooledPostResponse = PostPooledTransfersOptTransfersPooledPostResponses[keyof PostPooledTransfersOptTransfersPooledPostResponses];
-
-export type SearchPlacesPlacesSearchPostData = {
-    body: PlaceSearchRequest;
-    path?: never;
-    query?: never;
-    url: '/places/search';
-};
-
-export type SearchPlacesPlacesSearchPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type SearchPlacesPlacesSearchPostError = SearchPlacesPlacesSearchPostErrors[keyof SearchPlacesPlacesSearchPostErrors];
-
-export type SearchPlacesPlacesSearchPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: PlaceSearchResponse;
-};
-
-export type SearchPlacesPlacesSearchPostResponse = SearchPlacesPlacesSearchPostResponses[keyof SearchPlacesPlacesSearchPostResponses];
-
-export type LookupTripadvisorRatingPlacesTripadvisorPostData = {
-    body: TripadvisorRatingRequest;
-    path?: never;
-    query?: never;
-    url: '/places/tripadvisor';
-};
-
-export type LookupTripadvisorRatingPlacesTripadvisorPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Place not found in the local catalog
-     */
-    404: unknown;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type LookupTripadvisorRatingPlacesTripadvisorPostError = LookupTripadvisorRatingPlacesTripadvisorPostErrors[keyof LookupTripadvisorRatingPlacesTripadvisorPostErrors];
-
-export type LookupTripadvisorRatingPlacesTripadvisorPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: TripadvisorRatingResponse;
-};
-
-export type LookupTripadvisorRatingPlacesTripadvisorPostResponse = LookupTripadvisorRatingPlacesTripadvisorPostResponses[keyof LookupTripadvisorRatingPlacesTripadvisorPostResponses];
-
-export type PlanPlanPostData = {
-    body: TripIntakeRequest;
-    path?: never;
-    query?: never;
-    url: '/plan';
-};
-
-export type PlanPlanPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type PlanPlanPostError = PlanPlanPostErrors[keyof PlanPlanPostErrors];
-
-export type PlanPlanPostResponses = {
-    /**
-     * Response Plan Plan Post
-     *
-     * Successful Response
-     */
-    202: {
-        [key: string]: string;
-    };
-};
-
-export type PlanPlanPostResponse = PlanPlanPostResponses[keyof PlanPlanPostResponses];
-
-export type RecomputePlanPlanRecomputePostData = {
-    body: RecomputeRequest;
-    path?: never;
-    query?: never;
-    url: '/plan/recompute';
-};
-
-export type RecomputePlanPlanRecomputePostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type RecomputePlanPlanRecomputePostError = RecomputePlanPlanRecomputePostErrors[keyof RecomputePlanPlanRecomputePostErrors];
-
-export type RecomputePlanPlanRecomputePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: FinalReport;
-};
-
-export type RecomputePlanPlanRecomputePostResponse = RecomputePlanPlanRecomputePostResponses[keyof RecomputePlanPlanRecomputePostResponses];
-
-export type RefreshProsePlanPlanRefreshProsePostData = {
-    body: RefreshProseRequest;
-    path?: never;
-    query?: never;
-    url: '/plan/refresh-prose';
-};
-
-export type RefreshProsePlanPlanRefreshProsePostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: SignInRequiredResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type RefreshProsePlanPlanRefreshProsePostError = RefreshProsePlanPlanRefreshProsePostErrors[keyof RefreshProsePlanPlanRefreshProsePostErrors];
-
-export type RefreshProsePlanPlanRefreshProsePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: FinalReport;
-};
-
-export type RefreshProsePlanPlanRefreshProsePostResponse = RefreshProsePlanPlanRefreshProsePostResponses[keyof RefreshProsePlanPlanRefreshProsePostResponses];
-
-export type GetJobStatusPlanJobIdGetData = {
-    body?: never;
-    path: {
-        /**
-         * Job Id
-         */
-        job_id: string;
-    };
-    query?: never;
-    url: '/plan/{job_id}';
-};
-
-export type GetJobStatusPlanJobIdGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetJobStatusPlanJobIdGetError = GetJobStatusPlanJobIdGetErrors[keyof GetJobStatusPlanJobIdGetErrors];
-
-export type GetJobStatusPlanJobIdGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: PlanJobStatus;
-};
-
-export type GetJobStatusPlanJobIdGetResponse = GetJobStatusPlanJobIdGetResponses[keyof GetJobStatusPlanJobIdGetResponses];
-
-export type PlanOptionsPlanningOptionsGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/planning/options';
-};
-
-export type PlanOptionsPlanningOptionsGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: PlanOptionsOut;
-};
-
-export type PlanOptionsPlanningOptionsGetResponse = PlanOptionsPlanningOptionsGetResponses[keyof PlanOptionsPlanningOptionsGetResponses];
-
-export type FindPlacesPlanningPlacesGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Q
-         */
-        q?: string | null;
-        /**
-         * Code
-         */
-        code?: Array<string> | null;
-        /**
-         * Start
-         */
-        start?: boolean;
-    };
-    url: '/planning/places';
-};
-
-export type FindPlacesPlanningPlacesGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type FindPlacesPlanningPlacesGetError = FindPlacesPlanningPlacesGetErrors[keyof FindPlacesPlanningPlacesGetErrors];
-
-export type FindPlacesPlanningPlacesGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: PlacesOut;
-};
-
-export type FindPlacesPlanningPlacesGetResponse = FindPlacesPlanningPlacesGetResponses[keyof FindPlacesPlanningPlacesGetResponses];
+export type DeleteAccountAccountDeletePostResponse = DeleteAccountAccountDeletePostResponses[keyof DeleteAccountAccountDeletePostResponses];
 
 export type GetPreferencesPlanningPreferencesGetData = {
     body?: never;
@@ -10992,6 +9516,1643 @@ export type ReadSessionPlanningSessionsSessionIdGetResponses = {
 
 export type ReadSessionPlanningSessionsSessionIdGetResponse = ReadSessionPlanningSessionsSessionIdGetResponses[keyof ReadSessionPlanningSessionsSessionIdGetResponses];
 
+export type AnswerSessionPlanningSessionsSessionIdAnswersPostData = {
+    body: AnswerRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/answers';
+};
+
+export type AnswerSessionPlanningSessionsSessionIdAnswersPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AnswerSessionPlanningSessionsSessionIdAnswersPostError = AnswerSessionPlanningSessionsSessionIdAnswersPostErrors[keyof AnswerSessionPlanningSessionsSessionIdAnswersPostErrors];
+
+export type AnswerSessionPlanningSessionsSessionIdAnswersPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type AnswerSessionPlanningSessionsSessionIdAnswersPostResponse = AnswerSessionPlanningSessionsSessionIdAnswersPostResponses[keyof AnswerSessionPlanningSessionsSessionIdAnswersPostResponses];
+
+export type SkipSessionPlanningSessionsSessionIdSkipPostData = {
+    body: SkipRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/skip';
+};
+
+export type SkipSessionPlanningSessionsSessionIdSkipPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SkipSessionPlanningSessionsSessionIdSkipPostError = SkipSessionPlanningSessionsSessionIdSkipPostErrors[keyof SkipSessionPlanningSessionsSessionIdSkipPostErrors];
+
+export type SkipSessionPlanningSessionsSessionIdSkipPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type SkipSessionPlanningSessionsSessionIdSkipPostResponse = SkipSessionPlanningSessionsSessionIdSkipPostResponses[keyof SkipSessionPlanningSessionsSessionIdSkipPostResponses];
+
+export type InterpretSessionPlanningSessionsSessionIdInterpretPostData = {
+    body: InterpretRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/interpret';
+};
+
+export type InterpretSessionPlanningSessionsSessionIdInterpretPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type InterpretSessionPlanningSessionsSessionIdInterpretPostError = InterpretSessionPlanningSessionsSessionIdInterpretPostErrors[keyof InterpretSessionPlanningSessionsSessionIdInterpretPostErrors];
+
+export type InterpretSessionPlanningSessionsSessionIdInterpretPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type InterpretSessionPlanningSessionsSessionIdInterpretPostResponse = InterpretSessionPlanningSessionsSessionIdInterpretPostResponses[keyof InterpretSessionPlanningSessionsSessionIdInterpretPostResponses];
+
+export type AmendSessionPlanningSessionsSessionIdAmendPostData = {
+    body: AmendRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/amend';
+};
+
+export type AmendSessionPlanningSessionsSessionIdAmendPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AmendSessionPlanningSessionsSessionIdAmendPostError = AmendSessionPlanningSessionsSessionIdAmendPostErrors[keyof AmendSessionPlanningSessionsSessionIdAmendPostErrors];
+
+export type AmendSessionPlanningSessionsSessionIdAmendPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type AmendSessionPlanningSessionsSessionIdAmendPostResponse = AmendSessionPlanningSessionsSessionIdAmendPostResponses[keyof AmendSessionPlanningSessionsSessionIdAmendPostResponses];
+
+export type BackSessionPlanningSessionsSessionIdBackPostData = {
+    body: BackRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/back';
+};
+
+export type BackSessionPlanningSessionsSessionIdBackPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BackSessionPlanningSessionsSessionIdBackPostError = BackSessionPlanningSessionsSessionIdBackPostErrors[keyof BackSessionPlanningSessionsSessionIdBackPostErrors];
+
+export type BackSessionPlanningSessionsSessionIdBackPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type BackSessionPlanningSessionsSessionIdBackPostResponse = BackSessionPlanningSessionsSessionIdBackPostResponses[keyof BackSessionPlanningSessionsSessionIdBackPostResponses];
+
+export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostData = {
+    body: VersionRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+        /**
+         * Proposal Id
+         */
+        proposal_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/profile-updates/{proposal_id}/approve';
+};
+
+export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostError = ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors[keyof ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors];
+
+export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponse = ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses[keyof ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses];
+
+export type ReviewSessionPlanningSessionsSessionIdReviewGetData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/review';
+};
+
+export type ReviewSessionPlanningSessionsSessionIdReviewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReviewSessionPlanningSessionsSessionIdReviewGetError = ReviewSessionPlanningSessionsSessionIdReviewGetErrors[keyof ReviewSessionPlanningSessionsSessionIdReviewGetErrors];
+
+export type ReviewSessionPlanningSessionsSessionIdReviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionOut;
+};
+
+export type ReviewSessionPlanningSessionsSessionIdReviewGetResponse = ReviewSessionPlanningSessionsSessionIdReviewGetResponses[keyof ReviewSessionPlanningSessionsSessionIdReviewGetResponses];
+
+export type ConfirmSessionPlanningSessionsSessionIdConfirmPostData = {
+    body: ConfirmRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/confirm';
+};
+
+export type ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type ConfirmSessionPlanningSessionsSessionIdConfirmPostError = ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors[keyof ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors];
+
+export type ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: ConfirmOut;
+};
+
+export type ConfirmSessionPlanningSessionsSessionIdConfirmPostResponse = ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses[keyof ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses];
+
+export type SessionJobPlanningSessionsSessionIdJobGetData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/job';
+};
+
+export type SessionJobPlanningSessionsSessionIdJobGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SessionJobPlanningSessionsSessionIdJobGetError = SessionJobPlanningSessionsSessionIdJobGetErrors[keyof SessionJobPlanningSessionsSessionIdJobGetErrors];
+
+export type SessionJobPlanningSessionsSessionIdJobGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanJobStatus;
+};
+
+export type SessionJobPlanningSessionsSessionIdJobGetResponse = SessionJobPlanningSessionsSessionIdJobGetResponses[keyof SessionJobPlanningSessionsSessionIdJobGetResponses];
+
+export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostData = {
+    body: ConfirmedEditRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/recompute';
+};
+
+export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostError = RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors[keyof RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors];
+
+export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinalReport;
+};
+
+export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponse = RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses[keyof RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses];
+
+export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostData = {
+    body: ConfirmedProseRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/refresh-prose';
+};
+
+export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostError = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors];
+
+export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinalReport;
+};
+
+export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponse = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses];
+
+export type PlanOptionsPlanningOptionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/planning/options';
+};
+
+export type PlanOptionsPlanningOptionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanOptionsOut;
+};
+
+export type PlanOptionsPlanningOptionsGetResponse = PlanOptionsPlanningOptionsGetResponses[keyof PlanOptionsPlanningOptionsGetResponses];
+
+export type FindPlacesPlanningPlacesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Code
+         */
+        code?: Array<string> | null;
+        /**
+         * Start
+         */
+        start?: boolean;
+    };
+    url: '/planning/places';
+};
+
+export type FindPlacesPlanningPlacesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FindPlacesPlanningPlacesGetError = FindPlacesPlanningPlacesGetErrors[keyof FindPlacesPlanningPlacesGetErrors];
+
+export type FindPlacesPlanningPlacesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacesOut;
+};
+
+export type FindPlacesPlanningPlacesGetResponse = FindPlacesPlanningPlacesGetResponses[keyof FindPlacesPlanningPlacesGetResponses];
+
+export type GetCardProductsAccountCardProductsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/account/card-products';
+};
+
+export type GetCardProductsAccountCardProductsGetResponses = {
+    /**
+     * Response Get Card Products Account Card Products Get
+     *
+     * Successful Response
+     */
+    200: Array<CardProductOut>;
+};
+
+export type GetCardProductsAccountCardProductsGetResponse = GetCardProductsAccountCardProductsGetResponses[keyof GetCardProductsAccountCardProductsGetResponses];
+
+export type GetWalletAccountWalletGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/account/wallet';
+};
+
+export type GetWalletAccountWalletGetResponses = {
+    /**
+     * Response Get Wallet Account Wallet Get
+     *
+     * Successful Response
+     */
+    200: Array<WalletEntryOut>;
+};
+
+export type GetWalletAccountWalletGetResponse = GetWalletAccountWalletGetResponses[keyof GetWalletAccountWalletGetResponses];
+
+export type CreateWalletEntryAccountWalletPostData = {
+    body: WalletEntryCreateIn;
+    path?: never;
+    query?: never;
+    url: '/account/wallet';
+};
+
+export type CreateWalletEntryAccountWalletPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateWalletEntryAccountWalletPostError = CreateWalletEntryAccountWalletPostErrors[keyof CreateWalletEntryAccountWalletPostErrors];
+
+export type CreateWalletEntryAccountWalletPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: WalletEntryOut;
+};
+
+export type CreateWalletEntryAccountWalletPostResponse = CreateWalletEntryAccountWalletPostResponses[keyof CreateWalletEntryAccountWalletPostResponses];
+
+export type GetWalletProjectionAccountWalletProjectionGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/account/wallet/projection';
+};
+
+export type GetWalletProjectionAccountWalletProjectionGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserWallet;
+};
+
+export type GetWalletProjectionAccountWalletProjectionGetResponse = GetWalletProjectionAccountWalletProjectionGetResponses[keyof GetWalletProjectionAccountWalletProjectionGetResponses];
+
+export type DeleteWalletEntryAccountWalletEntryIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: {
+        /**
+         * Client Event Id
+         */
+        client_event_id?: string | null;
+    };
+    url: '/account/wallet/{entry_id}';
+};
+
+export type DeleteWalletEntryAccountWalletEntryIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteWalletEntryAccountWalletEntryIdDeleteError = DeleteWalletEntryAccountWalletEntryIdDeleteErrors[keyof DeleteWalletEntryAccountWalletEntryIdDeleteErrors];
+
+export type DeleteWalletEntryAccountWalletEntryIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteWalletEntryAccountWalletEntryIdDeleteResponse = DeleteWalletEntryAccountWalletEntryIdDeleteResponses[keyof DeleteWalletEntryAccountWalletEntryIdDeleteResponses];
+
+export type PatchWalletEntryAccountWalletEntryIdPatchData = {
+    body: WalletEntryPatchIn;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/account/wallet/{entry_id}';
+};
+
+export type PatchWalletEntryAccountWalletEntryIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PatchWalletEntryAccountWalletEntryIdPatchError = PatchWalletEntryAccountWalletEntryIdPatchErrors[keyof PatchWalletEntryAccountWalletEntryIdPatchErrors];
+
+export type PatchWalletEntryAccountWalletEntryIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: WalletEntryOut;
+};
+
+export type PatchWalletEntryAccountWalletEntryIdPatchResponse = PatchWalletEntryAccountWalletEntryIdPatchResponses[keyof PatchWalletEntryAccountWalletEntryIdPatchResponses];
+
+export type ListTripsAccountTripsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/account/trips';
+};
+
+export type ListTripsAccountTripsGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type ListTripsAccountTripsGetError = ListTripsAccountTripsGetErrors[keyof ListTripsAccountTripsGetErrors];
+
+export type ListTripsAccountTripsGetResponses = {
+    /**
+     * Response List Trips Account Trips Get
+     *
+     * Successful Response
+     */
+    200: Array<TripSummaryOut>;
+};
+
+export type ListTripsAccountTripsGetResponse = ListTripsAccountTripsGetResponses[keyof ListTripsAccountTripsGetResponses];
+
+export type SaveTripAccountTripsPostData = {
+    body: SaveTripIn;
+    path?: never;
+    query?: never;
+    url: '/account/trips';
+};
+
+export type SaveTripAccountTripsPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Conflict
+     */
+    409: SavedTripErrorResponse;
+    /**
+     * Gone
+     */
+    410: SavedTripErrorResponse;
+    /**
+     * Content Too Large
+     */
+    413: SavedTripErrorResponse;
+    /**
+     * Response 422 Save Trip Account Trips Post
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type SaveTripAccountTripsPostError = SaveTripAccountTripsPostErrors[keyof SaveTripAccountTripsPostErrors];
+
+export type SaveTripAccountTripsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: SavedTripCreatedOut;
+};
+
+export type SaveTripAccountTripsPostResponse = SaveTripAccountTripsPostResponses[keyof SaveTripAccountTripsPostResponses];
+
+export type AppendRevisionAccountTripsTripIdRevisionsPostData = {
+    body: AppendRevisionIn;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions';
+};
+
+export type AppendRevisionAccountTripsTripIdRevisionsPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Conflict
+     */
+    409: SavedTripErrorResponse;
+    /**
+     * Gone
+     */
+    410: SavedTripErrorResponse;
+    /**
+     * Content Too Large
+     */
+    413: SavedTripErrorResponse;
+    /**
+     * Response 422 Append Revision Account Trips  Trip Id  Revisions Post
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type AppendRevisionAccountTripsTripIdRevisionsPostError = AppendRevisionAccountTripsTripIdRevisionsPostErrors[keyof AppendRevisionAccountTripsTripIdRevisionsPostErrors];
+
+export type AppendRevisionAccountTripsTripIdRevisionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: RevisionOut;
+};
+
+export type AppendRevisionAccountTripsTripIdRevisionsPostResponse = AppendRevisionAccountTripsTripIdRevisionsPostResponses[keyof AppendRevisionAccountTripsTripIdRevisionsPostResponses];
+
+export type DeleteTripAccountTripsTripIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+    };
+    query?: {
+        /**
+         * Client Event Id
+         */
+        client_event_id?: string | null;
+    };
+    url: '/account/trips/{trip_id}';
+};
+
+export type DeleteTripAccountTripsTripIdDeleteErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Conflict
+     */
+    409: SavedTripErrorResponse;
+    /**
+     * Response 422 Delete Trip Account Trips  Trip Id  Delete
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type DeleteTripAccountTripsTripIdDeleteError = DeleteTripAccountTripsTripIdDeleteErrors[keyof DeleteTripAccountTripsTripIdDeleteErrors];
+
+export type DeleteTripAccountTripsTripIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTripAccountTripsTripIdDeleteResponse = DeleteTripAccountTripsTripIdDeleteResponses[keyof DeleteTripAccountTripsTripIdDeleteResponses];
+
+export type GetTripAccountTripsTripIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}';
+};
+
+export type GetTripAccountTripsTripIdGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Get Trip Account Trips  Trip Id  Get
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type GetTripAccountTripsTripIdGetError = GetTripAccountTripsTripIdGetErrors[keyof GetTripAccountTripsTripIdGetErrors];
+
+export type GetTripAccountTripsTripIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripDetailOut;
+};
+
+export type GetTripAccountTripsTripIdGetResponse = GetTripAccountTripsTripIdGetResponses[keyof GetTripAccountTripsTripIdGetResponses];
+
+export type GetRevisionAccountTripsTripIdRevisionsRevisionGetData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions/{revision}';
+};
+
+export type GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Get Revision Account Trips  Trip Id  Revisions  Revision  Get
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type GetRevisionAccountTripsTripIdRevisionsRevisionGetError = GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors[keyof GetRevisionAccountTripsTripIdRevisionsRevisionGetErrors];
+
+export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RevisionOut;
+};
+
+export type GetRevisionAccountTripsTripIdRevisionsRevisionGetResponse = GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses[keyof GetRevisionAccountTripsTripIdRevisionsRevisionGetResponses];
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Get Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Get
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetError = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetErrors];
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChecklistOut;
+};
+
+export type GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponse = GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses[keyof GetChecklistAccountTripsTripIdRevisionsRevisionChecklistGetResponses];
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutData = {
+    body: ChecklistIn;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/revisions/{revision}/checklist';
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Put Checklist Account Trips  Trip Id  Revisions  Revision  Checklist Put
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutError = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutErrors];
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChecklistOut;
+};
+
+export type PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponse = PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses[keyof PutChecklistAccountTripsTripIdRevisionsRevisionChecklistPutResponses];
+
+export type StartRerunAccountTripsTripIdRerunsPostData = {
+    body: RerunIn;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/reruns';
+};
+
+export type StartRerunAccountTripsTripIdRerunsPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Conflict
+     */
+    409: SavedTripErrorResponse;
+    /**
+     * Response 422 Start Rerun Account Trips  Trip Id  Reruns Post
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Too Many Requests
+     */
+    429: SavedTripErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type StartRerunAccountTripsTripIdRerunsPostError = StartRerunAccountTripsTripIdRerunsPostErrors[keyof StartRerunAccountTripsTripIdRerunsPostErrors];
+
+export type StartRerunAccountTripsTripIdRerunsPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: RerunStartedOut;
+};
+
+export type StartRerunAccountTripsTripIdRerunsPostResponse = StartRerunAccountTripsTripIdRerunsPostResponses[keyof StartRerunAccountTripsTripIdRerunsPostResponses];
+
+export type RerunStatusAccountTripsTripIdRerunsJobIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/account/trips/{trip_id}/reruns/{job_id}';
+};
+
+export type RerunStatusAccountTripsTripIdRerunsJobIdGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: SavedTripErrorResponse;
+    /**
+     * Response 422 Rerun Status Account Trips  Trip Id  Reruns  Job Id  Get
+     *
+     * Unprocessable Content
+     */
+    422: SavedTripErrorResponse | RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SavedTripErrorResponse;
+};
+
+export type RerunStatusAccountTripsTripIdRerunsJobIdGetError = RerunStatusAccountTripsTripIdRerunsJobIdGetErrors[keyof RerunStatusAccountTripsTripIdRerunsJobIdGetErrors];
+
+export type RerunStatusAccountTripsTripIdRerunsJobIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RerunStatusOut;
+};
+
+export type RerunStatusAccountTripsTripIdRerunsJobIdGetResponse = RerunStatusAccountTripsTripIdRerunsJobIdGetResponses[keyof RerunStatusAccountTripsTripIdRerunsJobIdGetResponses];
+
+export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostData = {
+    body: WelcomeStatusIn;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/account/wallet/{entry_id}/welcome-status';
+};
+
+export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: WelcomeStatusErrorResponse;
+    /**
+     * Conflict
+     */
+    409: WelcomeStatusErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: WelcomeStatusErrorResponse;
+};
+
+export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostError = PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors[keyof PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostErrors];
+
+export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WelcomeWindowReport;
+};
+
+export type PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponse = PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses[keyof PostWelcomeStatusAccountWalletEntryIdWelcomeStatusPostResponses];
+
+export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostData = {
+    body: AcquisitionAssessmentIn;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: string;
+        /**
+         * Revision
+         */
+        revision: number;
+    };
+    query?: never;
+    url: '/account/acquisition/trips/{trip_id}/revisions/{revision}';
+};
+
+export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: AuthErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: AuthErrorResponse;
+    /**
+     * Not Found
+     */
+    404: AcquisitionErrorResponse;
+    /**
+     * Conflict
+     */
+    409: AcquisitionErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: AcquisitionErrorResponse;
+};
+
+export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostError = PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors[keyof PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostErrors];
+
+export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AcquisitionAssessmentReport;
+};
+
+export type PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponse = PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses[keyof PostAcquisitionAssessmentAccountAcquisitionTripsTripIdRevisionsRevisionPostResponses];
+
+export type PostWalletAuditAdvisorWalletAuditPostData = {
+    body: WalletAuditRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/wallet-audit';
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostError = PostWalletAuditAdvisorWalletAuditPostErrors[keyof PostWalletAuditAdvisorWalletAuditPostErrors];
+
+export type PostWalletAuditAdvisorWalletAuditPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WalletAuditResponse;
+};
+
+export type PostWalletAuditAdvisorWalletAuditPostResponse = PostWalletAuditAdvisorWalletAuditPostResponses[keyof PostWalletAuditAdvisorWalletAuditPostResponses];
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostData = {
+    /**
+     * Payload
+     */
+    body: ({
+        kind: 'luxury_stay';
+    } & LuxuryHotelStayRequest) | ({
+        kind: 'cap_split';
+    } & CapSplitHotelStayRequest);
+    path?: never;
+    query?: never;
+    url: '/advisor/hotel-arbitrage';
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostError = PostHotelArbitrageAdvisorHotelArbitragePostErrors[keyof PostHotelArbitrageAdvisorHotelArbitragePostErrors];
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: HotelArbitrageResponse;
+};
+
+export type PostHotelArbitrageAdvisorHotelArbitragePostResponse = PostHotelArbitrageAdvisorHotelArbitragePostResponses[keyof PostHotelArbitrageAdvisorHotelArbitragePostResponses];
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostData = {
+    body: AwardRoadmapRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/award-roadmap';
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostError = PostAwardRoadmapAdvisorAwardRoadmapPostErrors[keyof PostAwardRoadmapAdvisorAwardRoadmapPostErrors];
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AwardRoadmapResponse;
+};
+
+export type PostAwardRoadmapAdvisorAwardRoadmapPostResponse = PostAwardRoadmapAdvisorAwardRoadmapPostResponses[keyof PostAwardRoadmapAdvisorAwardRoadmapPostResponses];
+
+export type PostReverseEngineerAdvisorReverseEngineerPostData = {
+    body: ReverseEngineerRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/reverse-engineer';
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostError = PostReverseEngineerAdvisorReverseEngineerPostErrors[keyof PostReverseEngineerAdvisorReverseEngineerPostErrors];
+
+export type PostReverseEngineerAdvisorReverseEngineerPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReverseEngineerResponse;
+};
+
+export type PostReverseEngineerAdvisorReverseEngineerPostResponse = PostReverseEngineerAdvisorReverseEngineerPostResponses[keyof PostReverseEngineerAdvisorReverseEngineerPostResponses];
+
+export type PostAdvisorAskAdvisorAskPostData = {
+    body: AdvisorAskRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/ask';
+};
+
+export type PostAdvisorAskAdvisorAskPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostAdvisorAskAdvisorAskPostError = PostAdvisorAskAdvisorAskPostErrors[keyof PostAdvisorAskAdvisorAskPostErrors];
+
+export type PostAdvisorAskAdvisorAskPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdvisorAskResponse;
+};
+
+export type PostAdvisorAskAdvisorAskPostResponse = PostAdvisorAskAdvisorAskPostResponses[keyof PostAdvisorAskAdvisorAskPostResponses];
+
+export type PostAdvisorDealsAdvisorDealsPostData = {
+    body: AdvisorDealsRequest;
+    path?: never;
+    query?: never;
+    url: '/advisor/deals';
+};
+
+export type PostAdvisorDealsAdvisorDealsPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type PostAdvisorDealsAdvisorDealsPostError = PostAdvisorDealsAdvisorDealsPostErrors[keyof PostAdvisorDealsAdvisorDealsPostErrors];
+
+export type PostAdvisorDealsAdvisorDealsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdvisorDealsResponse;
+};
+
+export type PostAdvisorDealsAdvisorDealsPostResponse = PostAdvisorDealsAdvisorDealsPostResponses[keyof PostAdvisorDealsAdvisorDealsPostResponses];
+
+export type PostPooledTransfersOptTransfersPooledPostData = {
+    body: PooledTransferRequest;
+    path?: never;
+    query?: never;
+    url: '/opt/transfers/pooled';
+};
+
+export type PostPooledTransfersOptTransfersPooledPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type PostPooledTransfersOptTransfersPooledPostError = PostPooledTransfersOptTransfersPooledPostErrors[keyof PostPooledTransfersOptTransfersPooledPostErrors];
+
+export type PostPooledTransfersOptTransfersPooledPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransferAdvice;
+};
+
+export type PostPooledTransfersOptTransfersPooledPostResponse = PostPooledTransfersOptTransfersPooledPostResponses[keyof PostPooledTransfersOptTransfersPooledPostResponses];
+
+export type PostOptimizeV2OptOptimizeV2PostData = {
+    body: OptimizeV2Request;
+    path?: never;
+    query?: never;
+    url: '/opt/optimize-v2';
+};
+
+export type PostOptimizeV2OptOptimizeV2PostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type PostOptimizeV2OptOptimizeV2PostError = PostOptimizeV2OptOptimizeV2PostErrors[keyof PostOptimizeV2OptOptimizeV2PostErrors];
+
+export type PostOptimizeV2OptOptimizeV2PostResponses = {
+    /**
+     * Successful Response
+     */
+    200: OptimizeV2Response;
+};
+
+export type PostOptimizeV2OptOptimizeV2PostResponse = PostOptimizeV2OptOptimizeV2PostResponses[keyof PostOptimizeV2OptOptimizeV2PostResponses];
+
+export type PostExplainAuditOptExplainAuditPostData = {
+    body: ExplainAuditRequest;
+    path?: never;
+    query?: never;
+    url: '/opt/explain-audit';
+};
+
+export type PostExplainAuditOptExplainAuditPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type PostExplainAuditOptExplainAuditPostError = PostExplainAuditOptExplainAuditPostErrors[keyof PostExplainAuditOptExplainAuditPostErrors];
+
+export type PostExplainAuditOptExplainAuditPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExplainAuditResponse;
+};
+
+export type PostExplainAuditOptExplainAuditPostResponse = PostExplainAuditOptExplainAuditPostResponses[keyof PostExplainAuditOptExplainAuditPostResponses];
+
+export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostData = {
+    /**
+     * Payload
+     */
+    body: ({
+        kind: 'transfer';
+    } & TransferInfeasibilityRequest) | ({
+        kind: 'milestone';
+    } & MilestoneInfeasibilityRequest);
+    path?: never;
+    query?: never;
+    url: '/opt/diagnose-infeasibility';
+};
+
+export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostError = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostErrors];
+
+export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: InfeasibilityCoreResult;
+};
+
+export type PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponse = PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses[keyof PostDiagnoseInfeasibilityOptDiagnoseInfeasibilityPostResponses];
+
+export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/workspace';
+};
+
+export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetError = GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors[keyof GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors];
+
+export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PostPlanWorkspaceOut;
+};
+
+export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponse = GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses[keyof GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses];
+
+export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostData = {
+    body: WorkspaceInitIn;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/workspace';
+};
+
+export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostError = InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors[keyof InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors];
+
+export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: PostPlanWorkspaceOut;
+};
+
+export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponse = InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses[keyof InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses];
+
 export type ProposeActionPlanningSessionsSessionIdActionsPostData = {
     body: ActionIn;
     path: {
@@ -11055,6 +11216,254 @@ export type ProposeActionPlanningSessionsSessionIdActionsPostResponses = {
 };
 
 export type ProposeActionPlanningSessionsSessionIdActionsPostResponse = ProposeActionPlanningSessionsSessionIdActionsPostResponses[keyof ProposeActionPlanningSessionsSessionIdActionsPostResponses];
+
+export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/hotel-selection';
+};
+
+export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetError = HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors[keyof HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors];
+
+export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HotelSelectionOptionsOut;
+};
+
+export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponse = HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses[keyof HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses];
+
+export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostData = {
+    body: HotelSelectionPreviewIn;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/hotel-selection/preview';
+};
+
+export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostError = PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors[keyof PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors];
+
+export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionProposalOut;
+};
+
+export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponse = PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses[keyof PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses];
+
+export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/flight-selection';
+};
+
+export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetError = FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors[keyof FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors];
+
+export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: FlightSelectionOptionsOut;
+};
+
+export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponse = FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses[keyof FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses];
+
+export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostData = {
+    body: FlightSelectionPreviewIn;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/planning/sessions/{session_id}/flight-selection/preview';
+};
+
+export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: PostPlanError;
+    /**
+     * Forbidden
+     */
+    403: PostPlanError;
+    /**
+     * Not Found
+     */
+    404: PostPlanError;
+    /**
+     * Conflict
+     */
+    409: PostPlanError;
+    /**
+     * Gone
+     */
+    410: PostPlanError;
+    /**
+     * Content Too Large
+     */
+    413: PostPlanError;
+    /**
+     * Unprocessable Content
+     */
+    422: PostPlanError;
+    /**
+     * Too Many Requests
+     */
+    429: PostPlanError;
+    /**
+     * Service Unavailable
+     */
+    503: PostPlanError;
+};
+
+export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostError = PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors[keyof PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors];
+
+export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionProposalOut;
+};
+
+export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponse = PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses[keyof PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses];
 
 export type ApproveActionPlanningSessionsSessionIdActionsProposalIdApprovePostData = {
     body: DecisionIn;
@@ -11196,732 +11605,6 @@ export type RejectActionPlanningSessionsSessionIdActionsProposalIdRejectPostResp
 
 export type RejectActionPlanningSessionsSessionIdActionsProposalIdRejectPostResponse = RejectActionPlanningSessionsSessionIdActionsProposalIdRejectPostResponses[keyof RejectActionPlanningSessionsSessionIdActionsProposalIdRejectPostResponses];
 
-export type AmendSessionPlanningSessionsSessionIdAmendPostData = {
-    body: AmendRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/amend';
-};
-
-export type AmendSessionPlanningSessionsSessionIdAmendPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type AmendSessionPlanningSessionsSessionIdAmendPostError = AmendSessionPlanningSessionsSessionIdAmendPostErrors[keyof AmendSessionPlanningSessionsSessionIdAmendPostErrors];
-
-export type AmendSessionPlanningSessionsSessionIdAmendPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type AmendSessionPlanningSessionsSessionIdAmendPostResponse = AmendSessionPlanningSessionsSessionIdAmendPostResponses[keyof AmendSessionPlanningSessionsSessionIdAmendPostResponses];
-
-export type AnswerSessionPlanningSessionsSessionIdAnswersPostData = {
-    body: AnswerRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/answers';
-};
-
-export type AnswerSessionPlanningSessionsSessionIdAnswersPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type AnswerSessionPlanningSessionsSessionIdAnswersPostError = AnswerSessionPlanningSessionsSessionIdAnswersPostErrors[keyof AnswerSessionPlanningSessionsSessionIdAnswersPostErrors];
-
-export type AnswerSessionPlanningSessionsSessionIdAnswersPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type AnswerSessionPlanningSessionsSessionIdAnswersPostResponse = AnswerSessionPlanningSessionsSessionIdAnswersPostResponses[keyof AnswerSessionPlanningSessionsSessionIdAnswersPostResponses];
-
-export type BackSessionPlanningSessionsSessionIdBackPostData = {
-    body: BackRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/back';
-};
-
-export type BackSessionPlanningSessionsSessionIdBackPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type BackSessionPlanningSessionsSessionIdBackPostError = BackSessionPlanningSessionsSessionIdBackPostErrors[keyof BackSessionPlanningSessionsSessionIdBackPostErrors];
-
-export type BackSessionPlanningSessionsSessionIdBackPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type BackSessionPlanningSessionsSessionIdBackPostResponse = BackSessionPlanningSessionsSessionIdBackPostResponses[keyof BackSessionPlanningSessionsSessionIdBackPostResponses];
-
-export type ConfirmSessionPlanningSessionsSessionIdConfirmPostData = {
-    body: ConfirmRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/confirm';
-};
-
-export type ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-    /**
-     * Service Unavailable
-     */
-    503: LimitErrorResponse;
-};
-
-export type ConfirmSessionPlanningSessionsSessionIdConfirmPostError = ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors[keyof ConfirmSessionPlanningSessionsSessionIdConfirmPostErrors];
-
-export type ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses = {
-    /**
-     * Successful Response
-     */
-    202: ConfirmOut;
-};
-
-export type ConfirmSessionPlanningSessionsSessionIdConfirmPostResponse = ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses[keyof ConfirmSessionPlanningSessionsSessionIdConfirmPostResponses];
-
-export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/flight-selection';
-};
-
-export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetError = FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors[keyof FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetErrors];
-
-export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: FlightSelectionOptionsOut;
-};
-
-export type FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponse = FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses[keyof FlightSelectionOptionsPlanningSessionsSessionIdFlightSelectionGetResponses];
-
-export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostData = {
-    body: FlightSelectionPreviewIn;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/flight-selection/preview';
-};
-
-export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostError = PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors[keyof PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostErrors];
-
-export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: ActionProposalOut;
-};
-
-export type PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponse = PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses[keyof PreviewFlightSelectionPlanningSessionsSessionIdFlightSelectionPreviewPostResponses];
-
-export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/hotel-selection';
-};
-
-export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetError = HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors[keyof HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetErrors];
-
-export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: HotelSelectionOptionsOut;
-};
-
-export type HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponse = HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses[keyof HotelSelectionOptionsPlanningSessionsSessionIdHotelSelectionGetResponses];
-
-export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostData = {
-    body: HotelSelectionPreviewIn;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/hotel-selection/preview';
-};
-
-export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostError = PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors[keyof PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostErrors];
-
-export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: ActionProposalOut;
-};
-
-export type PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponse = PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses[keyof PreviewHotelSelectionPlanningSessionsSessionIdHotelSelectionPreviewPostResponses];
-
-export type InterpretSessionPlanningSessionsSessionIdInterpretPostData = {
-    body: InterpretRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/interpret';
-};
-
-export type InterpretSessionPlanningSessionsSessionIdInterpretPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type InterpretSessionPlanningSessionsSessionIdInterpretPostError = InterpretSessionPlanningSessionsSessionIdInterpretPostErrors[keyof InterpretSessionPlanningSessionsSessionIdInterpretPostErrors];
-
-export type InterpretSessionPlanningSessionsSessionIdInterpretPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type InterpretSessionPlanningSessionsSessionIdInterpretPostResponse = InterpretSessionPlanningSessionsSessionIdInterpretPostResponses[keyof InterpretSessionPlanningSessionsSessionIdInterpretPostResponses];
-
-export type SessionJobPlanningSessionsSessionIdJobGetData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/job';
-};
-
-export type SessionJobPlanningSessionsSessionIdJobGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type SessionJobPlanningSessionsSessionIdJobGetError = SessionJobPlanningSessionsSessionIdJobGetErrors[keyof SessionJobPlanningSessionsSessionIdJobGetErrors];
-
-export type SessionJobPlanningSessionsSessionIdJobGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: PlanJobStatus;
-};
-
-export type SessionJobPlanningSessionsSessionIdJobGetResponse = SessionJobPlanningSessionsSessionIdJobGetResponses[keyof SessionJobPlanningSessionsSessionIdJobGetResponses];
-
-export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostData = {
-    body: VersionRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-        /**
-         * Proposal Id
-         */
-        proposal_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/profile-updates/{proposal_id}/approve';
-};
-
-export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostError = ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors[keyof ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostErrors];
-
-export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponse = ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses[keyof ApproveProfileUpdatePlanningSessionsSessionIdProfileUpdatesProposalIdApprovePostResponses];
-
-export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostData = {
-    body: ConfirmedEditRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/recompute';
-};
-
-export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostError = RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors[keyof RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostErrors];
-
-export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: FinalReport;
-};
-
-export type RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponse = RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses[keyof RecomputeConfirmedSessionPlanningSessionsSessionIdRecomputePostResponses];
-
-export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostData = {
-    body: ConfirmedProseRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/refresh-prose';
-};
-
-export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-    /**
-     * Too Many Requests
-     */
-    429: LimitErrorResponse;
-};
-
-export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostError = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostErrors];
-
-export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: FinalReport;
-};
-
-export type RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponse = RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses[keyof RefreshConfirmedSessionProsePlanningSessionsSessionIdRefreshProsePostResponses];
-
-export type ReviewSessionPlanningSessionsSessionIdReviewGetData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/review';
-};
-
-export type ReviewSessionPlanningSessionsSessionIdReviewGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ReviewSessionPlanningSessionsSessionIdReviewGetError = ReviewSessionPlanningSessionsSessionIdReviewGetErrors[keyof ReviewSessionPlanningSessionsSessionIdReviewGetErrors];
-
-export type ReviewSessionPlanningSessionsSessionIdReviewGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type ReviewSessionPlanningSessionsSessionIdReviewGetResponse = ReviewSessionPlanningSessionsSessionIdReviewGetResponses[keyof ReviewSessionPlanningSessionsSessionIdReviewGetResponses];
-
-export type SkipSessionPlanningSessionsSessionIdSkipPostData = {
-    body: SkipRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/skip';
-};
-
-export type SkipSessionPlanningSessionsSessionIdSkipPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type SkipSessionPlanningSessionsSessionIdSkipPostError = SkipSessionPlanningSessionsSessionIdSkipPostErrors[keyof SkipSessionPlanningSessionsSessionIdSkipPostErrors];
-
-export type SkipSessionPlanningSessionsSessionIdSkipPostResponses = {
-    /**
-     * Successful Response
-     */
-    200: SessionOut;
-};
-
-export type SkipSessionPlanningSessionsSessionIdSkipPostResponse = SkipSessionPlanningSessionsSessionIdSkipPostResponses[keyof SkipSessionPlanningSessionsSessionIdSkipPostResponses];
-
-export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/workspace';
-};
-
-export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetError = GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors[keyof GetWorkspacePlanningSessionsSessionIdWorkspaceGetErrors];
-
-export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: PostPlanWorkspaceOut;
-};
-
-export type GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponse = GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses[keyof GetWorkspacePlanningSessionsSessionIdWorkspaceGetResponses];
-
-export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostData = {
-    body: WorkspaceInitIn;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: string;
-    };
-    query?: never;
-    url: '/planning/sessions/{session_id}/workspace';
-};
-
-export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors = {
-    /**
-     * Unauthorized
-     */
-    401: PostPlanError;
-    /**
-     * Forbidden
-     */
-    403: PostPlanError;
-    /**
-     * Not Found
-     */
-    404: PostPlanError;
-    /**
-     * Conflict
-     */
-    409: PostPlanError;
-    /**
-     * Gone
-     */
-    410: PostPlanError;
-    /**
-     * Content Too Large
-     */
-    413: PostPlanError;
-    /**
-     * Unprocessable Content
-     */
-    422: PostPlanError;
-    /**
-     * Too Many Requests
-     */
-    429: PostPlanError;
-    /**
-     * Service Unavailable
-     */
-    503: PostPlanError;
-};
-
-export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostError = InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors[keyof InitializeWorkspacePlanningSessionsSessionIdWorkspacePostErrors];
-
-export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses = {
-    /**
-     * Successful Response
-     */
-    200: PostPlanWorkspaceOut;
-};
-
-export type InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponse = InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses[keyof InitializeWorkspacePlanningSessionsSessionIdWorkspacePostResponses];
-
 export type SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostData = {
     body: WorkspaceRevisionIn;
     path: {
@@ -11983,3 +11666,320 @@ export type SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPost
 };
 
 export type SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponse = SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponses[keyof SaveWorkspaceRevisionPlanningSessionsSessionIdWorkspaceRevisionsPostResponses];
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostData = {
+    body: TripadvisorRatingRequest;
+    path?: never;
+    query?: never;
+    url: '/places/tripadvisor';
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Place not found in the local catalog
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostError = LookupTripadvisorRatingPlacesTripadvisorPostErrors[keyof LookupTripadvisorRatingPlacesTripadvisorPostErrors];
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripadvisorRatingResponse;
+};
+
+export type LookupTripadvisorRatingPlacesTripadvisorPostResponse = LookupTripadvisorRatingPlacesTripadvisorPostResponses[keyof LookupTripadvisorRatingPlacesTripadvisorPostResponses];
+
+export type HealthHealthGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/health';
+};
+
+export type HealthHealthGetResponses = {
+    /**
+     * Response Health Health Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type HealthHealthGetResponse = HealthHealthGetResponses[keyof HealthHealthGetResponses];
+
+export type PlanPlanPostData = {
+    body: TripIntakeRequest;
+    path?: never;
+    query?: never;
+    url: '/plan';
+};
+
+export type PlanPlanPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: LimitErrorResponse;
+};
+
+export type PlanPlanPostError = PlanPlanPostErrors[keyof PlanPlanPostErrors];
+
+export type PlanPlanPostResponses = {
+    /**
+     * Response Plan Plan Post
+     *
+     * Successful Response
+     */
+    202: {
+        [key: string]: string;
+    };
+};
+
+export type PlanPlanPostResponse = PlanPlanPostResponses[keyof PlanPlanPostResponses];
+
+export type GetJobStatusPlanJobIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/plan/{job_id}';
+};
+
+export type GetJobStatusPlanJobIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJobStatusPlanJobIdGetError = GetJobStatusPlanJobIdGetErrors[keyof GetJobStatusPlanJobIdGetErrors];
+
+export type GetJobStatusPlanJobIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanJobStatus;
+};
+
+export type GetJobStatusPlanJobIdGetResponse = GetJobStatusPlanJobIdGetResponses[keyof GetJobStatusPlanJobIdGetResponses];
+
+export type RecomputePlanPlanRecomputePostData = {
+    body: RecomputeRequest;
+    path?: never;
+    query?: never;
+    url: '/plan/recompute';
+};
+
+export type RecomputePlanPlanRecomputePostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type RecomputePlanPlanRecomputePostError = RecomputePlanPlanRecomputePostErrors[keyof RecomputePlanPlanRecomputePostErrors];
+
+export type RecomputePlanPlanRecomputePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinalReport;
+};
+
+export type RecomputePlanPlanRecomputePostResponse = RecomputePlanPlanRecomputePostResponses[keyof RecomputePlanPlanRecomputePostResponses];
+
+export type RefreshProsePlanPlanRefreshProsePostData = {
+    body: RefreshProseRequest;
+    path?: never;
+    query?: never;
+    url: '/plan/refresh-prose';
+};
+
+export type RefreshProsePlanPlanRefreshProsePostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type RefreshProsePlanPlanRefreshProsePostError = RefreshProsePlanPlanRefreshProsePostErrors[keyof RefreshProsePlanPlanRefreshProsePostErrors];
+
+export type RefreshProsePlanPlanRefreshProsePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinalReport;
+};
+
+export type RefreshProsePlanPlanRefreshProsePostResponse = RefreshProsePlanPlanRefreshProsePostResponses[keyof RefreshProsePlanPlanRefreshProsePostResponses];
+
+export type SearchPlacesPlacesSearchPostData = {
+    body: PlaceSearchRequest;
+    path?: never;
+    query?: never;
+    url: '/places/search';
+};
+
+export type SearchPlacesPlacesSearchPostErrors = {
+    /**
+     * Unauthorized
+     */
+    401: SignInRequiredResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type SearchPlacesPlacesSearchPostError = SearchPlacesPlacesSearchPostErrors[keyof SearchPlacesPlacesSearchPostErrors];
+
+export type SearchPlacesPlacesSearchPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlaceSearchResponse;
+};
+
+export type SearchPlacesPlacesSearchPostResponse = SearchPlacesPlacesSearchPostResponses[keyof SearchPlacesPlacesSearchPostResponses];
+
+export type RegisterAuthRegisterPostData = {
+    body: RegistrationIn;
+    path?: never;
+    query?: never;
+    url: '/auth/register';
+};
+
+export type RegisterAuthRegisterPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type RegisterAuthRegisterPostError = RegisterAuthRegisterPostErrors[keyof RegisterAuthRegisterPostErrors];
+
+export type RegisterAuthRegisterPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: UserOut;
+};
+
+export type RegisterAuthRegisterPostResponse = RegisterAuthRegisterPostResponses[keyof RegisterAuthRegisterPostResponses];
+
+export type LoginAuthLoginPostData = {
+    body: CredentialsIn;
+    path?: never;
+    query?: never;
+    url: '/auth/login';
+};
+
+export type LoginAuthLoginPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LimitErrorResponse;
+};
+
+export type LoginAuthLoginPostError = LoginAuthLoginPostErrors[keyof LoginAuthLoginPostErrors];
+
+export type LoginAuthLoginPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserOut;
+};
+
+export type LoginAuthLoginPostResponse = LoginAuthLoginPostResponses[keyof LoginAuthLoginPostResponses];
+
+export type LogoutAuthLogoutPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/logout';
+};
+
+export type LogoutAuthLogoutPostResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogoutAuthLogoutPostResponse = LogoutAuthLogoutPostResponses[keyof LogoutAuthLogoutPostResponses];
+
+export type MeAuthMeGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/me';
+};
+
+export type MeAuthMeGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserOut;
+};
+
+export type MeAuthMeGetResponse = MeAuthMeGetResponses[keyof MeAuthMeGetResponses];
