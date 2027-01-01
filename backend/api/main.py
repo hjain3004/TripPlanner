@@ -79,6 +79,7 @@ from api.planning_messages import (
 from api.post_plan import router as post_plan_router
 from api.runtime_config import assert_valid_runtime_config
 from api.saved_trips import router as saved_trips_router
+from api.tripadvisor_routes import router as tripadvisor_router
 from api.wallet import router as wallet_router
 from api.welcome import router as welcome_router
 from core.db import DB_PATH, KnowledgeBase, load_seeded_kb
@@ -213,6 +214,7 @@ app.include_router(advisor_router)
 app.include_router(health_router)
 app.include_router(opt_v2_router)
 app.include_router(post_plan_router)
+app.include_router(tripadvisor_router)
 
 # Without this, a browser's preflight OPTIONS /plan gets 405 and the POST never
 # fires - exactly what happened the first time the real frontend talked to the

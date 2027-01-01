@@ -72,6 +72,27 @@ def make_spec(**changes: Any) -> TripSpec:
     return TripSpec(**{**fields, **changes})
 
 
+def _card_story_from_prompt(user: str) -> dict[str, Any]:
+    """A synthetic reply built only from the anonymous prompt the client receives."""
+    payments = []
+    for row in user.splitlines():
+        if not row.startswith("L") or " | " not in row:
+            continue
+        fields = row.split(" | ")
+        if len(fields) != 9:
+            continue
+        result, allowed = fields[4], fields[8]
+        text = "Use {{card}}."
+        if result == "gain":
+            text += " It gives back {{gain}}."
+        elif result == "extra cost":
+            text += " The fees cost {{extra_cost}} more than the rewards."
+        if "runner_up_card" in allowed:
+            text += " {{runner_up_card}} would be another option."
+        payments.append({"payment": fields[0], "text": text})
+    return {"overview": "The total is {{cost_after_rewards}}.", "payments": payments}
+
+
 class RecordingClient(ScriptedLLMClient):
     """Scripted replies, keeping every prompt it was sent."""
 
@@ -85,6 +106,11 @@ class RecordingClient(ScriptedLLMClient):
     def complete_json(self, *, node: str, system: str, user: str, **kwargs: Any) -> Any:
         self.prompts.append((node, f"{system}\n{user}"))
         self.tools.append(kwargs.get("tools"))
+        from agents.explainer_brief import CardStory
+
+        if kwargs.get("schema") is CardStory and self._scripts.get(node):
+            if isinstance(self._scripts[node][0], ExplainerOutput):
+                self._scripts[node][0] = _card_story_from_prompt(user)
         return super().complete_json(node=node, system=system, user=user, **kwargs)
 
     def sent_to(self, node: str) -> str:
@@ -339,9 +365,7 @@ def test_closed_place_is_repaired(kb: KnowledgeBase) -> None:
     fourth = next(
         poi.id for poi in retrieval.pois if poi.id not in {stops[0][0] for stops in GOOD_DAYS}
     )
-    closed = day_plan(
-        retrieval, GOOD_DAYS[0], [(fourth, "morning")], GOOD_DAYS[2], GOOD_DAYS[1]
-    )
+    closed = day_plan(retrieval, GOOD_DAYS[0], [(fourth, "morning")], GOOD_DAYS[2], GOOD_DAYS[1])
     llm = RecordingClient(
         {
             "planner": [closed],
@@ -423,6 +447,10 @@ def test_a_form_plan_makes_two_calls(kb: KnowledgeBase, tmp_path: Path) -> None:
 
     assert response.status == PipelineStatus.OK, response
     assert response.report is not None
+    assert (
+        "The AI card notes were not available, so fixed rules wrote them."
+        not in response.report.caveats
+    )
     assert dict(llm.invocations) == {"planner": 1, "explainer": 1}
     assert response.report.trip_spec.wallet.card_ids == CARDS
     assert response.report.costed_trip.lines
@@ -542,6 +570,8 @@ def test_whole_plan_through_the_claude_client(kb: KnowledgeBase, tmp_path: Path)
 
     def server(request: httpx.Request) -> httpx.Response:
         bodies.append(json.loads(request.content))
+        if len(bodies) == 3:
+            replies[2] = _card_story_from_prompt(bodies[-1]["messages"][0]["content"])
         return httpx.Response(
             200,
             json={
@@ -589,14 +619,14 @@ def test_whole_plan_through_the_claude_client(kb: KnowledgeBase, tmp_path: Path)
         ("claude-sonnet-5-6", "high"),
         ("claude-haiku-5-5", "low"),
     ]
-    for body in bodies[:2]:
+    for body in bodies:
         assert "tools" not in body
         sent = json.dumps(body)
         for secret in (*CARDS, "73519", "wallet", "2027"):
             assert secret not in sent
 
 
-@pytest.mark.parametrize(("setting", "nodes"), [("on", {"planner", "explainer"}), ("off", None)])
+@pytest.mark.parametrize(("setting", "nodes"), [("on", {"planner"}), ("off", None)])
 def test_the_server_follows_the_setting(
     kb: KnowledgeBase,
     tmp_path: Path,

@@ -409,6 +409,56 @@ def test_a_second_rate_for_the_same_payment_is_left_out(bench: Bench) -> None:
     assert any("overlaps" in line for line in result.left_out)
 
 
+def partner_rates(
+    bench: Bench, *rates: tuple[str, str, list[str] | None], category: str = "flights"
+) -> Any:
+    """One reading of a page that prints these rates: (points, words, partners)."""
+    records, inserts, lines = [*ALL_RECORDS], [*ALL_INSERTS], ""
+    for number, (points, words, brands) in enumerate(rates):
+        quote = (
+            f"Earn {points} points for every INR 100 {words}, limited to {number + 2},000 points."
+        )
+        lines += f"<p>{quote}</p>"
+        more, insert = rule(f"{CARD}-{number}", quote, points, category, f"{number + 2},000")
+        if brands is not None:
+            insert["row"]["brands"] = brands
+        records, inserts = records + more, [*inserts, insert]
+    bench.capture.write_text(PAGE.replace("</body>", f"{lines}</body>"), encoding="utf-8")
+    return bench.add(bench.draft("one", records, inserts))
+
+
+def test_a_partner_bonus_is_stored_with_its_airline_beside_the_travel_rate(bench: Bench) -> None:
+    result = partner_rates(
+        bench, ("7", "spent on IndiGo", ["indigo"]), ("3", "spent on travel", None)
+    )
+    rows = bench.rows("reward_rules.yaml")
+    assert rows[f"{CARD}-0"]["brands"] == ["indigo"], result.left_out
+    assert rows[f"{CARD}-0"]["description"].startswith(
+        "7 points per INR 100 on flights with IndiGo, up to"
+    )
+    assert rows[f"{CARD}-1"]["brands"] is None
+
+
+def test_bonuses_for_two_airlines_do_not_overlap(bench: Bench) -> None:
+    result = partner_rates(
+        bench, ("7", "spent on IndiGo", ["indigo"]), ("5", "spent on Air India", ["air_india"])
+    )
+    assert {f"reward_rules/{CARD}-0", f"reward_rules/{CARD}-1"} <= set(result.added)
+
+
+def test_a_partner_rate_below_the_general_one_is_left_out(bench: Bench) -> None:
+    result = partner_rates(
+        bench, ("3", "spent on IndiGo", ["indigo"]), ("7", "spent on travel", None)
+    )
+    assert any("overlaps" in line for line in result.left_out)
+
+
+def test_a_partner_the_bank_does_not_name_is_left_out(bench: Bench) -> None:
+    result = partner_rates(bench, ("7", "spent on airline websites", ["indigo"]))
+    assert f"reward_rules/{CARD}-0" not in result.added
+    assert any("does not name IndiGo" in line for line in result.left_out), result.left_out
+
+
 def test_two_models_from_one_maker_count_as_one_reading(bench: Bench) -> None:
     assert bench.add(bench.draft("gemini-4"), bench.draft("gemini-4-pro")).added == BOTH
     assert "one AI reading" in bench.rows("cards.yaml")[CARD]["provenance"]["notes"]
@@ -950,13 +1000,15 @@ def test_a_rate_wider_than_the_bank_prints_is_left_out(
     assert (f"reward_rules/{CARD}-extra" in result.added) is ok, result.left_out
 
 
-def test_an_offer_only_one_reader_gave_stays_out(bench: Bench) -> None:
+def test_an_offer_only_one_reader_gave_goes_in_labelled_as_unchecked(bench: Bench) -> None:
     records, insert = offer()
     bench.capture.write_text(PAGE.replace("</body>", f"<p>{DEAL}</p></body>"), encoding="utf-8")
     result = bench.add(bench.draft("one", ALL_RECORDS + records, [*ALL_INSERTS, insert]))
-    assert OFFER not in bench.rows("offers.yaml")
+    assert f"offers/{OFFER}" in result.added, result.left_out
     assert f"cards/{CARD}" in result.added
-    assert any("two matching readings" in line for line in result.left_out), result.left_out
+    row = bench.rows("offers.yaml")[OFFER]
+    assert row["provenance"]["verified_by"] == "UNVERIFIED"
+    assert "Not checked by a person" in row["provenance"]["notes"]
 
 
 def test_a_card_can_be_shown_by_a_fuller_name_than_the_document_uses(bench: Bench) -> None:

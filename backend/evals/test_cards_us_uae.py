@@ -22,6 +22,7 @@ from evals.test_cp4_recompute import _spec, seed_report
 from ingestion.auto_facts import Job, add_facts
 from ingestion.contracts import PageKind, SourcePolicyRecord
 from ingestion.countries import Country
+from ingestion.parsing import cashback_rate, parse_field_value, spending_limit
 from ingestion.reading_pack import CardDraft, pack_capture
 from ingestion.validation import _sanity_findings
 
@@ -80,6 +81,7 @@ class Bank:
         says: dict[str, tuple[str, str]],
         more: Any = None,
         url: str = URL,
+        limits_checked: str = "",
     ) -> Any:
         """Two readers answer the page. Neither is trusted for the country or the currency."""
         extra_text, extra_records, extra_inserts = more or ("", [], [])
@@ -147,6 +149,7 @@ class Bank:
             second=draft("two"),
             issuer="Example Bank",
             country=country,
+            limits_checked=limits_checked,
         )
         return add_facts([job], seeds_dir=self.seeds, data_dir=self.root / "data", now=lambda: NOW)
 
@@ -293,6 +296,93 @@ def three(page: str) -> tuple[str, list[Any], list[Any]]:
     return dining([("earn.points", "3", THREE), ("earn.per_amount_minor", "$1", THREE)], page)
 
 
+CHECKED = "the bank's page and an independent review name none"
+
+
+@pytest.mark.parametrize("country", ["US", "IN"])
+def test_a_reader_who_looked_for_a_limit_and_found_none_can_say_where(
+    bank: Bank, country: Country
+) -> None:
+    rupees = {
+        "fee": ("Rs. 500", "The annual fee is Rs. 500."),
+        "abroad": ("3.5%", "Foreign currency mark-up: 3.5%."),
+        "points": ("1", "Earn 1 point for every Rs. 100 on other purchases."),
+        "amount": ("Rs. 100", "Earn 1 point for every Rs. 100 on other purchases."),
+        "worth": ("Rs. 0.25", "Each point is worth Rs. 0.25 on our travel site."),
+    }
+    amount = "$1" if country == "US" else "Rs. 100"
+    rate = f"Restaurants give you 3 points for each {amount}."
+    quoted = [("earn.points", "3", rate), ("earn.per_amount_minor", amount, rate)]
+    says = US_POINTS if country == "US" else rupees
+    more = dining(quoted, f"<p>{rate}</p>")
+    result = bank.add("us-one", country, says, more, limits_checked=CHECKED)
+    assert result.left_out == []
+    notes = bank.row("reward_rules.yaml", "us-one-dining")["provenance"]["notes"]
+    assert f"No limit was found for this rate: {CHECKED}." in notes
+
+
+def test_saying_there_is_no_limit_does_not_hide_one_beside_the_rate(bank: Bank) -> None:
+    rate = "Restaurants give you 3 points for each $1, on up to $500 a month."
+    quoted = [("earn.points", "3", rate), ("earn.per_amount_minor", "$1", rate)]
+    more = dining(quoted, f"<p>{rate}</p>")
+    result = bank.add("us-one", "US", US_POINTS, more, limits_checked=CHECKED)
+    assert "reward_rules/us-one-dining" not in result.added
+
+
+def test_a_yearly_limit_on_spending_is_stored_in_points(bank: Bank) -> None:
+    rate = "Restaurants give you 4 points for each $1, on up to $50,000 in purchases per year."
+    quoted = [("earn.points", "4", rate), ("earn.per_amount_minor", "$1", rate)]
+    page, records, inserts = dining(quoted, f"<p>{rate}</p>", (rate[21:-10], rate))
+    inserts[0]["row"]["cap"]["period"] = "calendar_year"
+    result = bank.add("us-one", "US", US_POINTS, (page, records, inserts))
+    assert result.left_out == []
+    cap = bank.row("reward_rules.yaml", "us-one-dining")["cap"]
+    assert (cap["max_points"], cap["period"]) == (200_000, "calendar_year")
+    paid, _ = bank.spend("us-one", 5_100_000, "USD")  # $1,000 of it earns the ordinary 1 point
+    assert paid.points_earned == 201_000
+
+
+@pytest.mark.parametrize(
+    ("raw", "limit"),
+    [
+        ("8 Hotel Points per ₹150 up to a monthly spend threshold of INR 10 Lakh", (8, 15_000)),
+        # The words of the next column, as they come out of the file.
+        (
+            "4 on Travel & Points per Fun ₹150 up to a monthly spend threshold of INR 5 Lakh",
+            (4, 15_000),
+        ),
+        ("4 Points per ₹150 spent on Travel up to a monthly spend of INR 5 Lakh", None),
+        (
+            "8 Points per ₹150 and 2 Points per ₹150 up to a monthly spend threshold of INR 1 Lakh",
+            None,
+        ),
+    ],
+)
+def test_a_limit_on_rupees_spent_is_read_only_beside_its_own_rate(
+    raw: str, limit: tuple[int, int] | None
+) -> None:
+    lakh = 10_000_000
+    found = spending_limit(raw)
+    assert found == (limit and (*limit, (10 if "10 Lakh" in raw else 5) * lakh))
+
+
+@pytest.mark.parametrize(
+    ("field", "raw", "value"),
+    [
+        ("forex_markup_bp", "does not have foreign transaction fees", 0),
+        ("forex_markup_bp", "without incurring foreign transaction fees", 0),
+        ("earn.points", "1.5% back on everyday spend as Tata NeuCoins", 3),
+        ("cap.max_points", "4X points at cafes (up to $15,000 in combined purchases", 60_000),
+    ],
+)
+def test_wordings_of_airline_and_hotel_cards_are_read(field: str, raw: str, value: int) -> None:
+    assert parse_field_value(field, raw, expected=0, currency="USD") == value
+
+
+def test_a_card_can_say_it_pays_no_cashback_somewhere() -> None:
+    assert cashback_rate("0% cashback") == (0, 10_000)
+
+
 def test_a_us_rate_in_the_pages_own_earning_terms_needs_no_stated_limit(bank: Bank) -> None:
     result = bank.add("us-one", "US", US_POINTS, three(f"<p>{NOT_COUNTED} {THREE}</p>"))
     assert result.left_out == []
@@ -400,9 +490,17 @@ def test_a_us_banks_separate_terms_page_shows_there_is_no_limit(
     assert ("reward_rules/us-one-dining" in result.added) is goes_in
 
 
-def test_a_multiple_printed_per_dollar_needs_no_other_line(bank: Bank) -> None:
-    line = "Earn unlimited 2X miles per dollar on every purchase."
-    says = US_POINTS | {"points": ("2X miles per dollar", line)}
+@pytest.mark.parametrize(
+    "rate",
+    [
+        "2X miles per dollar",
+        "2X Hilton Honors Bonus Points for each dollar",
+        "2X Membership Rewards points per dollar",
+    ],
+)
+def test_a_multiple_printed_per_dollar_needs_no_other_line(bank: Bank, rate: str) -> None:
+    line = f"Earn unlimited {rate} on every purchase."
+    says = US_POINTS | {"points": (rate, line)}
     says["amount"] = says["points"]
     assert "cards/us-one" in bank.add("us-one", "US", says).added
     earn = {"points": 2, "per_amount_minor": 100, "currency": "USD"}

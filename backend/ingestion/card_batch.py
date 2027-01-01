@@ -104,6 +104,7 @@ class Entry(BaseModel):
     about: Literal["cards", "transfers"] = "cards"
     country: Country = "IN"
     shown_as: dict[str, str] = Field(default_factory=dict)  # a fuller name than the document's
+    limits_checked: str = ""  # where a limit on its rates was looked for and not found
 
 
 @dataclass
@@ -472,6 +473,7 @@ def ready_jobs(
                     issuer=entry.issuer,
                     country=entry.country,
                     shown_as=entry.shown_as,
+                    limits_checked=entry.limits_checked,
                 )
             )
     return jobs, notes
@@ -480,14 +482,14 @@ def ready_jobs(
 def ready_transfers(
     entries: Sequence[Entry], *, home: Path, policies: Mapping[str, SourcePolicyRecord]
 ) -> tuple[list[TransferJob], list[str]]:
-    """Every transfer document that two makers have answered, and what is unreadable."""
+    """Every transfer document that has been read, and what is unreadable."""
     jobs: list[TransferJob] = []
     notes: list[str] = []
     for entry in entries:
         if entry.about != "transfers":
             continue
-        pair = _answers_by_maker(entry, TransferDraft, home=home, notes=notes)
-        if len(pair) == 2:
+        read = _answers_by_maker(entry, TransferDraft, home=home, notes=notes)
+        if read:
             jobs.append(
                 TransferJob(
                     capture=home / entry.capture,
@@ -497,8 +499,8 @@ def ready_transfers(
                     captured_at=entry.captured_at,
                     cards=entry.cards,
                     issuer=entry.issuer,
-                    first=pair[0],
-                    second=pair[1],
+                    first=read[0],
+                    second=read[1] if len(read) > 1 else None,
                 )
             )
     return jobs, notes

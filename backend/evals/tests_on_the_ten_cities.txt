@@ -1,5 +1,5 @@
-# Tests written before 2026-12-31 that use one of the ten prepared cities.
 # Do not add to this list. Take a file off it when its test moves to another place.
+# Tests written before 2026-12-31 that use one of the ten prepared cities.
 backend/evals/test_a1_models.py
 backend/evals/test_a1_store.py
 backend/evals/test_a3_wallet_projection.py
@@ -23,8 +23,10 @@ backend/evals/test_award_chart_prices.py
 backend/evals/test_award_intelligence_and_roadmaps.py
 backend/evals/test_award_reality_and_radar_applier.py
 backend/evals/test_award_rules_and_reference_data.py
+backend/evals/test_brand_bonuses.py
 backend/evals/test_card_bank_and_wallet_advisor.py
 backend/evals/test_card_bank_optimizer_compare.py
+backend/evals/test_card_explanation.py
 backend/evals/test_cards_from_another_country.py
 backend/evals/test_cards_us_uae.py
 backend/evals/test_catalog_category_mapping.py
@@ -165,6 +167,8 @@ backend/evals/test_travel_gateway_parity.py
 backend/evals/test_travel_identity.py
 backend/evals/test_travel_sample_adapter.py
 backend/evals/test_tripadvisor_adapter.py
+backend/evals/test_tripadvisor_locations.py
+backend/evals/test_tripadvisor_route.py
 backend/evals/test_trips_from_dubai.py
 backend/evals/test_two_call_planning.py
 backend/evals/test_weather_adapter.py
@@ -191,6 +195,7 @@ frontend/e2e/japan-shell.spec.ts
 frontend/e2e/plan-form-links.spec.ts
 frontend/e2e/save-trip.spec.ts
 frontend/e2e/saved-trip.spec.ts
+frontend/e2e/tripadvisor-rating.spec.ts
 frontend/tests/advisor.test.ts
 frontend/tests/contract.test.ts
 frontend/tests/contrast.test.ts

@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import logging
 import re
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 
+from agents.explainer_brief import (
+    CardStory,
+    StoryRejected,
+    build_explainer_brief,
+    payment_reason,
+    render_story,
+)
 from agents.llm import LLMClient, ModelNotUsed, complete_with_repair
 from agents.models import (
     BudgetTotals,
@@ -154,6 +163,7 @@ def _payment_rows(
             channel=assignment.channel.value,
             offers=[offer.offer_id for offer in assignment.offers_applied],
             action_sentence=_payment_sentence(assignment, kb),
+            why=payment_reason(assignment, kb),
         )
         for assignment in sorted(assignments, key=lambda row: row.line.id)
     ]
@@ -459,6 +469,7 @@ def build_final_report(
     region_capability: RegionCapability | None = None,
     freshness: SectionFreshness | None = None,
     kb: KnowledgeBase | None = None,
+    reasons: Mapping[str, str] | None = None,
 ) -> FinalReport:
     optimizer = kernel.optimizer_result
     # ``over_budget`` puts an overrun beside the totals, so the note is not repeated here.
@@ -493,7 +504,12 @@ def build_final_report(
         costed_trip=estimate.costed_trip,
         optimizer_result=optimizer,
         budget_totals=_totals(optimizer),
-        payment_strategy=_payment_rows(optimizer.assignments, kb),
+        payment_strategy=[
+            row.model_copy(update={"why": reasons[row.line_id]})
+            if reasons is not None and row.line_id in reasons
+            else row
+            for row in _payment_rows(optimizer.assignments, kb)
+        ],
         transfer_advice=kernel.transfer_advice,
         booking_checklist=_checklist(optimizer.assignments, kernel.transfer_advice, kb),
         assumptions=[*estimate.assumptions, *optimizer.assumptions],
@@ -526,7 +542,50 @@ def run_explainer(
     region_capability: RegionCapability | None = None,
     freshness: SectionFreshness | None = None,
     kb: KnowledgeBase | None = None,
+    two_call: bool = False,
 ) -> FinalReport:
+    if two_call:
+        currency = estimate.costed_trip.home_currency
+        explainer = explain_without_model(
+            spec, itinerary, estimate, kernel, _template_explainer(kernel, currency)
+        )
+        caveats = list(critic_caveats)
+        brief = build_explainer_brief(kernel, kb)
+        reasons = None
+        if brief is not None:
+            try:
+                story = llm.complete_json(
+                    node="explainer",
+                    system=brief.system,
+                    user=brief.user_prompt,
+                    schema=CardStory,
+                    temperature=0.3,
+                    max_tokens=4096,
+                    timeout_s=30,
+                )
+                rendered = render_story(story, brief)
+                explainer = explainer.model_copy(update={"payment_overview": rendered.overview})
+                reasons = rendered.reasons
+            except Exception as exc:
+                code = exc.reason if isinstance(exc, StoryRejected) else "unavailable"
+                logging.getLogger(__name__).warning(
+                    "card explanation failed: %s (%s)", type(exc).__name__, code
+                )
+                caveats.append("The AI card notes were not available, so fixed rules wrote them.")
+        return build_final_report(
+            spec,
+            itinerary,
+            estimate,
+            kernel,
+            retrieval,
+            critic_caveats=caveats,
+            explainer=explainer,
+            trace_id=trace_id,
+            region_capability=region_capability,
+            freshness=freshness,
+            kb=kb,
+            reasons=reasons,
+        )
     caveats = list(critic_caveats)
     currency = estimate.costed_trip.home_currency
     try:

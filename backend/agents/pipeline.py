@@ -389,6 +389,7 @@ def run_pipeline(
         llm=llm,
         region_capability=region_cap,
         kb=kb,
+        two_call=two_call,
     )
     if intake.assumptions:
         report = report.model_copy(

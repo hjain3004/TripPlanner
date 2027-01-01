@@ -17,6 +17,8 @@ import { TripMap } from "@/components/product/trip-map";
 import { formatDay } from "@/lib/plan/dates";
 import { TrustChip } from "@/components/product/trust-chip";
 import { Fold } from "@/components/ui/fold";
+import { useSession } from "@/lib/auth/use-session";
+import { usePlanOptions } from "@/lib/plan/use-plan-options";
 import { unverifiedFact } from "@/lib/plan/unverified";
 
 /** Every section of a plan under its cover, for a plan just made and for a saved one. Read-only without `onEdit`. */
@@ -34,12 +36,17 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
   const bt = report.budget_totals;
   const currency = planCurrency(report);
   const destination = report.trip_spec?.destination_city ?? "destination";
+  const { status: sessionStatus } = useSession();
+  const { data: planOptions } = usePlanOptions();
+  const tripadvisorEnabled =
+    sessionStatus === "signed-in" && planOptions?.tripadvisor_available === true;
   // With no prices, every card comes back as worth nothing, so there is no advice to give.
   const priced = bt.gross_minor !== 0;
   const assignments = priced ? report.optimizer_result?.assignments ?? [] : [];
   // A stop at zero needs no card. Most have no known price, so a "₹0.00" card would read as free.
   const paid = assignments.filter((assignment) => assignment.line.amount_minor !== 0);
   const unpaid = assignments.filter((assignment) => assignment.line.amount_minor === 0);
+  const whyByLine = new Map((report.payment_strategy ?? []).map((row) => [row.line_id, row.why]));
   const strategyRows = priced && assignments.length === 0 ? report.payment_strategy ?? [] : [];
   const checklist = report.booking_checklist ?? [];
   const warnings = report.provenance_warnings ?? [];
@@ -69,6 +76,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
               itinerary={report.itinerary}
               assignments={assignments}
               destination={destination}
+              tripadvisorEnabled={tripadvisorEnabled}
               onEdit={onEdit}
               isRecomputing={isRecomputing}
             />
@@ -110,7 +118,7 @@ export function PlanBody({ report, onEdit, isRecomputing = false, notices, price
         <section id="payment">
           <SectionHeading intro="The best card for each part of the trip, and what it gives back.">How to pay</SectionHeading>
           <div className="grid items-start gap-5 md:grid-cols-2">
-            {paid.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} />)}
+            {paid.map((assignment) => <PaymentStrategyCard key={assignment.line.id} assignment={assignment} why={whyByLine.get(assignment.line.id)} />)}
           </div>
           {unpaid.length > 0 && <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-text-muted">No card picked for {unpaid.map((assignment) => assignment.line.label).join(", ")}. This plan has no cost for {unpaid.length === 1 ? "it" : "them"}, but you may still pay on the day.</p>}
         </section>

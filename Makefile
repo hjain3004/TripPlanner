@@ -38,7 +38,8 @@ dev-api: seed ## Run the API locally with no AI model, key or cost (http://local
 # Every live source on. Keys come from the ignored backend/.env; each source has a kill switch.
 LIVE_SOURCES := TRIPWISE_GATEWAY_LIVE_ENABLED=1 TRIPWISE_KIWI_LIVE_ENABLED=1 \
   TRIPWISE_TRIVAGO_LIVE_ENABLED=1 TRIPWISE_SEATS_AERO_LIVE_ENABLED=1 \
-  TRIPWISE_GONDOLA_LIVE_ENABLED=1 TRIPWISE_OPENBNB_ENABLED=1 TRIPWISE_OPEN_METEO_ENABLED=1
+  TRIPWISE_GONDOLA_LIVE_ENABLED=1 TRIPWISE_OPENBNB_ENABLED=1 TRIPWISE_OPEN_METEO_ENABLED=1 \
+  TRIPWISE_TRIPADVISOR_LIVE_ENABLED=1
 
 dev-live: seed ## Run the API locally with every live price source on, and say what each still needs
 	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
@@ -116,6 +117,15 @@ gate: ## THE backend gate: tests + strict types + lint + frozen artifacts + clea
 	      git status --short; exit 1)
 	@echo ""
 	@echo "================ GATE PASSED ================"
+
+CATALOG_ROOT ?=
+
+ai-test-rehearsal: seed ## Rehearse the owner AI live test with mock replies (no .env, no key, no network)
+	cd $(BACKEND) && $(PY) -m scripts.ai_live_test $(if $(CATALOG_ROOT),--catalog-root "$(CATALOG_ROOT)")
+
+ai-test-live: seed ## Run the owner AI live test using backend/.env (requires TRIPWISE_AI_LIVE_TEST_CONFIRMED=1)
+	cd $(BACKEND) && if [ -f .env ]; then set -a; . ./.env; set +a; fi; \
+	  $(PY) -m scripts.ai_live_test --live $(if $(CATALOG_ROOT),--catalog-root "$(CATALOG_ROOT)")
 
 test: ## Run the full eval suite
 	cd $(BACKEND) && $(PY) -m pytest evals/ -q

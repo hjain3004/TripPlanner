@@ -98,6 +98,7 @@ class PaymentStrategyRow(BaseModel):
     channel: str
     offers: list[str] = Field(default_factory=list)
     action_sentence: str
+    why: str = ""
 
 
 class HotelSelectionRecord(BaseModel):

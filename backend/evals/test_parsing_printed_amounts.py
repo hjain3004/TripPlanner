@@ -49,6 +49,8 @@ def test_a_points_worth_is_read_as_banks_print_it() -> None:
     assert parse_rate_micro("1 Travel Credit = Rs. 0.50") == 500_000
     assert parse_rate_micro("1 Reward Point = 1 Rupee") == 1_000_000
     assert parse_rate_micro("4 Travel Credits = Re. 1") == 250_000
+    assert parse_rate_micro("1,000 Reward Points will be equivalent to ₹100") == 100_000
+    assert parse_rate_micro("1.5 reward points = INR 1") == 666_666
     with pytest.raises(UnresolvedValueError):
         parse_rate_micro("up to 25p/point")
 
@@ -110,6 +112,9 @@ def test_a_list_that_leaves_any_doubt_is_not_read_as_cashback(raw: str) -> None:
         ("0.5 Example Reward for every d 1 spent", 1, 200),
         ("For every  1 spend in the UAE (local currency)3.5Example rewards", 7, 200),
         ("For every AED 100 spent, earn 1.5 points", 3, 20_000),
+    ("2.5 Reward points on every INR 100", 5, 20_000),
+    ("For every `100 spent on your Card, you get 1.5 Reward Points", 3, 20_000),
+    ("1% back as CRED Reward Points", 1, 10_000),
     ],
 )
 def test_a_part_point_becomes_whole_points_on_a_larger_amount(
