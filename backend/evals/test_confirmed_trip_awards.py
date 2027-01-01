@@ -484,8 +484,16 @@ def _atlas_rates_that_end(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
 def test_each_seat_says_which_of_the_travelers_points_can_reach_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    from gateway.travel import product
     from gateway.travel.product import TravelInventorySummary, refresh_inventory_freshness
 
+    # Reading a finished plan drops rates that have ended by the real clock. Read it on the
+    # day it was planned, so this does not start failing once 31 December 2026 has passed.
+    monkeypatch.setattr(
+        product,
+        "refresh_inventory_freshness",
+        lambda inventory, *, now=None: refresh_inventory_freshness(inventory, now=NOW),
+    )
     _atlas_rates_that_end(monkeypatch, tmp_path)
     held = {"hdfc-infinia": 36_000, "axis-atlas": 10_000}
     _, _, report = _plan(monkeypatch, tmp_path, _Transport(ROWS), balances=held)
