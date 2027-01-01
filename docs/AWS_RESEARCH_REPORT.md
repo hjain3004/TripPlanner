@@ -158,6 +158,40 @@ Use k6 ([thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/)) w
 
 **Also check:** your Anthropic tier in the Console, and the Credits page for the real balance.
 
+### 0.12 Your account check (2027-01-01) and the 4 GiB servers
+
+Your read-only check of the real account (your own tool, 2027-01-01) shows the pick fits the Free plan. Nothing in it forces the Paid plan.
+
+- **Offered in `us-east-2`:** `t4g.small` and `db.t4g.micro` with PostgreSQL 16.16. PostgreSQL 17 was not reported, so use 16 unless 17 shows as orderable.
+- **Quotas:** 16 running vCPU, not the default 5 assumed earlier. RDS, CloudFront and IP quotas are far above what one server and one database need.
+- **Alarms:** readable in both regions; creating one was not tested. The AWS policy for this account type allows only read-only CloudWatch in `us-east-1` (version 1, D0), so the traffic watcher in `us-east-2` stays. Creating and deleting one test alarm in `us-east-1` would settle it at $0; that step is yours.
+- **Guardrail policy:** could not be read. Confirm it allows RDS and names `us-east-2` before building.
+- **Free plan end date:** AWS ends the Free plan six months after the account opened, or earlier when credits run out (Confirmed, [free account plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), read 2027-01-01). The date 2027-04-23 is what your console showed on 2026-12-22, as your deployment plan records; the account check did not read it. The Billing home page shows it.
+
+**Is a 4 GiB Free-plan server a better fit? Not now.** Prices from the [AWS Price List for EC2](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-2/index.json), `us-east-2`, file published 2026-12-29, read 2027-01-01. Monthly totals include RDS `db.t4g.micro`, its storage and the $7.21 of fixed lines (Calculated).
+
+|  | `t4g.small` | `c7i-flex.large` | `m7i-flex.large` |
+| --- | --- | --- | --- |
+| vCPU, memory | 2, 2 GiB | 2, 4 GiB | 2, 8 GiB |
+| CPU | Arm; 20% baseline, full speed with paid surplus at $0.04 per vCPU-hour | x86; 40% baseline, full speed 95% of each day, no surplus charge ([instance types](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html)) | Same as `c7i-flex.large` |
+| Price per hour | $0.0168 | $0.08479 | $0.09576 |
+| Month with RDS | **$33.46** | $83.09 | $91.10 |
+| $200 lasts until | Past 2027-04-23, about $92 left | About 2027-03-29 | About 2027-03-22 |
+
+- All three have 2 vCPUs, so 50 solves queue about as long on each. The flex servers add memory, not CPU.
+- `t4g.small` running flat out for a whole month costs $58.98 with surplus, still less than `c7i-flex.large`.
+- Either flex server kept to 2027-04-23 runs out of credit first, and the account is suspended.
+- Flex servers are x86, so the images need an `amd64` build as well as Arm.
+- **If the load test shows 2 GiB is too small,** resize late: `t4g.small` to 2027-03-15, then `c7i-flex.large` to 2027-04-23, costs about $171 with RDS (Calculated), leaving about $29 for films and surplus. The other way is the Paid plan with `t4g.medium` at $45.72 a month.
+
+**Changes to this repository's docs (made in the same pull request):**
+
+1. `AWS_DEPLOYMENT_PLAN.md`, the guardrail list (§ near line 256): it still denies RDS and every Region but `us-east-1`. Allow RDS `db.t4g.micro` and name `us-east-2`; keep EKS, NAT gateways, load balancers and ElastiCache denied.
+2. `AWS_DEPLOYMENT_PLAN.md`, line 382: “would consume the credit in under two months” holds only for $100. On $200, `c7i-flex.large` lasts to about 2027-03-29 with RDS, or 2027-04-11 with PostgreSQL on the server. Add the late resize.
+3. `AWS_DEPLOYMENT_PLAN.md`, line 101: “No alarm can be created in `us-east-1`” should read “Likely cannot (AWS allows read-only CloudWatch there); not tested”.
+4. PostgreSQL version: the docs say 17; your check confirmed 16.16. Write “16 or 17, whichever is orderable”.
+5. Add the 16-vCPU quota where quotas are listed.
+
 ## 1. One-page answer
 
 *Version 1 (2026-12-30). Section 0 replaces the size, database, cost, CPU credit mode and film alarm below.*

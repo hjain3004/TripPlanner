@@ -29,7 +29,7 @@ on 2026-12-22) are defined in [§ 4 there](AWS_DEPLOYMENT_PLAN.md#4-spend-contro
 ## 1. The chosen setup
 
 One EC2 **`t4g.small`** (Arm, 2 vCPU, 2 GiB) running the Docker Compose stack, plus one **RDS PostgreSQL `db.t4g.micro`**
-(1 GiB, PostgreSQL 16 or 17), behind CloudFront, on the **Free plan**: about **$33.46 a month** from credit.
+(1 GiB, PostgreSQL 16 or 17, whichever is orderable; the account offered 16.16 on 2027-01-01), behind CloudFront, on the **Free plan**: about **$33.46 a month** from credit.
 
 - **No EKS and no ECS.** EKS charges $0.10 an hour per cluster before any server runs ($73 a month); with a NAT gateway and a
   load balancer a one-node EKS setup is about $142 a month. ECS on Fargate with a load balancer is about $96. On one host
@@ -42,6 +42,14 @@ One EC2 **`t4g.small`** (Arm, 2 vCPU, 2 GiB) running the Docker Compose stack, p
 - **The Free plan allows only 2-vCPU servers** (`t3`/`t4g` micro and small, `t8i`/`t9g` micro and small, `c7i-flex.large`,
   `m7i-flex.large`) and only `db.t3.micro` or `db.t4g.micro` databases. Backup retention above 1 day is reported refused, so
   keep a daily `pg_dump` to S3 as well. Use PostgreSQL 16 or 17: 14 goes into paid Extended Support on 2027-03-01.
+- **Account check (the owner's read-only check, 2027-01-01):** `t4g.small` and `db.t4g.micro` with PostgreSQL 16.16 are
+  offered in `us-east-2`. The running-vCPU quota is **16**, not the default 5 assumed earlier; RDS, CloudFront and IP
+  quotas are far above one server and one database. The guardrail policy could not be read. The Free plan end date of
+  2027-04-23 is what the console showed on 2026-12-22; the check did not read it again (Billing home shows it).
+- **The 4 GiB Free-plan servers are not a better fit now.** `c7i-flex.large` (4 GiB) and `m7i-flex.large` (8 GiB) also
+  have 2 vCPUs, so 50 plans queue about as long on each; with RDS they cost about $83.09 and $91.10 a month and use up
+  the ~$200 by about 2027-03-29 and 2027-03-22. `t4g.small` running flat out for a month costs $58.98 with surplus
+  credits, still less. If 2 GiB proves too small, resize late (§ 3.2) or move to Paid and `t4g.medium`.
 
 ## 2. Budgets
 
@@ -69,7 +77,7 @@ Rates for EC2 below were read for `us-east-1` on 2026-10-22; version 2 rechecked
 | `t4g.medium` (Linux) | 730 h | $0.0336/h | $24.528 | Exact | same ¹ |
 | `c7i-flex.large` (Linux) | 730 h | $0.08479/h | $61.897 | Exact | same ¹ |
 | `m7i-flex.large` (Linux) | 730 h | $0.09576/h | $69.905 | Exact | same ¹ |
-| RDS PostgreSQL `db.t4g.micro` (PostgreSQL 17, `us-east-2`) | 730 h | $0.016/h | $11.680 | Exact (version 2, 2027-01-01); T-class databases always run in unlimited CPU mode at $0.075 per surplus vCPU-hour | [RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/) |
+| RDS PostgreSQL `db.t4g.micro` (PostgreSQL 16 or 17, whichever is orderable, `us-east-2`) | 730 h | $0.016/h | $11.680 | Exact (version 2, 2027-01-01); T-class databases always run in unlimited CPU mode at $0.075 per surplus vCPU-hour | [RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/) |
 | RDS storage (gp2/gp3) | 20 GB | $0.115/GB-month | $2.300 | Exact (version 2) | same |
 | Public IPv4 (Elastic IP) | 730 h | $0.005/h | $3.650 | Exact; charged while allocated, even with the instance stopped | [VPC pricing](https://aws.amazon.com/vpc/pricing/) |
 | EBS gp3 root | 20 GB | $0.08/GB-month | $1.600 | Estimated (example rate) | [EBS pricing](https://aws.amazon.com/ebs/pricing/) |
@@ -106,7 +114,10 @@ Fixed lines: IPv4 3.65 + disks 2.40 + snapshots 0.25 + ECR 0.33 + S3 0.08 + DNS 
 |---|---|---|---|---|
 | **`t4g.small` + RDS `db.t4g.micro`** (chosen) | Free | **$33.46** | $107.80 | Past 04-23, about $92 left |
 | `t4g.small` + PostgreSQL on the same server | Free | $20.52 | $66.10 | Past 04-23; the only option if the activity credit never arrives |
+| `c7i-flex.large` (4 GiB) + RDS micro | Free | $83.09 | — | About 2027-03-29: account suspended before the plan ends |
+| `m7i-flex.large` (8 GiB) + RDS micro | Free | $91.10 | — | About 2027-03-22 |
 | `c7i-flex.large` (4 GiB) + PostgreSQL on it | Free | $70.16 | $226.05 | 2027-04-11: account suspended 12 days early |
+| `t4g.small` to 2027-03-15, then `c7i-flex.large` to 2027-04-23, RDS throughout | Free | — | about $171 | Past 04-23, about $29 left |
 | `t4g.medium` (4 GiB) + RDS micro | Paid | $45.72 | $147.28 | Past 04-23 |
 | `t4g.large` (8 GiB) + RDS `db.t4g.small` | Paid | $81.93 | $263.97 | About 2027-03-30 |
 | `t4g.xlarge` (4 vCPU, 16 GiB) + RDS `db.t4g.small` | Paid | $130.98 | $421.99 | About 2027-03-02 |

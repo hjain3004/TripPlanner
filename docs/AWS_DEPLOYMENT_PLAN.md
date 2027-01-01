@@ -25,7 +25,7 @@ reviewed and are withdrawn. This section replaces the rest of the document where
 figures: [cost and capacity](AWS_COST_AND_CAPACITY.md).
 
 - **Shape:** one EC2 `t4g.small` (2 vCPU, 2 GiB) running Docker Compose, plus **RDS PostgreSQL `db.t4g.micro`** (PostgreSQL
-  16 or 17), behind CloudFront, on the Free plan. About **$33.46 a month** from credit; about $92 of the ~$200 credit is left
+  16 or 17, whichever is orderable; the account offered 16.16 on 2027-01-01), behind CloudFront, on the Free plan. About **$33.46 a month** from credit; about $92 of the ~$200 credit is left
   at the Free plan's end on 2027-04-23.
 - **No EKS, no ECS, no load balancer.** EKS alone is $73 a month before any server runs; on one host these add only fixed
   fees ([cost § 3.3](AWS_COST_AND_CAPACITY.md#33-fixed-fees-this-plan-avoids)).
@@ -42,6 +42,9 @@ figures: [cost and capacity](AWS_COST_AND_CAPACITY.md).
   test shows 2 vCPU or 2 GiB is not enough.
 - **The account's guardrail policy must change:** the planned policy blocks RDS and names `us-east-1`; it must allow RDS and
   name `us-east-2`.
+- **Account check (2027-01-01, the owner's read-only check):** `t4g.small` and `db.t4g.micro` with PostgreSQL 16.16 are
+  offered in `us-east-2`; the running-vCPU quota is 16. The 4 GiB Free-plan servers are not a better fit now
+  ([research report § 0.12](AWS_RESEARCH_REPORT.md#012-your-account-check-2027-01-01-and-the-4-gib-servers)).
 - **Film alarm:** email at 10 GB an hour, stop at 30 GB an hour ([media plan § 6](AWS_MEDIA_PLAN.md#6-cost-and-limits)).
 - **The code is not ready for this.** `main` allows 2 planning jobs and 2 Claude calls at once, 20 live price searches a day
   for everyone, and stores everything in SQLite. The changes, about 1.5 to 2 weeks of work, are listed in
@@ -98,7 +101,8 @@ load balancer. The points below were checked against AWS's
 
 - **A public launch is allowed by those rules:** CloudFront, Route 53 and a certificate in `us-east-1` are all permitted.
   Request the certificate with Terraform or the CLI, set to `us-east-1`.
-- **No alarm can be created in `us-east-1`,** where CloudFront's traffic numbers live; they can only be read. A small scheduled
+- **An alarm likely cannot be created in `us-east-1`** (AWS allows read-only CloudWatch there for this account type; not
+  tested), where CloudFront's traffic numbers live; they can be read. A small scheduled
   job in `us-east-2` must watch film traffic instead ([media plan § 6](AWS_MEDIA_PLAN.md#6-cost-and-limits)). Not built.
 - **No flat-rate CloudFront plan** (§ 18): neither the Free nor the Paid plan's list includes it. **Plan without WAF:** AWS's
   pages disagree, and one says it is not available with CloudFront here.
@@ -254,8 +258,13 @@ gap and the blast radius; they do not close it.
 1. **Fixed footprint.** Every hourly charge comes from resources Terraform declares; the monthly
    total is predictable to within a few dollars ([cost model § 2](AWS_COST_AND_CAPACITY.md#3-aws-monthly-scenarios)).
 2. **Guardrail policy on human and automation roles** denying the expensive mistakes: NAT gateways,
-   load balancers, instance types other than the selected one, Regions other than `us-east-1`
-   (global services excepted), RDS, ElastiCache, EKS, Savings Plans and Reserved Instances.
+   load balancers, instance types other than the selected one, Regions other than `us-east-2`
+   (global services excepted), RDS database classes other than `db.t4g.micro`, ElastiCache, EKS,
+   Savings Plans and Reserved Instances. **Version 2 (2027-01-01):** the database is RDS
+   PostgreSQL `db.t4g.micro`, so the policy must allow that one class; earlier text denied RDS and
+   named `us-east-1`. `infra/terraform/spend.tf` already names `var.region` (`us-east-2`) but
+   still denies `rds:Create*`; change it with the PostgreSQL work, before the database is built.
+   The account check of 2027-01-01 could not read the live policy, so confirm it then.
 3. **Budgets:** a monthly cost budget on spend net of credits with an alert at $0.01 actual; a
    forecast alert on gross spend; credit-burn alerts at 50%, 75% and 90% of the planned credit
    allocation; and one **budget action that stops the EC2 instance** if net-of-credit spend exceeds
@@ -379,7 +388,7 @@ The instance type is chosen by measurement in D2. Prices are in the
 | 2 | Build both images for the candidate architecture, run `make d1-smoke` and a scripted planning workload on the candidate instance, and record peak memory per container (`docker stats`), host memory, swap use, and CPU credit balance. |
 | 3 | **Prefer `t4g.small`** (Graviton, 2 vCPU, 2 GiB) if, with a 1 GiB swap file as a guard, peak memory leaves at least 15% headroom and the swap-in rate stays near zero under the workload. |
 | 4 | **Use `t3.small`** (x86, 2 vCPU, 2 GiB) instead if a tested native dependency fails on Arm. Do not force Graviton for a résumé keyword. |
-| 5 | **If 2 GiB does not fit, stop and reduce memory first** (catalog overlay off, smaller buffers, fewer Next.js workers). On Profile P, `t4g.medium` (4 GiB) is the next option at about $12 more per month; on Profile F, the only eligible 4 GiB-class types (`c7i-flex.large`, `m7i-flex.large`) would consume the credit in under two months. Either change is re-planned with the human. |
+| 5 | **If 2 GiB does not fit, stop and reduce memory first** (catalog overlay off, smaller buffers, fewer Next.js workers). On Profile P, `t4g.medium` (4 GiB) is the next option at about $12 more per month; on Profile F, the eligible 4 GiB-class types are `c7i-flex.large` (4 GiB) and `m7i-flex.large` (8 GiB), still 2 vCPU each. On the ~$200 of credit with RDS they cost about $83.09 and $91.10 a month, so the credit lasts to about 2027-03-29 and 2027-03-22, before the Free plan ends (`c7i-flex.large` with PostgreSQL on the server: about 2027-04-11). If the load test shows 2 GiB is too small, resize late: `t4g.small` to 2027-03-15, then `c7i-flex.large` to 2027-04-23, about $171 in all with RDS. They are x86, so the images also need an `amd64` build. Either change is re-planned with the human. |
 
 - D1 built and smoke-tested the stack on an `arm64` host (`uname -m` = `arm64`). That is strong but
   indirect evidence for `linux/arm64`; D2 confirms it with an explicit `--platform linux/arm64` build.
