@@ -19,6 +19,7 @@ import { groupCards, SEARCH_ABOVE } from "@/lib/plan/card-groups";
 import { formatDay, nightsBetween } from "@/lib/plan/dates";
 import { CABINS } from "@/lib/plan/linked-answers";
 import { placeName } from "@/lib/plan/places";
+import { balanceText, programsShown } from "@/lib/plan/points-programs";
 import type { SceneName } from "@/lib/scenes/scenes";
 import type { MustPlanAround } from "@/lib/plan/quick-session";
 import type { WizardData } from "@/lib/wizard/types";
@@ -82,7 +83,7 @@ function WalletSummary({ cards, points, options }: { cards: string[]; points: Re
   return (
     <ul className="space-y-1 text-[15px] text-text">
       {cards.map((id) => <li key={id}>{cardName(options, id)}</li>)}
-      {balances.map(([id, balance]) => <li key={id} className="text-text-muted">{count(balance)} {pointsName(options, id)} points</li>)}
+      {balances.map(([id, balance]) => <li key={id} className="text-text-muted">{balanceText(balance, pointsName(options, id))}</li>)}
     </ul>
   );
 }
@@ -124,21 +125,50 @@ export function StepWallet({ wizard, update, options, saved }: {
         <p className="mb-4 text-[15px] text-text-muted">Pick any you would pay with. We only need the card&rsquo;s name, never its number.</p>
         <CardChoices cards={options.cards} home={options.origins.find((place) => place.code === wizard.origin)?.country_code} chosen={wizard.cardIds} onToggle={toggle} />
       </fieldset>
-      {options.points_programs.length > 0 ? (
-        <fieldset>
-          <legend className={LABEL}>Points you have</legend>
-          <p className="mb-4 text-[15px] text-text-muted">Leave a box empty if you have none or don&rsquo;t know.</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {options.points_programs.map((program) => (
-              <div key={program.program_id}>
-                <label htmlFor={`points-${program.program_id}`} className="mb-1 block text-[15px] font-medium text-text">{program.display_name}</label>
-                <Input id={`points-${program.program_id}`} inputMode="numeric" value={wizard.pointsBalances[program.program_id] ? count(wizard.pointsBalances[program.program_id] ?? 0) : ""} onChange={(event) => setPoints(program.program_id, event.target.value)} className={FIELD} />
-              </div>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
+      {options.points_programs.length > 0 ? <PointsBoxes wizard={wizard} options={options} setPoints={setPoints} /> : null}
     </div>
+  );
+}
+
+function PointsBoxes({ wizard, options, setPoints }: { wizard: WizardData; options: PlanOptionsOut; setPoints: (id: string, raw: string) => void }) {
+  const programs = options.points_programs;
+  const [search, setSearch] = useState("");
+  // A box stays once it has been used, so it never vanishes while someone retypes the number.
+  const [used, setUsed] = useState(() => Object.keys(wizard.pointsBalances));
+  const shown = programsShown(programs, { cards: options.cards, chosen: wizard.cardIds, kept: used, search });
+  const long = programs.length > SEARCH_ABOVE;
+  return (
+    <fieldset>
+      <legend className={LABEL}>Points you have</legend>
+      <p className="mb-4 text-[15px] text-text-muted">
+        {long ? "We show the points your cards earn. Search for any others you hold, such as airline miles. " : ""}
+        {"Leave a box empty if you have none or don’t know."}
+      </p>
+      {long ? (
+        <div className="mb-5">
+          <label htmlFor="points-search" className="mb-1 block text-[15px] font-medium text-text">Find other points</label>
+          <Input id="points-search" type="search" autoComplete="off" placeholder="Airline, hotel or bank" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+          <p role="status" className="mt-1.5 text-[14px] text-text-muted">{search.trim() && shown.length === 0 ? "No program matches. Try the airline’s, hotel’s or bank’s name." : ""}</p>
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {shown.map((program) => (
+          <div key={program.program_id} className="flex flex-col justify-end">
+            <label htmlFor={`points-${program.program_id}`} className="mb-1 block text-[15px] font-medium text-text">{program.display_name}</label>
+            <Input
+              id={`points-${program.program_id}`}
+              inputMode="numeric"
+              value={wizard.pointsBalances[program.program_id] ? count(wizard.pointsBalances[program.program_id] ?? 0) : ""}
+              onChange={(event) => {
+                setUsed((ids) => ids.includes(program.program_id) ? ids : [...ids, program.program_id]);
+                setPoints(program.program_id, event.target.value);
+              }}
+              className={FIELD}
+            />
+          </div>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

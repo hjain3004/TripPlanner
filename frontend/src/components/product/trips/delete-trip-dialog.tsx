@@ -31,7 +31,7 @@ export function DeleteTripDialog({ tripId, name, versions, onDeleted }: {
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogTitle className="text-[20px] font-semibold text-text">Delete this trip?</DialogTitle>
         <DialogDescription className="text-[15px] text-text">
-          {name} will be deleted with {versions === 1 ? "its saved plan" : `all ${versions} of its saved versions`} and the answers it was planned from. This can&rsquo;t be undone.
+          {name} will be deleted with {versions === 1 ? "its saved plan" : `all ${versions} of its saved versions`}{" "}and the answers it was planned from. This can&rsquo;t be undone.
         </DialogDescription>
         {failure ? <p role="alert" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-[15px]">The trip was not deleted. {failure.message}</p> : null}
         <div className="mt-2 flex flex-wrap gap-4">

@@ -24,7 +24,7 @@ function Letters({ text }: { text: string }) {
   ));
 }
 
-/** The trip as it stands, on the picture side of a form. It repeats answers and never adds to them. */
+/** The trip as it stands, on the picture side of a form. It repeats answers and never adds to them. The name shrinks to fit a narrow side. */
 export function TripSoFar({ wizard }: { wizard: TripSketch }) {
   const { data: options } = usePlanOptions();
   const places = allPlaces(options);
@@ -36,8 +36,8 @@ export function TripSoFar({ wizard }: { wizard: TripSketch }) {
     : null;
   const party = wizard.travelers ? (wizard.travelers === 1 ? "1 traveler" : `${wizard.travelers} travelers`) : null;
   return (
-    <div aria-hidden="true">
-      <p className="font-display display-hero text-[40px] leading-none lg:text-hero"><Letters key={to} text={to || "Where to?"} /></p>
+    <div aria-hidden="true" className="@container">
+      <p className="font-display display-hero text-[40px] leading-none lg:text-[length:min(var(--text-hero),20cqi)]"><Letters key={to} text={to || "Where to?"} /></p>
       <div className="mt-3 space-y-0.5 text-[16px] text-on-deep lg:text-[19px]">
         {from ? <p>From {from}</p> : null}
         {dates ? <p className="tabular-nums">{dates}</p> : null}

@@ -322,3 +322,41 @@ def test_a_rate_with_one_reader_and_no_second_draft_goes_in(bench: Bench) -> Non
 def test_the_shipped_rates_file_loads_and_is_all_unchecked() -> None:
     for edge in load_bank_transfer_rates(BANK_RATES_PATH).transfer_edges:
         assert edge.provenance.verified_by == "UNVERIFIED"
+
+
+def test_infinia_points_move_to_22_programs_at_the_listed_rates() -> None:
+    kb = kb_with_current_transfer_rates(load_seeded_kb(), date(2027, 1, 6))
+    edges = {e.to_id: e for e in kb.transfer_edges() if e.from_id == "hdfc-infinia"}
+    one_to_one = {
+        "krisflyer",
+        "flying-blue",
+        "finnair-avios",
+        "airasia-rewards",
+        "vietnam-lotusmiles",
+        "spiceclub",
+        "ihg-one-rewards",
+        "radisson-rewards",
+        "wyndham-rewards",
+    }
+    two_to_one = {
+        "maharaja-club",
+        "aeroplan",
+        "ba-avios",
+        "qatar-avios",
+        "etihad-guest",
+        "cathay-asia-miles",
+        "avianca-lifemiles",
+        "turkish-miles-and-smiles",
+        "united-mileageplus",
+        "thai-royal-orchid",
+        "accor-all",
+        "marriott-bonvoy",
+        "club-itc",
+    }
+    assert {to for to, e in edges.items() if (e.ratio_from, e.ratio_to) == (1, 1)} == one_to_one
+    assert {to for to, e in edges.items() if (e.ratio_from, e.ratio_to) == (2, 1)} == two_to_one
+    for edge in edges.values():
+        mark = edge.provenance
+        assert mark.source_url == "https://points.casa/tools/transfers/from-infinia/"
+        assert mark.needs_verification and mark.verified_by == "UNVERIFIED"
+        assert "third-party" in (mark.notes or "")

@@ -21,6 +21,7 @@ from core.models import LoyaltyProgram, PointValuation, TransferEdge
 
 REFERENCE_CATALOG_PATH = Path(__file__).resolve().parent / "reference_catalog.yaml"
 BANK_RATES_PATH = Path(__file__).resolve().parent / "bank_transfer_rates.yaml"
+PROGRAM_VALUES_PATH = Path(__file__).resolve().parent / "program_values.yaml"
 
 
 @lru_cache(maxsize=4)
@@ -91,6 +92,13 @@ def load_loyalty_reference_catalog(
     return _load_catalog_cached((path or REFERENCE_CATALOG_PATH).resolve()).model_copy(deep=True)
 
 
+@lru_cache(maxsize=1)
+def load_program_values() -> tuple[PointValuation, ...]:
+    """What one mile of an airline program is worth. The program id stands in for a card id."""
+    rows = yaml.safe_load(PROGRAM_VALUES_PATH.read_text(encoding="utf-8"))
+    return tuple(PointValuation.model_validate(row) for row in rows)
+
+
 def default_hotel_brand_rules() -> tuple[HotelChainBrandRule, ...]:
     """Return curated hotel chain brand rules from the reference catalog."""
     return load_loyalty_reference_catalog().hotel_brand_rules
@@ -140,6 +148,8 @@ def load_loyalty_overlay_kb(
             if val.id not in seen_val_keys:
                 valuations.append(val)
                 seen_val_keys.add(val.id)
+
+    valuations.extend(val for val in load_program_values() if val.id not in seen_val_keys)
 
     programs_by_id: dict[str, LoyaltyProgram] = {prog.id: prog for prog in base_kb.programs()}
     for prog in catalog.programs:

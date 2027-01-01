@@ -492,6 +492,32 @@ function createPayCashReport(): FinalReport {
   };
 }
 
+/** Points could win, but the airline's price list leaves taxes out. */
+export function createCheckTaxesReport(): FinalReport {
+  const report = createPayCashReport();
+  const [plan] = report.transfer_advice?.plans ?? [];
+  if (!plan) throw new Error("The pay-cash sample needs a plan");
+  const award = { ...plan.award, id: "maharaja-club-del-sin-economy", program_id: "maharaja-club", miles_cost: 24000, fees_minor: 0, fees_known: false, operating_airline_hint: "Air India" };
+  return {
+    ...report,
+    trace_id: "msw-check-taxes-001",
+    transfer_advice: {
+      recommendation: {
+        kind: "CHECK_TAXES", plan_id: "ta_003", max_taxes_minor: 1340000,
+        reason: "Points could beat cash here, but the airline's price list leaves out taxes. Use points only if taxes and fees come to ₹13,400 or less in total.",
+      },
+      plans: [{
+        ...plan, id: "ta_003", travelers: 1, award, dominated: false,
+        points_consumed: 24000, source_currency: "axis-horizon", leftover_miles: 0,
+        value_per_point_micro: 1708333, effective_redemption_cost_minor: 2400000, savings_vs_cash_minor: 1700000,
+        steps: [{ from_id: "axis-horizon", to_id: "maharaja-club", amount_source: 24000, amount_dest: 24000, bonus_applied: null, transfer_time_hours_typical: 336, transfer_time_hours_max: 336 }],
+        checklist_steps: ["VERIFY (blocking): Confirm economy award space for 1 traveler from DEL to SIN.", "Check the taxes and fees shown with the seats. Go ahead only if they come to ₹13,400 or less in total; otherwise pay cash."],
+      }],
+      infeasible: [],
+    },
+  };
+}
+
 function createNoDataReport(): FinalReport {
   return {
     ...baseReport(),

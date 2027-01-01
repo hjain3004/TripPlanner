@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.brands import BRAND_IDS
 from core.currency import require_currency
@@ -382,9 +382,18 @@ class AwardChartEntry(BaseModel):
     miles_cost: int = Field(gt=0)
     fees_minor: int = Field(ge=0)
     fees_currency: str
+    # Airline charts print miles and leave taxes out. False means the taxes are not known,
+    # which is never the same as free.
+    fees_known: bool = True
     operating_airline_hint: str | None = None
     availability_note: str | None = None
     provenance: Provenance
+
+    @model_validator(mode="after")
+    def _unknown_fees_have_no_amount(self) -> Self:
+        if not self.fees_known and self.fees_minor:
+            raise ValueError("fees_known is false, so fees_minor must be 0")
+        return self
 
 
 class AwardTarget(BaseModel):
@@ -399,6 +408,7 @@ class AwardTarget(BaseModel):
 class RecommendationKind(StrEnum):
     REDEEM = "REDEEM"
     PAY_CASH = "PAY_CASH"
+    CHECK_TAXES = "CHECK_TAXES"
     NO_DATA = "NO_DATA"
 
 
@@ -443,6 +453,8 @@ class Recommendation(BaseModel):
     kind: RecommendationKind
     plan_id: str | None = None
     reason: str
+    # CHECK_TAXES only: the most the whole party can pay in taxes and fees before cash is better.
+    max_taxes_minor: int | None = Field(default=None, ge=0)
 
 
 class TransferAdvice(BaseModel):

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from core.currency import micro_per_minor
 from core.db import KnowledgeBase
 from core.models import (
     AwardTarget,
@@ -15,6 +16,7 @@ from core.models import (
     TransferStep,
     UserWallet,
 )
+from core.optimizer.wording import format_amount
 from core.transfer.arithmetic import (
     convert_minor,
     destination_units,
@@ -22,7 +24,7 @@ from core.transfer.arithmetic import (
     opportunity_cost_minor,
     redemption_value_micro,
 )
-from core.transfer.checklist import build_checklist, point_names
+from core.transfer.checklist import _name, build_checklist, point_names
 from core.transfer.pooling import (
     PoolingConfig,
     effective_valuation_map,
@@ -108,11 +110,20 @@ def _max_hours(plan: TransferPlan) -> int:
     return sum(step.transfer_time_hours_max for step in plan.steps)
 
 
-def _sort_key(plan: TransferPlan) -> tuple[int, int, int, str]:
-    return (-plan.savings_vs_cash_minor, len(plan.steps), _typical_hours(plan), plan.id)
+def _sort_key(plan: TransferPlan) -> tuple[bool, int, int, int, str]:
+    # Savings before unknown taxes are only a best case, so they never outrank real ones.
+    return (
+        not plan.award.fees_known,
+        -plan.savings_vs_cash_minor,
+        len(plan.steps),
+        _typical_hours(plan),
+        plan.id,
+    )
 
 
 def _dominates(left: TransferPlan, right: TransferPlan) -> bool:
+    if left.award.fees_known != right.award.fees_known:
+        return False
     metrics_left = (
         left.savings_vs_cash_minor,
         -len(left.steps),
@@ -227,6 +238,69 @@ def _single_path_pooling_violation(
     return None
 
 
+def _tax_limit_minor(
+    plan: TransferPlan,
+    cash_price_minor: int,
+    baseline: int,
+    valuations: dict[str, int],
+    currency: str,
+) -> int:
+    """The most taxes this plan can carry and still beat keeping the points by the margin.
+
+    Miles already held count at their own value, so spending them is not treated as free.
+    """
+    held = plan.existing_miles_used * valuations.get(plan.award.program_id, 0)
+    worth = (plan.points_consumed * baseline + held) * REDEEM_MARGIN_BP
+    per_minor = micro_per_minor(currency) * BASIS_POINTS
+    return cash_price_minor - (worth + per_minor - 1) // per_minor
+
+
+def _recommend_before_taxes(
+    plans: list[TransferPlan],
+    baseline_valuations: dict[str, int],
+    plan_baselines: dict[str, int] | None,
+    cash_price_minor: int,
+    currency: str,
+) -> Recommendation:
+    best: TransferPlan | None = None
+    best_limit = 0
+    for plan in plans:
+        if plan.dominated:
+            continue
+        baseline = (plan_baselines or {}).get(
+            plan.id, baseline_valuations.get(plan.source_currency, 0)
+        )
+        limit = _tax_limit_minor(plan, cash_price_minor, baseline, baseline_valuations, currency)
+        if limit > best_limit:
+            best, best_limit = plan, limit
+    if best is None:
+        return Recommendation(
+            kind=RecommendationKind.PAY_CASH,
+            reason="Even before taxes, your points are worth more kept than used on this flight.",
+        )
+    return Recommendation(
+        kind=RecommendationKind.CHECK_TAXES,
+        plan_id=best.id,
+        reason=(
+            "Points could beat cash here, but the airline's price list leaves out taxes. "
+            f"Use points only if taxes and fees come to {format_amount(best_limit, currency)} "
+            "or less in total."
+        ),
+        max_taxes_minor=best_limit,
+    )
+
+
+def _with_tax_step(plan: TransferPlan, pick: Recommendation, currency: str) -> TransferPlan:
+    if plan.id != pick.plan_id or pick.max_taxes_minor is None:
+        return plan
+    step = (
+        "Check the taxes and fees shown with the seats. Go ahead only if they come to "
+        f"{format_amount(pick.max_taxes_minor, currency)} or less in total; otherwise pay cash."
+    )
+    steps = [*plan.checklist_steps[:1], step, *plan.checklist_steps[1:]]
+    return plan.model_copy(update={"checklist_steps": steps})
+
+
 def _recommend(
     plans: list[TransferPlan],
     baseline_valuations: dict[str, int],
@@ -283,7 +357,14 @@ def find_transfer_plans(
     allow_pooling: bool = False,
     pooling_config: PoolingConfig | None = None,
 ) -> TransferAdvice:
-    awards = kb.award_entries(target.origin, target.destination, target.cabin, target.trip_type)
+    known_programs = {program.id for program in kb.programs()}
+    awards = [
+        award
+        for award in kb.award_entries(
+            target.origin, target.destination, target.cabin, target.trip_type
+        )
+        if award.program_id in known_programs
+    ]
     if not awards:
         return TransferAdvice(
             plans=[],
@@ -338,8 +419,17 @@ def find_transfer_plans(
         existing_used = min(program_balance, total_miles)
         need_net = total_miles - existing_used
 
+        # With taxes unknown, held miles are priced too, so the figures agree with the advice.
+        held_cost = (
+            0
+            if award.fees_known
+            else opportunity_cost_minor(
+                existing_used, eff_valuations.get(award.program_id, 0), target.home_currency
+            )
+        )
+
         if need_net == 0:
-            effective_cost = total_fees
+            effective_cost = total_fees + held_cost
             savings = cash_price_minor - effective_cost
             plan = TransferPlan(
                 id=f"{award.id}:existing",
@@ -383,9 +473,9 @@ def find_transfer_plans(
                         shortfall_points=source_required - balance,
                         shortfall_currency=source_id,
                         note=(
-                            f"Need {source_required} {source_id} points via "
-                            f"{' -> '.join(edge.to_id for edge in path)}; "
-                            f"you have {balance}."
+                            f"Need {source_required:,} {_name(source_id, names)} to reach "
+                            f"{' then '.join(_name(edge.to_id, names) for edge in path)}; "
+                            f"you have {balance:,}."
                         ),
                     )
                 )
@@ -397,7 +487,7 @@ def find_transfer_plans(
                         best_path=path_ids,
                         shortfall_points=1,
                         shortfall_currency=source_id,
-                        note=f"Missing baseline valuation for {source_id}.",
+                        note=f"No value is known for {_name(source_id, names)}.",
                     )
                 )
                 continue
@@ -431,7 +521,7 @@ def find_transfer_plans(
             opportunity_cost = opportunity_cost_minor(
                 source_required, opp_valuation, target.home_currency
             )
-            effective_cost = effective_total_fees + opportunity_cost
+            effective_cost = effective_total_fees + opportunity_cost + held_cost
             savings = cash_price_minor - effective_cost
             plan_id = f"{award.id}:{'+'.join(path_ids)}"
             plan = TransferPlan(
@@ -516,15 +606,26 @@ def find_transfer_plans(
                 update={"checklist_steps": build_checklist(plan, program, plan_bonuses, names)}
             )
         )
+    baselines_by_plan = plan_baselines if pooling_active else None
+    recommendation = _recommend(
+        [plan for plan in completed if plan.award.fees_known],
+        baseline_valuations,
+        baselines_by_plan,
+    )
+    before_taxes = [plan for plan in completed if not plan.award.fees_known]
+    if before_taxes and recommendation.kind is not RecommendationKind.REDEEM:
+        recommendation = _recommend_before_taxes(
+            before_taxes,
+            eff_valuations,
+            baselines_by_plan,
+            cash_price_minor,
+            target.home_currency,
+        )
     return TransferAdvice(
-        plans=completed,
+        plans=[_with_tax_step(plan, recommendation, target.home_currency) for plan in completed],
         infeasible=sorted(
             infeasible,
             key=lambda row: (row.award_id, "+".join(row.best_path), row.shortfall_currency),
         ),
-        recommendation=_recommend(
-            completed,
-            baseline_valuations,
-            plan_baselines if pooling_active else None,
-        ),
+        recommendation=recommendation,
     )

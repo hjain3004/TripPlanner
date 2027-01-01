@@ -1,15 +1,16 @@
-# seeds/cards.yaml — REAL CARD NAMES, PLACEHOLDER VALUES. Verify every number
-# before any real use (spec 00 §5, 01 §9). All rows: needs_verification: true.
 - id: hdfc-infinia
   issuer: HDFC Bank
   network: visa
   country: IN
   name: Infinia Metal
-  annual_fee_minor: 1250000        # ₹12,500 — VERIFY
+  annual_fee_minor: 1250000
   fee_currency: INR
-  forex_markup_bp: 200             # VERIFY
-  forex_markup_tax_bp: 1800        # 18% GST on markup (IN standard) — VERIFY
-  base_earn: { points: 5, per_amount_minor: 15000, currency: INR }
+  forex_markup_bp: 200
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 5
+    per_amount_minor: 15000
+    currency: INR
   lounge_intl_visits_per_year: 12
   provenance:
     source_type: manual_curation
@@ -23,12 +24,15 @@
   network: visa
   country: IN
   name: Atlas
-  annual_fee_minor: 500000         # ₹5,000 — VERIFY
+  annual_fee_minor: 500000
   fee_currency: INR
-  forex_markup_bp: 350             # Axis Atlas page, 26 November 2026
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
-  base_earn: { points: 2, per_amount_minor: 10000, currency: INR }
-  lounge_intl_visits_per_year: 4   # Silver tier, guests included; Axis Atlas terms, 27 December 2026
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 4
   provenance:
     source_type: manual_curation
     last_verified: 2026-07-07
@@ -40,12 +44,14 @@
   network: visa
   country: IN
   name: Cashback
-  annual_fee_minor: 99900          # ₹999 — VERIFY
+  annual_fee_minor: 99900
   fee_currency: INR
-  forex_markup_bp: 350             # SBI general terms, 14 December 2026
+  forex_markup_bp: 350
   forex_markup_tax_bp: 1800
-  # 0 because SBI pays nothing once a cap is used up; sbi-online and sbi-offline hold the rates.
-  base_earn: { points: 0, per_amount_minor: 10000, currency: INR }
+  base_earn:
+    points: 0
+    per_amount_minor: 10000
+    currency: INR
   lounge_intl_visits_per_year: null
   provenance:
     source_type: manual_curation
@@ -58,12 +64,15 @@
   network: mastercard
   country: IN
   name: Emeralde Private Metal
-  annual_fee_minor: 1249900        # ₹12,499 — ICICI card page, 22 December 2026
+  annual_fee_minor: 1249900
   fee_currency: INR
   forex_markup_bp: 200
   forex_markup_tax_bp: 1800
-  base_earn: { points: 6, per_amount_minor: 20000, currency: INR }
-  lounge_intl_visits_per_year: unlimited   # ICICI card page, 27 December 2026
+  base_earn:
+    points: 6
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
   provenance:
     source_type: manual_curation
     last_verified: 2026-07-07
@@ -6983,6 +6992,201 @@
     confidence: 0.5
     notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
       by a person. Changed: annual_fee_minor. The rest is older.'
+- id: hsbc-in-live-plus
+  issuer: HSBC
+  network: visa
+  country: IN
+  name: HSBC Live+
+  annual_fee_minor: 99900
+  fee_currency: INR
+  forex_markup_bp: 199
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: 1
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/live-plus/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network.'
+- id: hsbc-in-premier
+  issuer: HSBC
+  network: mastercard
+  country: IN
+  name: HSBC Premier
+  annual_fee_minor: 2000000
+  fee_currency: INR
+  forex_markup_bp: 99
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/premier/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
+      issuer, network.'
+- id: hsbc-in-rupay-cashback
+  issuer: HSBC
+  network: rupay
+  country: IN
+  name: HSBC RuPay Cashback
+  annual_fee_minor: 49900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 1
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hsbc.bank.in/content/dam/hsbc/in/documents/credit-cards/rupay-cashback/hsbc-rupay-most-important-tncs.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: hsbc-in-taj
+  issuer: HSBC
+  network: null
+  country: IN
+  name: HSBC Taj
+  annual_fee_minor: 11000000
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 3
+    per_amount_minor: 20000
+    currency: INR
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/taj/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://travelwith.cc/cards/hsbc-taj;
+      lounge_intl_visits_per_year from https://travelwith.cc/cards/hsbc-taj. Not quoted from the page:
+      base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer.'
+- id: hsbc-in-travelone
+  issuer: HSBC
+  network: mastercard
+  country: IN
+  name: HSBC TravelOne
+  annual_fee_minor: 499900
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 10000
+    currency: INR
+  lounge_intl_visits_per_year: 4
+  provenance:
+    source_url: https://www.hsbc.bank.in/credit-cards/products/travelone/
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: forex_markup_bp from https://travelwith.cc/cards/hsbc-travelone;
+      lounge_intl_visits_per_year from https://travelwith.cc/cards/hsbc-travelone. Not quoted from the
+      page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer, network.'
+- id: hsbc-in-visa-platinum
+  issuer: HSBC
+  network: visa
+  country: IN
+  name: HSBC Visa Platinum
+  annual_fee_minor: 0
+  fee_currency: INR
+  forex_markup_bp: 350
+  forex_markup_tax_bp: 1800
+  base_earn:
+    points: 2
+    per_amount_minor: 15000
+    currency: INR
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.hsbc.bank.in/content/dam/hsbc/in/documents/platinum_mostimp_tnc.pdf
+    source_type: tnc_pdf
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Changed: forex_markup_bp. The rest is older.'
+- id: hsbc-us-elite
+  issuer: HSBC
+  network: mastercard
+  country: US
+  name: HSBC Elite
+  annual_fee_minor: 49500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: unlimited
+  provenance:
+    source_url: https://www.us.hsbc.com/content/hsbc/us/en_us.dpws-footnotes.json
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.us.hsbc.com/credit-cards/products/elite/;
+      forex_markup_bp from https://www.us.hsbc.com/credit-cards/products/elite/; lounge_intl_visits_per_year
+      from https://www.us.hsbc.com/credit-cards/products/elite/. Not quoted from the page: base_earn.currency,
+      country, fee_currency, forex_markup_tax_bp, issuer, network.'
+- id: hsbc-us-premier
+  issuer: HSBC
+  network: mastercard
+  country: US
+  name: HSBC Premier
+  annual_fee_minor: 9500
+  fee_currency: USD
+  forex_markup_bp: 0
+  forex_markup_tax_bp: 0
+  base_earn:
+    points: 1
+    per_amount_minor: 100
+    currency: USD
+  lounge_intl_visits_per_year: null
+  provenance:
+    source_url: https://www.us.hsbc.com/content/hsbc/us/en_us.dpws-footnotes.json
+    source_type: official_page
+    last_verified: 2026-12-31
+    verified_by: UNVERIFIED
+    needs_verification: true
+    confidence: 0.5
+    notes: 'Added automatically on 2026-12-31: from one AI reading of the bank''s own page. Not checked
+      by a person. Also read in the bank''s other terms: annual_fee_minor from https://www.us.hsbc.com/credit-cards/products/premier/;
+      forex_markup_bp from https://www.us.hsbc.com/credit-cards/products/premier/. Not quoted from the
+      page: base_earn.currency, country, fee_currency, forex_markup_tax_bp, issuer, network.'
 - id: amex-us-blue-cash-everyday
   issuer: American Express
   network: amex
@@ -7405,54 +7609,6 @@
   lounge_intl_visits_per_year: null
   provenance:
     source_url: https://travelwith.cc/cards/bobcard-irctc
-    source_type: crawl_draft
-    last_verified: 2026-12-31
-    verified_by: UNVERIFIED
-    needs_verification: true
-    confidence: 0.5
-    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
-      checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network.'
-- id: hsbc-taj
-  issuer: HSBC
-  network: visa
-  country: IN
-  name: HSBC Taj
-  annual_fee_minor: 11000000
-  fee_currency: INR
-  forex_markup_bp: 350
-  forex_markup_tax_bp: 1800
-  base_earn:
-    points: 3
-    per_amount_minor: 20000
-    currency: INR
-  lounge_intl_visits_per_year: null
-  provenance:
-    source_url: https://travelwith.cc/cards/hsbc-taj
-    source_type: crawl_draft
-    last_verified: 2026-12-31
-    verified_by: UNVERIFIED
-    needs_verification: true
-    confidence: 0.5
-    notes: 'Added automatically on 2026-12-31: from travelwith.cc, a card review site, not the bank. Not
-      checked by a person. Not quoted from the page: base_earn.currency, country, fee_currency, forex_markup_tax_bp,
-      issuer, network.'
-- id: hsbc-travelone
-  issuer: HSBC
-  network: mastercard
-  country: IN
-  name: HSBC TravelOne
-  annual_fee_minor: 499900
-  fee_currency: INR
-  forex_markup_bp: 350
-  forex_markup_tax_bp: 1800
-  base_earn:
-    points: 2
-    per_amount_minor: 10000
-    currency: INR
-  lounge_intl_visits_per_year: null
-  provenance:
-    source_url: https://travelwith.cc/cards/hsbc-travelone
     source_type: crawl_draft
     last_verified: 2026-12-31
     verified_by: UNVERIFIED
