@@ -514,6 +514,11 @@ def _session_out(session: PlanningSession) -> SessionOut:
     )
 
 
+def interview_llm(session_id: str, user: Annotated[User, Depends(current_user)]) -> LLMClient:
+    """The interview's model, charged to the signed-in traveler and this planning session."""
+    return get_interview_llm(user_id=user.id, session_id=session_id)
+
+
 def _error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
@@ -860,7 +865,7 @@ def answer_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     repo = _repo(store)
@@ -894,7 +899,7 @@ def skip_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     body_as_answer = AnswerRequest(
@@ -918,7 +923,7 @@ def interpret_session(
     request: Request,
     user: Annotated[User, Depends(current_user)],
     store: Annotated[AccountStore, Depends(get_store)],
-    llm: Annotated[LLMClient, Depends(get_interview_llm)],
+    llm: Annotated[LLMClient, Depends(interview_llm)],
 ) -> SessionOut:
     require_csrf(request)
     repo = _repo(store)

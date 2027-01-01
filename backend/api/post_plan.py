@@ -1115,7 +1115,9 @@ def propose_action(
                 return _replayed_proposal(operation)
             mark_active(operation.operation_id)
             try:
-                action = PostPlanInterpreter(get_post_plan_llm()).interpret(context, clean_text)
+                action = PostPlanInterpreter(
+                    get_post_plan_llm(user_id=user.id, session_id=session_id)
+                ).interpret(context, clean_text)
                 validate_action_references(action, context)
             except PostPlanInterpretationError as exc:
                 store.fail_post_plan_operation(

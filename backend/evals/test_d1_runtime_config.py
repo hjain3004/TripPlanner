@@ -109,12 +109,12 @@ class TestLiveProvidersStayOff:
     def test_other_live_capable_switches_are_refused_in_production_too(
         self, tmp_path: Path
     ) -> None:
-        assert names(prod(tmp_path, TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED="1")) == {
-            "TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED"
-        }
-        assert names(prod(tmp_path, TRIPWISE_POST_PLAN_LLM_ZERO_SPEND_CONFIRMED="1")) == {
-            "TRIPWISE_POST_PLAN_LLM_ZERO_SPEND_CONFIRMED"
-        }
+        # The owner wants the AI interview and chat on the live site (2027-01-01).
+        for flag in (
+            "TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED",
+            "TRIPWISE_POST_PLAN_LLM_ZERO_SPEND_CONFIRMED",
+        ):
+            assert validate_runtime_config(prod(tmp_path, **{flag: "1"})) == []
         assert names(prod(tmp_path, TRIPWISE_TRIPADVISOR_API_KEY="x")) == {
             "TRIPWISE_TRIPADVISOR_API_KEY"
         }
@@ -122,11 +122,6 @@ class TestLiveProvidersStayOff:
             tmp_path, TRIPWISE_TRIPADVISOR_API_KEY="x", TRIPWISE_TRIPADVISOR_KILL_SWITCH="1"
         )
         assert validate_runtime_config(killed) == []
-        # The CP3 flag is exactly "1"; any other value leaves the role off.
-        assert (
-            validate_runtime_config(prod(tmp_path, TRIPWISE_INTERVIEW_LLM_ZERO_SPEND_CONFIRMED="0"))
-            == []
-        )
 
     def test_development_may_enable_providers_for_offline_experiments(self) -> None:
         assert validate_runtime_config({"TRIPWISE_GONDOLA_LIVE_ENABLED": "1"}) == []

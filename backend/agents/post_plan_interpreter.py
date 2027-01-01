@@ -74,7 +74,7 @@ class UnsafeCommandText(ValueError):
     """The request contains payment-card details and is refused before any dispatch."""
 
 
-def get_post_plan_llm() -> LLMClient:
+def get_post_plan_llm(user_id: str | None = None, session_id: str | None = None) -> LLMClient:
     """The post-plan role's client: separate switches, one model, no retries, one call.
 
     Hosted dispatch happens only when an operator explicitly confirms an eligible
@@ -84,7 +84,7 @@ def get_post_plan_llm() -> LLMClient:
     """
     from agents.llm_factory import build_llm_client
 
-    return build_llm_client("post_plan")
+    return build_llm_client("post_plan", user_id=user_id, plan_id=session_id)
 
 
 _REDACT = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|bearer\s+\S+|sk-[A-Za-z0-9._-]+", re.I)

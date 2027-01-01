@@ -43,6 +43,21 @@ anthropic:
     effort: low
     thinking: "off"
     timeout_s: 30
+  interview_review:
+    max_tokens: 1200
+    effort: low
+    thinking: "off"
+    timeout_s: 30
+  interview_interpret:
+    max_tokens: 1000
+    effort: low
+    thinking: "off"
+    timeout_s: 30
+  post_plan_interpret:
+    max_tokens: 1000
+    effort: low
+    thinking: "off"
+    timeout_s: 30
 
 estimator:
   per_diem_sgd_minor:
