@@ -17,6 +17,7 @@ RELEASES_DIR="$TRIPWISE_HOME/releases"
 STAGING_DIR="$TRIPWISE_HOME/backup-staging"
 LOG_DIR="${TRIPWISE_LOG_DIR:-/var/log/tripwise}"
 CATALOGS_DIR="${TRIPWISE_HOST_CATALOGS_DIR:-$TRIPWISE_HOME/data/catalogs}"
+ORIGIN_TLS_DIR="$TRIPWISE_HOME/origin-tls"
 PROJECT="${COMPOSE_PROJECT:-tripwise-d1}"
 export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_DEFAULT_REGION="$AWS_REGION"
@@ -61,6 +62,41 @@ CONF
     chmod 644 "$dir/deploy/egress/stream.d/database.conf"
     [[ " ${extra[*]} " == *compose.claude.yaml* ]] || extra+=(-f "$dir/deploy/compose.claude.yaml")
     extra+=(-f "$dir/deploy/compose.database.yaml")
+  fi
+  # The public edge: HTTPS for CloudFront on the host's port 443, with the secret-header check.
+  local edge_env="$STATE_DIR/edge.env" domain secret
+  if [ -f "$edge_env" ] && [ -s "$ORIGIN_TLS_DIR/origin.crt" ]; then
+    domain="$(sed -n 's/^DOMAIN=//p' "$edge_env")"
+    secret="$(sed -n 's/^ORIGIN_SECRET=//p' "$edge_env")"
+    [[ "$domain" =~ ^[a-z0-9.-]+$ && "$secret" =~ ^[0-9a-f]{64}$ ]] || die "the edge settings are malformed"
+    export TRIPWISE_ORIGIN_TLS_DIR="$ORIGIN_TLS_DIR"
+    install -d -m 755 "$dir/deploy/nginx/edge"
+    # The secret is readable by nginx only; the release directory is root's.
+    cat >"$dir/deploy/nginx/edge/http-edge.conf" <<CONF
+# Written by deploy/aws/common.sh. On 8443, CloudFront's port, a request without the secret is refused.
+map "\$server_port:\$http_x_tripwise_origin_verify" \$tripwise_edge_refused {
+    "8443:$secret"  0;
+    "~^8443:"       1;
+    default         0;
+}
+CONF
+    cat >"$dir/deploy/nginx/edge/server-edge.conf" <<CONF
+# Written by deploy/aws/common.sh: HTTPS for CloudFront, with the origin certificate.
+listen 8443 ssl;
+http2 on;
+ssl_certificate     /etc/nginx/origin-tls/origin.crt;
+ssl_certificate_key /etc/nginx/origin-tls/origin.key;
+ssl_protocols       TLSv1.2 TLSv1.3;
+ssl_session_cache   shared:tls:5m;
+if (\$tripwise_edge_refused) { return 403; }
+# Only CloudFront reaches 8443, and it puts the visitor's address last in X-Forwarded-For. On the
+# loopback port nothing sends the header, so the address stays the caller's own.
+set_real_ip_from 0.0.0.0/0;
+set_real_ip_from ::/0;
+real_ip_header X-Forwarded-For;
+CONF
+    chmod 644 "$dir/deploy/nginx/edge/"*.conf
+    extra+=(-f "$dir/deploy/compose.edge.yaml")
   fi
   # An extra overlay lets a rehearsal replace the CloudWatch log driver; unset on the host.
   if [ -n "${TRIPWISE_EXTRA_COMPOSE_FILE:-}" ]; then extra+=(-f "$TRIPWISE_EXTRA_COMPOSE_FILE"); fi

@@ -26,6 +26,17 @@ provider "aws" {
   }
 }
 
+# CloudFront's viewer certificate must be in us-east-1. This project may use ACM there because
+# it supports a global service (docs/AWS_RESEARCH_REPORT.md, the account's policies).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = { project = "tripwise", managed-by = "terraform" }
+  }
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {

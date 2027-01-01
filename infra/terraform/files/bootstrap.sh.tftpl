@@ -124,6 +124,31 @@ OnUnitActiveSec=5min
 WantedBy=timers.target
 UNIT
 
+# The public edge's origin certificate: renewed 30 days before it expires. Does nothing until
+# Parameter Store holds the site's domain.
+cat > /etc/systemd/system/tripwise-origin-cert.service <<'UNIT'
+[Unit]
+Description=TripWise origin certificate renewal
+ConditionPathExists=/srv/tripwise/current
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/tripwise/current/deploy/aws/origin-cert.sh
+UNIT
+cat > /etc/systemd/system/tripwise-origin-cert.timer <<'UNIT'
+[Unit]
+Description=TripWise origin certificate check once a day
+
+[Timer]
+OnCalendar=*-*-* 04:40:00
+Persistent=true
+RandomizedDelaySec=1800
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 # Request traces have no retention of their own yet and share the volume with the accounts.
 echo 'e /srv/tripwise/data/app/traces - - - 14d' > /etc/tmpfiles.d/tripwise.conf
 
@@ -134,4 +159,4 @@ AGENT
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/tripwise.json
 
 systemctl daemon-reload
-systemctl enable --now docker tripwise-backup.timer tripwise-ready.timer
+systemctl enable --now docker tripwise-backup.timer tripwise-ready.timer tripwise-origin-cert.timer

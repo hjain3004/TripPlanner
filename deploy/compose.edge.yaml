@@ -1,0 +1,17 @@
+# The public edge (D5). deploy/aws/common.sh includes this file once Parameter Store holds the
+# site's domain and the host holds its origin certificate (deploy/aws/origin-cert.sh).
+#
+# The host's port 443 is the only one opened, and its security group admits only CloudFront's
+# addresses there. nginx also refuses any request on it without the secret header CloudFront adds.
+services:
+  proxy:
+    ports:
+      - "443:8443"
+    volumes:
+      - ./nginx/edge:/etc/nginx/edge:ro
+      - type: bind
+        source: ${TRIPWISE_ORIGIN_TLS_DIR:?set by deploy/aws/common.sh}
+        target: /etc/nginx/origin-tls
+        read_only: true
+        bind:
+          create_host_path: false
