@@ -840,28 +840,28 @@ def post_advisor_deals(
 
         resolved_cash = payload.cash_benchmark_minor
         live_used = False
-        if payload.use_live_benchmarks and user is None:
-            # Live providers have shared daily quotas, so they are for signed-in people.
-            warnings.add("live_benchmarks:sign_in_required")
-        elif payload.use_live_benchmarks:
-            assert user is not None
-            owner_token = live_search_owner.set(f"user:{user.id}")
-            try:
-                resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
-                    origins=origins,
-                    destinations=destinations,
-                    cabin=payload.cabin,
-                    travel_date=payload.travel_date,
-                    booking_date=book_dt,
-                    home_currency=home_ccy,
-                    country=country,
-                    fx_map=fx_map,
-                    cash_benchmark_minor=resolved_cash,
-                    factories=benchmark_factories,
-                )
-            finally:
-                live_search_owner.reset(owner_token)
-            warnings.update(bench_warns)
+        if payload.use_live_benchmarks:
+            if user is None:
+                # Live providers have shared daily quotas, so they are for signed-in people.
+                warnings.add("live_benchmarks:sign_in_required")
+            else:
+                owner_token = live_search_owner.set(f"user:{user.id}")
+                try:
+                    resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
+                        origins=origins,
+                        destinations=destinations,
+                        cabin=payload.cabin,
+                        travel_date=payload.travel_date,
+                        booking_date=book_dt,
+                        home_currency=home_ccy,
+                        country=country,
+                        fx_map=fx_map,
+                        cash_benchmark_minor=resolved_cash,
+                        factories=benchmark_factories,
+                    )
+                finally:
+                    live_search_owner.reset(owner_token)
+                warnings.update(bench_warns)
 
         deal_result = find_best_point_deals(
             DealFinderRequest(
