@@ -137,6 +137,7 @@ POLICIES: dict[str, Policy] = {
     "model": Policy(40, 120, 3600),
     "places": Policy(60, 180, 60),
     "tripadvisor": Policy(10, 30, 86400),
+    "advisor_deals": Policy(10, 30, 60),
     "compute": Policy(60, 180, 60),
     "sessions": Policy(30, 90, 3600),
     "all": Policy(600, 600, 60),
