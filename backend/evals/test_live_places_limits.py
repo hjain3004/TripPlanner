@@ -8,11 +8,13 @@ from pathlib import Path
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 import api.main as api_main
+from accounts.store import AccountStore
+from api.auth import CSRF_COOKIE, CSRF_HEADER, get_store
 from api.main import app
 from core.db import load_kb, seed_database
-from evals import a4_support
 from gateway import live_places
 from gateway.catalog.activate import (
     MAX_ACTIVE_CATALOGS_BYTES_ENV,
@@ -352,13 +354,20 @@ def test_places_search_sets_and_resets_live_search_owner(
     app.dependency_overrides[api_main.get_kb] = lambda: kb
     monkeypatch.setattr(api_main, "search_catalog_places", fake_search)
     try:
-        client, store = a4_support.signed_in_client(tmp_path, "searcher@example.com")
+        store = AccountStore.open(tmp_path / "accounts.sqlite")
+        app.dependency_overrides[get_store] = lambda: store
+        client = TestClient(app, base_url="https://testserver")
+        creds = {"email": "searcher@example.com", "password": "long-password-123"}
+        assert client.post("/auth/register", json=creds).status_code == 201
+        assert client.post("/auth/login", json=creds).status_code == 200
+        csrf_token = client.cookies.get(CSRF_COOKIE)
+        assert csrf_token is not None
         user = store.get_user_by_email("searcher@example.com")
         assert user is not None
         resp = client.post(
             "/places/search",
-            headers=a4_support.csrf(client),
-            json={"destination": "Singapore", "query": "museum"},
+            headers={CSRF_HEADER: csrf_token},
+            json={"destination": "Timbuktu", "query": "museum"},
         )
         assert resp.status_code == 200, resp.text
         assert observed == [f"user:{user.id}"]
