@@ -368,7 +368,7 @@ test.describe("A3: the planning review shows the session wallet", () => {
     await expect(summary).toBeVisible();
     await expect(page.getByTestId("session-wallet-cards")).toHaveText("HDFC Infinia Metal");
     await expect(page.getByTestId("session-wallet-points")).toContainText(
-      "hdfc-reward-points",
+      "1,200 HDFC Reward Points",
     );
     await expect(page.getByTestId("session-wallet-empty")).toHaveCount(0);
   });
