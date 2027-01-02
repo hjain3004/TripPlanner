@@ -13,7 +13,7 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Tokyo | TripWise",
+  title: "Tokyo | Cardinerary",
   // A test page for the Tokyo flight; not linked from the site.
   robots: { index: false },
 };

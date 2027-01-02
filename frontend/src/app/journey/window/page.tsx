@@ -18,7 +18,7 @@ const poiret = localFont({
 });
 
 /** A test page for the plane window; not linked from the site. */
-export const metadata: Metadata = { title: "London from the plane window | TripWise", robots: { index: false } };
+export const metadata: Metadata = { title: "London from the plane window | Cardinerary", robots: { index: false } };
 
 export default function WindowPage() {
   return (

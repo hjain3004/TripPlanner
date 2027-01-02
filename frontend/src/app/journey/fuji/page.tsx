@@ -13,7 +13,7 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Mount Fuji | TripWise",
+  title: "Mount Fuji | Cardinerary",
   // A test page for the Mount Fuji opening; not linked from the site.
   robots: { index: false },
 };

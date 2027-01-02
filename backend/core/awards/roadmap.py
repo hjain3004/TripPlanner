@@ -238,7 +238,7 @@ def build_award_booking_roadmap(
         )
         if not named:
             risks.append(
-                f"This is a chart price only. TripWise has not checked that {resolved_carrier} "
+                f"This is a chart price only. Cardinerary has not checked that {resolved_carrier} "
                 f"flies {resolved_origin} to {resolved_dest}; confirm the route first."
             )
         if origin.strip().upper() in ("USA", "US_EAST", "US"):

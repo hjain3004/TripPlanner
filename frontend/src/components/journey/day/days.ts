@@ -44,7 +44,7 @@ export const DAYS: readonly Day[] = [
       { time: "Dusk", name: "Big Ben", line: "The name of the bell. The tower is the Elizabeth Tower.", at: 25, look: { lens: 29.01, pitch: -2.339, sides: 100, down: -38, up: 45 } },
       { time: "Night", name: "Your seat", line: "", at: 30 },
     ],
-    credit: "London drawn in 3D by TripWise. Building shapes © OpenStreetMap contributors.",
+    credit: "London drawn in 3D by Cardinerary. Building shapes © OpenStreetMap contributors.",
     end: endOf("london-live"),
   },
   {
@@ -60,7 +60,7 @@ export const DAYS: readonly Day[] = [
       { time: "Dusk", name: "The Supertrees", line: "Gardens by the Bay. They light up after dark.", at: 25, look: { lens: 25.02, pitch: 4.519, sides: 100, down: -38, up: 45 } },
       { time: "Night", name: "Your seat", line: "", at: 31 },
     ],
-    credit: "Singapore drawn in 3D by TripWise",
+    credit: "Singapore drawn in 3D by Cardinerary",
     end: endOf("singapore-sunrise"),
   },
   {
@@ -76,10 +76,10 @@ export const DAYS: readonly Day[] = [
       { time: "Dusk", name: "Lantern light", line: "Wooden houses, paper doors, and Fuji at the end of the street.", at: 25, look: { lens: 27.01, pitch: 4.921, sides: 100, down: -38, up: 45 } },
       { time: "Night", name: "Your seat", line: "", at: 31 },
     ],
-    credit: "Drawn in 3D by TripWise. The town, the river and the street are our own picture, not real places. Mount Fuji: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    credit: "Drawn in 3D by Cardinerary. The town, the river and the street are our own picture, not real places. Mount Fuji: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
     end: {
       title: "See a whole trip to Japan",
-      text: "The sample trip shows how TripWise plans the days and the cards.",
+      text: "The sample trip shows how Cardinerary plans the days and the cards.",
       action: "Open the sample trip",
       href: "/journey/plan",
     },
@@ -97,7 +97,7 @@ export const DAYS: readonly Day[] = [
       { time: "Dusk", name: "Times Square", line: "Named in 1904 after the newspaper The New York Times.", at: 27, look: { lens: 26.01, pitch: -2.64, sides: 100, down: -38, up: 45 } },
       { time: "Night", name: "Your seat", line: "", at: 33 },
     ],
-    credit: "New York drawn in 3D by TripWise. The sights stand closer together here than they really do.",
+    credit: "New York drawn in 3D by Cardinerary. The sights stand closer together here than they really do.",
     end: endOf("new-york"),
   },
   {
@@ -113,7 +113,7 @@ export const DAYS: readonly Day[] = [
       { time: "Dusk", name: "Burj Khalifa", line: "828 metres. The tallest building in the world.", at: 29, look: { lens: 20.01, pitch: 13.99, sides: 100, down: -38, up: 45 } },
       { time: "Night", name: "Your seat", line: "", at: 35 },
     ],
-    credit: "Dubai drawn in 3D by TripWise. The Palm is smaller and the sights stand closer together here than they really do.",
+    credit: "Dubai drawn in 3D by Cardinerary. The Palm is smaller and the sights stand closer together here than they really do.",
     end: endOf("dubai"),
   },
 ];
@@ -122,7 +122,7 @@ export const lengthOf = ({ stops }: Day): number => stops[stops.length - 1]?.at 
 export const folderOf = (id: string) => `/journey/day/${id}`;
 
 /** The first page of the site is the plane window over this city. */
-export const HOME = { id: "london", href: "/", title: "TripWise | Where to next?" };
+export const HOME = { id: "london", href: "/", title: "Cardinerary | Where to next?" };
 /** The day an address shows, or undefined when it is not the address of a day. */
 export const dayAt = (path: string | null): Day | undefined => DAYS.find(({ id }) => (path === HOME.href ? id === HOME.id : folderOf(id) === path));
-export const titleAt = (path: string | null, { place }: Day): string => (path === HOME.href ? HOME.title : `${place} in one day | TripWise`);
+export const titleAt = (path: string | null, { place }: Day): string => (path === HOME.href ? HOME.title : `${place} in one day | Cardinerary`);

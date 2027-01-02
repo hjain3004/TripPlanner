@@ -41,7 +41,7 @@ export function exportFilename(disposition: string | null, text: string): string
   const named = /filename="([\w.-]+\.json)"/.exec(disposition ?? "")?.[1];
   if (named) return named;
   const day = /"exported_at"\s*:\s*"(\d{4}-\d{2}-\d{2})T/.exec(text)?.[1];
-  return day ? `tripwise-data-${day}.json` : "tripwise-data.json";
+  return day ? `cardinerary-data-${day}.json` : "cardinerary-data.json";
 }
 
 /** Everything stored about the signed-in person, exactly as the server wrote it. */

@@ -92,7 +92,7 @@ test.describe("Landing page structure", () => {
   test("has header with wordmark and CTA", async ({ page }) => {
     await page.goto(BASE + "/how-it-works");
     await expect(page.locator("header")).toBeVisible();
-    await expect(page.locator("header").getByRole("link", { name: /^TripWise/ })).toBeVisible();
+    await expect(page.locator("header").getByRole("link", { name: /^Cardinerary/ })).toBeVisible();
     await expect(page.locator("main").getByRole("link", { name: "Plan a trip" })).toHaveAttribute("href", "/plan");
   });
 

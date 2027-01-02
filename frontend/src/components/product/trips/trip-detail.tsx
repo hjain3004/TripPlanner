@@ -108,7 +108,7 @@ function OpenTrip({ trip, onReload }: { trip: TripDetailOut; onReload: () => voi
     onStarted: (jobId) => router.replace(`${home}?${new URLSearchParams({ ...(asked ? { version: asked } : {}), update: jobId })}`, { scroll: false }),
     onFinished: () => router.replace(home, { scroll: false }),
   });
-  useEffect(() => { document.title = `${name} · TripWise`; }, [name]);
+  useEffect(() => { document.title = `${name} · Cardinerary`; }, [name]);
 
   return (
     <>

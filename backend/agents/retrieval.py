@@ -446,7 +446,7 @@ def retrieve_candidates(
                 last_verified=p.provenance.last_verified,
                 needs_verification=p.provenance.needs_verification,
                 licence_id="proprietary",
-                attribution="TripWise Curated",
+                attribution="Cardinerary Curated",
             )
         )
 

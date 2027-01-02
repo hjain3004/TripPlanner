@@ -87,7 +87,7 @@ export const AWARD_SEAT_SIGHTING_FIXTURE: AwardSeatSighting = {
   status: "cached",
   needs_verification: true,
   source_url: null,
-  attribution: "TripWise sample fixture data (not a real sighting)",
+  attribution: "Cardinerary sample fixture data (not a real sighting)",
 };
 
 /** Invented: the points program behind a hotel's name. */
@@ -272,7 +272,7 @@ function baseReport(): Omit<FinalReport, "summary" | "itinerary_overview" | "pay
         needs_verification: true,
         source_url: null,
         deep_link_url: null,
-        attribution: "TripWise sample fixture data (not real inventory)",
+        attribution: "Cardinerary sample fixture data (not real inventory)",
         retrieved_at: "2026-08-01T00:00:00Z",
         expires_at: null,
         completeness: "taxes_uncertain",

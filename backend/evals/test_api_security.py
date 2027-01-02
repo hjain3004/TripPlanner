@@ -282,7 +282,7 @@ def test_export_is_a_download_of_the_persons_own_data(store: AccountStore) -> No
                 headers=csrf)
     answer = client.post("/account/export", headers=csrf)
     assert answer.status_code == 200
-    assert "attachment" in answer.headers["content-disposition"]
+    assert 'attachment; filename="cardinerary-data-' in answer.headers["content-disposition"]
     assert answer.headers["cache-control"] == "no-store"
     assert [e["nickname"] for e in answer.json()["wallet_entries"]] == ["Mine"]
     assert len(answer.json()["sign_ins"]) == 1

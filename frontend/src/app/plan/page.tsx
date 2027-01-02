@@ -4,7 +4,7 @@ import { PlanArrival } from "@/components/product/plan/plan-arrival";
 import { PlanScreen } from "@/components/product/plan/plan-screen";
 
 export const metadata: Metadata = {
-  title: "Plan a trip · TripWise",
+  title: "Plan a trip · Cardinerary",
   description: "A day-by-day plan, what it costs, and which of your cards to use.",
 };
 

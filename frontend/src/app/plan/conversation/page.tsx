@@ -56,7 +56,7 @@ function questionView(session: SessionOut, value: AnswerValue): InterviewQuestio
   return {
     id: current.id,
     title: current.prompt,
-    description: current.required ? undefined : "Optional — skip it and let TripWise choose.",
+    description: current.required ? undefined : "Optional — skip it and let Cardinerary choose.",
     step: session.progress.completed + 1,
     totalSteps: session.progress.maximum_total,
     required: current.required,

@@ -13,8 +13,8 @@ describe("the first page", () => {
     expect(dayAt("/plan")).toBeUndefined();
     const day = dayAt("/");
     if (!day) throw new Error("no first city");
-    expect(titleAt("/", day)).toBe("TripWise | Where to next?");
-    expect(titleAt(folderOf(day.id), day)).toBe("London in one day | TripWise");
+    expect(titleAt("/", day)).toBe("Cardinerary | Where to next?");
+    expect(titleAt(folderOf(day.id), day)).toBe("London in one day | Cardinerary");
   });
 
   it("is left to the page that explains the product until every film is there", () => {

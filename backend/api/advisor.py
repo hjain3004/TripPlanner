@@ -1,4 +1,4 @@
-"""TripWise Loyalty & Award Advisor FastAPI Router (/advisor).
+"""Cardinerary Loyalty & Award Advisor FastAPI Router (/advisor).
 
 Wires deterministic engines (`core.loyalty`, `core.awards`, `core.transfer`) and
 the 3-step natural-language Concierge (`agents.concierge`) with opt-in read-only

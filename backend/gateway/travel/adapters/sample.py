@@ -35,7 +35,7 @@ from gateway.travel.protocol import AdapterCapabilities
 
 PROVIDER_ID = "sample_travel_adapter"
 TERMS_VERSION = "sample-fixture-v1"
-ATTRIBUTION = "TripWise sample fixture data (not real inventory)"
+ATTRIBUTION = "Cardinerary sample fixture data (not real inventory)"
 
 
 class SampleAdapter:

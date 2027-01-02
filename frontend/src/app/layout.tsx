@@ -38,7 +38,7 @@ const robotoMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "TripWise",
+  title: "Cardinerary",
   description: "A travel planner that knows your credit cards.",
 };
 

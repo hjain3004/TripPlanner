@@ -296,7 +296,7 @@ function Row({ item, number, open, lit, note, onToggle, onHover, onNote, onRemov
       </div>
       {open ? (
         <div className={styles.detail}>
-          {item.origin === "route" ? <StopTicket poiId={item.id} /> : <p>Check opening hours and tickets before you go. TripWise has no price for this place yet.</p>}
+          {item.origin === "route" ? <StopTicket poiId={item.id} /> : <p>Check opening hours and tickets before you go. Cardinerary has no price for this place yet.</p>}
           <label>
             <span>Notes</span>
             <textarea value={note} rows={2} placeholder="Reservation number, what to order, who is meeting you" onChange={event => onNote(event.target.value)} />

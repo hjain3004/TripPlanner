@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TripScreen } from "@/components/product/trips/trip-detail";
 
-export const metadata: Metadata = { title: "Saved trip · TripWise" };
+export const metadata: Metadata = { title: "Saved trip · Cardinerary" };
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

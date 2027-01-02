@@ -2091,7 +2091,7 @@ def _deterministic_render_summary(
 
 def _synth_system() -> str:
     return (
-        "You summarize TripWise deterministic computations as ConciergeSummaryOutput JSON. "
+        "You summarize Cardinerary deterministic computations as ConciergeSummaryOutput JSON. "
         "Every number in prose MUST match a number from the supplied computed JSON artifact. "
         "Never perform arithmetic or invent savings, dates, fees, or point totals. "
         "Preserve any VERIFY (blocking) warning verbatim when present."

@@ -42,7 +42,7 @@ export function SiteHeader() {
       <a href="#content" className="sr-only z-20 rounded-md bg-surface px-4 py-3 text-[15px] font-semibold text-text focus:not-sr-only focus:absolute focus:left-5 focus:top-3">Skip to content</a>
      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 pt-4 sm:px-8 sm:pt-5">
       <Link href="/" prefetch={false} className={cn(PIECE, "inline-flex items-center px-4 text-[19px] font-bold leading-none tracking-[-0.03em] hover:bg-surface")}>
-        TripWise
+        Cardinerary
       </Link>
 
       <nav aria-label="Main" className={cn(PIECE, "flex gap-1 p-1 text-[15px] font-medium max-[1119px]:hidden")}>
@@ -87,7 +87,7 @@ export function SiteHeader() {
           <SheetContent side="right" className="bg-surface">
             <SheetHeader>
               <SheetTitle>Menu</SheetTitle>
-              <SheetDescription className="sr-only">Go to another part of TripWise</SheetDescription>
+              <SheetDescription className="sr-only">Go to another part of Cardinerary</SheetDescription>
             </SheetHeader>
             <nav aria-label="Main" className="flex flex-col px-4 pb-6 text-[17px] font-semibold text-text">
               {DESTINATIONS.map(({ href, label }) => (

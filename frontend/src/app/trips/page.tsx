@@ -5,7 +5,7 @@ import { PageCover } from "@/components/product/city-cover";
 import { TripList } from "@/components/product/trips/trip-list";
 
 export const metadata: Metadata = {
-  title: "Your trips · TripWise",
+  title: "Your trips · Cardinerary",
   description: "The trips you saved, with every version of each plan.",
 };
 

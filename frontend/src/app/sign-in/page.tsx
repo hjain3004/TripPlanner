@@ -6,7 +6,7 @@ import { coverFor } from "@/lib/scenes/scenes";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Sign in · TripWise",
+  title: "Sign in · Cardinerary",
   description: "Sign in or create an account to keep your cards, points balances and trips.",
 };
 

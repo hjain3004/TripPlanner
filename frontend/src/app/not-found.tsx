@@ -4,7 +4,7 @@ import { AppFrame } from "@/components/product/app-frame";
 import { PageCover } from "@/components/product/city-cover";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Page not found · TripWise" };
+export const metadata: Metadata = { title: "Page not found · Cardinerary" };
 
 export default function NotFound() {
   return (

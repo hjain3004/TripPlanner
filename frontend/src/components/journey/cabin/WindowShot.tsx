@@ -288,7 +288,7 @@ function Cabin({ onFail }: { onFail: (reason: string) => void }) {
 
   const soundButton = (look: string | undefined) => <button type="button" className={look} aria-pressed={sound} onClick={toggleSound}>{sound ? "Sound off" : "Sound"}</button>;
   const planHref = end.href.replace(/([?&]from=)[\w-]+/, `$1${CABIN_ARRIVAL}`);
-  const owners = <><b translate="no">Google Maps</b><span>{credits}. Sky, water and cabin drawn by TripWise.</span></>;
+  const owners = <><b translate="no">Google Maps</b><span>{credits}. Sky, water and cabin drawn by Cardinerary.</span></>;
 
   return (
     <section ref={sectionRef} className={shared.shot} data-mode="shot" data-live={live} style={{ "--screens": lengthOf(opening) + 1 } as CSSProperties} data-testid="journey-window" aria-label="Fly to London from a plane window">
@@ -303,8 +303,8 @@ function Cabin({ onFail }: { onFail: (reason: string) => void }) {
 
         <div ref={wallRef} className={styles.wall} inert={away || view.roaming}>
           <header className={styles.header}>
-            <Link href="/" prefetch={false}>TripWise</Link>
-            <nav aria-label="TripWise">
+            <Link href="/" prefetch={false}>Cardinerary</Link>
+            <nav aria-label="Cardinerary">
               <Link href="/globe">All places</Link>
               <Link href="/how-it-works">How it works</Link>
               <Link href="/trips">Your trips</Link>
