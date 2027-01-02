@@ -252,8 +252,10 @@ def test_activate_evicts_lru_on_count_cap_and_removes_summary(
     p2 = activate(_artifact("cat-2"), tmp_path)
     os.utime(p1, (1_000_000, 1_000_000))
     os.utime(p2, (2_000_000, 2_000_000))
-    # Reading cat-1 marks it most recently used, so cat-2 must be evicted next.
+    mtime_before = p1.stat().st_mtime_ns
+    # Reading cat-1 marks it most recently used without changing mtime (keeps snapshot cache warm).
     assert active_catalog_path(tmp_path, "cat-1") == p1
+    assert p1.stat().st_mtime_ns == mtime_before
     # Replacing cat-1 in place does not evict cat-2.
     activate(_artifact("cat-1", note_size=20), tmp_path)
     assert p2.exists()
