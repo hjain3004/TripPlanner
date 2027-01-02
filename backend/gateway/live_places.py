@@ -22,16 +22,32 @@ from typing import Any
 
 import httpx
 
-from gateway.catalog.activate import CatalogArtifact, PinnedSource, activate, active_catalog_path
+from gateway.catalog.activate import (
+    ActivationRefused,
+    CatalogArtifact,
+    PinnedSource,
+    activate,
+    active_catalog_path,
+    catalog_capacity_available,
+)
 from gateway.catalog.quality import SUPPORTED_CATEGORIES, QualityReport
 from gateway.catalog.regions import Region
 from gateway.catalog.sanitize import sanitize_text
 from gateway.catalog.world import distance_km, fold
 from gateway.places.contracts import CompactClaim, ExternalId, Place
+from gateway.travel.mcp_readonly import live_search_owner
+from storage.ledger import connect as ledger_connect
 
 logger = logging.getLogger(__name__)
 
 OFF = "TRIPWISE_LIVE_PLACES_KILL_SWITCH"
+LEDGER_SCHEMA = "live_places_calls"
+DAILY_FETCH_LIMIT = 40
+DAILY_FETCH_LIMIT_ENV = "TRIPWISE_LIVE_PLACES_FETCHES_PER_DAY"
+PER_PERSON_FETCH_LIMIT = 5
+PER_PERSON_FETCH_LIMIT_ENV = "TRIPWISE_LIVE_PLACES_FETCHES_PER_PERSON_PER_DAY"
+_DAY_S = 24 * 60 * 60
+_ledger_lock = threading.Lock()
 _MAP_HOSTS = ("https://overpass-api.de/api/interpreter",
               "https://overpass.kumi.systems/api/interpreter")  # fmt: skip
 _FAME_URL = "https://query.wikidata.org/sparql"
@@ -70,6 +86,94 @@ class PlacesUnavailable(RuntimeError):
 
 def live_places_enabled() -> bool:
     return os.environ.get(OFF, "").strip().lower() not in {"1", "true", "yes", "on"}
+
+
+def daily_fetch_limit() -> int:
+    raw = os.environ.get(DAILY_FETCH_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else DAILY_FETCH_LIMIT
+
+
+def per_person_fetch_limit() -> int:
+    raw = os.environ.get(PER_PERSON_FETCH_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else PER_PERSON_FETCH_LIMIT
+
+
+def _owner_hash(owner: str) -> str:
+    return hashlib.sha256(owner.encode()).hexdigest()
+
+
+def reserve_place_fetch(
+    catalog_id: str,
+    folder: Path,
+    *,
+    now: float | None = None,
+    db_path: Path | None = None,
+) -> bool:
+    """Count one on-demand Overpass + Wikidata fetch before sending it.
+
+    Returns False and records nothing when the site-wide or per-user 24-hour quota is reached.
+    """
+    site_limit = daily_fetch_limit()
+    if site_limit <= 0:
+        return False
+    person_limit = per_person_fetch_limit()
+    owner = live_search_owner.get()
+    owner_hash = _owner_hash(owner) if owner else None
+    ts = time.time() if now is None else now
+    path = db_path or (folder / "live_places_budget.sqlite")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _ledger_lock:
+        conn = ledger_connect(str(path), schema=LEDGER_SCHEMA, timeout=30)
+        try:
+            with conn:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS live_places_fetches (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        catalog_id TEXT NOT NULL,
+                        sent_at REAL NOT NULL
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS live_places_owner_fetches (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        owner_hash TEXT NOT NULL,
+                        sent_at REAL NOT NULL
+                    )
+                    """
+                )
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                cutoff = ts - _DAY_S
+                conn.execute("DELETE FROM live_places_fetches WHERE sent_at <= ?", (cutoff,))
+                today = conn.execute("SELECT COUNT(*) FROM live_places_fetches").fetchone()
+                if today is not None and int(today[0]) >= site_limit:
+                    return False
+                if owner_hash is not None and person_limit > 0:
+                    conn.execute(
+                        "DELETE FROM live_places_owner_fetches WHERE sent_at <= ?", (cutoff,)
+                    )
+                    mine = conn.execute(
+                        "SELECT COUNT(*) FROM live_places_owner_fetches WHERE owner_hash = ?",
+                        (owner_hash,),
+                    ).fetchone()
+                    if mine is not None and int(mine[0]) >= person_limit:
+                        return False
+                conn.execute(
+                    "INSERT INTO live_places_fetches (catalog_id, sent_at) VALUES (?, ?)",
+                    (catalog_id, ts),
+                )
+                if owner_hash is not None and person_limit > 0:
+                    conn.execute(
+                        "INSERT INTO live_places_owner_fetches (owner_hash, sent_at) "
+                        "VALUES (?, ?)",
+                        (owner_hash, ts),
+                    )
+                return True
+        finally:
+            conn.close()
 
 
 def places_root() -> Path:
@@ -422,6 +526,7 @@ def ensure_places(
     *,
     root: Path | None = None,
     client_factory: Callable[[], httpx.Client] | None = None,
+    budget_db_path: Path | None = None,
 ) -> Path | None:
     """The saved place list of a region, fetched now if nobody asked for it before.
 
@@ -442,6 +547,13 @@ def ensure_places(
             raise PlacesUnavailable(f"the map service did not answer for {region.catalog_id}")
         if failed is False:
             return None
+        allowed, reason = catalog_capacity_available(region.catalog_id, folder)
+        if not allowed:
+            raise PlacesUnavailable(reason or "active catalog limit reached")
+        if not reserve_place_fetch(region.catalog_id, folder, db_path=budget_db_path):
+            raise PlacesUnavailable(
+                f"daily live places fetch limit reached for {region.catalog_id}"
+            )
         try:
             with (client_factory or http_client)() as client:
                 artifact = fetch_places(region, client, now=datetime.now(UTC))
@@ -451,4 +563,7 @@ def ensure_places(
         if not artifact.quality.passed:
             _remember_failure(region.catalog_id, unavailable=False)
             return None
-        return activate(artifact, folder)
+        try:
+            return activate(artifact, folder)
+        except ActivationRefused as exc:
+            raise PlacesUnavailable(str(exc)) from exc

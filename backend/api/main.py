@@ -520,19 +520,22 @@ def refresh_prose_plan(
     "/places/search",
     response_model=PlaceSearchResponse,
     responses=OPEN_ROUTE_RESPONSES,
-    dependencies=[Depends(open_route("places"))],
 )
 def search_places(
     request: PlaceSearchRequest,
     kb: Annotated[KnowledgeBase, Depends(get_kb)],
     provider_resolver: Annotated[PlaceProviderResolver, Depends(get_place_provider_resolver)],
+    user: Annotated[User | None, Depends(open_route("places"))],
 ) -> PlaceSearchResponse:
+    token = live_search_owner.set(f"user:{user.id}" if user else None)
     try:
         provider_adapter = provider_resolver(request)
         return search_catalog_places(request, kb, provider_adapter=provider_adapter)
     except Exception as exc:
         logger.exception("place search failed")
         raise HTTPException(status_code=400, detail="Place search failed.") from exc
+    finally:
+        live_search_owner.reset(token)
 
 
 def _run_job(*args: Any, owner_id: str | None = None, **kwargs: Any) -> None:
