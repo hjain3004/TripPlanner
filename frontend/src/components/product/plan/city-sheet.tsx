@@ -37,7 +37,7 @@ export function CitySheet({ city, options, onClose, onClosed }: { city: City | u
                     </>
                   ) : (
                     <>
-                      <p className="mt-4 max-w-[40ch] text-[18px] leading-[1.5] sm:text-[21px]">Not ready yet. TripWise can&rsquo;t plan a trip here for now.</p>
+                      <p className="mt-4 max-w-[40ch] text-[18px] leading-[1.5] sm:text-[21px]">Not ready yet. Cardinerary can&rsquo;t plan a trip here for now.</p>
                       <Button size="lg" variant="cover" className="mt-7" onClick={onClose}>Back to the cities</Button>
                     </>
                   )}

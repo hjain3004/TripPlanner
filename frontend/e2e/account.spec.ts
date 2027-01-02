@@ -24,7 +24,7 @@ async function mockAccount(page: Page, { signedIn = true } = {}) {
   };
   await page.route("**/auth/me", (route) => (state.signedIn ? route.fulfill({ json: USER }) : route.fulfill({ status: 401, json: { detail: "Not authenticated" } })));
   await page.route("**/account/export", (route) => (allowed(route)
-    ? route.fulfill({ body: EXPORT, contentType: "application/json", headers: { "Content-Disposition": 'attachment; filename="tripwise-data-2026-12-24.json"' } })
+    ? route.fulfill({ body: EXPORT, contentType: "application/json", headers: { "Content-Disposition": 'attachment; filename="cardinerary-data-2026-12-24.json"' } })
     : route.fulfill({ status: 403, json: { detail: "CSRF check failed" } })));
   await page.route("**/account/password", async (route) => {
     if (!allowed(route)) return route.fulfill({ status: 403, json: { detail: "CSRF check failed" } });
@@ -77,9 +77,9 @@ test("the data downloads as the server's own file", async ({ page }) => {
   const arriving = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download my data" }).click();
   const file = await arriving;
-  expect(file.suggestedFilename()).toBe("tripwise-data-2026-12-24.json");
+  expect(file.suggestedFilename()).toBe("cardinerary-data-2026-12-24.json");
   expect(await readFile(await file.path(), "utf8")).toBe(EXPORT);
-  await expect(page.getByText("tripwise-data-2026-12-24.json")).toBeVisible();
+  await expect(page.getByText("cardinerary-data-2026-12-24.json")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
 });
 

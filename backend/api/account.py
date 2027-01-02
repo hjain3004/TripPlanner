@@ -108,7 +108,7 @@ def export_account(
     require_csrf(request)
     now = now_utc()
     response.headers["Content-Disposition"] = (
-        f'attachment; filename="tripwise-data-{now.date().isoformat()}.json"'
+        f'attachment; filename="cardinerary-data-{now.date().isoformat()}.json"'
     )
     return store.export_user(user.id, now=now)
 

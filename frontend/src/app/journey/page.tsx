@@ -24,7 +24,7 @@ const ibmPlexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Lake Kawaguchiko | TripWise",
+  title: "Lake Kawaguchiko | Cardinerary",
   // Reached from the globe on `/`. Kept out of search until the owner opens the site.
   robots: { index: false },
 };

@@ -327,8 +327,8 @@ function Flight({ day, clouds, cabin, onFail }: { day: Day; clouds: boolean; cab
 
       <div ref={wallRef} className={`${seat.wall} ${styles.wall}`} inert={!view.inSeat}>
         <header className={`${seat.header} ${styles.top}`}>
-          <Link href={HOME.href} prefetch={false} onClick={visitHome}>TripWise</Link>
-          <nav aria-label="TripWise">
+          <Link href={HOME.href} prefetch={false} onClick={visitHome}>Cardinerary</Link>
+          <nav aria-label="Cardinerary">
             <Link href="/globe">All places</Link>
             <Link href="/how-it-works">How it works</Link>
             <Link href="/trips">Your trips</Link>

@@ -10,7 +10,7 @@ describe("profile preference display policy", () => {
   it("names where a saved preference came from", () => {
     expect(getPreferenceSourceLabel("profile")).toBe("Saved preference");
     expect(getPreferenceSourceLabel("trip")).toBe("This trip only");
-    expect(getPreferenceSourceLabel("default")).toBe("TripWise default");
+    expect(getPreferenceSourceLabel("default")).toBe("Cardinerary default");
   });
 
   it("uses actionable labels for update state", () => {

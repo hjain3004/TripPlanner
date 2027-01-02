@@ -7,7 +7,7 @@ export const accountHandlers: HttpHandler[] = [
     const exportedAt = new Date().toISOString();
     return HttpResponse.json(
       { user: { id: "msw-user-001", email: "student@example.com", created_at: "2026-10-01T00:00:00Z", status: "active" }, wallet_entries: [], trips: [], exported_at: exportedAt },
-      { headers: { "Content-Disposition": `attachment; filename="tripwise-data-${exportedAt.slice(0, 10)}.json"` } },
+      { headers: { "Content-Disposition": `attachment; filename="cardinerary-data-${exportedAt.slice(0, 10)}.json"` } },
     );
   }),
 ];

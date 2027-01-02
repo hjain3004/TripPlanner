@@ -17,7 +17,7 @@ const WAYS = [
 export function HomeOverview() {
   return (
     <AppFrame cover={<Hero />} className="space-y-20 sm:space-y-28 sm:py-24">
-      <Said>You say where. TripWise works out the days, the cost and the card to pay with.</Said>
+      <Said>You say where. Cardinerary works out the days, the cost and the card to pay with.</Said>
       <PlanStory />
       <WaysToPay />
       <Destinations />
@@ -40,7 +40,7 @@ function WaysToPay() {
   return (
     <section aria-labelledby="ways-heading">
       <h2 id="ways-heading" className="max-w-[22ch] font-display display-hero text-h1 leading-[1.08] text-balance text-text">One trip can be paid for in three ways</h2>
-      <p className="mt-4 max-w-[60ch] text-[18px] leading-[1.6] text-text-muted">TripWise compares them and says which one leaves you best off.</p>
+      <p className="mt-4 max-w-[60ch] text-[18px] leading-[1.6] text-text-muted">Cardinerary compares them and says which one leaves you best off.</p>
 
       <div className="tip-up mt-10 grid overflow-hidden rounded-xl border border-border bg-surface shadow-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="on-deep relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden bg-deep p-6 text-on-deep sm:p-8 lg:min-h-[460px]">

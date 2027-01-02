@@ -285,7 +285,7 @@ export function OpeningShot({ id, header }: { id?: string; header?: ReactNode })
                 {opening.city.places.map((place) => <li key={place.id}><button type="button" onClick={() => sceneRef.current?.visit(place.id)}>{place.name}</button></li>)}
               </ul>
             </div>
-            {away && credits && <p className={own.credits}><b translate="no">Google Maps</b><span>{credits}. Sky and water drawn by TripWise.</span></p>}
+            {away && credits && <p className={own.credits}><b translate="no">Google Maps</b><span>{credits}. Sky and water drawn by Cardinerary.</span></p>}
           </>
         )}
         {/* With many places the list says the same as the pins, so only the pointer needs them. */}

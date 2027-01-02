@@ -26,7 +26,7 @@ const heights = (c: MapColors, snow: number): ExpressionSpecification => ["inter
   0, c.low, snow * 0.22, c.green, snow * 0.55, c.high, snow * 0.86, c.rock, snow, c.snow];
 
 /**
- * TripWise's own map: drawn, not photographed, so it is equally finished everywhere on Earth and needs no
+ * Cardinerary's own map: drawn, not photographed, so it is equally finished everywhere on Earth and needs no
  * picture per destination. Streets and names from OpenFreeMap, heights from Mapterhorn; both keyless and free.
  */
 export function drawnMap(c: MapColors, localSnow: number | null, routes: { flight: Lines; rail: Lines }): StyleSpecification {

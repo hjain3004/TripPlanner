@@ -412,7 +412,7 @@ export function WalletPanel() {
           onSubmit={(body) => addCard.mutate(body)}
         />
         <p data-testid="wallet-privacy-note" className="text-[14px] leading-[1.6] text-text-muted">
-          TripWise stores the <strong className="font-semibold text-text">card product</strong> you hold and, if you
+          Cardinerary stores the <strong className="font-semibold text-text">card product</strong> you hold and, if you
           choose, the last four digits so you can tell two cards apart. It never
           stores a full card number, expiry date, CVV, PIN, or any banking login.
         </p>

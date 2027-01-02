@@ -42,16 +42,16 @@ describe("downloading the data", () => {
   it("keeps the server's file name and its exact text", async () => {
     const body = '{"user":{"email":"a@example.com"},"big":12345678901234567890,"exported_at":"2026-12-24T01:02:03Z"}';
     server.use(http.post("*/account/export", () => new HttpResponse(body, {
-      headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="tripwise-data-2026-12-24.json"' },
+      headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="cardinerary-data-2026-12-24.json"' },
     })));
-    expect(await exportAccount()).toEqual({ text: body, filename: "tripwise-data-2026-12-24.json" });
+    expect(await exportAccount()).toEqual({ text: body, filename: "cardinerary-data-2026-12-24.json" });
   });
 
   it("rebuilds the same name when the header is hidden, and ignores an odd one", () => {
     const text = '{"exported_at": "2026-12-24T01:02:03Z"}';
-    expect(exportFilename(null, text)).toBe("tripwise-data-2026-12-24.json");
-    expect(exportFilename('attachment; filename="../../evil.html"', text)).toBe("tripwise-data-2026-12-24.json");
-    expect(exportFilename(null, "{}")).toBe("tripwise-data.json");
+    expect(exportFilename(null, text)).toBe("cardinerary-data-2026-12-24.json");
+    expect(exportFilename('attachment; filename="../../evil.html"', text)).toBe("cardinerary-data-2026-12-24.json");
+    expect(exportFilename(null, "{}")).toBe("cardinerary-data.json");
   });
 });
 

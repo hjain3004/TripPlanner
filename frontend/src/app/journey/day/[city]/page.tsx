@@ -13,7 +13,7 @@ export const generateStaticParams = () => DAYS.map(({ id }) => ({ city: id }));
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { city } = await params;
   const day = DAYS.find(({ id }) => id === city);
-  return { title: `${day?.place ?? "A city"} in one day | TripWise`, robots: { index: false } };
+  return { title: `${day?.place ?? "A city"} in one day | Cardinerary`, robots: { index: false } };
 }
 
 export default async function DayPage({ params, searchParams }: Props) {

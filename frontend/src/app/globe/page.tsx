@@ -17,7 +17,7 @@ const manrope = localFont({
 
 const ready = openingFilesExist();
 
-export const metadata: Metadata = ready ? { title: "TripWise | Where to next?" } : {};
+export const metadata: Metadata = ready ? { title: "Cardinerary | Where to next?" } : {};
 
 /** One globe for every place with a film. Without the films, the page that explains the product stands in for it. */
 export default function GlobePage() {

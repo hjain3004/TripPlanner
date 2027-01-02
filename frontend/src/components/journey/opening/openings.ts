@@ -62,7 +62,7 @@ function waiting(id: string, place: string, sub: string, lat: number, lon: numbe
 /** The planner knows these places but has no prices for them, so nothing here may promise a budget. */
 const daysOnly = (place: string, code: string, from?: string): Opening["end"] => ({
   title: `Plan your days in ${place}`,
-  text: `Add your dates and get a day-by-day plan. TripWise has no prices for ${place} yet, so it cannot work out the budget.`,
+  text: `Add your dates and get a day-by-day plan. Cardinerary has no prices for ${place} yet, so it cannot work out the budget.`,
   action: "Plan my trip",
   href: `/plan?quick=1&to=${code}${from ? `&from=${from}` : ""}`,
 });
@@ -70,7 +70,7 @@ const daysOnly = (place: string, code: string, from?: string): Opening["end"] =>
 /** The planner has no data for these places, or their list is still too weak to switch on (Dubai, New York), so nothing here may promise a plan. */
 const notYet = (place: string): Opening["end"] => ({
   title: `${place} is not in the planner yet`,
-  text: "TripWise cannot plan a trip here for now. See how it works for the places it covers.",
+  text: "Cardinerary cannot plan a trip here for now. See how it works for the places it covers.",
   action: "See how it works",
   href: "/how-it-works",
 });
@@ -235,7 +235,7 @@ export const OPENINGS: readonly Opening[] = [
     cuts: withLast("lauterbrunnen"),
     screens: 9,
     focus: 0.42,
-    end: { ...daysOnly("Interlaken", "XIN", "lauterbrunnen"), title: "Plan your days around Interlaken", text: "TripWise plans Lauterbrunnen and the villages around it from Interlaken. Add your dates and get a day-by-day plan. It has no prices here yet, so it cannot work out the budget." },
+    end: { ...daysOnly("Interlaken", "XIN", "lauterbrunnen"), title: "Plan your days around Interlaken", text: "Cardinerary plans Lauterbrunnen and the villages around it from Interlaken. Add your dates and get a day-by-day plan. It has no prices here yet, so it cannot work out the budget." },
   },
   {
     // The clip flies away from the bridge, so it is played backwards.

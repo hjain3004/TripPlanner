@@ -21,7 +21,7 @@ const workspace = (request: Request, id: string) => fetch(request.url.replace(/\
 
 const sampleHotel = (id: string, name: string, minor: number, extra: Partial<InventoryQuoteSummary> = {}): InventoryQuoteSummary => ({
   domain: "hotel", quote_id: id, provider_id: "sample_travel_adapter", provider_quote_id: id, property_name: name, room_name: null, flight_segments: [],
-  status: "estimated", needs_verification: true, source_url: null, deep_link_url: null, attribution: "TripWise sample fixture data (not real inventory)",
+  status: "estimated", needs_verification: true, source_url: null, deep_link_url: null, attribution: "Cardinerary sample fixture data (not real inventory)",
   retrieved_at: "2026-08-01T00:00:00Z", expires_at: null, completeness: "taxes_uncertain", source_amount_minor: minor, source_currency: "INR", converted_amount_minor: null,
   price_scope: { basis: "sample_nightly_stay", scope_verified: true, travelers: 2, rooms: 1 }, selected: false, alternative: true,
   limitations: ["Cancellation: terms not supplied; check before booking."], ...extra,

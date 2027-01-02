@@ -31,7 +31,7 @@ export function AccountScreen() {
   if (deleted) {
     return (
       <AppFrame cover={<PageCover plain="lake" title="Your account is deleted" intro="Everything saved to it is erased, and you are signed out." headingRef={headingRef} />}>
-        <p className="max-w-[56ch] text-[17px] leading-[1.6] text-text-muted">Thank you for trying TripWise. You can still look around, and you are welcome to make a new account at any time.</p>
+        <p className="max-w-[56ch] text-[17px] leading-[1.6] text-text-muted">Thank you for trying Cardinerary. You can still look around, and you are welcome to make a new account at any time.</p>
         <Button asChild size="lg" className="mt-7"><Link href="/" prefetch={false}>Go to the home page</Link></Button>
       </AppFrame>
     );

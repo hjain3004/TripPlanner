@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { place } = await params;
   const opening = OPENINGS.find(({ id }) => id === place);
   // Test pages for the shared opening; not linked from the site.
-  return { title: `${opening?.place ?? "Opening"} | TripWise`, robots: { index: false } };
+  return { title: `${opening?.place ?? "Opening"} | Cardinerary`, robots: { index: false } };
 }
 
 export default async function OpeningPage({ params }: Props) {

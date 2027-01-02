@@ -5,7 +5,7 @@ import { PageCover } from "@/components/product/city-cover";
 import { WalletPanel } from "@/components/product/wallet/wallet-panel";
 
 export const metadata: Metadata = {
-  title: "Your wallet · TripWise",
+  title: "Your wallet · Cardinerary",
   description:
     "The cards and points balances saved to your account, and what planning will use.",
 };

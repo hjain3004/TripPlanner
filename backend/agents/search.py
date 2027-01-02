@@ -271,7 +271,7 @@ def search_catalog_places(
                 last_verified=p.provenance.last_verified,
                 needs_verification=p.provenance.needs_verification,
                 licence_id="proprietary",
-                attribution="TripWise Curated",
+                attribution="Cardinerary Curated",
             )
             items.append(_from_poi(p, ev, region))
             seen_ids.add(p.id)

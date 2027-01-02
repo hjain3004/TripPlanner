@@ -14,7 +14,7 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Singapore | TripWise",
+  title: "Singapore | Cardinerary",
   // A test page for the Singapore descent; not linked from the site.
   robots: { index: false },
 };
@@ -28,7 +28,7 @@ export default function SingaporeJourneyPage() {
       <section id="plan" className={styles.next} aria-labelledby="plan-title">
         <div>
           <h2 id="plan-title">Plan Singapore with your own cards</h2>
-          <p>Tell TripWise your dates and which cards you carry. It builds the trip day by day and shows which card to use for each booking.</p>
+          <p>Tell Cardinerary your dates and which cards you carry. It builds the trip day by day and shows which card to use for each booking.</p>
         </div>
         <Link href="/plan?quick=1&to=SIN" className={styles.cta}>Plan my trip</Link>
       </section>
