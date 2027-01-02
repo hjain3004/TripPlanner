@@ -901,6 +901,93 @@ def test_post_advisor_deals_live_benchmarks_counts_against_user_quota(
     assert live_search_owner.get() is None
 
 
+def test_post_advisor_deals_separates_per_plan_keys_by_user(
+    isolated_kb_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    budget_db = isolated_kb_env.parent / "per_plan_budget.sqlite"
+    budget = McpCallBudget(db_path=budget_db, provider_id="kiwi", calls_per_plan=1)
+    seen_plan_ids: list[str] = []
+
+    def _make_kiwi(plan_id: str, *_args: object) -> object:
+        class _PerPlanKiwi:
+            provider_id = "kiwi"
+
+            async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
+                seen_plan_ids.append(plan_id)
+                if not budget.reserve_call(plan_id):
+                    return []
+                dep = datetime(2027, 8, 1, 10, 0, tzinfo=UTC)
+                arr = datetime(2027, 8, 1, 22, 0, tzinfo=UTC)
+                return [
+                    FlightQuote(
+                        id=f"kiwi-{plan_id}",
+                        segments=[
+                            FlightSegment(
+                                origin=request.origin,
+                                destination=request.destination,
+                                departure_at=dep,
+                                arrival_at=arr,
+                                marketing_airline="VS",
+                                flight_number="VS4",
+                                cabin="business",
+                                duration_min=420,
+                            )
+                        ],
+                        trip_type="one_way",
+                        travelers=TravelerMix(adults=1),
+                        total_minor=295_000,
+                        currency="USD",
+                        evidence=EvidenceMeta(
+                            provider_id="kiwi",
+                            source_url="https://example.invalid/kiwi",
+                            retrieved_at=datetime(2026, 11, 28, 12, 0, tzinfo=UTC),
+                            status="live",
+                            terms_version="synthetic-test",
+                            completeness="complete",
+                            needs_verification=True,
+                        ),
+                    )
+                ]
+
+        return _PerPlanKiwi()
+
+    monkeypatch.setenv("TRIPWISE_GATEWAY_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_KIWI_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY", "9")
+    app.dependency_overrides[get_deal_benchmark_factories] = lambda: GatewayProviderFactories(
+        kiwi=_make_kiwi,  # type: ignore[arg-type]
+    )
+
+    alice, store = a4_support.signed_in_client(isolated_kb_env.parent, "alice2@example.com")
+    bob = a4_support.second_client("bob2@example.com")
+    alice_user = store.get_user_by_email("alice2@example.com")
+    bob_user = store.get_user_by_email("bob2@example.com")
+    assert alice_user is not None and bob_user is not None
+
+    payload = {
+        "origin_or_region": "JFK",
+        "destination_or_region": "LHR",
+        "cabin": "business",
+        "travel_date": "2027-08-01",
+        "wallet_balances": {"chase-ur": 80_000},
+        "use_live_benchmarks": True,
+    }
+
+    r1 = alice.post("/advisor/deals", headers=a4_support.csrf(alice), json=payload)
+    r2 = alice.post("/advisor/deals", headers=a4_support.csrf(alice), json=payload)
+    r3 = bob.post("/advisor/deals", headers=a4_support.csrf(bob), json=payload)
+
+    assert r1.status_code == 200 and r1.json()["live_benchmarks_used"] is True
+    assert r2.status_code == 200 and r2.json()["live_benchmarks_used"] is False
+    assert r3.status_code == 200 and r3.json()["live_benchmarks_used"] is True
+    assert len(seen_plan_ids) == 3
+    assert seen_plan_ids[0] == seen_plan_ids[1]
+    assert seen_plan_ids[2] != seen_plan_ids[0]
+    assert alice_user.id not in seen_plan_ids[0]
+    assert bob_user.id not in seen_plan_ids[2]
+
+
 def test_advisor_deals_rate_limit_is_stricter_than_compute(
     isolated_kb_env: Path,
     monkeypatch: pytest.MonkeyPatch,

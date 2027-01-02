@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -91,7 +92,7 @@ def evict_for_capacity(
             st = path.stat()
         except FileNotFoundError:
             continue
-        candidates.append((st.st_mtime_ns, path.name, st.st_size, path))
+        candidates.append((st.st_atime_ns, path.name, st.st_size, path))
 
     candidates.sort(key=lambda item: (item[0], item[1]))
     total_count = len(candidates) + 1
@@ -209,7 +210,8 @@ def active_catalog_path(catalog_root: Path, catalog_id: str) -> Path | None:
     p = catalog_root / f"active_{catalog_id}.json"
     if p.exists():
         try:
-            os.utime(p, None)
+            st = p.stat()
+            os.utime(p, ns=(time.time_ns(), st.st_mtime_ns))
         except OSError:
             pass
         return p
