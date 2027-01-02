@@ -22,8 +22,10 @@ from api.advisor import (
     get_advisor_llm,
     get_deal_benchmark_factories,
 )
+from api.limits import POLICIES, limiter
 from api.main import app
 from core.db import load_kb, seed_database
+from evals import a4_support
 from gateway.travel.contracts import (
     AwardQuote,
     AwardSearchRequest,
@@ -34,6 +36,7 @@ from gateway.travel.contracts import (
     TravelerMix,
 )
 from gateway.travel.live_orchestrator import GatewayProviderFactories
+from gateway.travel.mcp_readonly import McpCallBudget, live_search_owner
 from scripts.ask_tripwise import main as cli_main
 
 REAL_CARD_BANK_SQLITE = Path(
@@ -623,12 +626,13 @@ def test_post_advisor_deals_live_benchmarks_fail_soft_and_enabled(
     isolated_kb_env: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    client = TestClient(app)
+    client, _ = a4_support.signed_in_client(isolated_kb_env.parent)
 
     # A. Offline fail-soft when use_live_benchmarks=True and TRIPWISE_GATEWAY_LIVE_ENABLED is off
     monkeypatch.delenv("TRIPWISE_GATEWAY_LIVE_ENABLED", raising=False)
     off_resp = client.post(
         "/advisor/deals",
+        headers=a4_support.csrf(client),
         json={
             "origin_or_region": "JFK",
             "destination_or_region": "LHR",
@@ -724,6 +728,7 @@ def test_post_advisor_deals_live_benchmarks_fail_soft_and_enabled(
 
     within_60d = client.post(
         "/advisor/deals",
+        headers=a4_support.csrf(client),
         json={
             "origin_or_region": "JFK",
             "destination_or_region": "LHR",
@@ -742,6 +747,7 @@ def test_post_advisor_deals_live_benchmarks_fail_soft_and_enabled(
     # >60d horizon gracefully skips Seats.aero without error
     beyond_60d = client.post(
         "/advisor/deals",
+        headers=a4_support.csrf(client),
         json={
             "origin_or_region": "JFK",
             "destination_or_region": "LHR",
@@ -755,6 +761,176 @@ def test_post_advisor_deals_live_benchmarks_fail_soft_and_enabled(
     b_body = beyond_60d.json()
     assert b_body["live_benchmarks_used"] is True
     assert "live_benchmark_diag:outside_60d_anonymous_horizon" in b_body["provenance_warnings"]
+
+
+def test_post_advisor_deals_live_benchmarks_requires_sign_in(
+    isolated_kb_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    called = False
+
+    class _ShouldNotRunKiwi:
+        provider_id = "kiwi"
+
+        async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
+            nonlocal called
+            called = True
+            raise AssertionError("live provider should not run for a signed-out caller")
+
+    monkeypatch.setenv("TRIPWISE_GATEWAY_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_KIWI_LIVE_ENABLED", "1")
+    app.dependency_overrides[get_deal_benchmark_factories] = lambda: GatewayProviderFactories(
+        kiwi=lambda *_args: _ShouldNotRunKiwi(),  # type: ignore[return-value, arg-type]
+    )
+
+    client = TestClient(app)
+    resp = client.post(
+        "/advisor/deals",
+        json={
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "business",
+            "travel_date": "2027-01-10",
+            "wallet_balances": {"chase-ur": 80_000},
+            "use_live_benchmarks": True,
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert called is False
+    assert body["live_benchmarks_used"] is False
+    assert "live_benchmarks:sign_in_required" in body["provenance_warnings"]
+
+
+def test_post_advisor_deals_live_benchmarks_counts_against_user_quota(
+    isolated_kb_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed_owners: list[str | None] = []
+    budget_db = isolated_kb_env.parent / "mcp_budget.sqlite"
+    budget = McpCallBudget(db_path=budget_db, provider_id="kiwi", calls_per_plan=2)
+
+    class _QuotaKiwi:
+        provider_id = "kiwi"
+
+        async def search_flights(self, request: FlightSearchRequest) -> list[FlightQuote]:
+            observed_owners.append(live_search_owner.get())
+            if not budget.reserve_call(f"deals-{request.depart_date.isoformat()}"):
+                return []
+            dep = datetime(2027, 1, 10, 10, 0, tzinfo=UTC)
+            arr = datetime(2027, 1, 10, 22, 0, tzinfo=UTC)
+            return [
+                FlightQuote(
+                    id="kiwi-jfk-lhr-quota",
+                    segments=[
+                        FlightSegment(
+                            origin=request.origin,
+                            destination=request.destination,
+                            departure_at=dep,
+                            arrival_at=arr,
+                            marketing_airline="VS",
+                            flight_number="VS4",
+                            cabin="business",
+                            duration_min=420,
+                        )
+                    ],
+                    trip_type="one_way",
+                    travelers=TravelerMix(adults=1),
+                    total_minor=295_000,
+                    currency="USD",
+                    evidence=EvidenceMeta(
+                        provider_id="kiwi",
+                        source_url="https://example.invalid/kiwi",
+                        retrieved_at=datetime(2026, 11, 28, 12, 0, tzinfo=UTC),
+                        status="live",
+                        terms_version="synthetic-test",
+                        completeness="complete",
+                        needs_verification=True,
+                    ),
+                )
+            ]
+
+    monkeypatch.setenv("TRIPWISE_GATEWAY_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_KIWI_LIVE_ENABLED", "1")
+    monkeypatch.setenv("TRIPWISE_LIVE_SEARCHES_PER_PERSON_PER_DAY", "1")
+    app.dependency_overrides[get_deal_benchmark_factories] = lambda: GatewayProviderFactories(
+        kiwi=lambda *_args: _QuotaKiwi(),  # type: ignore[return-value, arg-type]
+    )
+
+    alice, store = a4_support.signed_in_client(isolated_kb_env.parent, "alice@example.com")
+    bob = a4_support.second_client("bob@example.com")
+    alice_user = store.get_user_by_email("alice@example.com")
+    bob_user = store.get_user_by_email("bob@example.com")
+    assert alice_user is not None and bob_user is not None
+
+    payload = {
+        "origin_or_region": "JFK",
+        "destination_or_region": "LHR",
+        "cabin": "business",
+        "travel_date": "2027-08-01",
+        "wallet_balances": {"chase-ur": 80_000},
+        "use_live_benchmarks": True,
+    }
+
+    r1 = alice.post("/advisor/deals", headers=a4_support.csrf(alice), json=payload)
+    assert r1.status_code == 200
+    assert r1.json()["live_benchmarks_used"] is True
+    assert live_search_owner.get() is None
+
+    r2 = alice.post(
+        "/advisor/deals",
+        headers=a4_support.csrf(alice),
+        json={**payload, "travel_date": "2027-08-02"},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["live_benchmarks_used"] is False
+
+    r3 = bob.post(
+        "/advisor/deals",
+        headers=a4_support.csrf(bob),
+        json={**payload, "travel_date": "2027-08-03"},
+    )
+    assert r3.status_code == 200
+    assert r3.json()["live_benchmarks_used"] is True
+
+    assert observed_owners == [
+        f"user:{alice_user.id}",
+        f"user:{alice_user.id}",
+        f"user:{bob_user.id}",
+    ]
+    assert live_search_owner.get() is None
+
+
+def test_advisor_deals_rate_limit_is_stricter_than_compute(
+    isolated_kb_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TRIPWISE_RATE_LIMITS", "on")
+    limiter.reset()
+    try:
+        deals_policy = POLICIES["advisor_deals"]
+        compute_policy = POLICIES["compute"]
+        assert deals_policy.window_s == compute_policy.window_s
+        assert deals_policy.per_caller < compute_policy.per_caller
+        assert deals_policy.per_address < compute_policy.per_address
+
+        client = TestClient(app)
+        payload = {
+            "origin_or_region": "JFK",
+            "destination_or_region": "LHR",
+            "cabin": "business",
+            "travel_date": "2027-08-01",
+            "wallet_balances": {"chase-ur": 80_000},
+            "use_live_benchmarks": False,
+        }
+        statuses = [
+            client.post("/advisor/deals", json=payload).status_code
+            for _ in range(deals_policy.per_caller + 1)
+        ]
+        assert statuses[:-1] == [200] * deals_policy.per_caller
+        assert statuses[-1] == 429
+    finally:
+        limiter.reset()
 
 
 def test_post_advisor_ask_find_deals_natural_language(isolated_kb_env: Path) -> None:

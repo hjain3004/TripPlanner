@@ -28,7 +28,6 @@ from agents.concierge import (
 from agents.llm import LLMClient
 from agents.llm_factory import build_llm_client
 from api.access import OPEN_ROUTE_RESPONSES, open_route, signed_out_llm, unprocessable
-from api.runtime_config import is_production
 from core.awards import (
     DEFAULT_OPERATIONAL_RULES,
     GLOBAL_PARTNER_CHARTS,
@@ -72,6 +71,7 @@ from gateway.travel.live_orchestrator import (
     GatewayProviderFactories,
     fetch_gateway_inventory_sync,
 )
+from gateway.travel.mcp_readonly import live_search_owner
 from gateway.travel.registry import (
     TravelProviderRegistry,
     gateway_live_enabled_from_env,
@@ -809,7 +809,7 @@ def post_advisor_deals(
     benchmark_factories: Annotated[
         GatewayProviderFactories | None, Depends(get_deal_benchmark_factories)
     ],
-    user: Annotated[User | None, Depends(open_route("compute", max_items=60))],
+    user: Annotated[User | None, Depends(open_route("advisor_deals", max_items=60))],
 ) -> AdvisorDealsResponse:
     """Rank best award transfer, pooling, and buy-points deals for a route and wallet."""
     book_dt = payload.booking_date or default_date
@@ -840,22 +840,27 @@ def post_advisor_deals(
 
         resolved_cash = payload.cash_benchmark_minor
         live_used = False
-        if payload.use_live_benchmarks and user is None and is_production():
+        if payload.use_live_benchmarks and user is None:
             # Live providers have shared daily quotas, so they are for signed-in people.
             warnings.add("live_benchmarks:sign_in_required")
         elif payload.use_live_benchmarks:
-            resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
-                origins=origins,
-                destinations=destinations,
-                cabin=payload.cabin,
-                travel_date=payload.travel_date,
-                booking_date=book_dt,
-                home_currency=home_ccy,
-                country=country,
-                fx_map=fx_map,
-                cash_benchmark_minor=resolved_cash,
-                factories=benchmark_factories,
-            )
+            assert user is not None
+            owner_token = live_search_owner.set(f"user:{user.id}")
+            try:
+                resolved_cash, live_used, bench_warns = _fetch_live_deal_benchmarks(
+                    origins=origins,
+                    destinations=destinations,
+                    cabin=payload.cabin,
+                    travel_date=payload.travel_date,
+                    booking_date=book_dt,
+                    home_currency=home_ccy,
+                    country=country,
+                    fx_map=fx_map,
+                    cash_benchmark_minor=resolved_cash,
+                    factories=benchmark_factories,
+                )
+            finally:
+                live_search_owner.reset(owner_token)
             warnings.update(bench_warns)
 
         deal_result = find_best_point_deals(
