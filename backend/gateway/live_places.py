@@ -28,7 +28,8 @@ from gateway.catalog.activate import (
     PinnedSource,
     activate,
     active_catalog_path,
-    catalog_capacity_available,
+    max_active_catalogs,
+    max_active_catalogs_bytes,
 )
 from gateway.catalog.quality import SUPPORTED_CATEGORIES, QualityReport
 from gateway.catalog.regions import Region
@@ -46,6 +47,9 @@ DAILY_FETCH_LIMIT = 40
 DAILY_FETCH_LIMIT_ENV = "TRIPWISE_LIVE_PLACES_FETCHES_PER_DAY"
 PER_PERSON_FETCH_LIMIT = 5
 PER_PERSON_FETCH_LIMIT_ENV = "TRIPWISE_LIVE_PLACES_FETCHES_PER_PERSON_PER_DAY"
+ANONYMOUS_OWNER = "anonymous"
+ANONYMOUS_DAILY_FETCH_LIMIT = 5
+ANONYMOUS_DAILY_FETCH_LIMIT_ENV = "TRIPWISE_LIVE_PLACES_ANON_FETCHES_PER_DAY"
 _DAY_S = 24 * 60 * 60
 _ledger_lock = threading.Lock()
 _MAP_HOSTS = ("https://overpass-api.de/api/interpreter",
@@ -98,6 +102,11 @@ def per_person_fetch_limit() -> int:
     return int(raw) if raw.isascii() and raw.isdigit() else PER_PERSON_FETCH_LIMIT
 
 
+def anonymous_fetch_limit() -> int:
+    raw = os.environ.get(ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "").strip()
+    return int(raw) if raw.isascii() and raw.isdigit() else ANONYMOUS_DAILY_FETCH_LIMIT
+
+
 def _owner_hash(owner: str) -> str:
     return hashlib.sha256(owner.encode()).hexdigest()
 
@@ -116,9 +125,15 @@ def reserve_place_fetch(
     site_limit = daily_fetch_limit()
     if site_limit <= 0:
         return False
-    person_limit = per_person_fetch_limit()
     owner = live_search_owner.get()
-    owner_hash = _owner_hash(owner) if owner else None
+    if owner is None:
+        bucket_limit = anonymous_fetch_limit()
+        if bucket_limit <= 0:
+            return False
+        bucket_hash: str | None = _owner_hash(ANONYMOUS_OWNER)
+    else:
+        bucket_limit = per_person_fetch_limit()
+        bucket_hash = _owner_hash(owner) if bucket_limit > 0 else None
     ts = time.time() if now is None else now
     path = db_path or (folder / "live_places_budget.sqlite")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -151,25 +166,25 @@ def reserve_place_fetch(
                 today = conn.execute("SELECT COUNT(*) FROM live_places_fetches").fetchone()
                 if today is not None and int(today[0]) >= site_limit:
                     return False
-                if owner_hash is not None and person_limit > 0:
+                if bucket_hash is not None:
                     conn.execute(
                         "DELETE FROM live_places_owner_fetches WHERE sent_at <= ?", (cutoff,)
                     )
                     mine = conn.execute(
                         "SELECT COUNT(*) FROM live_places_owner_fetches WHERE owner_hash = ?",
-                        (owner_hash,),
+                        (bucket_hash,),
                     ).fetchone()
-                    if mine is not None and int(mine[0]) >= person_limit:
+                    if mine is not None and int(mine[0]) >= bucket_limit:
                         return False
                 conn.execute(
                     "INSERT INTO live_places_fetches (catalog_id, sent_at) VALUES (?, ?)",
                     (catalog_id, ts),
                 )
-                if owner_hash is not None and person_limit > 0:
+                if bucket_hash is not None:
                     conn.execute(
                         "INSERT INTO live_places_owner_fetches (owner_hash, sent_at) "
                         "VALUES (?, ?)",
-                        (owner_hash, ts),
+                        (bucket_hash, ts),
                     )
                 return True
         finally:
@@ -547,9 +562,8 @@ def ensure_places(
             raise PlacesUnavailable(f"the map service did not answer for {region.catalog_id}")
         if failed is False:
             return None
-        allowed, reason = catalog_capacity_available(region.catalog_id, folder)
-        if not allowed:
-            raise PlacesUnavailable(reason or "active catalog limit reached")
+        if max_active_catalogs() <= 0 or max_active_catalogs_bytes() <= 0:
+            raise PlacesUnavailable("active catalog storage is disabled")
         if not reserve_place_fetch(region.catalog_id, folder, db_path=budget_db_path):
             raise PlacesUnavailable(
                 f"daily live places fetch limit reached for {region.catalog_id}"

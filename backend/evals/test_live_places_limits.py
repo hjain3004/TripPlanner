@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -148,6 +149,40 @@ def test_site_wide_daily_fetch_quota_and_disable_per_user(
         live_search_owner.reset(token)
 
 
+def test_anonymous_callers_share_small_bucket_and_zero_refuses_live_fetches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(live_places.DAILY_FETCH_LIMIT_ENV, "40")
+    monkeypatch.setenv(live_places.PER_PERSON_FETCH_LIMIT_ENV, "5")
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "2")
+    now = 1_700_000_000.0
+
+    # Signed-out (live_search_owner is None) shares the anonymous bucket.
+    assert live_places.reserve_place_fetch("anon-1", tmp_path, now=now)
+    assert live_places.reserve_place_fetch("anon-2", tmp_path, now=now + 1)
+    assert not live_places.reserve_place_fetch("anon-3", tmp_path, now=now + 2)
+
+    # A signed-in user still has their own allowance within the 40/day site-wide cap.
+    token = live_search_owner.set("user:alice")
+    try:
+        assert live_places.reserve_place_fetch("alice-1", tmp_path, now=now + 3)
+    finally:
+        live_search_owner.reset(token)
+
+    # Setting anonymous limit to 0 refuses signed-out live fetches, while cached catalogs work.
+    monkeypatch.delenv(live_places.OFF, raising=False)
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "0")
+    cached = activate(_artifact("cached-1"), tmp_path)
+    assert live_places.ensure_places(_region("cached-1"), root=tmp_path) == cached
+
+    with pytest.raises(live_places.PlacesUnavailable, match="daily live places fetch limit"):
+        live_places.ensure_places(
+            _region("uncached-1"),
+            root=tmp_path,
+            client_factory=lambda: (_ for _ in ()).throw(AssertionError("should not fetch")),
+        )
+
+
 def test_ensure_places_enforces_user_and_site_quotas_without_poisoning_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -201,51 +236,63 @@ def test_ensure_places_enforces_user_and_site_quotas_without_poisoning_cache(
         live_search_owner.reset(token)
 
 
-def test_activate_enforces_count_cap_and_allows_replacement(
+def test_activate_evicts_lru_on_count_cap_and_removes_summary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(MAX_ACTIVE_CATALOGS_ENV, "2")
     monkeypatch.setenv(MAX_ACTIVE_CATALOGS_BYTES_ENV, str(10 * 1024 * 1024))
 
-    activate(_artifact("cat-1"), tmp_path)
-    activate(_artifact("cat-2"), tmp_path)
-    # Summary sidecars must not count toward the active_*.json limit.
-    activate(_artifact("cat-2", note_size=20), tmp_path)
+    p1 = activate(_artifact("cat-1"), tmp_path)
+    p2 = activate(_artifact("cat-2"), tmp_path)
+    os.utime(p1, (1_000_000, 1_000_000))
+    os.utime(p2, (2_000_000, 2_000_000))
+    # Reading cat-1 marks it most recently used, so cat-2 must be evicted next.
+    assert active_catalog_path(tmp_path, "cat-1") == p1
+    # Replacing cat-1 in place does not evict cat-2.
+    activate(_artifact("cat-1", note_size=20), tmp_path)
+    assert p2.exists()
 
-    with pytest.raises(ActivationRefused, match="count limit"):
-        activate(_artifact("cat-3"), tmp_path)
-
-    assert active_catalog_path(tmp_path, "cat-3") is None
+    p3 = activate(_artifact("cat-3"), tmp_path)
+    assert p1.exists() and p3.exists()
+    assert not p2.exists()
+    assert not (tmp_path / "active_cat-2.summary.json").exists()
     assert not list(tmp_path.glob("*.tmp"))
 
 
-def test_activate_enforces_total_size_cap_and_allows_shrinking_replacement(
+def test_activate_evicts_lru_on_total_size_cap_and_refuses_oversized_single_artifact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    small = _artifact("cat-1", note_size=20)
-    big = _artifact("cat-2", note_size=1200)
-    small_bytes = len(canonical_json(small).encode("utf-8"))
-    big_bytes = len(canonical_json(big).encode("utf-8"))
+    c1 = _artifact("cat-1", note_size=20)
+    c2 = _artifact("cat-2", note_size=20)
+    c3 = _artifact("cat-3", note_size=20)
+    single_bytes = len(canonical_json(c1).encode("utf-8"))
+    huge = _artifact("cat-huge", note_size=1200)
+    huge_bytes = len(canonical_json(huge).encode("utf-8"))
 
     monkeypatch.setenv(MAX_ACTIVE_CATALOGS_ENV, "10")
-    monkeypatch.setenv(MAX_ACTIVE_CATALOGS_BYTES_ENV, str(small_bytes + 400))
+    monkeypatch.setenv(MAX_ACTIVE_CATALOGS_BYTES_ENV, str(single_bytes * 2 + 10))
+    assert huge_bytes > single_bytes * 2 + 10
 
-    activate(small, tmp_path)
-    assert big_bytes > 400
+    p1 = activate(c1, tmp_path)
+    p2 = activate(c2, tmp_path)
+    os.utime(p1, (1_000_000, 1_000_000))
+    os.utime(p2, (2_000_000, 2_000_000))
 
+    # A single artifact larger than the entire cap is refused without evicting existing entries.
     with pytest.raises(ActivationRefused, match="size limit"):
-        activate(big, tmp_path)
-
-    assert active_catalog_path(tmp_path, "cat-2") is None
+        activate(huge, tmp_path)
+    assert p1.exists() and p2.exists()
     assert not list(tmp_path.glob("*.tmp"))
 
-    # Replacing an existing catalog with something smaller succeeds.
-    smaller = _artifact("cat-1", note_size=5)
-    activate(smaller, tmp_path)
-    assert active_catalog_path(tmp_path, "cat-1") is not None
+    # A normal artifact that pushes total bytes over the cap evicts the oldest catalog + summary.
+    p3 = activate(c3, tmp_path)
+    assert not p1.exists()
+    assert not (tmp_path / "active_cat-1.summary.json").exists()
+    assert p2.exists() and p3.exists()
+    assert not list(tmp_path.glob("*.tmp"))
 
 
-def test_ensure_places_respects_count_and_size_caps(
+def test_ensure_places_evicts_lru_instead_of_failing_permanently(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(live_places.OFF, raising=False)
@@ -265,9 +312,13 @@ def test_ensure_places_respects_count_and_size_caps(
     assert first is not None and first.exists()
     assert calls == 1
 
-    with pytest.raises(live_places.PlacesUnavailable, match="count limit"):
-        live_places.ensure_places(_region("tom-2"), root=tmp_path, client_factory=counting_client)
-    assert calls == 1
+    second = live_places.ensure_places(
+        _region("tom-2"), root=tmp_path, client_factory=counting_client
+    )
+    assert second is not None and second.exists()
+    assert not first.exists()
+    assert not (tmp_path / "active_tom-1.summary.json").exists()
+    assert calls == 2
 
     # Size cap smaller than fetched payload refuses activation cleanly without .tmp leftovers.
     size_root = tmp_path / "size_root"
