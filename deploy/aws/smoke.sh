@@ -10,9 +10,18 @@ expect() { # STATUS PATH [CURL ARGS...]
   got="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$@" "$BASE$path" || true)"
   [ "$got" = "$want" ] || { echo "smoke: $path returned ${got:-nothing}, expected $want" >&2; exit 1; }
 }
+
+expect_any() { # "STATUS1 STATUS2 ..." PATH [CURL ARGS...]
+  local wants="$1" path="$2" got
+  shift 2
+  got="$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$@" "$BASE$path" || true)"
+  case " $wants " in *" ${got:-nothing} "*) ;; *) echo "smoke: $path returned ${got:-nothing}, expected one of $wants" >&2; exit 1 ;; esac
+}
 expect 200 /healthz
 expect 200 /api/health/ready
-expect 200 /
+# '/' serves the film home page (200) when the cabin films are on disk, and otherwise
+# redirects to /how-it-works (307). Accept both so a filmless host still passes.
+expect_any "200 307" /
 expect 200 /plan
 expect 401 /api/account/wallet # signed-out visitors must not reach account data
 expect 404 /api/docs        # interactive API docs stay hidden
