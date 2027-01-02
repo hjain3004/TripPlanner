@@ -29,9 +29,16 @@ before="$(sha256sum "$ORIGIN_TLS_DIR/origin.crt" 2>/dev/null | cut -d' ' -f1 || 
 
 step "asking Let's Encrypt for the origin certificate (${action[0]})"
 # The host network, so the client can reach the instance role's credentials (hop limit 1).
+# This host's DNS resolver is the VPC resolver (10.20.0.2), whose view of the public zone lags
+# behind a just-written record, so lego's propagation self-check against it times out even though
+# Route 53 has published the _acme-challenge TXT. --dns.propagation-wait skips that self-check and
+# instead waits a fixed 60s for Route 53 to publish; Let's Encrypt then validates against the real
+# authoritative Route 53 servers. (In lego v4.31 --dns.propagation-wait is mutually exclusive with
+# --dns.propagation-disable-ans, and on its own it disables the propagation check, so it is enough.)
 docker run --rm --network host -v "$STORE:/data" \
   -e AWS_REGION=us-east-1 -e AWS_HOSTED_ZONE_ID="$ZONE" \
   "$LEGO" --accept-tos --email "$EMAIL" --dns route53 \
+  --dns.propagation-wait 60s \
   --domains "$DOMAIN" --domains "www.$DOMAIN" --domains "origin.$DOMAIN" \
   --path /data "${action[@]}" >>"$LOG_DIR/origin-cert.log" 2>&1 ||
   die "Let's Encrypt did not issue or renew the certificate (log: $LOG_DIR/origin-cert.log)"
