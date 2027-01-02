@@ -284,6 +284,11 @@ class McpCallBudget:
                         if int(today[0]) >= daily_call_limit():
                             return False
                         owner = live_search_owner.get()
+                        if (
+                            owner is None
+                            and os.environ.get("TRIPWISE_ENV", "").strip().lower() == "production"
+                        ):
+                            return False
                         owner_hash = _owner_hash(owner) if owner else None
                         per_person = per_person_call_limit()
                         if owner_hash is not None and per_person > 0:

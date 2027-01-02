@@ -149,6 +149,7 @@ def test_real_sights_are_fetched_once_and_then_kept(
     kb: KnowledgeBase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(live_places.OFF)
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "5")
     monkeypatch.setattr(live_places, "places_root", lambda: tmp_path)
     monkeypatch.setattr(live_places, "http_client", _replay)
     found = retrieve_candidates(_spec(TIMBUKTU), kb)
@@ -168,6 +169,7 @@ def test_nothing_is_made_up_when_the_map_does_not_answer(
     kb: KnowledgeBase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(live_places.OFF)
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "5")
     monkeypatch.setattr(live_places, "places_root", lambda: tmp_path)
     down = httpx.MockTransport(lambda _request: httpx.Response(504))
     monkeypatch.setattr(live_places, "http_client", lambda: httpx.Client(transport=down))
@@ -178,6 +180,7 @@ def test_a_map_that_did_not_answer_is_not_asked_again_by_every_plan(
     kb: KnowledgeBase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv(live_places.OFF)
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "5")
     monkeypatch.setattr(live_places, "places_root", lambda: tmp_path)
     asked: list[int] = []
 

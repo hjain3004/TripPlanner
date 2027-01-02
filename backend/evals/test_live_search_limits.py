@@ -298,3 +298,19 @@ def test_the_gateway_bridge_thread_keeps_the_owner() -> None:
         assert asyncio.run(from_inside_a_loop()) == "user:dana"
     finally:
         live_search_owner.reset(token)
+
+
+def test_production_refuses_ownerless_reservation(
+    ledger: Callable[..., McpCallBudget], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gateway.travel.mcp_readonly import live_search_owner
+
+    monkeypatch.setenv("TRIPWISE_ENV", "production")
+    assert live_search_owner.get() is None
+    assert not ledger("kiwi").reserve_call("ownerless-prod")
+
+    token = live_search_owner.set("user:alice")
+    try:
+        assert ledger("kiwi").reserve_call("owned-prod")
+    finally:
+        live_search_owner.reset(token)

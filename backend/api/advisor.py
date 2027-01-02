@@ -7,6 +7,7 @@ the 3-step natural-language Concierge (`agents.concierge`) with opt-in read-only
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
@@ -753,13 +754,15 @@ def _fetch_live_deal_benchmarks(
                 e for e in full_registry.entries if e.provider_id in {"kiwi", "seats_aero"}
             ]
         )
+        owner = live_search_owner.get()
+        owner_tag = hashlib.sha256(owner.encode()).hexdigest()[:12] if owner else "anon"
         bundle = fetch_gateway_inventory_sync(
             flight_request=flight_req,
             hotel_request=hotel_req,
             award_request=award_req,
             country=country,
             booking_date=booking_date,
-            plan_id=f"deals-{rep_origin}-{rep_dest}-{travel_date.isoformat()}",
+            plan_id=f"deals-{owner_tag}-{rep_origin}-{rep_dest}-{travel_date.isoformat()}",
             now=lambda: datetime.now(UTC),
             registry=deals_registry,
             factories=factories,

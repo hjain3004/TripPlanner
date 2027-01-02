@@ -151,29 +151,20 @@ def test_site_wide_daily_fetch_quota_and_disable_per_user(
         live_search_owner.reset(token)
 
 
-def test_anonymous_callers_share_small_bucket_and_zero_refuses_live_fetches(
+def test_anonymous_callers_refused_by_default_and_bucket_opt_in(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(live_places.DAILY_FETCH_LIMIT_ENV, "40")
     monkeypatch.setenv(live_places.PER_PERSON_FETCH_LIMIT_ENV, "5")
-    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "2")
+    monkeypatch.delenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, raising=False)
     now = 1_700_000_000.0
 
-    # Signed-out (live_search_owner is None) shares the anonymous bucket.
-    assert live_places.reserve_place_fetch("anon-1", tmp_path, now=now)
-    assert live_places.reserve_place_fetch("anon-2", tmp_path, now=now + 1)
-    assert not live_places.reserve_place_fetch("anon-3", tmp_path, now=now + 2)
+    # Default refuses signed-out (live_search_owner is None) live fetches.
+    assert live_places.ANONYMOUS_DAILY_FETCH_LIMIT == 0
+    assert not live_places.reserve_place_fetch("anon-default", tmp_path, now=now)
 
-    # A signed-in user still has their own allowance within the 40/day site-wide cap.
-    token = live_search_owner.set("user:alice")
-    try:
-        assert live_places.reserve_place_fetch("alice-1", tmp_path, now=now + 3)
-    finally:
-        live_search_owner.reset(token)
-
-    # Setting anonymous limit to 0 refuses signed-out live fetches, while cached catalogs work.
+    # Cached catalogs still work when signed out.
     monkeypatch.delenv(live_places.OFF, raising=False)
-    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "0")
     cached = activate(_artifact("cached-1"), tmp_path)
     assert live_places.ensure_places(_region("cached-1"), root=tmp_path) == cached
 
@@ -183,6 +174,19 @@ def test_anonymous_callers_share_small_bucket_and_zero_refuses_live_fetches(
             root=tmp_path,
             client_factory=lambda: (_ for _ in ()).throw(AssertionError("should not fetch")),
         )
+
+    # A signed-in user still has their own allowance within the 40/day site-wide cap.
+    token = live_search_owner.set("user:alice")
+    try:
+        assert live_places.reserve_place_fetch("alice-1", tmp_path, now=now + 1)
+    finally:
+        live_search_owner.reset(token)
+
+    # Explicitly setting a positive anonymous limit enables a shared anonymous bucket.
+    monkeypatch.setenv(live_places.ANONYMOUS_DAILY_FETCH_LIMIT_ENV, "2")
+    assert live_places.reserve_place_fetch("anon-1", tmp_path, now=now + 2)
+    assert live_places.reserve_place_fetch("anon-2", tmp_path, now=now + 3)
+    assert not live_places.reserve_place_fetch("anon-3", tmp_path, now=now + 4)
 
 
 def test_ensure_places_enforces_user_and_site_quotas_without_poisoning_cache(
@@ -308,32 +312,36 @@ def test_ensure_places_evicts_lru_instead_of_failing_permanently(
         calls += 1
         return _replay()
 
-    first = live_places.ensure_places(
-        _region("tom-1"), root=tmp_path, client_factory=counting_client
-    )
-    assert first is not None and first.exists()
-    assert calls == 1
-
-    second = live_places.ensure_places(
-        _region("tom-2"), root=tmp_path, client_factory=counting_client
-    )
-    assert second is not None and second.exists()
-    assert not first.exists()
-    assert not (tmp_path / "active_tom-1.summary.json").exists()
-    assert calls == 2
-
-    # Size cap smaller than fetched payload refuses activation cleanly without .tmp leftovers.
-    size_root = tmp_path / "size_root"
-    monkeypatch.setenv(MAX_ACTIVE_CATALOGS_ENV, "10")
-    monkeypatch.setenv(MAX_ACTIVE_CATALOGS_BYTES_ENV, "50")
-    with pytest.raises(live_places.PlacesUnavailable, match="size limit"):
-        live_places.ensure_places(
-            _region("tom-3"), root=size_root, client_factory=counting_client
+    token = live_search_owner.set("user:alice")
+    try:
+        first = live_places.ensure_places(
+            _region("tom-1"), root=tmp_path, client_factory=counting_client
         )
-    assert active_catalog_path(size_root, "tom-3") is None
-    assert not list(size_root.glob("*.tmp"))
-    allowed, reason = catalog_capacity_available("tom-3", size_root, payload_bytes=100)
-    assert not allowed and reason is not None and "size limit" in reason
+        assert first is not None and first.exists()
+        assert calls == 1
+
+        second = live_places.ensure_places(
+            _region("tom-2"), root=tmp_path, client_factory=counting_client
+        )
+        assert second is not None and second.exists()
+        assert not first.exists()
+        assert not (tmp_path / "active_tom-1.summary.json").exists()
+        assert calls == 2
+
+        # Size cap smaller than fetched payload refuses activation cleanly without .tmp leftovers.
+        size_root = tmp_path / "size_root"
+        monkeypatch.setenv(MAX_ACTIVE_CATALOGS_ENV, "10")
+        monkeypatch.setenv(MAX_ACTIVE_CATALOGS_BYTES_ENV, "50")
+        with pytest.raises(live_places.PlacesUnavailable, match="size limit"):
+            live_places.ensure_places(
+                _region("tom-3"), root=size_root, client_factory=counting_client
+            )
+        assert active_catalog_path(size_root, "tom-3") is None
+        assert not list(size_root.glob("*.tmp"))
+        allowed, reason = catalog_capacity_available("tom-3", size_root, payload_bytes=100)
+        assert not allowed and reason is not None and "size limit" in reason
+    finally:
+        live_search_owner.reset(token)
 
 
 def test_places_search_sets_and_resets_live_search_owner(
